@@ -1431,7 +1431,7 @@ function startEscape(level, done) {
   }
   // open extra passages so guards can be dodged
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    if (g[y][x] === 1 && chance(0.12) && ((g[y][x - 1] === 0 && g[y][x + 1] === 0) || (g[y - 1][x] === 0 && g[y + 1][x] === 0))) g[y][x] = 0;
+    if (g[y][x] === 1 && chance(0.2) && ((g[y][x - 1] === 0 && g[y][x + 1] === 0) || (g[y - 1][x] === 0 && g[y + 1][x] === 0))) g[y][x] = 0;
   }
   const exitY = 2 * rand(Math.floor(H / 4), Math.floor((H - 2) / 2)) + 1;
   g[exitY][W - 1] = 0;
@@ -1439,10 +1439,11 @@ function startEscape(level, done) {
   const exit = { x: W - 1, y: exitY };
   const floors = [];
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (!g[y][x] && Math.abs(x - 1) + Math.abs(y - 1) >= 9) floors.push({ x, y });
-  const nGuards = Math.max(1, 2 + level);
+  const nGuards = level < 0 ? 1 : [2, 3, 3][level];
   const guards = [];
   for (let i = 0; i < nGuards && floors.length; i++) { const f = floors.splice(rand(0, floors.length - 1), 1)[0]; guards.push({ x: f.x, y: f.y, dir: pick([[1, 0], [-1, 0], [0, 1], [0, -1]]), alert: 0, last: null }); }
-  const sight = 4 + Math.max(0, level);
+  const sight = [3, 3, 4][Math.max(0, level)];
+  const pace = [0.5, 0.6, 0.7][Math.max(0, level)]; // chance a guard moves each turn
   // shortest path length decides how long the night lasts
   const dist = (() => { const seen = new Set(['1,1']); let q = [[1, 1]], d = 0;
     while (q.length) { const nq = []; for (const [x, y] of q) { if (x === exit.x && y === exit.y) return d;
@@ -1470,8 +1471,9 @@ function startEscape(level, done) {
   const moveGuards = () => {
     for (const gd of guards) {
       const sees = seen(gd).includes(player.x + ',' + player.y);
-      if (sees) { gd.alert = 4; gd.last = { x: player.x, y: player.y }; }
-      if (gd.alert > 0 && gd.last) { stepToward(gd, gd.last.x, gd.last.y); gd.alert--; if (gd.x === gd.last.x && gd.y === gd.last.y) gd.alert = 0; continue; }
+      if (!sees && !gd.alert && !chance(pace)) continue;
+      if (sees) { gd.alert = 3; gd.last = { x: player.x, y: player.y }; }
+      if (gd.alert > 0 && gd.last) { if (!sees && !chance(0.7)) continue; stepToward(gd, gd.last.x, gd.last.y); gd.alert--; if (gd.x === gd.last.x && gd.y === gd.last.y) gd.alert = 0; continue; }
       const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => open(gd.x + dx, gd.y + dy) && gd.x + dx < W - 1);
       const fwd = dirs.filter(([dx, dy]) => !(dx === -gd.dir[0] && dy === -gd.dir[1]));
       const choice = fwd.find(d => d[0] === gd.dir[0] && d[1] === gd.dir[1]) && chance(0.7) ? gd.dir : pick(fwd.length ? fwd : dirs);
