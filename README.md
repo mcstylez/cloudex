@@ -22,6 +22,23 @@ A text-based life simulator inspired by the classic "life sim" genre. Live a who
   - *Escape:* a turn-based maze where guards patrol and chase you on sight, and you must reach the gate before sunrise.
   - *Riot:* knock out guards as they pop up without hitting fellow inmates.
   - A successful escape makes you a fugitive until the police catch you or you turn yourself in.
+- **Politics:** each of the 26 countries has its own system.
+  - **Systems:** presidential, parliamentary, semi-presidential, one-party (China) and dominant-party (Russia, Egypt).
+  - **Electoral rules:** first-past-the-post, party lists, mixed systems and MMP, with real seat counts and thresholds, two-round presidential runoffs, term limits, voting ages and compulsory voting.
+  - **Offices:** city council, mayor (appointed in the Netherlands), regional office (Governor, Premier, Minister-President, Chief Minister, …), national legislator for your constituency or district (or a party-list seat), cabinet minister, party leader, and head of government.
+  - **The whole country is simulated:** every seat is decided at each election, coalitions are formed, an election map shows districts by city and region, and parties' polling shifts year to year.
+  - **Parties:** join one of the fictional, country-flavoured parties, or found your own (pick a name and ideology), then grow it with recruiting, rallies and media blitzes.
+  - **Campaigning:** fundraise, knock on doors, hold rallies, run ads, run a social media campaign, and debate. Reputation, money, party popularity, fame and looks all affect your vote share.
+  - **Laws change gameplay:** tax (your take-home pay), healthcare (doctor costs), tuition, minimum wage, cannabis, policing (crime risk), climate, housing, immigration and pensions. Governments you didn't elect pass laws too.
+  - **Office life:** approval ratings, scandals, lobbyists, protests, disasters, coalition crises and summits.
+  - **China:** climb party ranks from Village Official to General Secretary, build guanxi, and dodge anti-corruption probes.
+  - **Dominant-party states:** opposition politicians face raids and arrests.
+- **Social media:** a fame stat that helps in politics, dating and acting. Each platform plays differently:
+  - *YouTube:* long-form uploads in 8 categories, honest vs clickbait thumbnails, a monetization threshold, community strikes, collabs, and a back catalog that keeps earning for years.
+  - *TikTok:* new trends every year (some dangerous), very random virality and For You page hits, LIVE gifts, Creator Rewards, and followers that drop fast if you stop posting.
+  - *Instagram:* looks-driven post types (fake travel photos can get exposed), engagement rate, buying fake followers and purges, negotiable brand deals, and verification.
+  - *Twitch:* live streams with categories and stream lengths that drain stamina, concurrent viewers, Affiliate and Partner tiers, recurring subs, chat moments (troll raids, raids, donations) and strict bans.
+  - *Kick:* a smaller audience but a 95% revenue split, gambling and controversial IRL streams, and exclusive contract offers that pull you off Twitch.
 - **Assets:** houses (cash or mortgage), cars, debt and net worth.
 - **Generations:** continue as your child after you die and inherit the estate. Your family tree is tracked.
 
@@ -34,5 +51,8 @@ A text-based life simulator inspired by the classic "life sim" genre. Live a who
 - `js/events.js`: random yearly events (general, country-specific, prison)
 - `js/prison.js`: crimes, trials, prison life, parole, fugitives
 - `js/minigames.js`: escape and riot minigames
+- `js/politics-data.js`: political systems, parties and issues for every country
+- `js/politics.js`: elections, offices, parties, laws and political events
+- `js/social.js`: social media platforms
 - `js/game.js`: game engine, menus, modals, rendering, saving
 - `tools/build_artifact.py`: bundles everything into `dist/lifetime.html`, a single-file version of the game

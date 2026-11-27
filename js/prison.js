@@ -13,9 +13,12 @@ function crime(k) {
   if (!useAct('crime_' + k, 2)) return say('The police are on high alert. Lay low until next year.', '🚓', '', { nolog: true });
   S.crimes++; karma(-5);
   let caught = c.caught + (S.fugitive ? 0.1 : 0) - (S.record.length ? 0 : 0.05);
+  if (law('police') === 0) caught += 0.08; else if (law('police') === 1) caught -= 0.08;
+  if (k === 'drugs') caught += law('cannabis') === 0 ? -0.15 : law('cannabis') === 1 ? 0.15 : 0;
   if (c.smarts && S.stats.smarts < c.smarts) caught += 0.3;
   if (chance(caught)) return arrest(c);
   let loot = rand(c.loot[0], c.loot[1]);
+  if (k === 'drugs' && law('cannabis') === 0) loot = Math.round(loot / 2);
   if (k === 'embezzle') loot = Math.round(S.job.salary * rand(10, 80) / 100);
   if (k === 'assault') stat('health', -rand(0, 6));
   S.money += loot; stat('happy', loot ? 3 : 1);
@@ -52,6 +55,8 @@ function prisonName(years) {
 }
 function goToJail(years, crimeName, prefix = '') {
   S.jail = years; S.record.push(crimeName); S.fugitive = false;
+  if (S.pol && S.pol.office) { log(`I was removed as ${S.pol.office.title}.`); if (S.nation && S.nation.head && S.nation.head.player) S.nation.head = { name: npcName(), party: S.pol.party, since: S.age, player: false }; S.pol.office = null; }
+  if (S.pol) S.pol.cand = null;
   S.prison = { name: prisonName(years), security: S.age < 18 ? 0 : years <= 3 ? 0 : years <= 9 ? 1 : 2, respect: S.prison ? Math.round(S.prison.respect / 2) : rand(5, 20), served: 0, total: years, gang: null, behavior: 0, parole: false, bribed: false };
   stat('happy', -20);
   if (S.job) { log(`I lost my job at ${S.job.company}.`); endJob(); }

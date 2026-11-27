@@ -211,3 +211,26 @@ svg.av { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Politics ---------- */
+.pol-head { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.pol-flag { font-size: 34px; }
+.pol-explain p { font-size: 13.5px; }
+.ctitle.sm { font-size: 16px; margin: 0 0 8px; }
+.seatbar { position: relative; display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: var(--track); margin: 4px 0; }
+.seatbar i { display: block; height: 100%; }
+.seatbar .majline { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--text); opacity: .7; }
+.legend { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 10px; text-align: left; }
+.lg { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.lg-n { flex: 1; min-width: 0; font-weight: 700; }
+.lg-n em { font-style: normal; font-size: 10px; background: var(--green); color: #fff; border-radius: 4px; padding: 1px 4px; margin-left: 2px; }
+.lg-v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; flex: none; }
+.big-dot { width: 20px; height: 20px; margin: 0; }
+.huge-dot { width: 54px; height: 54px; margin: 0; }
+.ideo { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin: 10px 0 4px; }
+.ideo-track { position: relative; flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #d63c3c, #b0b6c3 50%, #2f5fb5); }
+.ideo-track i { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--card); transform: translate(-50%, -50%); }
+.list-seats { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; background: var(--card); }
+.ls { border-left: 6px solid var(--c); background: var(--sunk); border-radius: 6px; padding: 4px 8px; font-size: 13px; font-weight: 800; }
+.m-input { width: 100%; font: inherit; font-size: 16px; padding: 11px 12px; border-radius: 12px; border: 2px solid var(--border); background: var(--sunk); color: var(--text); margin: -6px 0 14px; }

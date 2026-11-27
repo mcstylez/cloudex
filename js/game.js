@@ -19,6 +19,12 @@ function stat(k, d) { S.stats[k] = clamp(S.stats[k] + d); }
 function karma(d) { S.karma = clamp(S.karma + d); }
 function log(text) { if (text) S.log[S.log.length - 1].lines.push(text); }
 function startYear() { S.log.push({ age: S.age, lines: [] }); if (S.log.length > 200) S.log.shift(); }
+function taxRate() { const t = typeof law === 'function' ? law('tax') : undefined; return t === 0 ? 0.8 : t === 1 ? 0.68 : 0.75; }
+function healthCost() { const h = typeof law === 'function' ? law('health') : undefined; return h === 0 ? 0.25 : h === 1 ? 1.3 : 1; }
+function yearLaws() {
+  if (law('climate') === 0) stat('health', 1);
+  if (law('climate') === 1 && S.age >= 18) S.money += 300;
+}
 function useAct(key, max) { S.yearActs[key] = (S.yearActs[key] || 0) + 1; return S.yearActs[key] <= max; }
 
 const getPartner = () => S.rels.find(r => r.alive && ['partner', 'fiance', 'spouse'].includes(r.type));
@@ -87,7 +93,7 @@ function baseLife(o) {
     stats: { happy: rand(70, 100), health: rand(80, 100), smarts: rand(5, 100), looks: rand(5, 100) },
     karma: 50, money: 0, loans: 0,
     edu: { level: 0, current: null, year: 0, major: null, gradType: null, fund: null, degrees: [], majors: [], grads: [], dropped: false, exams: [], examScore: null, uni: null, prestige: 0, tuition: 0 },
-    app: o.app || randomAppearance(o.gender, o.country), prison: null, fugitive: false, fugitiveLeft: 0,
+    app: o.app || randomAppearance(o.gender, o.country), prison: null, pol: null, nation: null, social: null, fugitive: false, fugitiveLeft: 0,
     job: null, jobs: [], retired: false, pension: 0,
     jail: 0, record: [], crimes: 0, diseases: [], rels: [], assets: [], log: [], nextId: 1,
     flags: {}, yearActs: {}, pregnant: false, license: false, cause: null, generation: 1, lineage: [],
@@ -118,6 +124,7 @@ function newLife(o = {}) {
     S.rels.push(s);
     log(`I have an older ${relLabel(s).toLowerCase()}, ${s.first} (age ${s.age}).`);
   }
+  polInit();
   closeSheet();
   hideScreen();
   save(); render();
@@ -129,6 +136,7 @@ function ageUp() {
   closeSheet();
   S.age++;
   startYear();
+  yearSocial(); // uses last year's activity before it resets
   S.yearActs = {};
   yearRelatives();
   yearFamily();
@@ -136,6 +144,8 @@ function ageUp() {
   yearMoney();
   yearHealth();
   yearMilestones();
+  yearPolitics();
+  yearLaws();
   if (S.alive) checkDeath();
   if (S.alive) yearEvents();
   render(); save();
@@ -204,7 +214,7 @@ function yearFamily() {
 
 function chargeTuition() {
   const e = S.edu;
-  const t = e.tuition || (e.current === 'uni' ? schoolOf().tuition : gradTuition(e.gradType));
+  const t = Math.round((e.tuition || (e.current === 'uni' ? schoolOf().tuition : gradTuition(e.gradType))) * (law('tuition') === 0 ? 0 : law('tuition') === 1 ? 1.3 : 1));
   if (e.fund === 'loans') S.loans += t;
   else if (e.fund === 'self') S.money -= t;
 }
@@ -256,17 +266,17 @@ function yearEducation() {
 function yearJob() {
   const j = S.job;
   if (j) {
-    S.money += Math.round(j.salary * 0.75); // after taxes
+    S.money += Math.round(j.salary * taxRate()); // after taxes
     j.years++; j.levelYears++;
     j.perf = clamp(j.perf + rand(-10, 7) + Math.round((S.stats.smarts - 50) / 25) + Math.round((S.stats.happy - 50) / 30));
-    j.salary = Math.round(j.salary * 1.02);
+    j.salary = Math.round(j.salary * (law('immigration') === 0 ? 1.03 : law('immigration') === 1 ? 1.015 : 1.02));
     if (j.perf < 15 && chance(0.6)) {
       log(`I was fired from my job as ${aOrAn(j.title)} ${j.title} at ${j.company}.`);
       stat('happy', -12); endJob();
       modal({ emoji: '📦', title: 'Fired!', text: `You were fired from ${j.company} for poor performance.`, options: [{ label: 'Ugh' }] });
     }
   }
-  if (S.retired) S.money += S.pension;
+  if (S.retired) S.money += Math.round(S.pension * (law('pensions') === 0 ? 1.25 : law('pensions') === 1 ? 0.85 : 1));
   S.jobBoard = null;
 }
 
@@ -290,7 +300,7 @@ function yearMoney() {
     if (S.loans === 0) log('I finished paying off all my debt!');
   }
   for (const a of S.assets) {
-    if (a.kind === 'house') { a.value = Math.round(a.value * (1 + rand(-4, 8) / 100)); S.money -= Math.round(a.value * 0.01); }
+    if (a.kind === 'house') { a.value = Math.round(a.value * (1 + (rand(-4, 8) + (law('housing') === 1 ? 2 : 0)) / 100)); S.money -= Math.round(a.value * 0.01); }
     else { a.value = Math.round(a.value * 0.86); S.money -= Math.round(a.paid * 0.02); }
   }
   if (S.money < 0 && S.age >= 18) { stat('happy', -4); if (S.money < -10000) log('I\'m struggling with debt.'); }
@@ -430,7 +440,8 @@ function jobReq(c) {
 
 function jobBoard() {
   if (!S.jobBoard) {
-    S.jobBoard = CAREERS.map(c => ({ career: c.id, company: pick(c.co || DEFAULT_CO), salary: Math.round(c.pay[0] * (0.9 + Math.random() * 0.25) / 100) * 100 }));
+    const wage = c => c.edu === 0 ? (law('wage') === 0 ? 1.15 : law('wage') === 1 ? 0.9 : 1) : 1;
+    S.jobBoard = CAREERS.map(c => ({ career: c.id, company: pick(c.co || DEFAULT_CO), salary: Math.round(c.pay[0] * wage(c) * (0.9 + Math.random() * 0.25) / 100) * 100 }));
   }
   return S.jobBoard;
 }
@@ -441,7 +452,7 @@ function applyJob(listing) {
   const bonuses = [0.25, 0, -0.2].sort(() => Math.random() - 0.5);
   modal({ emoji: '🤝', title: `Interview at ${listing.company}`, text: `"${q.q}"`, options: q.a.map((ans, i) => ({ label: ans, fn: () => {
     let p = 0.45 + (S.stats.smarts - 50) / 200 + (S.stats.looks - 50) / 300 + bonuses[i];
-    if (c.looks) p += (S.stats.looks - c.looks) / 100;
+    if (c.looks) p += (S.stats.looks - c.looks) / 100 + fame() / 200;
     if (S.record.length) p -= 0.15;
     if (S.fugitive) p -= 0.2;
     p += (S.edu.prestige || 0) * 0.03;
@@ -460,6 +471,7 @@ function applyJob(listing) {
 }
 
 function promote() {
+  if (!S.job) return;
   const j = S.job, c = CAREER[j.career];
   if (!useAct('promo', 1)) return say('You already asked for a promotion this year.', '⏳', '', { nolog: true });
   if (j.level >= c.titles.length - 1) return say('You are already at the top of your career!', '🏆', '', { nolog: true });
@@ -474,12 +486,14 @@ function promote() {
   return say(`I asked for a promotion and was denied.`, '🙅', 'Denied');
 }
 function askRaise() {
+  if (!S.job) return;
   const j = S.job;
   if (!useAct('raise', 1)) return say('You already asked for a raise this year.', '⏳', '', { nolog: true });
   if (chance(j.perf / 150)) { const r = rand(4, 12); j.salary = Math.round(j.salary * (1 + r / 100)); return say(`I asked for a raise and got a ${r}% bump to ${fmt(j.salary)}!`, '💰', 'Raise!'); }
   j.perf = clamp(j.perf - 7); return say('I asked for a raise and was turned down.', '🙅', 'Denied');
 }
 function workHarder() {
+  if (!S.job) return;
   if (!useAct('work', 3)) return say('You\'re burnt out. Try again next year.', '😩', '', { nolog: true });
   S.job.perf = clamp(S.job.perf + rand(4, 12)); stat('happy', -rand(0, 3)); stat('health', -rand(0, 1));
   return say('I worked harder at my job.', '💪', 'Hard Work');
@@ -508,7 +522,7 @@ function selfCare(key, max, msg, fx) {
   return say(msg, '✨', '');
 }
 function doctor(d) {
-  const D = DISEASES[d];
+  const D = Object.assign({}, DISEASES[d], { cost: Math.round(DISEASES[d].cost * healthCost()) });
   if (S.money < D.cost && S.age >= 18) return say(`You can't afford treatment (${fmt(D.cost)}).`, '💳', '', { nolog: true });
   if (S.age >= 18) S.money -= D.cost;
   if (chance(D.cure)) { S.diseases = S.diseases.filter(x => x !== d); stat('health', rand(3, 10)); stat('happy', 5); return say(`The doctor successfully treated my ${d.toLowerCase()}.`, '🩺', 'Cured!'); }
@@ -516,7 +530,7 @@ function doctor(d) {
 }
 function checkup() {
   if (!useAct('checkup', 1)) return say('You already had a check-up this year.', '🩺', '', { nolog: true });
-  const cost = S.age >= 18 ? 150 : 0; S.money -= cost;
+  const cost = S.age >= 18 ? Math.round(150 * healthCost()) : 0; S.money -= cost;
   stat('health', rand(1, 5));
   return say(S.diseases.length ? `I had a check-up. The doctor reminded me about my ${S.diseases.join(', ').toLowerCase()}.` : 'I had a check-up and the doctor said I\'m in good shape.', '🩺', 'Check-up');
 }
@@ -574,6 +588,8 @@ function emigrate(country) {
   S.country = c.name; S.city = pick(c.cities);
   if (S.job) { log(`I quit my job at ${S.job.company}.`); endJob(); }
   S.jobBoard = null; S.market = null;
+  if (S.pol) { if (S.pol.office) log(`I gave up my position as ${S.pol.office.title}.`); Object.assign(S.pol, { office: null, cand: null, party: null, leader: false, camp: 0 }); S.pol.rep = Math.round(S.pol.rep / 3); }
+  polInit();
   stat('happy', 5);
   closeSheet();
   return say(`I emigrated to ${S.city}, ${c.name}.`, c.flag, 'New Home');
@@ -584,7 +600,7 @@ function findDate(gender) {
   const p = makePerson({ type: 'partner', gender, age, rel: rand(45, 75) });
   modal({ emoji: '💘', title: 'Match!', text: `You matched with ${nm(p)}, age ${p.age}${p.job ? `, ${aOrAn(p.job)} ${p.job.toLowerCase()}` : ''}.\nLooks: ${p.looks}%  •  Smarts: ${p.smarts}%`, options: [
     { label: 'Ask them out', fn: () => {
-      if (chance(clamp(0.4 + (S.stats.looks - p.looks) / 150 + (S.stats.happy - 50) / 300, 0.08, 0.92))) { S.rels.push(p); stat('happy', 8); return { emoji: '❤️', title: 'It\'s a Date!', text: `I started dating ${nm(p)}.` }; }
+      if (chance(clamp(0.4 + (S.stats.looks - p.looks) / 150 + (S.stats.happy - 50) / 300 + fame() / 300, 0.08, 0.95))) { S.rels.push(p); stat('happy', 8); return { emoji: '❤️', title: 'It\'s a Date!', text: `I started dating ${nm(p)}.` }; }
       stat('happy', -4); return { emoji: '💔', title: 'Rejected', text: `${p.first} turned me down.` };
     } },
     { label: 'Keep looking', fn: () => { findDate(gender); return null; } },
@@ -695,7 +711,7 @@ function market() {
   if (!S.market || S.market.age !== S.age) {
     S.market = {
       age: S.age,
-      houses: Array.from({ length: 6 }, () => { const t = pick(HOUSE_TYPES); return { kind: 'house', icon: t.icon, name: t.name, beds: rand(1, 6), price: Math.round(rand(t.min, t.max) / 1000) * 1000, built: 2026 - rand(0, 90) }; }),
+      houses: Array.from({ length: 6 }, () => { const t = pick(HOUSE_TYPES); return { kind: 'house', icon: t.icon, name: t.name, beds: rand(1, 6), price: Math.round(rand(t.min, t.max) * (law('housing') === 0 ? 0.9 : law('housing') === 1 ? 0.95 : 1) / 1000) * 1000, built: 2026 - rand(0, 90) }; }),
       cars: Array.from({ length: 6 }, () => { const t = pick(CAR_TYPES); return { kind: 'car', icon: t.icon, name: `${pick(CAR_BRANDS)} ${t.name}`, price: Math.round(rand(t.min, t.max) / 100) * 100 }; })
     };
   }
@@ -740,6 +756,9 @@ function ribbon() {
   if (S.age >= 100) return ['🕰️', 'Ancient'];
   if (S.age < 18) return ['🥀', 'Short-Lived'];
   if (nw >= 10000000) return ['💰', 'Rich'];
+  if (S.pol && S.pol.history.some(h => h.startsWith(POL[S.country].head) || h.startsWith('General Secretary'))) return ['🏛️', 'Head of State'];
+  if (S.pol && S.pol.history.length >= 2) return ['🗳️', 'Politician'];
+  if (S.social && totalFollowers() >= 1000000) return ['🤳', 'Influencer'];
   if (S.fugitive) return ['🕵️', 'Outlaw'];
   if (S.flags.escaped) return ['🏃', 'Escape Artist'];
   if (S.record.length >= 3) return ['🔫', 'Criminal'];
@@ -763,6 +782,8 @@ function continueAs(childId) {
   const other = old.rels.find(r => r.alive && r.type === 'spouse') || old.rels.find(r => r.alive && (r.type === 'partner' || r.type === 'fiance'));
   S = baseLife({ first: ch.first, last: ch.last, gender: ch.gender, age: ch.age, country: old.country, city: old.city, app: ch.app });
   S.nextId = old.nextId; S.generation = old.generation + 1;
+  if (old.nation && old.nation.country === S.country) { S.nation = old.nation; if (S.nation.head && S.nation.head.player) S.nation.head = { name: npcName(), party: S.nation.head.party, since: S.age, player: false }; S.nation.parties.forEach(pt => { if (pt.own) { pt.own = false; pt.leader = npcName(); } }); }
+  polInit();
   S.lineage = old.lineage.concat([{ name: `${old.first} ${old.last}`, age: old.age, cause: old.cause, ribbon: oldRibbon }]);
   S.stats.smarts = ch.smarts; S.stats.looks = ch.looks;
   S.money = share;
@@ -800,15 +821,16 @@ function showModal() {
   const m = Q[0];
   modalOpen = true;
   wrap.classList.remove('hidden');
-  box.innerHTML = `<div class="m-emoji">${m.emoji || '💬'}</div>${m.title ? `<div class="m-title">${esc(m.title)}</div>` : ''}<div class="m-text">${esc(m.text || '').replace(/\n/g, '<br>')}</div><div class="m-opts"></div>`;
+  box.innerHTML = `<div class="m-emoji">${m.emoji || '💬'}</div>${m.title ? `<div class="m-title">${esc(m.title)}</div>` : ''}<div class="m-text">${esc(m.text || '').replace(/\n/g, '<br>')}</div>${m.input ? `<input id="mInput" class="m-input" maxlength="${m.input.max || 30}" placeholder="${esc(m.input.placeholder || '')}" aria-label="${esc(m.title || 'Input')}">` : ''}<div class="m-opts"></div>`;
   const wrapOpts = box.querySelector('.m-opts');
   m.options.forEach(o => {
     const b = document.createElement('button');
     b.className = 'm-btn';
     b.textContent = o.label;
     b.onclick = () => {
+      const val = m.input ? $('#mInput').value : undefined;
       Q.shift(); handling = true;
-      try { const r = o.fn ? o.fn() : null; if (r) showResult(r, m); }
+      try { const r = o.fn ? o.fn(val) : null; if (r) showResult(r, m); }
       catch (err) { console.error(err); }
       finally { handling = false; }
       showModal(); render(); save(); drawSheet();
@@ -816,6 +838,7 @@ function showModal() {
     wrapOpts.appendChild(b);
   });
   box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+  if (m.input) setTimeout(() => { const i = $('#mInput'); if (i) i.focus(); }, 50);
 }
 
 /* ================= Sheets (menus) ================= */
@@ -929,7 +952,10 @@ function jobsSheet() {
 function activitiesSheet() {
   const a = S.age, items = [];
   if (S.jail > 0) return prisonSheet();
-  if (a < 3) return [{ html: '<div class="big">🍼</div><p>You\'re just a baby! Age up to unlock activities.</p>' }];
+  items.push({ h: 'Public Life' });
+  items.push({ icon: '🏛️', title: 'Politics', sub: S.pol && S.pol.office ? S.pol.office.title : `${POL[S.country].head} · ${POL[S.country].legis}`, fn: () => openSheet('Politics', politicsSheet) });
+  items.push({ icon: '📱', title: 'Social Media', sub: S.age < 13 ? 'Opens at 13' : `Fame ${fame()}% · ${compact(S.social ? totalFollowers() : 0)} followers`, fn: () => openSheet('Social Media', socialSheet) });
+  if (a < 3) return items.concat([{ html: '<div class="big">🍼</div><p>You\'re just a baby! Age up to unlock more activities.</p>' }]);
   if (S.fugitive) items.push({ html: '<div class="big">🕵️</div><p>You are a <b>fugitive</b>. The police are looking for you, and every year there\'s a chance they find you.</p>' }, { icon: '🙋', title: 'Turn yourself in', sub: 'A shorter sentence than getting caught', fn: () => confirmThen('Turn yourself in to the police?', () => { turnSelfIn(); return null; }) });
   items.push({ h: 'Mind & Body' });
   items.push({ icon: '🚶', title: 'Go for a walk', fn: () => selfCare('walk', 2, `I went for a walk around ${S.city}.`, { health: [0, 3], happy: [1, 3] }) });
@@ -968,7 +994,7 @@ function activitiesSheet() {
 function doctorSheet() {
   const items = [{ icon: '📋', title: 'General check-up', sub: S.age >= 18 ? '$150' : 'Free (parents pay)', fn: checkup }];
   if (S.diseases.length) items.push({ h: 'My Conditions' });
-  for (const d of S.diseases) { const D = DISEASES[d]; items.push({ icon: '🤒', title: d, sub: `Treatment: ${S.age >= 18 ? fmt(D.cost) : 'parents pay'} • ${Math.round(D.cure * 100)}% success`, fn: () => doctor(d) }); }
+  for (const d of S.diseases) { const D = DISEASES[d]; items.push({ icon: '🤒', title: d, sub: `Treatment: ${S.age >= 18 ? fmt(D.cost * healthCost()) : 'parents pay'} • ${Math.round(D.cure * 100)}% success`, fn: () => doctor(d) }); }
   if (!S.diseases.length) items.push({ html: '<p class="muted">You have no known health conditions. 🎉</p>' });
   return items;
 }
@@ -1070,6 +1096,9 @@ function profileSheet() {
   rows.splice(3, 0, ['Look', describeLook(S.app)]);
   if (S.edu.uni) rows.push(['University', S.edu.uni]);
   if (S.fugitive) rows.push(['Status', 'Fugitive']);
+  rows.push(['Fame', `${fame()}%`]);
+  if (S.pol && S.pol.party) rows.push(['Political party', S.pol.party]);
+  if (S.pol && S.pol.history.length) rows.push(['Political career', S.pol.history.join(' → ')]);
   const items = [{ html: `<div class="big">${avatarSVG(S, 110)}</div><div class="ctitle">${esc(S.first + ' ' + S.last)}</div>` + rows.map(([k, v]) => `<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`).join('') }];
   if (S.lineage.length) { items.push({ h: 'Family Tree' }); S.lineage.forEach((l, i) => items.push({ icon: l.ribbon ? l.ribbon[0] : '🪦', title: l.name, sub: `Generation ${i + 1} • Died at ${l.age} from ${l.cause}` })); }
   return items;
@@ -1092,6 +1121,8 @@ function occupationLabel() {
   if (!S.alive) return 'Deceased';
   if (S.jail > 0) return 'Prisoner';
   if (S.fugitive && !S.job) return 'Fugitive';
+  if (S.pol && S.pol.office && S.pol.office.key !== 'council' && !(S.pol.office.key === 'china' && S.pol.office.rank === 0)) return S.pol.office.title;
+  if (!S.job && !S.edu.current && S.social && S.social.yearEarned >= 15000) return 'Content Creator';
   if (S.job) return S.job.title;
   if (S.edu.current) return S.edu.current === 'school' ? `${stageName()} Student` : S.edu.current === 'uni' ? `${S.edu.uni || 'University'} Student` : `${GRAD[S.edu.gradType].name} Student`;
   if (S.retired) return 'Retired';
@@ -1196,8 +1227,10 @@ function showDeath() {
     `Net worth: ${fmt(netWorth())}`,
     sp.length ? `Spouse: ${sp.map(nm).join(', ')}` : 'Never married',
     `Children: ${kidsAll.length ? kidsAll.map(k => k.first).join(', ') : 'None'}`,
-    S.record.length ? `Criminal record: ${S.record.join(', ')}` : 'Clean criminal record'
-  ];
+    S.record.length ? `Criminal record: ${S.record.join(', ')}` : 'Clean criminal record',
+    S.pol && S.pol.history.length ? `Political career: ${S.pol.history.join(' → ')}` : null,
+    S.social && totalFollowers() ? `Social media: ${compact(totalFollowers())} followers` : null
+  ].filter(Boolean);
   const hs = heirs();
   scr.innerHTML = `<div class="death">
     <div class="tomb">${avatarSVG(Object.assign({}, S, { alive: false }), 96)}<span>🪦</span></div>

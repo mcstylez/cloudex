@@ -216,6 +216,29 @@ svg.av { display: block; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* ---------- Politics ---------- */
+.pol-head { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.pol-flag { font-size: 34px; }
+.pol-explain p { font-size: 13.5px; }
+.ctitle.sm { font-size: 16px; margin: 0 0 8px; }
+.seatbar { position: relative; display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: var(--track); margin: 4px 0; }
+.seatbar i { display: block; height: 100%; }
+.seatbar .majline { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--text); opacity: .7; }
+.legend { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 10px; text-align: left; }
+.lg { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.lg-n { flex: 1; min-width: 0; font-weight: 700; }
+.lg-n em { font-style: normal; font-size: 10px; background: var(--green); color: #fff; border-radius: 4px; padding: 1px 4px; margin-left: 2px; }
+.lg-v { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; flex: none; }
+.big-dot { width: 20px; height: 20px; margin: 0; }
+.huge-dot { width: 54px; height: 54px; margin: 0; }
+.ideo { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin: 10px 0 4px; }
+.ideo-track { position: relative; flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #d63c3c, #b0b6c3 50%, #2f5fb5); }
+.ideo-track i { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--card); transform: translate(-50%, -50%); }
+.list-seats { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; background: var(--card); }
+.ls { border-left: 6px solid var(--c); background: var(--sunk); border-radius: 6px; padding: 4px 8px; font-size: 13px; font-weight: 800; }
+.m-input { width: 100%; font: inherit; font-size: 16px; padding: 11px 12px; border-radius: 12px; border: 2px solid var(--border); background: var(--sunk); color: var(--text); margin: -6px 0 14px; }
+
 </style>
 <div id="app">
     <header id="topbar">
@@ -1222,9 +1245,12 @@ function crime(k) {
   if (!useAct('crime_' + k, 2)) return say('The police are on high alert. Lay low until next year.', '🚓', '', { nolog: true });
   S.crimes++; karma(-5);
   let caught = c.caught + (S.fugitive ? 0.1 : 0) - (S.record.length ? 0 : 0.05);
+  if (law('police') === 0) caught += 0.08; else if (law('police') === 1) caught -= 0.08;
+  if (k === 'drugs') caught += law('cannabis') === 0 ? -0.15 : law('cannabis') === 1 ? 0.15 : 0;
   if (c.smarts && S.stats.smarts < c.smarts) caught += 0.3;
   if (chance(caught)) return arrest(c);
   let loot = rand(c.loot[0], c.loot[1]);
+  if (k === 'drugs' && law('cannabis') === 0) loot = Math.round(loot / 2);
   if (k === 'embezzle') loot = Math.round(S.job.salary * rand(10, 80) / 100);
   if (k === 'assault') stat('health', -rand(0, 6));
   S.money += loot; stat('happy', loot ? 3 : 1);
@@ -1261,6 +1287,8 @@ function prisonName(years) {
 }
 function goToJail(years, crimeName, prefix = '') {
   S.jail = years; S.record.push(crimeName); S.fugitive = false;
+  if (S.pol && S.pol.office) { log(`I was removed as ${S.pol.office.title}.`); if (S.nation && S.nation.head && S.nation.head.player) S.nation.head = { name: npcName(), party: S.pol.party, since: S.age, player: false }; S.pol.office = null; }
+  if (S.pol) S.pol.cand = null;
   S.prison = { name: prisonName(years), security: S.age < 18 ? 0 : years <= 3 ? 0 : years <= 9 ? 1 : 2, respect: S.prison ? Math.round(S.prison.respect / 2) : rand(5, 20), served: 0, total: years, gang: null, behavior: 0, parole: false, bribed: false };
   stat('happy', -20);
   if (S.job) { log(`I lost my job at ${S.job.company}.`); endJob(); }
@@ -1582,6 +1610,1223 @@ function startRiot(level, done) {
 }
 
 'use strict';
+/* ================= Political systems by country =================
+   Party names are fictional but modelled on each country's political landscape.
+   headMode: 'direct' (voters elect the leader) | 'parliament' (leader of the largest bloc) | 'party' (one-party state)
+   elec: 'fptp' single-member districts | 'pr' party lists | 'mixed' half districts, half lists | 'mmp' districts + compensatory lists | 'tworound'
+   regions: parallel to the country's cities (null = no elected regional office)
+   parties: [name, short, ideology -100 (left) … 100 (right), colour, starting support %] */
+const POL = {};
+const pol = (c, o) => { POL[c] = Object.assign({ localTerm: 4, votingAge: 18, local: 'Mayor', council: 'City Council', threshold: 0, headLimit: 0, flags: [] }, o); };
+
+pol('United States', { system: 'Federal presidential republic', head: 'President', headMode: 'direct', headTerm: 4, headLimit: 2, headMinAge: 35,
+  legis: 'House of Representatives', member: 'Representative', district: 'Congressional District', seats: 435, term: 2, elec: 'fptp', minAge: 25,
+  region: 'Governor', regions: ['New York','California','Illinois','Texas','Arizona','Washington','Florida','Colorado','Massachusetts','Georgia'],
+  parties: [['Progressive Party','PRG',-35,'#2f6fde',47],['Liberty Party','LIB',45,'#d63c3c',46],['Green Alliance','GRN',-75,'#2fa36b',3],['Freedom Movement','FRM',75,'#e0b100',4]],
+  note: 'Two big parties dominate. Presidents can serve at most two terms.' });
+pol('Canada', { system: 'Federal parliamentary democracy & constitutional monarchy', head: 'Prime Minister', headMode: 'parliament',
+  legis: 'House of Commons', member: 'Member of Parliament', district: 'Riding', seats: 343, term: 4, elec: 'fptp', minAge: 18,
+  region: 'Premier', regions: ['Ontario','British Columbia','Quebec','Alberta','Ontario','Alberta','Nova Scotia'],
+  parties: [['Liberal Centre','LC',-15,'#d63c3c',36],['Conservative Union','CU',40,'#2f5fb5',36],['New Labour Democrats','NLD',-50,'#f08a24',15],['Bloc Régional','BR',-20,'#3bb3e0',7],['Green Canada','GC',-60,'#2fa36b',6]],
+  note: 'The monarch is head of state; the Prime Minister runs the government.' });
+pol('Mexico', { system: 'Federal presidential republic', head: 'President', headMode: 'direct', headTerm: 6, headLimit: 1, headMinAge: 35,
+  legis: 'Chamber of Deputies', member: 'Federal Deputy', district: 'Electoral District', seats: 500, term: 3, elec: 'mixed', minAge: 21, localTerm: 3,
+  region: 'Governor', regions: ['Mexico City','Jalisco','Nuevo León','Puebla','Quintana Roo','Baja California'],
+  parties: [['Movimiento Renovación','MOR',-35,'#8b1e3f',52],['Acción Cívica','PAC',45,'#2f5fb5',20],['Partido Revolucionario','PRV',5,'#2fa36b',13],['Movimiento Naranja','MNA',-5,'#f08a24',11],['Verde Ecologista','PVE',0,'#7cc243',4]],
+  note: 'Presidents serve a single six-year term, the sexenio.' });
+pol('Brazil', { system: 'Federal presidential republic', head: 'President', headMode: 'direct', headTerm: 4, headLimit: 2, headMinAge: 35, twoRound: true,
+  legis: 'Chamber of Deputies', member: 'Federal Deputy', district: 'State list', seats: 513, term: 4, elec: 'pr', minAge: 21, votingAge: 16, flags: ['compulsory'],
+  region: 'Governor', regions: ['São Paulo','Rio de Janeiro','Federal District','Bahia','Ceará','Pernambuco'],
+  parties: [['Partido dos Trabalhadores Unidos','PTU',-45,'#d63c3c',30],['Partido Liberal Nacional','PLN',55,'#1f5fa8',28],['Centrão Democrático','CDE',10,'#e0b100',24],['Socialismo e Liberdade','PSL',-75,'#8e44ad',9],['Novo Rumo','NR',60,'#f08a24',9]],
+  note: 'Voting is compulsory from 18, optional from 16. Presidential elections go to a runoff if no one gets 50%.' });
+pol('Argentina', { system: 'Federal presidential republic', head: 'President', headMode: 'direct', headTerm: 4, headLimit: 2, headMinAge: 30, twoRound: true,
+  legis: 'Chamber of Deputies', member: 'National Deputy', district: 'Province list', seats: 257, term: 2, elec: 'pr', minAge: 25, votingAge: 16, flags: ['compulsory'],
+  region: 'Governor', regions: ['Buenos Aires City','Córdoba','Santa Fe','Mendoza','Buenos Aires Province'],
+  parties: [['Frente Justicialista','FJ',-30,'#4aa3df',34],['Libertad Radical','LR',70,'#7b3fa0',31],['Juntos por el Cambio','JC',25,'#e0b100',24],['Frente de Izquierda','FI',-85,'#c0392b',6],['Unión Federal','UF',5,'#2fa36b',5]],
+  note: 'Voting is compulsory. Half the Chamber is renewed every two years.' });
+pol('United Kingdom', { system: 'Parliamentary democracy & constitutional monarchy', head: 'Prime Minister', headMode: 'parliament',
+  legis: 'House of Commons', member: 'Member of Parliament', district: 'Constituency', seats: 650, term: 5, elec: 'fptp', minAge: 18,
+  region: 'Regional Mayor', regions: ['Greater London','Greater Manchester','West Midlands','West Yorkshire','Scotland','Liverpool City Region','West of England'],
+  parties: [['People\'s Labour','LAB',-30,'#d63c3c',33],['Conservative & Unionist League','CON',35,'#2f5fb5',22],['Sovereignty Party','SOV',65,'#16a3a3',20],['Liberal Alliance','LIB',-5,'#f0a020',13],['Green Britain','GRN',-60,'#2fa36b',9],['Scottish Nationalists','SNP',-25,'#e8d33f',3]],
+  note: 'First past the post often hands one party a big majority with well under half the vote.' });
+pol('Ireland', { system: 'Parliamentary republic', head: 'Taoiseach', headMode: 'parliament',
+  legis: 'Dáil Éireann', member: 'Teachta Dála (TD)', district: 'Dáil Constituency', seats: 174, term: 5, elec: 'pr', minAge: 21, localTerm: 5,
+  region: null, regions: [],
+  parties: [['Fianna Poblacht','FP',5,'#3fa34d',22],['Fine Náisiún','FN',15,'#2f6fde',21],['Sinn Éire','SE',-40,'#1f6b3a',23],['Social Democrats','SD',-45,'#8e44ad',7],['Irish Labour','LAB',-35,'#d63c3c',6],['Independents','IND',5,'#8a93a5',21]],
+  note: 'Multi-seat constituencies use the single transferable vote. Independents are unusually strong.' });
+pol('France', { system: 'Semi-presidential republic', head: 'President', headMode: 'direct', headTerm: 5, headLimit: 2, headMinAge: 18, twoRound: true,
+  legis: 'Assemblée nationale', member: 'Député', district: 'Circonscription', seats: 577, term: 5, elec: 'tworound', minAge: 18, localTerm: 6,
+  region: 'President of the Regional Council', regions: ['Île-de-France','Provence-Alpes-Côte d\'Azur','Auvergne-Rhône-Alpes','Occitanie','Provence-Alpes-Côte d\'Azur','Nouvelle-Aquitaine'],
+  parties: [['Rassemblement Patriote','RP',65,'#1f3b80',31],['Front Populaire Uni','FPU',-55,'#d63c3c',28],['Renaissance Centriste','RC',15,'#f0b400',21],['Républicains Unis','RU',40,'#2f6fde',10],['Les Écologistes','ECO',-50,'#2fa36b',10]],
+  note: 'The President is elected in two rounds and appoints a Prime Minister who needs the Assembly\'s support.' });
+pol('Germany', { system: 'Federal parliamentary republic', head: 'Chancellor', headMode: 'parliament',
+  legis: 'Bundestag', member: 'Member of the Bundestag', district: 'Wahlkreis', seats: 630, term: 4, elec: 'mmp', minAge: 18, threshold: 5, localTerm: 5,
+  region: 'Minister-President', regions: ['Berlin','Hamburg','Bavaria','North Rhine-Westphalia','Hesse','Saxony'],
+  parties: [['Christliche Union','CU',30,'#222222',29],['Alternative Partei','AP',70,'#3aa0d8',20],['Sozialdemokraten','SD',-25,'#d63c3c',16],['Die Grünen Bund','GB',-45,'#2fa36b',12],['Linke Liste','LL',-70,'#9b2b7a',9],['Freie Liberale','FL',35,'#f0d000',5],['Bündnis Sahra','BS',-30,'#7b3fa0',5]],
+  note: 'You get two votes: one for your Wahlkreis MP and one for a party. Parties need 5% to enter the Bundestag.' });
+pol('Netherlands', { system: 'Parliamentary democracy & constitutional monarchy', head: 'Prime Minister', headMode: 'parliament',
+  legis: 'Tweede Kamer', member: 'Member of the House', district: 'National list', seats: 150, term: 4, elec: 'pr', minAge: 18, threshold: 0.67, flags: ['appointedMayors'],
+  region: null, regions: [],
+  parties: [['Partij voor Vrijheid','PVV',70,'#1f3b80',22],['GroenLinks-Arbeid','GLA',-45,'#c0392b',17],['Volkspartij Liberaal','VVD',35,'#2f6fde',15],['Democraten 66','D66',-10,'#2fa36b',11],['Christen-Democratisch','CD',20,'#3d9a50',8],['Boer Burger Beweging','BBB',50,'#8bc34a',6],['Socialistische Partij','SP',-60,'#e53935',5],['Nieuw Contract','NC',10,'#283593',5],['Partij voor de Dieren','PvdD',-55,'#43a047',4],['Overige','OVR',0,'#8a93a5',7]],
+  note: 'One national list with no districts, so even tiny parties win seats. Mayors are appointed by the Crown, not elected.' });
+pol('Sweden', { system: 'Parliamentary democracy & constitutional monarchy', head: 'Prime Minister', headMode: 'parliament',
+  legis: 'Riksdag', member: 'Member of the Riksdag', district: 'Constituency list', seats: 349, term: 4, elec: 'pr', minAge: 18, threshold: 4,
+  local: 'Municipal Council Chair', region: 'Regional Council Chair', regions: ['Stockholm County','Västra Götaland','Skåne','Uppsala County','Västerbotten'],
+  parties: [['Arbetarnas Socialdemokrater','S',-25,'#d63c3c',33],['Svensk Tradition','ST',65,'#e0b100',20],['Moderata Samlingen','M',35,'#2f6fde',18],['Vänsterförbundet','V',-65,'#8b0000',8],['Centerpartiet Landsbygd','C',15,'#2e7d32',6],['Miljöpartiet','MP',-45,'#7cb342',5],['Kristdemokraterna','KD',40,'#1a237e',5],['Liberalerna','L',25,'#4fc3f7',5]],
+  note: 'Seats are shared out proportionally; parties need 4% to get in.' });
+pol('Spain', { system: 'Parliamentary democracy & constitutional monarchy', head: 'Prime Minister', headMode: 'parliament',
+  legis: 'Congreso de los Diputados', member: 'Diputado', district: 'Provincial list', seats: 350, term: 4, elec: 'pr', minAge: 18, threshold: 3,
+  local: 'Alcalde (Mayor)', region: 'Regional President', regions: ['Comunidad de Madrid','Catalonia','Valencian Community','Andalusia','Basque Country','Andalusia'],
+  parties: [['Partido Popular Español','PPE',30,'#2f6fde',33],['Socialista Obrero','PSO',-25,'#d63c3c',30],['Patria Unida','PU',70,'#5daa2b',13],['Sumar Izquierda','SI',-60,'#d81b60',9],['Junts Catalans','JC',20,'#1fb5ad',5],['Esquerra Republicana','ER',-35,'#f2b31a',5],['Nacionalistas Vascos','NV',15,'#2e7d32',5]],
+  note: 'Each province elects a list of deputies. Regional parties often decide who governs.' });
+pol('Italy', { system: 'Parliamentary republic', head: 'Prime Minister', headMode: 'parliament',
+  legis: 'Camera dei Deputati', member: 'Deputato', district: 'Collegio', seats: 400, term: 5, elec: 'mixed', minAge: 25, threshold: 3, localTerm: 5,
+  local: 'Sindaco (Mayor)', region: 'Regional President', regions: ['Lazio','Lombardy','Campania','Piedmont','Tuscany','Emilia-Romagna'],
+  parties: [['Fratelli della Patria','FP',60,'#1f3b80',28],['Partito Democratico Unito','PDU',-30,'#d63c3c',23],['Movimento Civico','MC',-10,'#f0c419',12],['Lega Federale','LF',65,'#2e8b3e',9],['Forza Liberale','FL',35,'#4aa3df',9],['Alleanza Verde Sinistra','AVS',-65,'#5c9c35',7],['Azione Centro','AC',10,'#1565c0',4],['Altri','ALT',0,'#8a93a5',8]],
+  note: 'Governments are often coalitions, and they rarely last a full term.' });
+pol('Poland', { system: 'Parliamentary republic with an elected President', head: 'Prime Minister', headMode: 'parliament',
+  legis: 'Sejm', member: 'Poseł (MP)', district: 'Electoral District list', seats: 460, term: 4, elec: 'pr', minAge: 21, threshold: 5, localTerm: 5,
+  local: 'Prezydent Miasta (Mayor)', region: 'Voivodeship Marshal', regions: ['Masovian','Lesser Poland','Łódź','Lower Silesian','Pomeranian','Greater Poland'],
+  parties: [['Prawo i Naród','PiN',55,'#1f3b80',33],['Koalicja Obywatelska Nowa','KON',5,'#f08a24',31],['Konfederacja Wolności','KW',75,'#14213d',12],['Trzecia Droga','TD',15,'#f0c419',12],['Lewica Razem','LR',-55,'#d63c3c',9],['Inni','INN',0,'#8a93a5',3]],
+  note: 'Parties need 5% (coalitions 8%) to enter the Sejm.' });
+pol('Russia', { system: 'Federal semi-presidential republic (dominant party)', head: 'President', headMode: 'direct', headTerm: 6, headLimit: 2, headMinAge: 35,
+  legis: 'State Duma', member: 'Duma Deputy', district: 'Single-mandate district', seats: 450, term: 5, elec: 'mixed', minAge: 21, threshold: 5, flags: ['dominant'],
+  region: 'Governor', regions: ['Moscow','Saint Petersburg','Novosibirsk Oblast','Tatarstan','Sverdlovsk Oblast'],
+  parties: [['United Russia Front','URF',40,'#2f5fb5',62],['Communist Workers\' Party','CWP',-60,'#c0392b',13],['Liberal Democratic Nationalists','LDN',60,'#f0c419',8],['Fair Russia Socialists','FRS',-30,'#f08a24',7],['New People','NP',20,'#26c6da',6],['Democratic Choice','DC',-5,'#8a93a5',4]],
+  note: 'Elections are held, but the ruling party dominates. Opposition politicians face raids, arrests and pressure.' });
+pol('Turkey', { system: 'Presidential republic', head: 'President', headMode: 'direct', headTerm: 5, headLimit: 2, headMinAge: 40, twoRound: true,
+  legis: 'Grand National Assembly', member: 'Member of Parliament', district: 'Province list', seats: 600, term: 5, elec: 'pr', minAge: 18, threshold: 7, localTerm: 5,
+  local: 'Metropolitan Mayor', region: null, regions: [], flags: ['pressure'],
+  parties: [['Justice & Development Union','JDU',45,'#f08a24',36],['Republican People\'s Movement','RPM',-20,'#d63c3c',32],['Nationalist Action','NA',70,'#8b0000',9],['Peoples\' Equality','PE',-55,'#8e44ad',9],['Good Party','GP',40,'#4aa3df',8],['New Welfare','NW',55,'#2e7d32',6]],
+  note: 'The President leads the government directly. Provincial governors are appointed, but big-city mayors are elected and powerful.' });
+pol('Egypt', { system: 'Presidential republic (dominant party)', head: 'President', headMode: 'direct', headTerm: 6, headLimit: 2, headMinAge: 40,
+  legis: 'House of Representatives', member: 'Member of Parliament', district: 'Electoral district', seats: 596, term: 5, elec: 'mixed', minAge: 25, flags: ['dominant', 'compulsory'],
+  local: 'Local Council Head', region: null, regions: [],
+  parties: [['Nation\'s Future','NF',35,'#2f5fb5',55],['Homeland Defenders','HD',40,'#2e7d32',14],['Republican People','RP',30,'#d63c3c',10],['Social Democrats of Egypt','SDE',-30,'#f08a24',8],['Wafd Liberals','WL',15,'#43a047',7],['Independents','IND',10,'#8a93a5',6]],
+  note: 'Governors are appointed by the President. The ruling coalition dominates parliament.' });
+pol('Nigeria', { system: 'Federal presidential republic', head: 'President', headMode: 'direct', headTerm: 4, headLimit: 2, headMinAge: 35,
+  legis: 'House of Representatives', member: 'Member of the House', district: 'Federal Constituency', seats: 360, term: 4, elec: 'fptp', minAge: 25,
+  local: 'Local Government Chairman', region: 'Governor', regions: ['Lagos State','Federal Capital Territory','Kano State','Oyo State','Rivers State','Enugu State'],
+  parties: [['All Progressives Alliance','APA',25,'#2f6fde',40],['Peoples Democratic Congress','PDC',10,'#d63c3c',30],['Labour Front','LF',-30,'#2e7d32',19],['New Nigeria People\'s','NNP',5,'#c62828',8],['Others','OTH',0,'#8a93a5',3]],
+  note: 'To win the presidency you need the most votes and at least 25% in two-thirds of states.' });
+pol('South Africa', { system: 'Parliamentary republic', head: 'President', headMode: 'parliament',
+  legis: 'National Assembly', member: 'Member of Parliament', district: 'Provincial list', seats: 400, term: 5, elec: 'pr', minAge: 18, localTerm: 5,
+  region: 'Premier', regions: ['Gauteng','Western Cape','KwaZulu-Natal','Gauteng','Eastern Cape'],
+  parties: [['Liberation Congress','LC',-25,'#2e7d32',40],['Democratic Alliance SA','DA',25,'#1e63c4',22],['uMkhonto Nation','MKN',-30,'#1b5e20',14],['Economic Freedom Fighters','EFF',-70,'#c62828',10],['Inkatha Freedom','IF',20,'#e53935',4],['Patriotic Alliance','PA',30,'#2e7d32',3],['Others','OTH',0,'#8a93a5',7]],
+  note: 'Parliament elects the President, who runs the government. Seats are fully proportional with no threshold.' });
+pol('India', { system: 'Federal parliamentary republic', head: 'Prime Minister', headMode: 'parliament',
+  legis: 'Lok Sabha', member: 'Member of Parliament', district: 'Lok Sabha Constituency', seats: 543, term: 5, elec: 'fptp', minAge: 25, localTerm: 5,
+  region: 'Chief Minister', regions: ['Maharashtra','Delhi','Karnataka','Tamil Nadu','West Bengal','Telangana'],
+  parties: [['Bharatiya Rashtriya Party','BRP',45,'#f08a24',37],['National Congress Party','NCP',-15,'#4aa3df',22],['Samajwadi Socialists','SS',-30,'#d63c3c',5],['Trinamool Bengal','TB',-20,'#2e7d32',4],['Dravida Progressive','DP',-25,'#212121',3],['Aam Janata Party','AJP',-10,'#1565c0',3],['Regional Parties','REG',0,'#8a93a5',26]],
+  note: 'The world\'s largest election, held in phases over several weeks.' });
+pol('China', { system: 'One-party socialist republic', head: 'General Secretary', headMode: 'party',
+  legis: 'National People\'s Congress', member: 'NPC Deputy', district: 'Provincial delegation', seats: 2977, term: 5, elec: 'none', minAge: 18,
+  local: 'Mayor', region: 'Provincial Party Secretary', regions: ['Beijing','Shanghai','Guangdong','Guangdong','Sichuan','Hubei'], flags: ['oneparty'],
+  parties: [['Communist Party','CPC',-20,'#d32f2f',94],['Revolutionary Committee','RC',-10,'#8b0000',2],['Democratic League','DL',-5,'#1565c0',2],['Zhi Gong Party','ZG',0,'#8a93a5',2]],
+  note: 'The Communist Party holds all real power. Careers are built by rising through party ranks, not by winning elections.' });
+pol('Japan', { system: 'Parliamentary democracy & constitutional monarchy', head: 'Prime Minister', headMode: 'parliament',
+  legis: 'House of Representatives', member: 'Member of the Diet', district: 'Single-member district', seats: 465, term: 4, elec: 'mixed', minAge: 25,
+  local: 'Mayor', region: 'Governor', regions: ['Tokyo','Osaka','Kyoto','Kanagawa','Hokkaido','Fukuoka'],
+  parties: [['Liberal Democratic Union','LDU',40,'#2e7d32',33],['Constitutional Democrats','CD',-20,'#1565c0',20],['Democratic Party for the People','DPP',10,'#f0c419',11],['Innovation Party','IP',30,'#8bc34a',9],['Clean Government Party','CGP',10,'#e91e63',8],['Japanese Communist Party','JCP',-70,'#d32f2f',5],['Sanseito','SAN',65,'#ff8f00',6],['Reiwa Shinsengumi','RS',-50,'#e040fb',8]],
+  note: 'One party has governed for most of the post-war era. The Emperor is a symbol of the state with no political power.' });
+pol('South Korea', { system: 'Presidential republic', head: 'President', headMode: 'direct', headTerm: 5, headLimit: 1, headMinAge: 40,
+  legis: 'National Assembly', member: 'Member of the National Assembly', district: 'Constituency', seats: 300, term: 4, elec: 'mixed', minAge: 18,
+  local: 'Mayor', region: null, regions: [],
+  parties: [['Democratic Alliance','DA',-25,'#1565c0',45],['People Power Union','PPU',40,'#d32f2f',38],['Rebuilding Korea','RK',-40,'#283593',8],['Reform Party','RP',30,'#f08a24',5],['Justice Labor','JL',-65,'#f0c419',4]],
+  note: 'Presidents serve one five-year term with no re-election.' });
+pol('Philippines', { system: 'Presidential republic', head: 'President', headMode: 'direct', headTerm: 6, headLimit: 1, headMinAge: 40,
+  legis: 'House of Representatives', member: 'District Representative', district: 'Legislative District', seats: 316, term: 3, elec: 'fptp', minAge: 25, localTerm: 3,
+  region: 'Governor', regions: ['Metro Manila','Metro Manila','Cebu','Davao del Sur','Benguet'],
+  parties: [['Federal Party','FP',30,'#2e7d32',26],['Lakas Christian Democrats','LCD',20,'#1565c0',25],['Nacionalista Party','NP',25,'#d32f2f',17],['Liberal Party','LP',-15,'#f0c419',16],['Akbayan Citizens','AC',-50,'#7b1fa2',8],['National Unity','NU',15,'#26a69a',8]],
+  note: 'Political dynasties are common, and fame helps a lot. Presidents serve a single six-year term.' });
+pol('Australia', { system: 'Federal parliamentary democracy & constitutional monarchy', head: 'Prime Minister', headMode: 'parliament',
+  legis: 'House of Representatives', member: 'Member of Parliament', district: 'Electorate', seats: 150, term: 3, elec: 'fptp', minAge: 18, flags: ['compulsory', 'sausage'],
+  local: 'Lord Mayor', region: 'Premier', regions: ['New South Wales','Victoria','Queensland','Western Australia','South Australia','Tasmania'],
+  parties: [['Australian Labor','ALP',-25,'#d32f2f',35],['Liberal–National Coalition','LNC',35,'#1565c0',33],['Greens Australia','GRN',-60,'#2e7d32',12],['One Nation League','ONL',70,'#f08a24',8],['Teal Independents','TI',0,'#00897b',7],['Others','OTH',0,'#8a93a5',5]],
+  note: 'Voting is compulsory and uses ranked preferences. Polling booths famously sell "democracy sausages".' });
+pol('New Zealand', { system: 'Parliamentary democracy & constitutional monarchy', head: 'Prime Minister', headMode: 'parliament',
+  legis: 'House of Representatives', member: 'Member of Parliament', district: 'Electorate', seats: 120, term: 3, elec: 'mmp', minAge: 18, threshold: 5, localTerm: 3,
+  region: null, regions: [],
+  parties: [['National Party','NAT',35,'#1565c0',33],['NZ Labour','LAB',-25,'#d32f2f',29],['Green Party Aotearoa','GRN',-55,'#2e7d32',11],['ACT Liberty','ACT',60,'#f0c419',9],['NZ First','NZF',40,'#212121',8],['Māori Party','TPM',-40,'#8d6e63',4],['Others','OTH',0,'#8a93a5',6]],
+  note: 'MMP: two votes, one for your electorate MP and one for a party. Parties need 5% or one electorate seat.' });
+
+/* Issues that laws can change. Each option: [label, ideology lean]. The first option is index 0. */
+const ISSUES = {
+  tax:         { name: 'Income Tax', icon: '💰', opts: [['Cut income tax', 25], ['Raise income tax', -25]], effect: ['Take-home pay rises to 80%', 'Take-home pay falls to 68%'] },
+  health:      { name: 'Healthcare', icon: '🏥', opts: [['Universal public healthcare', -30], ['Privatize healthcare', 30]], effect: ['Doctor visits cost 75% less', 'Doctor visits cost 30% more'] },
+  tuition:     { name: 'University Tuition', icon: '🎓', opts: [['Make university free', -30], ['Raise tuition fees', 25]], effect: ['University is free', 'Tuition is 30% higher'] },
+  wage:        { name: 'Minimum Wage', icon: '🧾', opts: [['Raise the minimum wage', -25], ['Abolish the minimum wage', 40]], effect: ['Entry-level pay +15%', 'Entry-level pay -10%'] },
+  cannabis:    { name: 'Cannabis', icon: '🌿', opts: [['Legalize cannabis', -20], ['Crack down on drugs', 30]], effect: ['Drug dealing is less risky, less profitable', 'Drug dealing is riskier'] },
+  police:      { name: 'Policing', icon: '🚓', opts: [['Increase police funding', 30], ['Cut police funding', -35]], effect: ['Criminals are caught more often', 'Criminals are caught less often'] },
+  climate:     { name: 'Climate', icon: '🌍', opts: [['Carbon tax & renewables', -30], ['Expand oil & gas', 35]], effect: ['Cleaner air: small health boost each year', 'Cheaper energy: small yearly cash bonus'] },
+  housing:     { name: 'Housing', icon: '🏘️', opts: [['Build public housing', -25], ['Deregulate construction', 25]], effect: ['Homes 10% cheaper', 'Homes 5% cheaper, values grow faster'] },
+  immigration: { name: 'Immigration', icon: '🛂', opts: [['Open up immigration', -35], ['Restrict immigration', 40]], effect: ['More workers, faster growth', 'Fewer workers'] },
+  pensions:    { name: 'Pensions', icon: '👵', opts: [['Increase state pensions', -20], ['Raise the retirement age', 30]], effect: ['Pensions +25%', 'Pensions -15%'] }
+};
+const LOCAL_ISSUES = [
+  ['Fix potholes', 0, '🕳️'], ['Build bike lanes', -20, '🚲'], ['Expand public transit', -15, '🚇'], ['Hire more police', 25, '👮'],
+  ['Open a new park', -10, '🌳'], ['Cut local taxes', 25, '💸'], ['Build affordable housing', -20, '🏢'], ['Host a city festival', 0, '🎪'],
+  ['Ban cars downtown', -40, '🚫'], ['Approve a new stadium', 15, '🏟️']
+];
+const CHINA_RANKS = ['Party Member', 'Village Official', 'County Party Secretary', 'City Mayor', 'Provincial Governor', 'Politburo Member', 'Politburo Standing Committee', 'General Secretary'];
+const PARTY_COLORS = ['#e65100', '#6a1b9a', '#00838f', '#ad1457', '#558b2f', '#4527a0', '#c62828', '#283593', '#f9a825', '#37474f'];
+
+'use strict';
+/* ================= Politics engine ================= */
+const P = () => POL[S.country];
+const IDEO_STEPS = [[-60, 'Far-left'], [-30, 'Left'], [-10, 'Centre-left'], [10, 'Centre'], [30, 'Centre-right'], [60, 'Right'], [101, 'Far-right']];
+const ideoName = v => IDEO_STEPS.find(([max]) => v <= max)[1];
+const randn = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+const OFFICE_PAY = { council: 25000, mayor: 95000, regional: 150000, legis: 140000, minister: 190000, head: 320000 };
+const CHINA_PAY = [6000, 12000, 25000, 45000, 80000, 120000, 160000, 250000];
+const ORD_DISTRICTS = ['United States', 'Japan', 'Philippines', 'Mexico', 'Russia', 'Nigeria'];
+
+function npcName(g) {
+  const np = NAMES[countryOf().names]; g = g || pick(['male', 'female']);
+  return `${pick(g === 'male' ? np.m : np.f)} ${pick(np.last)}`;
+}
+function law(k) { return S.nation && S.nation.laws ? S.nation.laws[k] : undefined; }
+function regionOf(city = S.city) { const c = countryOf(); const i = c.cities.indexOf(city); return P().region && i >= 0 ? P().regions[i] : null; }
+function districtNames(city) {
+  const c = countryOf(), p = P();
+  const n = 2 + (c.cities.indexOf(city) % 3);
+  if (ORD_DISTRICTS.includes(S.country)) { const base = rand(1, 20); const reg = (p.region && regionOf(city)) || city; return Array.from({ length: n }, (_, i) => `${reg} ${ord(base + i)} District`); }
+  return ['Central', 'North', 'South', 'East', 'West'].slice(0, n).map(d => `${city} ${d}`);
+}
+function normSupport(parties) {
+  parties.forEach(p => p.support = Math.max(0.2, p.support));
+  const t = parties.reduce((s, p) => s + p.support, 0);
+  parties.forEach(p => p.support = Math.round(p.support / t * 1000) / 10);
+}
+function partyByName(name) { return S.nation.parties.find(p => p.name === name); }
+function myParty() { return S.pol.party ? partyByName(S.pol.party) : null; }
+
+function polInit() {
+  if (!S.pol) S.pol = { party: null, rep: 0, funds: 0, office: null, cand: null, leader: false, camp: 0, scandal: 0, guanxi: 0, history: [], bribes: 0, debated: false };
+  if (!S.nation || S.nation.country !== S.country) initNation();
+}
+function initNation() {
+  const p = P();
+  const parties = p.parties.map(([name, short, ideo, color, support]) => ({ name, short, ideo, color, support, leader: npcName(), own: false }));
+  normSupport(parties);
+  const n = S.nation = { country: S.country, parties, seats: {}, govt: [], majority: true, head: null, mayor: null, regional: null, rep: null, laws: {}, mood: {}, map: [], lean: {}, lastResult: '',
+    nextNat: S.age + rand(1, p.term), nextHead: p.headMode === 'direct' ? S.age + rand(1, p.headTerm) : null, nextLocal: S.age + rand(1, p.localTerm) };
+  for (const k in ISSUES) n.mood[k] = Math.round((Math.random() * 2 - 1) * 100) / 100;
+  // starting laws that reflect each country today
+  const L = (k, v, list) => list.includes(S.country) && (n.laws[k] = v);
+  L('health', 0, ['Canada', 'United Kingdom', 'Ireland', 'France', 'Germany', 'Netherlands', 'Sweden', 'Spain', 'Italy', 'Poland', 'Japan', 'South Korea', 'Australia', 'New Zealand', 'Brazil', 'Argentina', 'Russia', 'China']);
+  L('health', 1, ['United States']);
+  L('tuition', 0, ['Germany', 'France', 'Sweden', 'Argentina', 'Brazil', 'Poland', 'Egypt', 'Turkey', 'Mexico']);
+  L('cannabis', 0, ['Canada', 'Germany', 'Mexico']);
+  L('cannabis', 1, ['China', 'Japan', 'South Korea', 'Philippines', 'Egypt', 'Turkey', 'Russia', 'Nigeria']);
+  parties.forEach(pt => n.lean[pt.name] = rand(-6, 6));
+  n.district = p.elec === 'pr' ? `${regionOf() || S.city} list` : pick(districtNames(S.city));
+  runNational(true);
+  if (p.headMode === 'direct') { const top = [...parties].sort((a, b) => b.support - a.support)[0]; n.head = { name: top.leader, party: top.name, since: S.age - rand(0, 3), player: false }; }
+  runLocal(true);
+}
+function shares(noise = 3) {
+  const out = {};
+  S.nation.parties.forEach(p => out[p.name] = Math.max(0.1, p.support + randn() * noise));
+  const t = Object.values(out).reduce((a, b) => a + b, 0);
+  for (const k in out) out[k] = out[k] / t * 100;
+  return out;
+}
+function localWinner(sh, sd = 7, lean = {}) {
+  let best = null, bv = -1e9;
+  for (const k in sh) { const v = sh[k] + (lean[k] || 0) + randn() * sd; if (v > bv) { bv = v; best = k; } }
+  return best;
+}
+function dhondt(sh, seats, threshold) {
+  const elig = Object.entries(sh).filter(([, v]) => v >= threshold);
+  const q = {}; elig.forEach(([k]) => q[k] = 0);
+  for (let i = 0; i < seats; i++) { let best = null, bv = -1; for (const [k, v] of elig) { const x = v / (q[k] + 1); if (x > bv) { bv = x; best = k; } } q[best]++; }
+  return q;
+}
+function allocate(sh) {
+  const p = P(), seats = {};
+  S.nation.parties.forEach(pt => seats[pt.name] = 0);
+  const fptp = k => { for (let i = 0; i < k; i++) seats[localWinner(sh, 8)]++; };
+  const pr = k => { const q = dhondt(sh, k, p.threshold); for (const x in q) seats[x] += q[x]; };
+  if (p.elec === 'none') { const q = dhondt(sh, p.seats, 0); for (const x in q) seats[x] += q[x]; }
+  else if (p.elec === 'fptp' || p.elec === 'tworound') fptp(p.seats);
+  else if (p.elec === 'mixed') { fptp(Math.floor(p.seats / 2)); pr(p.seats - Math.floor(p.seats / 2)); }
+  else pr(p.seats);
+  return seats;
+}
+function formGovt(seats) {
+  const total = Object.values(seats).reduce((a, b) => a + b, 0), maj = Math.floor(total / 2) + 1;
+  const sorted = S.nation.parties.filter(p => seats[p.name] > 0).sort((a, b) => seats[b.name] - seats[a.name]);
+  const lead = sorted[0]; const govt = [lead.name]; let sum = seats[lead.name];
+  const dist = x => Math.abs(x.ideo - lead.ideo);
+  // prefer one compatible partner that is enough on its own; otherwise build a bloc from the closest parties
+  const solo = sum < maj && sorted.slice(1).filter(o => sum + seats[o.name] >= maj && dist(o) <= 75).sort((a, b) => dist(a) - dist(b))[0];
+  if (solo) { govt.push(solo.name); sum += seats[solo.name]; }
+  const rest = sorted.slice(1).sort((a, b) => dist(a) - dist(b));
+  for (const o of rest) { if (sum >= maj) break; if (Math.abs(o.ideo - lead.ideo) > 75) continue; govt.push(o.name); sum += seats[o.name]; }
+  return { govt, majority: sum >= maj, maj, total };
+}
+/* simulate a full national legislative election */
+function runNational(silent) {
+  const p = P(), n = S.nation, pl = S.pol;
+  const sh = shares(3);
+  const seats = allocate(sh);
+  const prevLead = n.govt[0];
+  n.seats = seats; n.lastShares = sh;
+  Object.assign(n, formGovt(seats));
+  const lead = partyByName(n.govt[0]);
+  // the district map: every city's districts (or regional lists)
+  n.map = countryOf().cities.map((city, i) => {
+    const lean = {}; n.parties.forEach(pt => lean[pt.name] = rand(-8, 8));
+    if (p.elec === 'pr' || p.elec === 'none') return { place: (p.region && p.regions[i]) || city, list: dhondt(Object.fromEntries(Object.entries(sh).map(([k, v]) => [k, Math.max(0.1, v + lean[k])])), 6 + (i % 4) * 3, p.threshold) };
+    return { place: (p.region && p.regions[i]) || city, districts: districtNames(city).map(d => ({ name: d, party: localWinner(sh, 6, lean) })) };
+  });
+  // your local representative
+  if (p.elec !== 'pr' && p.elec !== 'none') { const w = localWinner(sh, 6, n.lean); n.rep = { name: npcName(), party: w }; }
+  else n.rep = null;
+  // who leads the government
+  if (p.headMode === 'parliament') {
+    const playerLeads = pl && pl.leader && pl.party === lead.name && pl.office && ['legis', 'head', 'minister'].includes(pl.office.key);
+    n.head = playerLeads ? { name: `${S.first} ${S.last}`, party: lead.name, since: S.age, player: true } : (n.head && n.head.party === lead.name && !n.head.player ? n.head : { name: lead.leader, party: lead.name, since: S.age, player: false });
+  }
+  if (p.headMode === 'party') n.head = n.head && n.head.player ? n.head : (n.head || { name: lead.leader, party: lead.name, since: S.age - rand(0, 8), player: false });
+  const coalition = n.govt.length > 1 ? ` in coalition with ${n.govt.slice(1).map(x => partyByName(x).short).join(', ')}` : n.majority ? ' with a majority' : ' as a minority government';
+  n.lastResult = `${lead.name} won ${seats[lead.name]} of ${p.seats} seats and governs${coalition}.`;
+  if (!silent && prevLead !== n.govt[0]) npcLaws(lead);
+  return n.lastResult;
+}
+function npcLaws(party) {
+  const keys = Object.keys(ISSUES).sort(() => Math.random() - 0.5).slice(0, rand(1, 2));
+  for (const k of keys) {
+    const idx = ISSUES[k].opts.findIndex(o => Math.sign(o[1]) === Math.sign(party.ideo || 1));
+    if (idx >= 0 && S.nation.laws[k] !== idx && chance(0.6)) { S.nation.laws[k] = idx; log(`The new ${party.name} government passed a law: ${ISSUES[k].opts[idx][0].toLowerCase()}.`); }
+  }
+}
+function runLocal(silent) {
+  const n = S.nation, p = P(), sh = shares(5);
+  const keepPlayer = (k) => S.pol && S.pol.office && S.pol.office.key === k;
+  if (!keepPlayer('mayor')) { const w = p.flags.includes('appointedMayors') || p.flags.includes('oneparty') ? n.govt[0] : localWinner(sh, 9); n.mayor = { name: npcName(), party: w }; }
+  if (p.region && regionOf() && !keepPlayer('regional')) n.regional = { name: npcName(), party: p.flags.includes('oneparty') ? n.govt[0] : localWinner(sh, 9), place: regionOf() };
+  if (!silent) log(`Local elections: ${n.mayor.name} (${partyByName(n.mayor.party).short}) is ${p.local} of ${S.city}.`);
+}
+
+/* ---------- yearly politics ---------- */
+function yearPolitics() {
+  polInit();
+  const p = P(), n = S.nation, pl = S.pol;
+  // opinion drifts; governing parties suffer fatigue; your own party grows with your work
+  if (!p.flags.includes('oneparty')) n.parties.forEach(pt => {
+    pt.support += randn() * 1.2 - (n.govt.includes(pt.name) ? 0.35 : 0);
+    if (pt.own) pt.support += (pt.members || 0) / 8000 + pl.rep / 60 + fame() / 40 - 0.4;
+  });
+  normSupport(n.parties);
+  for (const k in n.mood) n.mood[k] = clamp(n.mood[k] + (Math.random() - 0.5) * 0.2, -1, 1);
+  pl.rep = clamp(pl.rep - (pl.office ? 0 : 1));
+  if (pl.office) {
+    const key = pl.office.key;
+    S.money += Math.round((key === 'china' ? CHINA_PAY[pl.office.rank] : OFFICE_PAY[key]) * 0.75);
+    pl.office.approval = clamp(pl.office.approval + rand(-6, 4));
+    pl.rep = clamp(pl.rep + 2);
+    if (chance(0.4)) firePolEvent();
+  }
+  pl.scandal = Math.max(0, pl.scandal - 0.5);
+  if (p.flags.includes('dominant') || p.flags.includes('pressure')) pressureCheck();
+  if (p.flags.includes('oneparty')) return;
+  if (S.age >= n.nextLocal) { n.nextLocal = S.age + p.localTerm; localElection(); }
+  if (S.age >= n.nextNat) { n.nextNat = S.age + p.term; nationalElection(); }
+  if (p.headMode === 'direct' && S.age >= n.nextHead) { n.nextHead = S.age + p.headTerm; headElection(); }
+}
+function canVote() { return S.age >= P().votingAge && S.jail === 0 && !P().flags.includes('oneparty'); }
+
+function personalBonus(incumbent) {
+  const pl = S.pol;
+  return (pl.rep - 50) / 8 + Math.min(pl.camp, 8) + Math.min(6, Math.log10(pl.funds + 1)) + fame() * 0.06 + (S.stats.looks - 50) / 25 + (S.stats.smarts - 50) / 50
+    + (incumbent && pl.office ? (pl.office.approval - 50) / 6 : 0) - pl.scandal * 4 - (S.record.length ? 6 : 0);
+}
+function suppress(partyName) { const p = P(); return (p.flags.includes('dominant') && partyName !== p.parties[0][0]) ? -10 : p.flags.includes('pressure') && partyName !== p.parties[0][0] ? -3 : 0; }
+/* a race between you and the other parties' candidates; returns sorted results */
+function contest(myParty, bonus, sh, field = 4) {
+  const mine = myParty ? sh[myParty] + (S.nation.lean[myParty] || 0) : 3;
+  const res = [{ name: `${S.first} ${S.last}`, party: myParty, pct: Math.max(0.5, mine + bonus + suppress(myParty) + randn() * 3), me: true }];
+  Object.entries(sh).filter(([k]) => k !== myParty).sort((a, b) => b[1] - a[1]).slice(0, field).forEach(([k, v]) => res.push({ name: npcName(), party: k, pct: Math.max(0.3, v + (S.nation.lean[k] || 0) + randn() * 3) }));
+  const t = res.reduce((s, r) => s + r.pct, 0);
+  res.forEach(r => r.pct = Math.round(r.pct / t * 1000) / 10);
+  return res.sort((a, b) => b.pct - a.pct);
+}
+function resultLines(res) { return res.map(r => `${r.me ? '⭐ ' : ''}${r.name}${r.party ? ` (${partyByName(r.party) ? partyByName(r.party).short : 'IND'})` : ' (IND)'}: ${r.pct}%`).join('\n'); }
+function officeTitle(key, extra) {
+  const p = P();
+  return { council: `${p.council} Member, ${S.city}`, mayor: `${p.local} of ${S.city}`, regional: `${p.region} of ${regionOf()}`,
+    legis: p.elec === 'pr' ? p.member : `${p.member} for ${S.nation.district}`, head: p.head, minister: `Minister of ${extra}` }[key];
+}
+function takeOffice(key, extra) {
+  const pl = S.pol;
+  if (S.job && key !== 'council') { log(`I left my job at ${S.job.company} to serve full-time.`); endJob(); }
+  const terms = pl.office && pl.office.key === key ? pl.office.terms + 1 : 1;
+  const isNew = !pl.office || pl.office.key !== key || pl.office.portfolio !== extra;
+  if (key === 'head') pl.headTerms = (pl.headTerms || 0) + 1;
+  if (key === 'legis' && !(pl.office && ['legis', 'minister', 'head'].includes(pl.office.key))) pl.legisSince = S.age;
+  pl.office = { key, title: officeTitle(key, extra), since: pl.office && pl.office.key === key ? pl.office.since : S.age, approval: pl.office && pl.office.key === key ? pl.office.approval : 55, terms, portfolio: extra };
+  if (isNew) pl.history.push(`${pl.office.title} (age ${S.age})`);
+  pl.rep = clamp(pl.rep + (isNew ? 10 : 3)); stat('happy', isNew ? 12 : 5);
+}
+function loseOffice(why) {
+  const o = S.pol.office; if (!o) return;
+  if (o.key === 'head' && S.nation.head && S.nation.head.player) S.nation.head = { name: npcName(), party: S.pol.party, since: S.age, player: false };
+  S.pol.office = null; log(`${why} I am no longer ${o.title}.`);
+}
+function endCampaign() { S.pol.cand = null; S.pol.camp = 0; S.pol.debated = false; }
+
+function localElection() {
+  const pl = S.pol, n = S.nation;
+  const mine = pl.cand && ['council', 'mayor', 'regional'].includes(pl.cand.office) ? pl.cand.office : (pl.office && ['council', 'mayor', 'regional'].includes(pl.office.key) && !pl.office.retiring ? pl.office.key : null);
+  runLocal(!!mine);
+  if (!mine) { if (pl.office && pl.office.retiring && ['council', 'mayor', 'regional'].includes(pl.office.key)) loseOffice('I retired from local politics.'); return; }
+  if (mine === 'council') {
+    const won = chance(clamp(0.35 + personalBonus(pl.office && pl.office.key === 'council') / 40 + (pl.party ? 0.1 : 0), 0.05, 0.92));
+    endCampaign();
+    if (won) { takeOffice('council'); return say(`I won a seat on the ${P().council} of ${S.city}!`, '🗳️', 'Elected!'); }
+    if (pl.office && pl.office.key === 'council') loseOffice('I lost my council seat.');
+    stat('happy', -6); pl.rep = clamp(pl.rep + 2);
+    return say(`I ran for ${P().council} in ${S.city} and lost.`, '🗳️', 'Defeated');
+  }
+  const res = contest(pl.party, personalBonus(pl.office && pl.office.key === mine) + (mine === 'regional' ? -2 : 0), shares(5), 3);
+  const won = res[0].me, title = mine === 'mayor' ? `${P().local} of ${S.city}` : `${P().region} of ${regionOf()}`;
+  endCampaign();
+  if (won) {
+    takeOffice(mine);
+    if (mine === 'mayor') n.mayor = { name: `${S.first} ${S.last}`, party: pl.party || null }; else n.regional = { name: `${S.first} ${S.last}`, party: pl.party, place: regionOf() };
+    log(`I was elected ${title} with ${res[0].pct}% of the vote!`);
+  } else { if (pl.office && pl.office.key === mine) loseOffice('I lost my re-election.'); log(`I lost the race for ${title}.`); stat('happy', -8); pl.rep = clamp(pl.rep + 3); }
+  modal({ emoji: won ? '🎉' : '🗳️', title: won ? 'You Won!' : 'Defeated', text: `${title} results:\n${resultLines(res)}`, options: [{ label: 'OK' }] });
+}
+
+function nationalElection() {
+  const p = P(), n = S.nation, pl = S.pol;
+  const running = (pl.cand && pl.cand.office === 'legis') || (pl.office && ['legis', 'minister', 'head'].includes(pl.office.key) && p.headMode === 'parliament' && !pl.office.retiring) || (pl.office && ['legis', 'minister'].includes(pl.office.key) && !pl.office.retiring);
+  let personal = '';
+  if (running) {
+    if (p.elec === 'pr') {
+      const sh = shares(3);
+      const listSize = 12, myShare = pl.party ? sh[pl.party] + suppress(pl.party) : 2;
+      const rank = Math.max(1, Math.round((100 - pl.rep) / 7 - (pl.leader ? 20 : 0) - personalBonus(true) / 3));
+      const seatsWon = Math.round(myShare / 100 * listSize * 1.1);
+      if (rank <= seatsWon) { if (pl.office && ['head', 'minister'].includes(pl.office.key)) pl.office.terms++; else takeOffice('legis'); personal = `I was #${rank} on the ${pl.party ? partyByName(pl.party).short : 'independent'} list in ${n.district}. My list won ${seatsWon} seats, so I was elected ${p.member}!`; }
+      else { if (pl.office && ['legis', 'minister', 'head'].includes(pl.office.key)) loseOffice('My list did not win enough seats.'); personal = `I was #${rank} on my party's list in ${n.district}, but the list only won ${seatsWon} seats. I wasn't elected.`; }
+      n.lastPersonal = null;
+    } else {
+      const res = contest(pl.party, personalBonus(pl.office && pl.office.key !== 'council'), shares(4), 3);
+      if (res[0].me) { if (!pl.office || !['legis', 'minister', 'head'].includes(pl.office.key)) takeOffice('legis'); else { pl.office.terms++; pl.office.title = pl.office.key === 'legis' ? officeTitle('legis') : pl.office.title; } personal = `I won ${n.district} with ${res[0].pct}% of the vote!`; }
+      else { if (pl.office && ['legis', 'minister', 'head'].includes(pl.office.key)) loseOffice('I lost my seat.'); personal = `I lost in ${n.district}.`; }
+      n.lastPersonal = `${n.district} results:\n${resultLines(res)}`;
+    }
+    endCampaign();
+  }
+  const wasHead = pl.office && pl.office.key === 'head';
+  const summary = runNational(false);
+  // parliamentary systems: party leaders who win become head of government
+  if (p.headMode === 'parliament') {
+    const lead = n.govt[0];
+    if (pl.office && pl.leader && pl.party === lead && ['legis', 'minister', 'head'].includes(pl.office.key)) { if (!wasHead) { takeOffice('head'); personal += ` My party won, so I became ${p.head}!`; } n.head = { name: `${S.first} ${S.last}`, party: lead, since: wasHead ? n.head.since : S.age, player: true }; }
+    else if (wasHead) { if (pl.office && pl.office.key === 'head') { pl.office = { key: 'legis', title: officeTitle('legis'), since: S.age, approval: 50, terms: 1 }; } personal += ` My party lost power. I am no longer ${p.head}.`; }
+    else if (pl.office && pl.office.key === 'legis' && pl.party && n.govt.includes(pl.party) && pl.rep >= 50 && S.age - (pl.legisSince || S.age) >= 3 && chance(0.35)) {
+      const port = pick(['Finance', 'Health', 'Education', 'Defence', 'Foreign Affairs', 'Justice', 'Transport', 'Environment']);
+      takeOffice('minister', port); personal += ` I was appointed Minister of ${port}!`;
+    }
+  }
+  if (pl.office && pl.office.key === 'minister' && !n.govt.includes(pl.party)) { pl.office = { key: 'legis', title: officeTitle('legis'), since: S.age, approval: 50, terms: 1 }; personal += ' My party left government, so I lost my ministry.'; }
+  log(`National election: ${summary}`);
+  if (personal) log(personal);
+  const full = `${summary}${n.head ? `\n${n.head.player ? 'You are' : n.head.name + ' is'} ${p.headMode === 'parliament' ? p.head : 'leading the ' + p.legis}.` : ''}${personal ? `\n\n${personal}` : ''}${n.lastPersonal && running && p.elec !== 'pr' ? `\n\n${n.lastPersonal}` : ''}`;
+  const show = () => modal({ emoji: '🏛️', title: `${p.legis} Election`, text: full, options: [{ label: 'OK' }] }, true);
+  if (canVote() && !running) ballot(`It's election day for the ${p.legis}. Which party gets your vote${p.elec === 'mmp' ? ' (party vote)' : ''}?`, n.parties.slice().sort((a, b) => b.support - a.support).slice(0, 6).map(pt => ({ label: `${pt.name} (${ideoName(pt.ideo)})`, party: pt.name })), (party) => { show(); if (party && n.govt[0] === party) stat('happy', 3); return null; });
+  else modal({ emoji: '🏛️', title: `${p.legis} Election`, text: full, options: [{ label: 'OK' }] });
+}
+function ballot(text, choices, after) {
+  const comp = P().flags.includes('compulsory');
+  modal({ emoji: '🗳️', title: 'Election Day', text, options: choices.map(c => ({ label: c.label, fn: () => { log(`I voted for ${c.party || c.label}.`); karma(1); return after(c.party || c.label); } }))
+    .concat([{ label: comp ? 'Skip voting (fine)' : 'Don\'t vote', fn: () => { if (comp) { S.money -= 50; log('I skipped compulsory voting and was fined $50.'); } return after(null); } }]) });
+  if (P().flags.includes('sausage') && chance(0.6)) log('I grabbed a democracy sausage at the polling booth.');
+}
+function headElection() {
+  const p = P(), n = S.nation, pl = S.pol;
+  const incumbentMe = !!(n.head && n.head.player && pl.office && pl.office.key === 'head');
+  if (n.head && n.head.player && !incumbentMe) n.head.player = false;
+  const running = (pl.cand && pl.cand.office === 'head') || (incumbentMe && !pl.office.retiring && (!p.headLimit || (pl.headTerms || 0) < p.headLimit));
+  const sh = shares(4);
+  let res;
+  if (running) res = contest(pl.party, personalBonus(incumbentMe) * 0.6, sh, 3);
+  else { res = Object.entries(sh).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => ({ name: n.head && n.head.party === k && !n.head.player && S.age - n.head.since < p.headTerm * (p.headLimit || 9) ? n.head.name : partyByName(k).leader, party: k, pct: v + randn() * 3 })); const t = res.reduce((s, r) => s + r.pct, 0); res.forEach(r => r.pct = Math.round(r.pct / t * 1000) / 10); res.sort((a, b) => b.pct - a.pct); }
+  let text = `First round:\n${resultLines(res)}`;
+  let winner = res[0];
+  if (p.twoRound && res[0].pct < 50) {
+    const a = res[0], b = res[1];
+    const ideoA = a.party ? partyByName(a.party).ideo : 0, ideoB = b.party ? partyByName(b.party).ideo : 0;
+    let pa = a.pct, pb = b.pct;
+    res.slice(2).forEach(r => { const io = r.party ? partyByName(r.party).ideo : 0; Math.abs(io - ideoA) < Math.abs(io - ideoB) ? pa += r.pct * 0.8 : pb += r.pct * 0.8; });
+    pa += randn() * 3; pb += randn() * 3;
+    const ta = Math.round(pa / (pa + pb) * 1000) / 10;
+    text += `\n\nRunoff:\n${a.me ? '⭐ ' : ''}${a.name}: ${ta}%\n${b.me ? '⭐ ' : ''}${b.name}: ${Math.round((100 - ta) * 10) / 10}%`;
+    winner = ta >= 50 ? a : b;
+  }
+  if (running) {
+    endCampaign();
+    if (winner.me) { takeOffice('head'); n.head = { name: `${S.first} ${S.last}`, party: pl.party, since: incumbentMe ? n.head.since : S.age, player: true }; log(`I was elected ${p.head} of ${S.country}!`); }
+    else { if (incumbentMe) loseOffice(`I lost my re-election as ${p.head}.`); n.head = { name: winner.name, party: winner.party, since: S.age, player: false }; log(`I lost the race for ${p.head}.`); stat('happy', -10); }
+  } else {
+    if (incumbentMe) loseOffice(`My time as ${p.head} came to an end.`);
+    const prev = n.head && n.head.party;
+    n.head = { name: winner.name, party: winner.party, since: n.head && n.head.name === winner.name ? n.head.since : S.age, player: false };
+    if (prev !== winner.party) npcLaws(partyByName(winner.party));
+    log(`${winner.name} (${partyByName(winner.party).short}) was elected ${p.head} of ${S.country}.`);
+  }
+  const show = () => modal({ emoji: running && winner.me ? '🎉' : '🗳️', title: p.head === 'President' ? 'Presidential Election' : `${p.head} Election`, text, options: [{ label: 'OK' }] }, true);
+  if (canVote() && !running) ballot(`Who gets your vote for ${p.head}?`, res.map(r => ({ label: `${r.name} (${partyByName(r.party).short}, ${ideoName(partyByName(r.party).ideo)})`, party: r.party })), () => { show(); return null; });
+  else show();
+}
+
+/* ---------- pressure on the opposition (dominant-party states) ---------- */
+function pressureCheck() {
+  const pl = S.pol, p = P();
+  if (!pl.party || pl.party === p.parties[0][0] || pl.rep < 30 || S.jail) return;
+  if (!chance(p.flags.includes('dominant') ? 0.12 : 0.05)) return;
+  modal({ emoji: '🚨', title: 'Knock at the Door', text: `Police raided your ${partyByName(pl.party).short} office and are asking questions about "extremism".`, options: [
+    { label: 'Stand firm', fn: () => { pl.rep = clamp(pl.rep + 12); if (chance(0.45)) return goToJail(rand(1, 4), 'Extremism (political charges)', 'I refused to back down. '); return 'I refused to back down, and the charges were quietly dropped.'; } },
+    { label: 'Leave the country', fn: () => { const c = pick(COUNTRIES.filter(c => !POL[c.name].flags.includes('dominant') && c.name !== S.country)); emigrate(c.name); return null; } },
+    { label: 'Join the ruling party', fn: () => { joinParty(p.parties[0][0], true); pl.rep = clamp(pl.rep - 15); karma(-3); return `I switched to ${p.parties[0][0]}. The raids stopped.`; } }
+  ] });
+}
+
+/* ---------- events for office holders ---------- */
+const POL_EVENTS = [
+  { id: 'pe_expenses', emoji: '🧾', title: 'Expenses Scandal', text: 'Reporters found you charged a luxury holiday to your office expenses.', options: [
+    { label: 'Repay it and apologize', fn: () => { S.money -= 5000; S.pol.office.approval = clamp(S.pol.office.approval - 5); return 'I repaid my expenses and apologized.'; } },
+    { label: 'Deny everything', fn: () => { if (chance(0.5)) { S.pol.office.approval = clamp(S.pol.office.approval - 20); S.pol.scandal += 2; return 'I denied the expenses scandal, then the receipts leaked.'; } return 'I denied the expenses scandal and it blew over.'; } },
+    { label: 'Blame a staffer', fn: () => { karma(-4); S.pol.office.approval = clamp(S.pol.office.approval - 3); return 'I blamed a junior staffer for my expenses.'; } } ] },
+  { id: 'pe_lobby', emoji: '💼', title: 'Lobbyist', setup: () => ({ amt: rand(2, 10) * 10000, ind: pick(['an oil company', 'a tobacco giant', 'a tech firm', 'a property developer', 'a defence contractor']) }),
+    text: c => `A lobbyist for ${c.ind} offers you ${fmt(c.amt)} to vote their way.`, options: [
+    { label: 'Take the money', fn: c => { S.money += c.amt; S.pol.bribes++; karma(-8); if (chance(0.3)) { S.pol.scandal += 3; if (chance(0.5)) { loseOffice('I resigned over a bribery scandal.'); return goToJail(rand(1, 5), 'Corruption', 'Investigators traced the money. '); } S.pol.office.approval = clamp(S.pol.office.approval - 25); return 'I took a lobbyist\'s bribe, and the press found out.'; } return `I quietly accepted ${fmt(c.amt)} from a lobbyist.`; } },
+    { label: 'Report them', fn: () => { karma(5); S.pol.office.approval = clamp(S.pol.office.approval + 6); S.pol.rep = clamp(S.pol.rep + 4); return 'I reported a lobbyist who tried to bribe me.'; } },
+    { label: 'Decline politely', fn: () => { karma(2); return 'I declined a lobbyist\'s offer.'; } } ] },
+  { id: 'pe_protest', emoji: '📣', title: 'Protest', text: 'Hundreds of protesters have gathered outside your office.', options: [
+    { label: 'Go out and listen', fn: () => { S.pol.office.approval = clamp(S.pol.office.approval + rand(2, 8)); return 'I went out to listen to protesters outside my office.'; } },
+    { label: 'Ignore them', fn: () => { S.pol.office.approval = clamp(S.pol.office.approval - 3); return 'I ignored protesters outside my office.'; } },
+    { label: 'Call the police', fn: () => { S.pol.office.approval = clamp(S.pol.office.approval - rand(4, 12)); return 'I had police clear protesters from outside my office.'; } } ] },
+  { id: 'pe_disaster', cond: () => ['mayor', 'regional', 'head', 'minister'].includes(S.pol.office.key), emoji: '🌊', title: 'Disaster', setup: () => ({ d: pick(['Flooding', 'A wildfire', 'An earthquake', 'A heatwave', 'A storm']) }),
+    text: c => `${c.d} has hit the area you're responsible for.`, options: [
+    { label: 'Visit and fund relief', fn: c => { S.pol.office.approval = clamp(S.pol.office.approval + rand(6, 14)); return `I visited the ${c.d.toLowerCase().replace(/^(a|an) /, '')} zone and fast-tracked relief funding.`; } },
+    { label: 'Stay on vacation', fn: c => { S.pol.office.approval = clamp(S.pol.office.approval - rand(10, 20)); S.pol.scandal++; return `I stayed on vacation during ${c.d.toLowerCase()}. The photos went viral.`; } } ] },
+  { id: 'pe_interview', emoji: '🎤', title: 'Tough Interview', text: 'A TV host asks a question designed to trip you up.', options: [
+    { label: 'Answer honestly', fn: () => { const d = rand(-3, 7); S.pol.office.approval = clamp(S.pol.office.approval + d); return `I answered a tough interview question honestly.`; } },
+    { label: 'Dodge the question', fn: () => { S.pol.office.approval = clamp(S.pol.office.approval - 2); return 'I dodged a question in a TV interview.'; } },
+    { label: 'Attack the journalist', fn: () => { const d = chance(0.4) ? 6 : -8; S.pol.office.approval = clamp(S.pol.office.approval + d); return d > 0 ? 'I attacked a journalist on live TV and my base loved it.' : 'I attacked a journalist on live TV. It went badly.'; } } ] },
+  { id: 'pe_coalition', cond: () => S.pol.office.key === 'head' && S.nation.govt.length > 1, emoji: '🤝', title: 'Coalition Crisis', setup: () => ({ partner: partyByName(S.nation.govt[1]) }), text: c => `${c.partner.name} threatens to quit your coalition unless you give in on a key policy.`, options: [
+    { label: 'Compromise', fn: c => { S.pol.office.approval = clamp(S.pol.office.approval - 2); return `I compromised with ${c.partner.short} to keep the coalition together.`; } },
+    { label: 'Call their bluff', fn: c => { if (chance(0.5)) return `${c.partner.short} backed down.`; S.nation.nextNat = S.age + 1; return `${c.partner.short} quit the coalition. Snap elections are coming next year.`; } } ] },
+  { id: 'pe_summit', cond: () => S.pol.office.key === 'head', emoji: '🌐', title: 'Global Summit', text: 'You\'re representing your country at an international summit.', options: [
+    { label: 'Push for a trade deal', fn: () => { const d = rand(-4, 10); S.pol.office.approval = clamp(S.pol.office.approval + d); return d >= 0 ? 'I signed a trade deal at an international summit.' : 'My trade deal collapsed at the summit.'; } },
+    { label: 'Give a fiery speech', fn: () => { S.pol.office.approval = clamp(S.pol.office.approval + rand(-5, 8)); return 'I gave a fiery speech at an international summit.'; } } ] }
+];
+function firePolEvent() { const pool = POL_EVENTS.filter(e => !e.cond || e.cond()); if (pool.length) fireEvent(pick(pool)); }
+
+/* ---------- actions ---------- */
+function joinParty(name, quiet) {
+  const pl = S.pol;
+  if (pl.party && partyByName(pl.party) && partyByName(pl.party).own && name !== pl.party) { const old = partyByName(pl.party); old.leader = npcName(); old.own = false; }
+  if (pl.party && pl.party !== name) pl.rep = clamp(pl.rep - 5);
+  pl.party = name; pl.leader = !!(partyByName(name) && partyByName(name).own);
+  if (!quiet) return say(`I joined ${name}.`, '🎟️', 'Party Member');
+}
+function leaveParty() {
+  const pl = S.pol, pt = myParty();
+  if (pt && pt.own) { pt.own = false; pt.leader = npcName(); }
+  log(`I left ${pl.party}.`); pl.party = null; pl.leader = false; pl.rep = clamp(pl.rep - 3);
+}
+function foundParty() {
+  const p = P();
+  if (S.age < 18) return say('You must be 18 to register a political party.', '🚫', '', { nolog: true });
+  if (p.flags.includes('oneparty')) {
+    return confirmThen('Founding an opposition party is illegal here. Do it anyway?', () => { if (chance(0.75)) return goToJail(rand(3, 8), 'Subversion of State Power', 'I tried to found an independent political party. '); S.pol.rep = clamp(S.pol.rep + 10); return 'I secretly founded an underground political movement. For now, no one has noticed.'; });
+  }
+  if (S.money < 5000) return say('Registering a party costs $5,000 in fees and signature drives.', '💳', '', { nolog: true });
+  modal({ emoji: '🏗️', title: 'Found a Party', text: 'What will your party be called?', input: { placeholder: 'e.g. The Common Ground Party', max: 40 }, options: [
+    { label: 'Next', fn: (val) => {
+      const name = (val || '').trim() || `${S.last} Movement`;
+      if (S.nation.parties.some(x => x.name.toLowerCase() === name.toLowerCase())) return { text: 'A party with that name already exists.', nolog: true, emoji: '🚫', title: 'Name Taken' };
+      modal({ emoji: '🧭', title: name, text: 'Where does your party stand?', options: [[-75, 'Far-left'], [-45, 'Left'], [-20, 'Centre-left'], [0, 'Centre'], [20, 'Centre-right'], [45, 'Right'], [75, 'Far-right']].map(([v, l]) => ({ label: l, fn: () => {
+        S.money -= 5000;
+        const used = S.nation.parties.map(x => x.color);
+        const pt = { name, short: name.split(/\s+/).filter(w => /^[A-ZÀ-Ý]/.test(w)).map(w => w[0]).join('').slice(0, 4) || name.slice(0, 3).toUpperCase(), ideo: v, color: PARTY_COLORS.find(c => !used.includes(c)) || pick(PARTY_COLORS), support: 0.5, leader: `${S.first} ${S.last}`, own: true, members: 40, founded: S.age };
+        S.nation.parties.push(pt); S.nation.lean[pt.name] = rand(-3, 6);
+        normSupport(S.nation.parties);
+        joinParty(name, true); S.pol.leader = true; S.pol.rep = clamp(S.pol.rep + 8);
+        return { emoji: '🎉', title: 'Party Founded', text: `I founded ${name}, a ${l.toLowerCase()} party, and became its leader.` };
+      } })) }, true);
+      return null;
+    } },
+    { label: 'Cancel' }
+  ] });
+}
+function growParty(kind) {
+  const pt = myParty(), pl = S.pol;
+  if (!useAct('grow', 3)) return say('Your volunteers need a rest. Try again next year.', '😮‍💨', '', { nolog: true });
+  if (kind === 'recruit') { const m = rand(20, 200) + Math.round(fame() * 20); pt.members += m; pt.support += 0.2; return say(`I recruited ${m.toLocaleString()} new members to ${pt.short}.`, '🙋', 'Recruitment'); }
+  if (kind === 'rally') { if (pl.funds < 5000) return say('A national rally costs $5,000 from campaign funds.', '💳', '', { nolog: true }); pl.funds -= 5000; pt.support += rand(5, 15) / 10; pt.members += rand(100, 600); pl.rep = clamp(pl.rep + 3); return say(`I held a national rally for ${pt.name}.`, '📣', 'Rally'); }
+  if (kind === 'media') { if (pl.funds < 20000) return say('A media blitz costs $20,000 from campaign funds.', '💳', '', { nolog: true }); pl.funds -= 20000; pt.support += rand(10, 25) / 10 + fame() / 50; return say(`I ran a nationwide media blitz for ${pt.name}.`, '📺', 'Media Blitz'); }
+}
+function volunteer() {
+  if (!useAct('volunteer', 2)) return say('You\'ve done plenty of volunteering this year.', '😮‍💨', '', { nolog: true });
+  const g = rand(2, 6); S.pol.rep = clamp(S.pol.rep + g); stat('happy', 1);
+  return say(S.pol.party ? `I knocked on doors and made phone calls for ${S.pol.party}.` : `I volunteered for a local campaign in ${S.city}.`, '🤝', 'Volunteering');
+}
+function publicSpeaking(kind) {
+  if (!useAct('speak', 2)) return say('You\'ve been in the spotlight enough this year.', '🎤', '', { nolog: true });
+  const good = chance(0.45 + S.stats.smarts / 250 + S.stats.looks / 500);
+  const g = good ? rand(3, 8) : -rand(1, 4);
+  S.pol.rep = clamp(S.pol.rep + g);
+  if (S.pol.office) S.pol.office.approval = clamp(S.pol.office.approval + Math.round(g / 2));
+  const what = { speech: 'gave a public speech', oped: 'wrote an op-ed in the newspaper', tv: 'appeared on a TV debate show', protest: 'led a protest march' }[kind];
+  return say(`I ${what}. ${good ? 'People loved it.' : 'It didn\'t go well.'}`, '🎤', good ? 'Well Received' : 'Flop');
+}
+function fundraise() {
+  if (!useAct('fund', 2)) return say('Donors are tapped out this year.', '💸', '', { nolog: true });
+  const amt = Math.round((S.pol.rep * rand(40, 160) + (S.pol.party ? 2000 : 300) + fame() * 300) * (S.pol.office ? 2 : 1));
+  S.pol.funds += amt;
+  return say(`I held a fundraiser and raised ${fmt(amt)} for my campaign fund.`, '💸', 'Fundraiser');
+}
+function donateToCampaign() {
+  const amt = Math.min(Math.max(0, S.money), 10000);
+  if (!amt) return say('You have no money to donate.', '💳', '', { nolog: true });
+  S.money -= amt; S.pol.funds += amt;
+  return say(`I put ${fmt(amt)} of my own money into my campaign fund.`, '🏦', '');
+}
+function officeOptions() {
+  const p = P(), n = S.nation, pl = S.pol, out = [];
+  const has = k => pl.office && pl.office.key === k;
+  const add = (key, label, req, when, fee) => out.push({ key, label, req, when, fee });
+  add('council', `${p.council} (${S.city})`, S.age < 18 ? 'Must be 18+' : null, n.nextLocal, 500);
+  if (p.flags.includes('appointedMayors')) out.push({ key: 'appoint', label: `${p.local} of ${S.city} (appointed by the Crown)`, req: S.age < 25 ? 'Must be 25+' : pl.rep < 40 ? 'Needs 40% reputation' : !pl.party || !n.govt.includes(pl.party) ? 'Your party must be in government' : null, when: null, fee: 0 });
+  else add('mayor', `${p.local} of ${S.city}`, S.age < 21 ? 'Must be 21+' : pl.rep < 15 ? 'Needs 15% reputation' : null, n.nextLocal, 2000);
+  if (p.region && regionOf()) add('regional', `${p.region} of ${regionOf()}`, S.age < 25 ? 'Must be 25+' : pl.rep < 30 ? 'Needs 30% reputation' : null, n.nextLocal, 5000);
+  add('legis', `${p.member}${p.elec === 'pr' ? ` (${n.district})` : ` for ${n.district}`}`, S.age < p.minAge ? `Must be ${p.minAge}+` : pl.rep < 20 ? 'Needs 20% reputation' : null, n.nextNat, 5000);
+  if (p.headMode === 'direct') add('head', `${p.head} of ${S.country}`, S.age < p.headMinAge ? `Must be ${p.headMinAge}+` : pl.rep < 50 ? 'Needs 50% reputation' : (p.headLimit && (pl.headTerms || 0) >= p.headLimit) ? `Term limit reached (${p.headLimit})` : null, n.nextHead, 50000);
+  return out.filter(o => !has(o.key));
+}
+function registerCandidacy(o) {
+  const pl = S.pol, p = P();
+  if (pl.cand) return say(`You're already running for ${pl.cand.label}.`, '🗳️', '', { nolog: true });
+  if (o.key === 'appoint') {
+    if (!useAct('appoint', 1)) return say('Your application is still under review.', '📨', '', { nolog: true });
+    if (chance(0.25 + pl.rep / 300)) { takeOffice('mayor'); S.nation.mayor = { name: `${S.first} ${S.last}`, party: pl.party }; return say(`The Crown appointed me ${p.local} of ${S.city}!`, '👑', 'Appointed'); }
+    return say(`My application to become ${p.local} of ${S.city} was turned down.`, '📨', 'Not Selected');
+  }
+  if (o.key === 'head' && pl.party && !(myParty() && myParty().own)) {
+    // party primary / nomination
+    if (!chance(clamp(0.15 + pl.rep / 120 + fame() / 300 - (pl.leader ? -0.3 : 0), 0.05, 0.95))) { pl.rep = clamp(pl.rep + 2); return say(`I sought the ${pl.party} nomination for ${p.head} but lost the primary.`, '🗳️', 'Lost the Primary'); }
+    log(`I won the ${pl.party} nomination for ${p.head}!`);
+  }
+  const fee = o.fee;
+  if (pl.funds + S.money < fee) return say(`The filing fee and paperwork cost ${fmt(fee)}.`, '💳', '', { nolog: true });
+  const fromFunds = Math.min(pl.funds, fee); pl.funds -= fromFunds; S.money -= fee - fromFunds;
+  pl.cand = { office: o.key, label: o.label, age: o.when };
+  pl.camp = 0; pl.debated = false;
+  return say(`I registered as a candidate for ${o.label}. Election in ${Math.max(0, o.when - S.age)} year${o.when - S.age === 1 ? '' : 's'}.`, '📝', 'Candidate');
+}
+function campaign(kind) {
+  const pl = S.pol;
+  if (!useAct('camp', 3)) return say('You\'ve campaigned all you can this year.', '😮‍💨', '', { nolog: true });
+  if (kind === 'doors') { pl.camp += 0.6; stat('health', -1); return say('I went door-to-door meeting voters.', '🚪', 'Door Knocking'); }
+  if (kind === 'rally') { if (pl.funds < 2000) return say('A rally costs $2,000 from campaign funds.', '💳', '', { nolog: true }); pl.funds -= 2000; pl.camp += 0.8 + pl.rep / 100; return say('I held a campaign rally.', '📣', 'Rally'); }
+  if (kind === 'ads') { if (pl.funds < 10000) return say('An ad campaign costs $10,000.', '💳', '', { nolog: true }); pl.funds -= 10000; pl.camp += 1.5; return say('I ran TV and online ads.', '📺', 'Ad Campaign'); }
+  if (kind === 'social') { const b = Math.round(fame() / 30 * 10) / 10; pl.camp += b; return say(`I campaigned on social media${b >= 2 ? ' and my followers showed up for me' : ', but I don\'t have much of a following'}.`, '📱', 'Online Campaign'); }
+  if (kind === 'debate') {
+    if (pl.debated) return say('You already debated this campaign.', '🎙️', '', { nolog: true });
+    pl.debated = true;
+    modal({ emoji: '🎙️', title: 'Candidate Debate', text: 'Your opponent says you have no real plan. How do you respond?', options: [
+      { label: 'Lay out your policy plan', fn: () => { const d = S.stats.smarts > 55 ? rand(1, 3) : rand(-2, 1); pl.camp += d; return `I laid out my policy plan in the debate.${d > 2 ? ' Commentators said I won.' : ''}`; } },
+      { label: 'Zinger: "At least I have a plan for my hair."', fn: () => { const d = chance(0.5) ? 2 : -2; pl.camp += d; return d > 0 ? 'My debate zinger went viral.' : 'My debate zinger fell flat.'; } },
+      { label: 'Attack their record', fn: () => { const d = rand(-2, 3); pl.camp += d; return 'I attacked my opponent\'s record in the debate.'; } }
+    ] });
+  }
+}
+function propose(scope) { openSheet(scope === 'local' ? 'Local Proposals' : 'Propose a Law', () => scope === 'local' ? localProposals() : nationalProposals()); }
+function localProposals() {
+  return LOCAL_ISSUES.map(([label, lean, icon]) => ({ icon, title: label, fn: () => {
+    if (!useAct('policy', 2)) return say('The agenda is full until next year.', '📋', '', { nolog: true });
+    const pl = S.pol, chancePass = pl.office.key === 'council' ? 0.45 : 0.7;
+    if (!chance(chancePass)) { pl.office.approval = clamp(pl.office.approval - 2); return say(`My proposal to ${label.toLowerCase()} was voted down.`, '❌', 'Rejected'); }
+    const party = myParty(); const fit = party ? 1 - Math.abs(party.ideo - lean) / 120 : 0.5;
+    const d = Math.round(rand(-2, 6) + fit * 3); pl.office.approval = clamp(pl.office.approval + d); pl.rep = clamp(pl.rep + 2);
+    return say(`I got approval to ${label.toLowerCase()} in ${S.city}. ${d >= 0 ? 'Residents are happy.' : 'Some residents are angry.'}`, icon, 'Passed');
+  } }));
+}
+function nationalProposals() {
+  const items = [{ html: '<p class="muted">Laws passed here really change the game, from taxes on your salary to doctor costs and crime.</p>' }];
+  for (const k in ISSUES) {
+    const I = ISSUES[k], cur = law(k);
+    items.push({ h: `${I.icon} ${I.name}${cur != null ? ` · now: ${I.opts[cur][0]}` : ''}` });
+    I.opts.forEach((o, i) => { if (cur !== i) items.push({ icon: i ? '⬇️' : '⬆️', title: o[0], sub: I.effect[i], fn: () => passLaw(k, i) }); });
+  }
+  return items;
+}
+function passLaw(k, i) {
+  const pl = S.pol, n = S.nation, I = ISSUES[k], key = pl.office.key;
+  if (!useAct('policy', key === 'head' ? 3 : 2)) return say('Your legislative agenda is full this year.', '📋', '', { nolog: true });
+  const inGovt = pl.party && n.govt.includes(pl.party);
+  let p = key === 'head' ? (P().headMode === 'direct' ? 0.45 + (n.govt[0] === pl.party ? 0.3 : 0) : (n.majority ? 0.8 : 0.55)) : key === 'minister' ? 0.5 : 0.12 + (inGovt ? 0.25 : 0) + pl.rep / 400;
+  const party = myParty(); const lean = I.opts[i][1];
+  if (party && Math.sign(lean) !== Math.sign(party.ideo) && Math.abs(party.ideo) > 15) p -= 0.15;
+  if (!chance(clamp(p, 0.03, 0.95))) { pl.office.approval = clamp(pl.office.approval - 2); return say(`My bill to ${I.opts[i][0].toLowerCase()} failed in the ${P().legis}.`, '❌', 'Bill Defeated'); }
+  n.laws[k] = i;
+  const mood = n.mood[k] * (i === 0 ? 1 : -1);
+  const d = Math.round(mood * 10 + rand(-2, 3));
+  pl.office.approval = clamp(pl.office.approval + d); pl.rep = clamp(pl.rep + 3);
+  if (party && Math.sign(lean) !== Math.sign(party.ideo) && Math.abs(party.ideo) > 15) { party.support -= 0.5; log(`Members of ${party.short} were unhappy I broke with the party line.`); }
+  return say(`My law to ${I.opts[i][0].toLowerCase()} passed! ${I.effect[i]}. ${d >= 3 ? 'The public mostly supports it.' : d <= -3 ? 'It\'s unpopular with the public.' : 'Public opinion is split.'}`, I.icon, 'Law Passed');
+}
+function challengeLeader() {
+  const pl = S.pol, pt = myParty();
+  if (!useAct('leader', 1)) return say('You can only challenge once a year.', '⚔️', '', { nolog: true });
+  const yrs = S.age - (pl.legisSince || pl.office.since);
+  if (yrs < 6) return say(`Party members won't back a newcomer. Serve at least 6 years in the ${P().legis} first (${yrs} so far).`, '⚔️', '', { nolog: true });
+  if (chance(clamp(0.03 + (pl.rep - 60) / 150 + Math.min(yrs, 12) * 0.02 + fame() / 600 + (pl.office.key === 'minister' ? 0.08 : 0), 0.02, 0.35))) {
+    const old = pt.leader; pt.leader = `${S.first} ${S.last}`; pl.leader = true; pl.rep = clamp(pl.rep + 8);
+    let extra = '';
+    if (P().headMode === 'parliament' && S.nation.govt[0] === pt.name) { takeOffice('head'); S.nation.head = { name: `${S.first} ${S.last}`, party: pt.name, since: S.age, player: true }; extra = ` Because ${pt.short} leads the government, I became ${P().head}!`; }
+    return say(`I defeated ${old} to become leader of ${pt.name}.${extra}`, '👑', 'Party Leader');
+  }
+  pl.rep = clamp(pl.rep - 6); return say(`I challenged ${pt.leader} for the leadership of ${pt.short} and lost.`, '⚔️', 'Challenge Failed');
+}
+function chinaPromote() {
+  const pl = S.pol;
+  if (!useAct('promo_c', 1)) return say('Promotions are decided once a year.', '📜', '', { nolog: true });
+  const r = pl.office ? pl.office.rank : 0;
+  if (r >= CHINA_RANKS.length - 1) return say('You already lead the Party.', '👑', '', { nolog: true });
+  const minAge = [18, 22, 28, 33, 40, 48, 55, 58][r + 1], minYears = [0, 2, 3, 3, 4, 5, 5, 5][r + 1];
+  if (S.age < minAge) return say(`Officials at the next level are rarely younger than ${minAge}.`, '📜', '', { nolog: true });
+  if (pl.office && S.age - pl.office.since < minYears) return say(`You need ${minYears} years at your current rank before promotion.`, '📜', '', { nolog: true });
+  if (chance(clamp(0.12 + pl.rep / 300 + S.stats.smarts / 600 + pl.guanxi * 0.04 - r * 0.06, 0.02, 0.6))) {
+    pl.office = { key: 'china', rank: r + 1, title: CHINA_RANKS[r + 1], since: S.age, approval: 60, terms: 1 };
+    pl.history.push(`${CHINA_RANKS[r + 1]} (age ${S.age})`); pl.rep = clamp(pl.rep + 6); stat('happy', 8);
+    if (S.job && r + 1 >= 2) { log(`I left my job at ${S.job.company} for party work.`); endJob(); }
+    if (r + 1 === CHINA_RANKS.length - 1) S.nation.head = { name: `${S.first} ${S.last}`, party: 'Communist Party', since: S.age, player: true };
+    return say(`I was promoted to ${CHINA_RANKS[r + 1]}!`, '📈', 'Promoted');
+  }
+  return say('I was passed over for promotion this year.', '📜', 'Passed Over');
+}
+function guanxi() {
+  const pl = S.pol, cost = 2000 * (1 + (pl.office ? pl.office.rank : 0));
+  if (S.money < cost) return say(`Banquets and gifts for officials cost ${fmt(cost)}.`, '💳', '', { nolog: true });
+  if (!useAct('guanxi', 1)) return say('You already hosted a banquet this year.', '🍲', '', { nolog: true });
+  S.money -= cost; pl.guanxi++; karma(-2);
+  if (pl.guanxi > 3 && chance(0.12 * (pl.guanxi - 3))) { pl.office = null; return say(goToJail(rand(3, 10), 'Corruption', 'An anti-corruption probe uncovered my gifts to officials. ').text, '🚨', 'Investigated', { nolog: true }); }
+  return say('I hosted a banquet and built connections (guanxi) with senior officials.', '🍲', 'Guanxi');
+}
+
+/* ---------- sheets ---------- */
+function explainPolitics() {
+  const p = P();
+  const parts = [`<b>${esc(S.country)}</b> is a ${esc(p.system.toLowerCase())}.`];
+  if (p.headMode === 'party') parts.push(`The ${esc(p.parties[0][0])} holds all real power. There are no competitive elections. You rise by joining the party and climbing its ranks, all the way to ${esc(p.head)}.`);
+  else {
+    parts.push(p.headMode === 'direct' ? `Voters elect the <b>${esc(p.head)}</b> directly every ${p.headTerm} years${p.twoRound ? ', with a runoff if nobody gets 50%' : ''}${p.headLimit ? ` (max ${p.headLimit} term${p.headLimit > 1 ? 's' : ''})` : ''}.` : `The party or coalition with a majority of the <b>${p.seats}</b> seats in the ${esc(p.legis)} forms the government, and its leader becomes <b>${esc(p.head)}</b>.`);
+    parts.push({ fptp: `Each ${esc(p.district)} elects one ${esc(p.member)}. Whoever gets the most votes wins.`, tworound: `Each ${esc(p.district)} elects one ${esc(p.member)}, with a second round if needed.`,
+      pr: `Seats are shared out in proportion to each party's votes${p.threshold ? ` (parties need ${p.threshold}% to get in)` : ''}. Candidates are elected from ranked party lists, so your list position matters.`,
+      mixed: `About half the ${p.seats} seats are won in single-member districts; the rest are shared out by party vote.`, mmp: `You have two votes: one for your local ${esc(p.district)} MP and one for a party. The party vote decides the overall share of seats${p.threshold ? ` (${p.threshold}% threshold)` : ''}.` }[p.elec]);
+    parts.push(`${esc(p.legis)} elections are every ${p.term} years; local elections every ${p.localTerm}. Voting age: ${p.votingAge}.`);
+  }
+  if (p.note && p.headMode !== 'party') parts.push(esc(p.note));
+  return parts.map(x => `<p>${x}</p>`).join('');
+}
+function seatBar() {
+  const n = S.nation, p = P();
+  const total = Object.values(n.seats).reduce((a, b) => a + b, 0) || 1;
+  const order = n.parties.filter(pt => n.seats[pt.name] > 0).sort((a, b) => a.ideo - b.ideo);
+  return `<div class="seatbar" role="img" aria-label="Seats by party">${order.map(pt => `<i style="width:${n.seats[pt.name] / total * 100}%;background:${pt.color}" title="${esc(pt.name)}: ${n.seats[pt.name]}"></i>`).join('')}<b class="majline"></b></div>
+    <div class="muted small">Majority: ${Math.floor(total / 2) + 1} of ${p.seats} seats</div>
+    <div class="legend">${n.parties.slice().sort((a, b) => (n.seats[b.name] || 0) - (n.seats[a.name] || 0) || b.support - a.support).map(pt => `<div class="lg"><span class="dot" style="background:${pt.color}"></span><span class="lg-n">${esc(pt.name)}${n.govt.includes(pt.name) ? ' <em>gov</em>' : ''}${pt.own ? ' ⭐' : ''}</span><span class="lg-v">${n.seats[pt.name] || 0} seats · ${pt.support}% poll</span></div>`).join('')}</div>`;
+}
+function partyDot(name) { const pt = name && partyByName(name); return pt ? `<span class="dot" style="background:${pt.color}"></span>${esc(pt.short)}` : 'Independent'; }
+function politicsSheet() {
+  polInit();
+  const p = P(), n = S.nation, pl = S.pol, items = [];
+  items.push({ html: `<div class="pol-head"><span class="pol-flag">${countryOf().flag}</span><div class="ctitle">Politics in ${esc(S.country)}</div></div><div class="pol-explain">${explainPolitics()}</div>` });
+  const rows = [[p.head, n.head ? `${esc(n.head.player ? 'You' : n.head.name)} · ${partyDot(n.head.party)}` : '—'],
+    ['Government', n.govt.map(partyDot).join(' + ') + (n.govt.length && !n.majority ? ' (minority)' : '')],
+    [p.flags.includes('appointedMayors') ? `${p.local} (appointed)` : p.local, n.mayor ? `${esc(n.mayor.name)} · ${partyDot(n.mayor.party)}` : '—']];
+  if (n.regional) rows.push([`${p.region} of ${regionOf()}`, `${esc(n.regional.name)} · ${partyDot(n.regional.party)}`]);
+  if (n.rep) rows.push([`Your ${p.member} (${n.district})`, `${esc(n.rep.name)} · ${partyDot(n.rep.party)}`]);
+  else if (!p.flags.includes('oneparty')) rows.push(['Your electoral area', esc(n.district)]);
+  if (!p.flags.includes('oneparty')) { rows.push([`Next ${p.legis} election`, `in ${n.nextNat - S.age} yr`]); if (p.headMode === 'direct') rows.push([`Next ${p.head} election`, `in ${n.nextHead - S.age} yr`]); rows.push(['Next local election', `in ${n.nextLocal - S.age} yr`]); }
+  items.push({ html: `<div class="ctitle sm">${esc(p.legis)}</div>${seatBar()}${rows.map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${v}</b></div>`).join('')}` });
+  items.push({ icon: '🗺️', title: 'Election map', sub: p.elec === 'pr' || p.elec === 'none' ? 'Seats won in each region' : `Who holds each ${p.district}`, fn: () => openSheet('Election Map', mapSheet) });
+  items.push({ icon: '🎟️', title: 'Parties', sub: `${n.parties.length} parties`, fn: () => openSheet('Parties', partiesSheet) });
+  items.push({ icon: '📜', title: 'National laws', sub: `${Object.keys(n.laws).length} in force`, fn: () => openSheet('National Laws', lawsSheet) });
+
+  items.push({ h: 'Your Political Career' });
+  const pt = myParty();
+  items.push({ html: `<div class="kv"><span>Party</span><b>${pl.party ? partyDot(pl.party) + (pl.leader ? ' (Leader)' : '') : 'None'}</b></div>
+    <div class="kv"><span>Position</span><b>${pl.office ? esc(pl.office.title) : pl.cand ? `Candidate: ${esc(pl.cand.label)}` : 'Citizen'}</b></div>
+    ${pl.office && pl.office.key !== 'china' ? `<div class="kv"><span>Approval rating</span><b>${pl.office.approval}%</b></div>${barHtml(pl.office.approval)}` : ''}
+    <div class="kv"><span>Reputation</span><b>${pl.rep}%</b></div>${barHtml(pl.rep)}
+    ${p.flags.includes('oneparty') ? `<div class="kv"><span>Guanxi (connections)</span><b>${pl.guanxi}</b></div>` : `<div class="kv"><span>Campaign fund</span><b>${fmt(pl.funds)}</b></div>`}
+    ${pl.cand ? `<div class="kv"><span>Campaign strength</span><b>${pl.camp >= 0 ? '+' : ''}${Math.round(pl.camp * 10) / 10}</b></div><div class="kv"><span>Election</span><b>in ${Math.max(0, pl.cand.age - S.age)} yr</b></div>` : ''}` });
+  if (S.jail) return items.concat([{ html: '<p class="muted">You can\'t do politics from prison.</p>' }]);
+  if (S.age < 14) return items.concat([{ html: '<p class="muted">Politics opens up at 14. Until then, you can watch elections happen.</p>' }]);
+
+  if (p.flags.includes('oneparty')) {
+    if (!pl.party) items.push({ icon: '🟥', title: `Apply to join the ${p.parties[0][0]}`, sub: 'Must be 18+', disabled: S.age < 18, fn: () => { if (!useAct('cjoin', 1)) return say('Wait for your application to be reviewed.', '📨', '', { nolog: true }); if (S.record.length || !chance(0.4 + S.stats.smarts / 250)) return say('My party application was rejected.', '📨', 'Rejected'); pl.party = p.parties[0][0]; pl.office = { key: 'china', rank: 0, title: CHINA_RANKS[0], since: S.age, approval: 60, terms: 1 }; return say(`I was admitted to the ${p.parties[0][0]}.`, '🟥', 'Party Member'); } });
+    else { items.push({ icon: '📈', title: 'Seek promotion', sub: pl.office ? `Next: ${CHINA_RANKS[pl.office.rank + 1] || '—'}` : '', fn: chinaPromote }); items.push({ icon: '🍲', title: 'Build guanxi', sub: 'Gifts and banquets for officials (risky)', fn: guanxi }); items.push({ icon: '📖', title: 'Study party theory', sub: 'Reputation', fn: () => { if (!useAct('theory', 2)) return say('You\'ve studied enough this year.', '📖', '', { nolog: true }); pl.rep = clamp(pl.rep + rand(2, 5)); return say('I studied party theory and attended political education sessions.', '📖', ''); } }); }
+    items.push({ icon: '🏗️', title: 'Found an independent party', sub: 'Illegal', cls: 'danger', fn: foundParty });
+    return items;
+  }
+  items.push({ icon: '🤝', title: 'Volunteer', sub: 'Build reputation', fn: volunteer });
+  items.push({ icon: '🎤', title: 'Give a public speech', fn: () => publicSpeaking('speech') });
+  if (S.age >= 16) { items.push({ icon: '📰', title: 'Write an op-ed', fn: () => publicSpeaking('oped') }); items.push({ icon: '📣', title: 'Lead a protest march', fn: () => publicSpeaking('protest') }); }
+  items.push({ h: 'Party' });
+  if (pl.party) {
+    items.push({ icon: '🎟️', title: pl.party, sub: `${ideoName(pt.ideo)} · ${pt.support}% in polls${pt.own ? ` · ${pt.members.toLocaleString()} members` : ''}`, fn: () => openSheet(pt.name, () => partySheet(pt)) });
+    if (pt.own) { items.push({ icon: '🙋', title: 'Recruit members', fn: () => growParty('recruit') }); items.push({ icon: '📣', title: 'National rally', sub: '$5,000 from campaign fund', fn: () => growParty('rally') }); items.push({ icon: '📺', title: 'Media blitz', sub: '$20,000 from campaign fund', fn: () => growParty('media') }); }
+    else if (pl.office && ['legis', 'minister', 'head'].includes(pl.office.key) && !pl.leader) items.push({ icon: '⚔️', title: 'Challenge for party leadership', sub: `Current leader: ${pt.leader}`, fn: challengeLeader });
+    items.push({ icon: '🚪', title: 'Leave party', cls: 'danger', fn: () => confirmThen(`Leave ${pl.party}?`, () => { leaveParty(); return null; }) });
+  } else items.push({ icon: '🎟️', title: 'Join a party', sub: 'Browse parties', fn: () => openSheet('Parties', partiesSheet) });
+  items.push({ icon: '🏗️', title: 'Found your own party', sub: '$5,000 · 18+', fn: foundParty });
+  if (S.age >= 18) {
+    items.push({ h: 'Elections' });
+    items.push({ icon: '💸', title: 'Hold a fundraiser', fn: fundraise });
+    items.push({ icon: '🏦', title: 'Donate to your campaign', sub: 'Up to $10,000 of your money', fn: donateToCampaign });
+    if (!pl.cand) items.push({ icon: '🗳️', title: 'Run for office', sub: 'See available races', fn: () => openSheet('Run for Office', runSheet) });
+    else {
+      items.push({ icon: '🚪', title: 'Knock on doors', fn: () => campaign('doors') });
+      items.push({ icon: '📣', title: 'Campaign rally', sub: '$2,000', fn: () => campaign('rally') });
+      items.push({ icon: '📺', title: 'Ad campaign', sub: '$10,000', fn: () => campaign('ads') });
+      items.push({ icon: '📱', title: 'Social media campaign', sub: `Your fame: ${fame()}`, fn: () => campaign('social') });
+      items.push({ icon: '🎙️', title: 'Debate your opponent', fn: () => campaign('debate') });
+      items.push({ icon: '✖️', title: 'Drop out of the race', cls: 'danger', fn: () => confirmThen('Withdraw your candidacy?', () => { const l = pl.cand.label; endCampaign(); return `I dropped out of the race for ${l}.`; }) });
+    }
+  }
+  if (pl.office) {
+    items.push({ h: pl.office.title });
+    const local = ['council', 'mayor', 'regional'].includes(pl.office.key);
+    items.push({ icon: '📋', title: local ? 'Propose a local policy' : 'Propose a law', fn: () => propose(local ? 'local' : 'national') });
+    items.push({ icon: '🏛️', title: 'Hold a town hall', fn: () => { if (!useAct('townhall', 2)) return say('You\'ve held enough town halls this year.', '🏛️', '', { nolog: true }); const d = rand(-2, 7); pl.office.approval = clamp(pl.office.approval + d); return say(`I held a town hall meeting. ${d > 2 ? 'It went great.' : d < 0 ? 'People yelled at me.' : 'It was fine.'}`, '🏛️', 'Town Hall'); } });
+    if (pl.office.key === 'head' && p.headMode === 'parliament') items.push({ icon: '🗳️', title: 'Call a snap election', sub: 'Election next year', fn: () => confirmThen('Call an early election for next year?', () => { S.nation.nextNat = S.age + 1; return 'I called a snap election for next year.'; }) });
+    items.push({ icon: pl.office.retiring ? '↩️' : '🌅', title: pl.office.retiring ? 'Seek re-election after all' : 'Don\'t seek re-election', fn: () => { pl.office.retiring = !pl.office.retiring; return say(pl.office.retiring ? 'I announced I won\'t run again.' : 'I announced I will run for re-election.', '📢', ''); } });
+    items.push({ icon: '✋', title: 'Resign', cls: 'danger', fn: () => confirmThen(`Resign as ${pl.office.title}?`, () => { const t = pl.office.title; if (pl.office.key === 'head') S.nation.head = { name: myParty() ? npcName() : npcName(), party: pl.party, since: S.age, player: false }; pl.office = null; return `I resigned as ${t}.`; }) });
+  }
+  return items;
+}
+function runSheet() {
+  const opts = officeOptions();
+  const items = [{ html: '<p class="muted">Register now, then campaign until election day. Reputation, campaign funds, your party\'s popularity, fame and looks all affect your vote share.</p>' }];
+  opts.forEach(o => items.push({ icon: o.req ? '🔒' : '🗳️', title: o.label, sub: o.req || (o.when != null ? `Election in ${Math.max(0, o.when - S.age)} yr · filing fee ${fmt(o.fee)}` : 'Apply for appointment'), cls: o.req ? 'locked' : '', fn: o.req ? null : () => { registerCandidacy(o); stack.pop(); } }));
+  return items;
+}
+function partiesSheet() {
+  const n = S.nation;
+  return n.parties.slice().sort((a, b) => b.support - a.support).map(pt => ({ icon: `<span class="dot big-dot" style="background:${pt.color}"></span>`, title: pt.name + (pt.own ? ' ⭐' : ''), sub: `${ideoName(pt.ideo)} · ${pt.support}% · ${n.seats[pt.name] || 0} seats${n.govt.includes(pt.name) ? ' · in government' : ''}`, fn: () => openSheet(pt.name, () => partySheet(pt)) }));
+}
+function partySheet(pt) {
+  const n = S.nation, pl = S.pol, mine = pl.party === pt.name;
+  const items = [{ html: `<div class="big"><span class="dot huge-dot" style="background:${pt.color}"></span></div><div class="ctitle">${esc(pt.name)}</div><div class="muted">${esc(pt.short)} · ${ideoName(pt.ideo)}</div>
+    <div class="kv"><span>Leader</span><b>${esc(pt.own || (mine && pl.leader) ? 'You' : pt.leader)}</b></div><div class="kv"><span>Polling</span><b>${pt.support}%</b></div>${barHtml(Math.min(100, pt.support * 2))}
+    <div class="kv"><span>Seats</span><b>${n.seats[pt.name] || 0}</b></div><div class="kv"><span>Status</span><b>${n.govt[0] === pt.name ? 'Leads government' : n.govt.includes(pt.name) ? 'Coalition partner' : 'Opposition'}</b></div>
+    <div class="ideo"><span>Left</span><div class="ideo-track"><i style="left:${(pt.ideo + 100) / 2}%;background:${pt.color}"></i></div><span>Right</span></div>
+    <p class="muted">Typical positions: ${Object.values(ISSUES).map(I => I.opts.find(o => Math.sign(o[1]) === Math.sign(pt.ideo || -1))).filter(Boolean).sort(() => Math.random() - 0.5).slice(0, 4).map(o => o[0].toLowerCase()).join('; ')}.</p>` }];
+  if (S.age >= 14 && !S.jail && !mine && !P().flags.includes('oneparty')) items.push({ icon: '🎟️', title: `Join ${pt.short}`, fn: () => confirmThen(`Join ${pt.name}${pl.party ? ` and leave ${pl.party}` : ''}?`, () => { joinParty(pt.name, true); return `I joined ${pt.name}.`; }) });
+  return items;
+}
+function lawsSheet() {
+  const items = [{ html: '<p class="muted">Laws are passed by whoever holds power, and that could be you. They change things in your life.</p>' }];
+  for (const k in ISSUES) { const I = ISSUES[k], cur = law(k); items.push({ icon: I.icon, title: I.name, sub: cur == null ? 'No change from the default' : `${I.opts[cur][0]} · ${I.effect[cur]}` }); }
+  return items;
+}
+function mapSheet() {
+  const n = S.nation, items = [{ html: `<p class="muted">${esc(n.lastResult || '')}</p>` }];
+  for (const r of n.map) {
+    items.push({ h: r.place });
+    if (r.list) items.push({ html: `<div class="list-seats">${Object.entries(r.list).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="ls" style="--c:${partyByName(k) ? partyByName(k).color : '#888'}">${esc(partyByName(k) ? partyByName(k).short : k)} ${v}</span>`).join('')}</div>` });
+    else r.districts.forEach(d => items.push({ icon: `<span class="dot big-dot" style="background:${partyByName(d.party) ? partyByName(d.party).color : '#888'}"></span>`, title: d.name, sub: `${partyByName(d.party) ? partyByName(d.party).name : d.party}${d.name === n.district ? ' · your district' : ''}` }));
+  }
+  items.push({ html: `<p class="muted small">Showing districts around ${countryOf().cities.length} major cities. All ${P().seats} seats are simulated in national totals.</p>` });
+  return items;
+}
+
+'use strict';
+/* ================= Social media =================
+   Each platform plays differently:
+   YouTube   – long-form uploads that keep earning for years (back catalog), thumbnails, monetization threshold, strikes
+   TikTok    – yearly trends, wildly random virality, followers decay fast when you stop posting, risky challenges, LIVE gifts
+   Instagram – looks-driven posts, engagement rate, fake followers & purges, brand deals you can negotiate, verification
+   Twitch    – live streams with hours and stamina, concurrent viewers, affiliate/partner tiers, recurring subs, chat moments, strict rules
+   Kick      – smaller audience but a 95% revenue split, gambling and edgy IRL streams, exclusive contracts that lock you off Twitch */
+const PLATFORMS = {
+  yt:   { name: 'YouTube', icon: '▶️', unit: 'subscribers', blurb: 'Long videos that keep earning for years' },
+  tt:   { name: 'TikTok', icon: '🎵', unit: 'followers', blurb: 'Ride trends for a shot at going viral' },
+  ig:   { name: 'Instagram', icon: '📸', unit: 'followers', blurb: 'Looks, aesthetics and brand deals' },
+  tw:   { name: 'Twitch', icon: '🎮', unit: 'followers', blurb: 'Live streaming with paying subscribers' },
+  kick: { name: 'Kick', icon: '🟩', unit: 'followers', blurb: 'Edgier streaming with a 95% payout' }
+};
+const compact = n => n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n));
+
+function followersOf(k) { const a = S.social && S.social[k]; if (!a) return 0; return k === 'yt' ? a.subs : k === 'ig' ? a.followers + a.fake : a.followers; }
+function totalFollowers() { return Object.keys(PLATFORMS).reduce((s, k) => s + followersOf(k), 0); }
+function fame() {
+  if (!S) return 0;
+  const social = S.social ? clamp(Math.round(Math.log10(totalFollowers() + 1) * 14 - 14)) : 0;
+  const o = S.pol && S.pol.office;
+  const pol = o ? (o.key === 'china' ? o.rank * 11 : { council: 5, mayor: 22, regional: 32, legis: 28, minister: 48, head: 85 }[o.key] || 0) : 0;
+  const act = S.job && ['actor', 'musician'].includes(S.job.career) ? [5, 20, 45, 75][S.job.level] || 0 : 0;
+  return Math.max(social, pol, act);
+}
+function socialInit() { if (!S.social) S.social = { yearEarned: 0 }; }
+
+function createAccount(k) {
+  if (S.age < 13) return say('You must be 13 to sign up.', '🚫', '', { nolog: true });
+  const P = PLATFORMS[k];
+  const suggestion = `${S.first}${S.last}`.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14) + rand(1, 99);
+  modal({ emoji: P.icon, title: `Join ${P.name}`, text: 'Pick a username.', input: { placeholder: suggestion, max: 20 }, options: [
+    { label: 'Create account', fn: v => {
+      socialInit();
+      const handle = '@' + ((v || '').replace(/[^A-Za-z0-9_.]/g, '') || suggestion);
+      const base = { handle, earned: 0, created: S.age };
+      S.social[k] = Object.assign(base, {
+        yt: { subs: 0, views: 0, videos: [], monetized: false, strikes: 0, terminated: false },
+        tt: { followers: 0, likes: 0, posts: 0, trends: null, banned: false },
+        ig: { followers: 0, fake: 0, engagement: 0.07, posts: 0, verified: false },
+        tw: { followers: 0, subs: 0, tier: 'none', hours: 0, avg: 0, peak: 0, banned: 0, streams: 0 },
+        kick: { followers: 0, subs: 0, peak: 0, contract: 0, streams: 0 }
+      }[k]);
+      return { emoji: P.icon, title: 'Account Created', text: `I created a ${P.name} account: ${handle}.` };
+    } }, { label: 'Cancel' }] });
+}
+function earn(k, amt) { amt = Math.round(amt); if (amt <= 0) return 0; S.money += amt; S.social[k].earned += amt; S.social.yearEarned += amt; return amt; }
+
+/* ---------- YouTube ---------- */
+const YT_CATS = {
+  Gaming:        { pop: 1.1, stat: null, icon: '🕹️' },
+  Vlog:          { pop: 0.9, stat: 'looks', icon: '🎥' },
+  Comedy:        { pop: 1.2, stat: 'happy', icon: '😂' },
+  Tutorial:      { pop: 0.8, stat: 'smarts', evergreen: 1.8, icon: '🧑‍🏫' },
+  Commentary:    { pop: 1.3, stat: 'smarts', risk: 0.12, icon: '🗣️' },
+  'Music Cover': { pop: 1.0, stat: null, icon: '🎸' },
+  Mukbang:       { pop: 1.0, stat: null, health: -2, icon: '🍜' },
+  Prank:         { pop: 1.4, stat: null, risk: 0.15, karma: -3, icon: '🤡' }
+};
+function ytTitle(cat, bait) {
+  const topic = { Gaming: pick(['this horror game', 'a 100-day survival challenge', 'the hardest level ever']), Vlog: pick(['a day in my life', 'moving to a new apartment', 'my morning routine']),
+    Comedy: pick(['types of people at the gym', 'if pets could talk', 'every group chat ever']), Tutorial: pick(['how to cook rice perfectly', 'learning Excel in 10 minutes', 'fixing a leaky tap']),
+    Commentary: pick(['the latest internet drama', 'why everyone is wrong about this', 'reacting to old ads']), 'Music Cover': pick(['a viral pop song', 'a 90s classic', 'a movie theme']),
+    Mukbang: pick(['10,000 calories', 'the spiciest noodles', 'every item on the menu']), Prank: pick(['my roommate', 'strangers at the mall', 'my mom']) }[cat];
+  return bait ? `${pick(['I TRIED', 'You WON\'T BELIEVE', 'EXPOSING', 'GONE WRONG:', '24 HOURS OF'])} ${topic.toUpperCase()} 😱` : `${cat}: ${topic[0].toUpperCase() + topic.slice(1)}`;
+}
+function ytUpload() {
+  const a = S.social.yt;
+  if (a.terminated) return say('Your channel was terminated for community guideline strikes.', '⛔', '', { nolog: true });
+  if (!useAct('yt', 4)) return say('Editing takes time. You can upload up to 4 videos a year.', '🎬', '', { nolog: true });
+  modal({ emoji: '🎬', title: 'New Video', text: 'What kind of video are you making?', options: Object.keys(YT_CATS).map(cat => ({ label: `${YT_CATS[cat].icon} ${cat}`, fn: () => {
+    modal({ emoji: '🖼️', title: 'Thumbnail', text: 'How do you package it?', options: [
+      { label: 'Honest title & thumbnail', fn: () => ytPublish(cat, false) },
+      { label: 'CLICKBAIT 😱 (more clicks, angrier viewers)', fn: () => ytPublish(cat, true) }
+    ] }, true);
+    return null;
+  } })) });
+}
+function ytPublish(cat, bait) {
+  const a = S.social.yt, C = YT_CATS[cat];
+  const q = clamp(Math.round((C.stat ? S.stats[C.stat] : 50) * 0.5 + rand(0, 50)));
+  let views = Math.round((a.subs * rand(15, 45) / 100 + rand(40, 400)) * (0.4 + q / 80) * C.pop * (bait ? 1.6 : 1));
+  const viral = chance(0.03 + q / 2500);
+  if (viral) views *= rand(10, 60);
+  let subs = Math.round(views * (bait ? 0.008 : 0.018) * (0.5 + q / 100));
+  let note = '';
+  if (bait && chance(0.22)) { subs = -Math.round(a.subs * 0.03); note = ' The comments were full of people calling it clickbait.'; }
+  if (C.risk && chance(C.risk)) { a.strikes++; note += ` YouTube gave me a community guideline strike (${a.strikes}/3).`; if (a.strikes >= 3) { a.terminated = true; note += ' My channel was terminated.'; } }
+  if (C.health) stat('health', C.health);
+  if (C.karma) karma(C.karma);
+  a.subs = Math.max(0, a.subs + subs); a.views += views;
+  const title = ytTitle(cat, bait);
+  a.videos.push({ title, views, cat, age: S.age, ever: C.evergreen || 1 });
+  if (a.videos.length > 40) a.videos.shift();
+  let money = '';
+  if (!a.monetized && a.subs >= 1000 && a.views >= 40000) { a.monetized = true; note += ' I hit 1,000 subscribers and qualified for monetization!'; }
+  if (a.monetized) money = ` and earned ${fmt(earn('yt', views / 1000 * rand(25, 50) / 10))} in ad revenue`;
+  stat('happy', viral ? 10 : 2);
+  return { emoji: viral ? '🔥' : '▶️', title: viral ? 'Viral Video!' : 'Video Uploaded', text: `I uploaded "${title}". It got ${compact(views)} views${money}, and I ${subs >= 0 ? 'gained' : 'lost'} ${compact(Math.abs(subs))} subscribers.${note}` };
+}
+function ytCollab() {
+  const a = S.social.yt;
+  if (a.subs < 10000) return say('Bigger creators won\'t collab until you have 10K subscribers.', '🤝', '', { nolog: true });
+  if (!useAct('ytcollab', 1)) return say('You already did a collab this year.', '🤝', '', { nolog: true });
+  const gain = Math.round(a.subs * rand(8, 30) / 100);
+  a.subs += gain; a.views += gain * 20;
+  return say(`I did a collab with ${pick(['a famous gamer', 'a cooking channel', 'a prank crew', 'a science YouTuber', 'a fitness creator'])} and gained ${compact(gain)} subscribers.`, '🤝', 'Collab');
+}
+
+/* ---------- TikTok ---------- */
+const TT_TRENDS = ['Silhouette Dance', 'Ice Bucket 2.0', 'Corn Kid Remix', 'Couch Jump', 'Mirror Glitch', 'Milk Crate Climb', 'Grandma Reacts', 'Outfit Transition', 'Lip Sync Battle', 'Sped-Up Sound', 'Blackout Challenge', 'Pet Translation', 'Day in the Life POV', 'Tidal Wave Hands', 'Chef Fail'];
+const TT_DANGER = ['Milk Crate Climb', 'Blackout Challenge', 'Couch Jump', 'Ice Bucket 2.0'];
+function ttTrends() {
+  const a = S.social.tt;
+  if (!a.trends || a.trends.age !== S.age) a.trends = { age: S.age, list: TT_TRENDS.slice().sort(() => Math.random() - 0.5).slice(0, 3).map(n => ({ name: n, hot: rand(1, 3), danger: TT_DANGER.includes(n) })) };
+  return a.trends.list;
+}
+function ttPost(trend) {
+  const a = S.social.tt;
+  if (a.banned) return say('Your TikTok account is banned.', '⛔', '', { nolog: true });
+  if (!useAct('tt', 10)) return say('You\'ve posted 10 TikToks this year. Your thumbs need a rest.', '📱', '', { nolog: true });
+  const hot = trend ? trend.hot : trend === null ? 1.4 : 1;
+  let views = Math.round((a.followers * rand(5, 40) / 100 + rand(100, 2000)) * Math.exp(randn() * 1.1) * hot);
+  const fyp = chance(0.05 + hot * 0.03);
+  if (fyp) views *= rand(20, 120);
+  const gain = Math.round(views * rand(1, 4) / 100);
+  a.followers += gain; a.likes += Math.round(views * rand(5, 12) / 100); a.posts++;
+  let note = '';
+  if (trend && trend.danger && chance(0.3)) { stat('health', -rand(6, 16)); note = ' I got hurt doing it.'; }
+  if (trend === null) note += ' I duetted a celebrity\'s video.';
+  const pay = a.followers >= 10000 ? ` I earned ${fmt(earn('tt', views / 1000 * 0.6))} from the Creator Rewards program.` : '';
+  stat('happy', fyp ? 9 : 1);
+  return say(`I posted a TikTok${trend ? ` doing the #${trend.name.replace(/\s/g, '')} trend` : ''}. ${compact(views)} views, +${compact(gain)} followers.${note}${pay}`, fyp ? '🚀' : '🎵', fyp ? 'On the For You Page!' : 'Posted');
+}
+function ttLive() {
+  const a = S.social.tt;
+  if (a.followers < 1000) return say('You need 1,000 followers to go LIVE.', '🔴', '', { nolog: true });
+  if (!useAct('ttlive', 2)) return say('You\'ve gone LIVE enough this year.', '🔴', '', { nolog: true });
+  const gifts = a.followers * rand(1, 12) / 1000 * rand(5, 20) / 10;
+  return say(`I went LIVE on TikTok and viewers sent ${pick(['roses', 'lions', 'galaxies', 'universes'])} worth ${fmt(earn('tt', gifts))}.`, '🔴', 'LIVE Gifts');
+}
+
+/* ---------- Instagram ---------- */
+const IG_POSTS = [
+  { k: 'selfie', label: '🤳 Selfie', stat: 'looks' },
+  { k: 'travel', label: '✈️ Travel photo', stat: 'looks', mult: 1.5 },
+  { k: 'food', label: '🥑 Food pic', stat: null },
+  { k: 'outfit', label: '👗 Outfit of the day ($300)', stat: 'looks', mult: 1.3, cost: 300 },
+  { k: 'fitness', label: '💪 Gym progress', stat: 'health', mult: 1.2 },
+  { k: 'story', label: '⭕ Story (keeps engagement up)', stat: null, mult: 0.4 }
+];
+function igPost() {
+  if (!useAct('ig', 6)) return say('Your feed looks best with no more than 6 posts a year.', '📸', '', { nolog: true });
+  modal({ emoji: '📸', title: 'New Post', text: 'What are you posting?', options: IG_POSTS.map(t => ({ label: t.label, fn: () => igPublish(t) })).concat([{ label: 'Cancel', fn: () => { S.yearActs.ig--; return null; } }]) });
+}
+function igPublish(t) {
+  const a = S.social.ig;
+  if (t.cost) { if (S.money < t.cost) return { text: 'You can\'t afford a new outfit.', nolog: true, emoji: '💳', title: 'Too Expensive' }; S.money -= t.cost; }
+  let note = '';
+  if (t.k === 'travel' && !S.yearActs.vacation) {
+    if (chance(0.3)) { a.followers = Math.round(a.followers * 0.9); a.engagement = Math.max(0.01, a.engagement - 0.01); return { emoji: '🙈', title: 'Exposed', text: 'I posted a fake "travel" photo and followers spotted the green screen. I lost followers.' }; }
+    note = ' (I wasn\'t actually on vacation.)';
+  }
+  const q = clamp(Math.round((t.stat ? S.stats[t.stat] : 50) * 0.7 + rand(0, 30)));
+  const realRatio = a.followers / Math.max(1, a.followers + a.fake);
+  const likes = Math.round((a.followers * a.engagement + rand(10, 80)) * (q / 55) * (t.mult || 1));
+  const gain = Math.round(likes * rand(5, 15) / 100 * (S.stats.looks / 60) * (t.k === 'story' ? 0.3 : 1));
+  a.followers += gain; a.posts++;
+  a.engagement = clamp(a.engagement + (t.k === 'story' ? 0.006 : 0.003) - (1 - realRatio) * 0.01, 0.01, 0.15);
+  stat('happy', q > 70 ? 4 : 1);
+  return { emoji: '❤️', title: 'Posted', text: `I posted a ${t.label.replace(/^\S+\s/, '').toLowerCase()} on Instagram${note}. ${compact(likes)} likes, +${compact(gain)} followers.` };
+}
+function igBuy() {
+  if (S.money < 100) return say('5,000 followers cost $100.', '💳', '', { nolog: true });
+  S.money -= 100; S.social.ig.fake += 5000; S.social.ig.engagement = Math.max(0.01, S.social.ig.engagement - 0.01); karma(-1);
+  return say('I bought 5,000 followers. They look real... mostly.', '🤖', 'Bought Followers');
+}
+function igBrandDeal() {
+  const a = S.social.ig;
+  if (a.followers < 5000) return say('Brands want at least 5,000 real followers.', '🤝', '', { nolog: true });
+  if (!useAct('igdeal', 2)) return say('No more brand offers this year.', '📭', '', { nolog: true });
+  const brand = pick(['a teeth-whitening kit', 'a detox tea', 'a sneaker brand', 'a meal-kit company', 'a skincare line', 'a VPN', 'an energy drink', 'a luxury watch']);
+  const offer = Math.round(a.followers * a.engagement * rand(8, 20) / 10 / 10) * 10 + 50;
+  modal({ emoji: '🤝', title: 'Brand Deal', text: `${brand[0].toUpperCase() + brand.slice(1)} offers ${fmt(offer)} for one sponsored post.`, options: [
+    { label: 'Accept', fn: () => { earn('ig', offer); a.engagement = Math.max(0.01, a.engagement - 0.004); return `I did a sponsored post for ${brand} and earned ${fmt(offer)}.`; } },
+    { label: `Negotiate for ${fmt(offer * 2)}`, fn: () => { if (chance(0.45 + a.engagement * 2)) { earn('ig', offer * 2); return `I negotiated a ${fmt(offer * 2)} sponsored post with ${brand}.`; } return `I tried to negotiate with ${brand} and they walked away.`; } },
+    { label: 'Decline', fn: () => { a.engagement = Math.min(0.15, a.engagement + 0.002); return `I turned down a sponsorship from ${brand}. My followers respect that.`; } }
+  ] });
+}
+function igVerify() {
+  const a = S.social.ig;
+  if (a.verified) return say('You\'re already verified ✔️', '✔️', '', { nolog: true });
+  if (a.followers < 100000) return say('You need 100K real followers to apply for verification.', '✔️', '', { nolog: true });
+  if (!useAct('igver', 1)) return say('Your application is pending.', '⏳', '', { nolog: true });
+  if (chance(0.5)) { a.verified = true; a.engagement = Math.min(0.15, a.engagement + 0.01); return say('Instagram verified my account ✔️', '✔️', 'Verified'); }
+  return say('My verification request was denied.', '✖️', 'Denied');
+}
+
+/* ---------- Twitch & Kick (live streaming) ---------- */
+const STREAM_CATS = {
+  tw: [['💬 Just Chatting', 1.2, 'looks'], ['🔫 Popular game', 0.8, null], ['👾 Indie game', 1.1, null], ['⏱️ Speedrun', 1.0, 'smarts'], ['🚶 IRL stream', 1.1, 'happy'], ['🎰 Slots & gambling', 0, null]],
+  kick: [['💬 Just Chatting', 1.0, 'looks'], ['🔫 Popular game', 0.8, null], ['🎰 Slots & gambling', 2.4, null], ['😈 Controversial IRL', 3.0, null]]
+};
+function goLive(k) {
+  const a = S.social[k];
+  if (k === 'tw' && a.banned) return say(`You're banned from Twitch for ${a.banned} more year${a.banned > 1 ? 's' : ''}.`, '⛔', '', { nolog: true });
+  if (k === 'tw' && S.social.kick && S.social.kick.contract) return say('Your exclusive Kick contract doesn\'t allow streaming on Twitch.', '📝', '', { nolog: true });
+  if (!useAct(k, 3)) return say('You\'re burnt out from streaming. Try again next year.', '😵', '', { nolog: true });
+  modal({ emoji: k === 'tw' ? '🎮' : '🟩', title: 'Go Live', text: 'What are you streaming?', options: STREAM_CATS[k].map(([label, mult, st]) => ({ label: mult ? label : `${label} (not allowed on Twitch)`, fn: () => {
+    if (!mult) { S.yearActs[k]--; return { text: 'Twitch banned gambling streams on unlicensed sites. Try Kick.', nolog: true, emoji: '🚫', title: 'Not Allowed' }; }
+    modal({ emoji: '⏱️', title: 'Stream Length', text: 'How long will you stream?', options: [[3, 'Casual (3 hours)'], [8, 'Full day (8 hours)'], [24, '24-hour marathon']].map(([h, l]) => ({ label: l, fn: () => stream(k, label, mult, st, h) })) }, true);
+    return null;
+  } })) });
+}
+function stream(k, cat, mult, st, hours) {
+  const a = S.social[k], tw = k === 'tw';
+  const statMult = st ? 0.5 + S.stats[st] / 100 : 1;
+  const disc = (tw ? 1 : 0.55) * mult;
+  let avg = Math.round(a.followers * rand(2, 6) / 100 * statMult + rand(1, 12) * disc + (a.tier === 'partner' ? a.followers * 0.02 : 0));
+  avg = Math.max(1, avg);
+  let gain = Math.round(avg * hours * rand(4, 12) / 100 * disc + rand(0, 5));
+  if (hours === 24) { stat('health', -10); stat('happy', -4); gain = Math.round(gain * 1.6); } else if (hours === 8) stat('health', -3);
+  let notes = [];
+  if (cat.includes('gambling')) {
+    karma(-3);
+    const bet = Math.min(Math.max(0, S.money), rand(5, 50) * 100);
+    if (bet) { const win = chance(0.45); S.money += win ? bet : -bet; notes.push(win ? `I won ${fmt(bet)} on stream gambling.` : `I lost ${fmt(bet)} gambling on stream.`); }
+  }
+  if (cat.includes('Controversial')) { karma(-4); if (chance(0.15)) { S.money -= 2000; notes.push('I got fined $2,000 for causing a public disturbance.'); } }
+  a.followers += gain; a.peak = Math.max(a.peak, avg); a.avg = avg; a.streams++;
+  if (tw) {
+    a.hours += hours;
+    if (a.tier === 'none' && a.followers >= 50 && a.hours >= 8) { a.tier = 'affiliate'; notes.push('I became a Twitch Affiliate! Viewers can now subscribe.'); }
+    if (a.tier === 'affiliate' && avg >= 75 && a.hours >= 25) { a.tier = 'partner'; notes.push('I became a Twitch Partner! 💜'); }
+  }
+  const canSub = !tw || a.tier !== 'none';
+  if (canSub) a.subs = Math.round(a.followers * rand(2, 5) / 100);
+  const tips = earn(k, avg * hours * rand(5, 30) / 100);
+  // chat moment
+  const after = () => ({ emoji: tw ? '🎮' : '🟩', title: 'Stream Over', text: `I streamed ${cat.replace(/^\S+\s/, '')} for ${hours} hours on ${PLATFORMS[k].name}. Avg ${compact(avg)} viewers, +${compact(gain)} followers, ${fmt(tips)} in ${tw ? 'bits' : 'tips'}.${notes.length ? ' ' + notes.join(' ') : ''}` });
+  if (chance(0.45)) { chatMoment(k, after); return null; }
+  return after();
+}
+function chatMoment(k, after) {
+  const a = S.social[k], tw = k === 'tw';
+  const m = pick(['troll', 'raid', 'donation', 'bait']);
+  const done = r => { const x = after(); x.text += ' ' + r; return x; };
+  if (m === 'troll') modal({ emoji: '🧌', title: 'Troll Raid', text: 'Trolls are flooding your chat with spam.', options: [
+    { label: 'Ban them all', fn: () => done('I banned a wave of trolls.') },
+    { label: 'Roast them back', fn: () => { a.followers += rand(10, 200); return done('I roasted the trolls and chat loved it.'); } },
+    { label: 'End stream early', fn: () => { stat('happy', -3); return done('Trolls ended my stream early.'); } } ] }, true);
+  else if (m === 'raid') { const v = Math.round(rand(50, 3000) * (1 + a.followers / 50000)); a.followers += Math.round(v * 0.3); modal({ emoji: '⚔️', title: 'Incoming Raid!', text: `A bigger streamer raided you with ${compact(v)} viewers!`, options: [{ label: 'Welcome them!', fn: () => done(`A raid brought ${compact(v)} viewers into my stream.`) }] }, true); }
+  else if (m === 'donation') { const d = rand(1, 50) * 10; modal({ emoji: '💸', title: 'Big Donation', text: `A viewer donated ${fmt(d)} with a text-to-speech message: "${pick(['say hi to my mom', 'you\'re my favorite streamer', 'do a backflip', 'what is the meaning of life'])}"`, options: [
+    { label: 'Read it out', fn: () => { earn(k, d); return done(`A viewer donated ${fmt(d)}.`); } }] }, true); }
+  else modal({ emoji: '😬', title: 'Hot Topic', text: 'Chat keeps pushing you to share your opinion on a controversial topic.', options: [
+    { label: 'Change the subject', fn: () => done('I steered chat away from drama.') },
+    { label: 'Go off', fn: () => { if (tw && chance(0.35)) { a.banned = rand(1, 2); return done(`Twitch suspended me for ${a.banned} year${a.banned > 1 ? 's' : ''} for what I said.`); } a.followers += rand(20, 500); karma(-2); return done(tw ? 'I went off on stream. Clips went viral.' : 'I went off on stream. On Kick, nobody banned me, and my numbers went up.'); } } ] }, true);
+}
+
+/* ---------- yearly upkeep ---------- */
+function yearSocial() {
+  if (!S.social) return;
+  const s = S.social; s.yearEarned = 0;
+  const yt = s.yt;
+  if (yt && !yt.terminated) {
+    let passive = 0;
+    yt.videos.forEach(v => { const age = S.age - v.age; const p = Math.round(v.views * 0.12 * v.ever / (1 + age * 0.5)); v.views += p; passive += p; });
+    yt.views += passive; yt.subs = Math.round(yt.subs * (S.yearActs.yt ? 1 : 0.97) + passive * 0.004);
+    if (yt.monetized && passive) { earn('yt', passive / 1000 * 3.5); }
+  }
+  const tt = s.tt;
+  if (tt) tt.followers = Math.round(tt.followers * (S.yearActs.tt ? 0.92 : 0.7));
+  const ig = s.ig;
+  if (ig) {
+    if (!S.yearActs.ig) { ig.engagement = Math.max(0.01, ig.engagement - 0.01); ig.followers = Math.round(ig.followers * 0.95); }
+    if (ig.fake && chance(0.3)) { const purge = Math.round(ig.fake * 0.6); ig.fake -= purge; log(`Instagram purged ${compact(purge)} fake followers from my account.`); }
+  }
+  const tw = s.tw;
+  if (tw) {
+    if (tw.banned) tw.banned--;
+    if (tw.tier !== 'none') earn('tw', tw.subs * (tw.tier === 'partner' ? 21 : 15));
+    if (!S.yearActs.tw) { tw.followers = Math.round(tw.followers * 0.93); tw.subs = Math.round(tw.subs * 0.5); }
+  }
+  const kick = s.kick;
+  if (kick) {
+    earn('kick', kick.subs * 28.5);
+    if (kick.contract) { kick.contract--; if (!kick.contract) log('My exclusive Kick contract ended.'); }
+    if (!S.yearActs.kick) { kick.followers = Math.round(kick.followers * 0.92); kick.subs = Math.round(kick.subs * 0.5); }
+  }
+  if (s.yearEarned) log(`I earned ${fmt(s.yearEarned)} from social media this year.`);
+  socialEvents();
+}
+function socialEvents() {
+  const s = S.social, f = fame();
+  const big = Math.max(followersOf('tw'), followersOf('kick'));
+  if (s.tw && big >= 15000 && !(s.kick && s.kick.contract) && chance(0.3)) {
+    const bonus = Math.round(big * rand(15, 40) / 10) * 10;
+    modal({ emoji: '🟩', title: 'Kick Contract Offer', text: `Kick offers you ${fmt(bonus)} to stream exclusively on Kick for 2 years. Some of your Twitch audience would follow you.`, options: [
+      { label: 'Sign it', fn: () => { socialInit(); if (!s.kick) s.kick = { handle: s.tw.handle, earned: 0, created: S.age, followers: 0, subs: 0, peak: 0, contract: 0, streams: 0 }; s.kick.contract = 2; earn('kick', bonus); const mig = Math.round(s.tw.followers * 0.3); s.kick.followers += mig; return `I signed a ${fmt(bonus)} exclusive deal with Kick. ${compact(mig)} followers came with me.`; } },
+      { label: 'Stay on Twitch', fn: () => { if (s.tw) s.tw.followers += Math.round(s.tw.followers * 0.03); return 'I turned down a Kick contract and stayed loyal to Twitch.'; } }
+    ] });
+    return;
+  }
+  if (f < 20 || !chance(0.35)) return;
+  const e = pick(['hate', 'fan', 'cancel', 'feud', 'paparazzi']);
+  if (e === 'hate') modal({ emoji: '💬', title: 'Hate Comments', text: 'People are leaving cruel comments about your appearance.', options: [
+    { label: 'Clap back', fn: () => chance(0.5) ? 'I clapped back at haters and it went viral.' : (stat('happy', -5), 'I clapped back at haters and made it worse.') },
+    { label: 'Log off for a while', fn: () => { stat('happy', 2); return 'I took a break from social media.'; } },
+    { label: 'Read every one', fn: () => { stat('happy', -8); return 'I read every hate comment. Bad idea.'; } }] });
+  else if (e === 'fan') modal({ emoji: '🤩', title: 'Recognized!', text: 'A fan recognized you in public and asked for a selfie.', options: [
+    { label: 'Take a selfie', fn: () => { stat('happy', 5); karma(1); return 'A fan recognized me and we took a selfie.'; } },
+    { label: 'Pretend you\'re not you', fn: () => 'A fan recognized me. I pretended to be someone else.' }] });
+  else if (e === 'cancel' && S.karma < 45) modal({ emoji: '🚫', title: 'Getting Cancelled', text: 'Old posts of yours resurfaced and people are outraged.', options: [
+    { label: 'Post a tearful apology', fn: () => { Object.keys(PLATFORMS).forEach(k => { const a = s[k]; if (a) { if (k === 'yt') a.subs = Math.round(a.subs * 0.92); else a.followers = Math.round(a.followers * 0.92); } }); return 'Old posts resurfaced and I posted an apology video.'; } },
+    { label: 'Double down', fn: () => { Object.keys(PLATFORMS).forEach(k => { const a = s[k]; if (a) { const m = chance(0.5) ? 1.1 : 0.75; if (k === 'yt') a.subs = Math.round(a.subs * m); else a.followers = Math.round(a.followers * m); } }); karma(-3); return 'Old posts resurfaced and I doubled down.'; } },
+    { label: 'Stay silent', fn: () => { Object.keys(PLATFORMS).forEach(k => { const a = s[k]; if (a) { if (k === 'yt') a.subs = Math.round(a.subs * 0.85); else a.followers = Math.round(a.followers * 0.85); } }); return 'Old posts resurfaced. I stayed silent while followers left.'; } }] });
+  else if (e === 'feud') modal({ emoji: '🥊', title: 'Creator Feud', text: 'Another creator is talking trash about you.', options: [
+    { label: 'Make a diss video', fn: () => { const k = Object.keys(PLATFORMS).find(k => s[k]); if (k) { if (k === 'yt') s.yt.subs += rand(100, 5000); else s[k].followers += rand(100, 5000); } return 'I made a diss video about a rival creator. The drama brought views.'; } },
+    { label: 'Take the high road', fn: () => { karma(2); return 'I ignored a rival creator\'s trash talk.'; } }] });
+  else if (e === 'paparazzi') { stat('happy', -2); log('Paparazzi photographed me buying groceries.'); }
+}
+
+/* ---------- sheets ---------- */
+function socialSheet() {
+  socialInit();
+  const items = [{ html: `<div class="ctitle">Fame ${fame()}%</div>${barHtml(fame())}<div class="kv"><span>Total followers</span><b>${compact(totalFollowers())}</b></div><div class="kv"><span>Lifetime earnings</span><b>${fmt(Object.keys(PLATFORMS).reduce((t, k) => t + (S.social[k] ? S.social[k].earned : 0), 0))}</b></div><p class="muted">Fame helps in politics, dating and acting.</p>` }];
+  if (S.age < 13) return items.concat([{ html: '<p class="muted">You can join social media at 13.</p>' }]);
+  if (S.jail) items.push({ html: '<p class="muted">No phones in prison. You can\'t post until you\'re out.</p>' });
+  for (const k in PLATFORMS) {
+    const P = PLATFORMS[k], a = S.social[k];
+    items.push(a ? { icon: P.icon, title: `${P.name} · ${a.handle}`, sub: `${compact(followersOf(k))} ${P.unit} · ${fmt(a.earned)} earned`, disabled: !!S.jail, fn: () => openSheet(P.name, () => platformSheet(k)) }
+      : { icon: P.icon, title: `Join ${P.name}`, sub: P.blurb, disabled: !!S.jail, fn: () => createAccount(k) });
+  }
+  return items;
+}
+function platformSheet(k) {
+  const a = S.social[k], P = PLATFORMS[k];
+  const rows = [];
+  const items = [];
+  if (k === 'yt') {
+    rows.push(['Subscribers', compact(a.subs)], ['Total views', compact(a.views)], ['Videos', a.videos.length], ['Monetized', a.monetized ? 'Yes ($3–5 per 1K views)' : `No (need 1K subs & 40K views)`], ['Strikes', `${a.strikes}/3`]);
+    items.push({ icon: '🎬', title: 'Upload a video', sub: `${4 - (S.yearActs.yt || 0)} uploads left this year`, fn: ytUpload });
+    items.push({ icon: '🤝', title: 'Collab with a bigger creator', sub: '10K+ subscribers', fn: ytCollab });
+    if (a.videos.length) { items.push({ h: 'Top videos (keep earning every year)' }); a.videos.slice().sort((x, y) => y.views - x.views).slice(0, 5).forEach(v => items.push({ icon: YT_CATS[v.cat].icon, title: v.title, sub: `${compact(v.views)} views · uploaded at age ${v.age}` })); }
+  } else if (k === 'tt') {
+    rows.push(['Followers', compact(a.followers)], ['Likes', compact(a.likes)], ['Posts', a.posts], ['Creator Rewards', a.followers >= 10000 ? 'Yes' : 'Need 10K followers']);
+    items.push({ h: 'Trending this year' });
+    ttTrends().forEach(t => items.push({ icon: t.danger ? '⚠️' : '🔥', title: `#${t.name.replace(/\s/g, '')}`, sub: `${'🔥'.repeat(t.hot)} hot${t.danger ? ' · dangerous' : ''}`, fn: () => ttPost(t) }));
+    items.push({ h: 'Other posts' });
+    items.push({ icon: '💡', title: 'Post an original idea', fn: () => ttPost(undefined) });
+    items.push({ icon: '🎭', title: 'Duet a celebrity', fn: () => ttPost(null) });
+    items.push({ icon: '🔴', title: 'Go LIVE for gifts', sub: '1K+ followers', fn: ttLive });
+    items.push({ html: '<p class="muted small">Followers drop fast if you stop posting: −30% in a year with no posts.</p>' });
+  } else if (k === 'ig') {
+    const real = a.followers, total = a.followers + a.fake;
+    rows.push(['Followers', compact(total) + (a.fake ? ` (${compact(a.fake)} fake)` : '')], ['Engagement rate', (a.engagement * 100).toFixed(1) + '%'], ['Posts', a.posts], ['Verified', a.verified ? 'Yes ✔️' : 'No']);
+    items.push({ icon: '📸', title: 'New post', sub: `${6 - (S.yearActs.ig || 0)} posts left this year${S.yearActs.vacation ? ' · you went on vacation, so travel pics are real' : ''}`, fn: igPost });
+    items.push({ icon: '🤝', title: 'Check brand deal offers', sub: real >= 5000 ? 'Up to 2 a year' : 'Need 5K real followers', fn: igBrandDeal });
+    items.push({ icon: '✔️', title: 'Apply for verification', sub: '100K real followers', fn: igVerify });
+    items.push({ icon: '🤖', title: 'Buy 5,000 followers ($100)', sub: 'Hurts engagement; Instagram purges fakes', cls: 'danger', fn: igBuy });
+  } else {
+    const tw = k === 'tw';
+    rows.push(['Followers', compact(a.followers)], ['Subscribers', compact(a.subs)], ['Peak viewers', compact(a.peak)]);
+    if (tw) rows.push(['Status', a.tier === 'none' ? 'Regular (Affiliate at 50 followers & 8 hrs)' : a.tier === 'affiliate' ? 'Affiliate (Partner at 75 avg viewers & 25 hrs)' : 'Partner 💜'], ['Hours streamed', a.hours], ['Sub revenue split', a.tier === 'partner' ? '70%' : '50%']);
+    else rows.push(['Sub revenue split', '95%'], ['Exclusive contract', a.contract ? `${a.contract} yr left` : 'None']);
+    items.push({ icon: '🔴', title: 'Go live', sub: `${3 - (S.yearActs[k] || 0)} streams left this year${tw && a.banned ? ' · BANNED' : ''}`, fn: () => goLive(k) });
+    items.push({ html: `<p class="muted small">${tw ? 'Subscribers pay every month: Affiliates keep 50%, Partners 70%. Twitch bans gambling streams and suspends streamers who break the rules.' : 'Kick has a smaller audience, but streamers keep 95% of sub revenue. Gambling and edgy IRL streams pull huge numbers, at the cost of karma.'}</p>` });
+  }
+  return [{ html: `<div class="big">${P.icon}</div><div class="ctitle">${esc(a.handle)}</div><div class="muted">${P.name}</div>${rows.map(([x, y]) => `<div class="kv"><span>${x}</span><b>${esc(String(y))}</b></div>`).join('')}<div class="kv"><span>Earned</span><b>${fmt(a.earned)}</b></div>` }].concat(items);
+}
+
+'use strict';
 /* ================= Utilities ================= */
 const $ = s => document.querySelector(s);
 const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
@@ -1602,6 +2847,12 @@ function stat(k, d) { S.stats[k] = clamp(S.stats[k] + d); }
 function karma(d) { S.karma = clamp(S.karma + d); }
 function log(text) { if (text) S.log[S.log.length - 1].lines.push(text); }
 function startYear() { S.log.push({ age: S.age, lines: [] }); if (S.log.length > 200) S.log.shift(); }
+function taxRate() { const t = typeof law === 'function' ? law('tax') : undefined; return t === 0 ? 0.8 : t === 1 ? 0.68 : 0.75; }
+function healthCost() { const h = typeof law === 'function' ? law('health') : undefined; return h === 0 ? 0.25 : h === 1 ? 1.3 : 1; }
+function yearLaws() {
+  if (law('climate') === 0) stat('health', 1);
+  if (law('climate') === 1 && S.age >= 18) S.money += 300;
+}
 function useAct(key, max) { S.yearActs[key] = (S.yearActs[key] || 0) + 1; return S.yearActs[key] <= max; }
 
 const getPartner = () => S.rels.find(r => r.alive && ['partner', 'fiance', 'spouse'].includes(r.type));
@@ -1670,7 +2921,7 @@ function baseLife(o) {
     stats: { happy: rand(70, 100), health: rand(80, 100), smarts: rand(5, 100), looks: rand(5, 100) },
     karma: 50, money: 0, loans: 0,
     edu: { level: 0, current: null, year: 0, major: null, gradType: null, fund: null, degrees: [], majors: [], grads: [], dropped: false, exams: [], examScore: null, uni: null, prestige: 0, tuition: 0 },
-    app: o.app || randomAppearance(o.gender, o.country), prison: null, fugitive: false, fugitiveLeft: 0,
+    app: o.app || randomAppearance(o.gender, o.country), prison: null, pol: null, nation: null, social: null, fugitive: false, fugitiveLeft: 0,
     job: null, jobs: [], retired: false, pension: 0,
     jail: 0, record: [], crimes: 0, diseases: [], rels: [], assets: [], log: [], nextId: 1,
     flags: {}, yearActs: {}, pregnant: false, license: false, cause: null, generation: 1, lineage: [],
@@ -1701,6 +2952,7 @@ function newLife(o = {}) {
     S.rels.push(s);
     log(`I have an older ${relLabel(s).toLowerCase()}, ${s.first} (age ${s.age}).`);
   }
+  polInit();
   closeSheet();
   hideScreen();
   save(); render();
@@ -1712,6 +2964,7 @@ function ageUp() {
   closeSheet();
   S.age++;
   startYear();
+  yearSocial(); // uses last year's activity before it resets
   S.yearActs = {};
   yearRelatives();
   yearFamily();
@@ -1719,6 +2972,8 @@ function ageUp() {
   yearMoney();
   yearHealth();
   yearMilestones();
+  yearPolitics();
+  yearLaws();
   if (S.alive) checkDeath();
   if (S.alive) yearEvents();
   render(); save();
@@ -1787,7 +3042,7 @@ function yearFamily() {
 
 function chargeTuition() {
   const e = S.edu;
-  const t = e.tuition || (e.current === 'uni' ? schoolOf().tuition : gradTuition(e.gradType));
+  const t = Math.round((e.tuition || (e.current === 'uni' ? schoolOf().tuition : gradTuition(e.gradType))) * (law('tuition') === 0 ? 0 : law('tuition') === 1 ? 1.3 : 1));
   if (e.fund === 'loans') S.loans += t;
   else if (e.fund === 'self') S.money -= t;
 }
@@ -1839,17 +3094,17 @@ function yearEducation() {
 function yearJob() {
   const j = S.job;
   if (j) {
-    S.money += Math.round(j.salary * 0.75); // after taxes
+    S.money += Math.round(j.salary * taxRate()); // after taxes
     j.years++; j.levelYears++;
     j.perf = clamp(j.perf + rand(-10, 7) + Math.round((S.stats.smarts - 50) / 25) + Math.round((S.stats.happy - 50) / 30));
-    j.salary = Math.round(j.salary * 1.02);
+    j.salary = Math.round(j.salary * (law('immigration') === 0 ? 1.03 : law('immigration') === 1 ? 1.015 : 1.02));
     if (j.perf < 15 && chance(0.6)) {
       log(`I was fired from my job as ${aOrAn(j.title)} ${j.title} at ${j.company}.`);
       stat('happy', -12); endJob();
       modal({ emoji: '📦', title: 'Fired!', text: `You were fired from ${j.company} for poor performance.`, options: [{ label: 'Ugh' }] });
     }
   }
-  if (S.retired) S.money += S.pension;
+  if (S.retired) S.money += Math.round(S.pension * (law('pensions') === 0 ? 1.25 : law('pensions') === 1 ? 0.85 : 1));
   S.jobBoard = null;
 }
 
@@ -1873,7 +3128,7 @@ function yearMoney() {
     if (S.loans === 0) log('I finished paying off all my debt!');
   }
   for (const a of S.assets) {
-    if (a.kind === 'house') { a.value = Math.round(a.value * (1 + rand(-4, 8) / 100)); S.money -= Math.round(a.value * 0.01); }
+    if (a.kind === 'house') { a.value = Math.round(a.value * (1 + (rand(-4, 8) + (law('housing') === 1 ? 2 : 0)) / 100)); S.money -= Math.round(a.value * 0.01); }
     else { a.value = Math.round(a.value * 0.86); S.money -= Math.round(a.paid * 0.02); }
   }
   if (S.money < 0 && S.age >= 18) { stat('happy', -4); if (S.money < -10000) log('I\'m struggling with debt.'); }
@@ -2013,7 +3268,8 @@ function jobReq(c) {
 
 function jobBoard() {
   if (!S.jobBoard) {
-    S.jobBoard = CAREERS.map(c => ({ career: c.id, company: pick(c.co || DEFAULT_CO), salary: Math.round(c.pay[0] * (0.9 + Math.random() * 0.25) / 100) * 100 }));
+    const wage = c => c.edu === 0 ? (law('wage') === 0 ? 1.15 : law('wage') === 1 ? 0.9 : 1) : 1;
+    S.jobBoard = CAREERS.map(c => ({ career: c.id, company: pick(c.co || DEFAULT_CO), salary: Math.round(c.pay[0] * wage(c) * (0.9 + Math.random() * 0.25) / 100) * 100 }));
   }
   return S.jobBoard;
 }
@@ -2024,7 +3280,7 @@ function applyJob(listing) {
   const bonuses = [0.25, 0, -0.2].sort(() => Math.random() - 0.5);
   modal({ emoji: '🤝', title: `Interview at ${listing.company}`, text: `"${q.q}"`, options: q.a.map((ans, i) => ({ label: ans, fn: () => {
     let p = 0.45 + (S.stats.smarts - 50) / 200 + (S.stats.looks - 50) / 300 + bonuses[i];
-    if (c.looks) p += (S.stats.looks - c.looks) / 100;
+    if (c.looks) p += (S.stats.looks - c.looks) / 100 + fame() / 200;
     if (S.record.length) p -= 0.15;
     if (S.fugitive) p -= 0.2;
     p += (S.edu.prestige || 0) * 0.03;
@@ -2043,6 +3299,7 @@ function applyJob(listing) {
 }
 
 function promote() {
+  if (!S.job) return;
   const j = S.job, c = CAREER[j.career];
   if (!useAct('promo', 1)) return say('You already asked for a promotion this year.', '⏳', '', { nolog: true });
   if (j.level >= c.titles.length - 1) return say('You are already at the top of your career!', '🏆', '', { nolog: true });
@@ -2057,12 +3314,14 @@ function promote() {
   return say(`I asked for a promotion and was denied.`, '🙅', 'Denied');
 }
 function askRaise() {
+  if (!S.job) return;
   const j = S.job;
   if (!useAct('raise', 1)) return say('You already asked for a raise this year.', '⏳', '', { nolog: true });
   if (chance(j.perf / 150)) { const r = rand(4, 12); j.salary = Math.round(j.salary * (1 + r / 100)); return say(`I asked for a raise and got a ${r}% bump to ${fmt(j.salary)}!`, '💰', 'Raise!'); }
   j.perf = clamp(j.perf - 7); return say('I asked for a raise and was turned down.', '🙅', 'Denied');
 }
 function workHarder() {
+  if (!S.job) return;
   if (!useAct('work', 3)) return say('You\'re burnt out. Try again next year.', '😩', '', { nolog: true });
   S.job.perf = clamp(S.job.perf + rand(4, 12)); stat('happy', -rand(0, 3)); stat('health', -rand(0, 1));
   return say('I worked harder at my job.', '💪', 'Hard Work');
@@ -2091,7 +3350,7 @@ function selfCare(key, max, msg, fx) {
   return say(msg, '✨', '');
 }
 function doctor(d) {
-  const D = DISEASES[d];
+  const D = Object.assign({}, DISEASES[d], { cost: Math.round(DISEASES[d].cost * healthCost()) });
   if (S.money < D.cost && S.age >= 18) return say(`You can't afford treatment (${fmt(D.cost)}).`, '💳', '', { nolog: true });
   if (S.age >= 18) S.money -= D.cost;
   if (chance(D.cure)) { S.diseases = S.diseases.filter(x => x !== d); stat('health', rand(3, 10)); stat('happy', 5); return say(`The doctor successfully treated my ${d.toLowerCase()}.`, '🩺', 'Cured!'); }
@@ -2099,7 +3358,7 @@ function doctor(d) {
 }
 function checkup() {
   if (!useAct('checkup', 1)) return say('You already had a check-up this year.', '🩺', '', { nolog: true });
-  const cost = S.age >= 18 ? 150 : 0; S.money -= cost;
+  const cost = S.age >= 18 ? Math.round(150 * healthCost()) : 0; S.money -= cost;
   stat('health', rand(1, 5));
   return say(S.diseases.length ? `I had a check-up. The doctor reminded me about my ${S.diseases.join(', ').toLowerCase()}.` : 'I had a check-up and the doctor said I\'m in good shape.', '🩺', 'Check-up');
 }
@@ -2157,6 +3416,8 @@ function emigrate(country) {
   S.country = c.name; S.city = pick(c.cities);
   if (S.job) { log(`I quit my job at ${S.job.company}.`); endJob(); }
   S.jobBoard = null; S.market = null;
+  if (S.pol) { if (S.pol.office) log(`I gave up my position as ${S.pol.office.title}.`); Object.assign(S.pol, { office: null, cand: null, party: null, leader: false, camp: 0 }); S.pol.rep = Math.round(S.pol.rep / 3); }
+  polInit();
   stat('happy', 5);
   closeSheet();
   return say(`I emigrated to ${S.city}, ${c.name}.`, c.flag, 'New Home');
@@ -2167,7 +3428,7 @@ function findDate(gender) {
   const p = makePerson({ type: 'partner', gender, age, rel: rand(45, 75) });
   modal({ emoji: '💘', title: 'Match!', text: `You matched with ${nm(p)}, age ${p.age}${p.job ? `, ${aOrAn(p.job)} ${p.job.toLowerCase()}` : ''}.\nLooks: ${p.looks}%  •  Smarts: ${p.smarts}%`, options: [
     { label: 'Ask them out', fn: () => {
-      if (chance(clamp(0.4 + (S.stats.looks - p.looks) / 150 + (S.stats.happy - 50) / 300, 0.08, 0.92))) { S.rels.push(p); stat('happy', 8); return { emoji: '❤️', title: 'It\'s a Date!', text: `I started dating ${nm(p)}.` }; }
+      if (chance(clamp(0.4 + (S.stats.looks - p.looks) / 150 + (S.stats.happy - 50) / 300 + fame() / 300, 0.08, 0.95))) { S.rels.push(p); stat('happy', 8); return { emoji: '❤️', title: 'It\'s a Date!', text: `I started dating ${nm(p)}.` }; }
       stat('happy', -4); return { emoji: '💔', title: 'Rejected', text: `${p.first} turned me down.` };
     } },
     { label: 'Keep looking', fn: () => { findDate(gender); return null; } },
@@ -2278,7 +3539,7 @@ function market() {
   if (!S.market || S.market.age !== S.age) {
     S.market = {
       age: S.age,
-      houses: Array.from({ length: 6 }, () => { const t = pick(HOUSE_TYPES); return { kind: 'house', icon: t.icon, name: t.name, beds: rand(1, 6), price: Math.round(rand(t.min, t.max) / 1000) * 1000, built: 2026 - rand(0, 90) }; }),
+      houses: Array.from({ length: 6 }, () => { const t = pick(HOUSE_TYPES); return { kind: 'house', icon: t.icon, name: t.name, beds: rand(1, 6), price: Math.round(rand(t.min, t.max) * (law('housing') === 0 ? 0.9 : law('housing') === 1 ? 0.95 : 1) / 1000) * 1000, built: 2026 - rand(0, 90) }; }),
       cars: Array.from({ length: 6 }, () => { const t = pick(CAR_TYPES); return { kind: 'car', icon: t.icon, name: `${pick(CAR_BRANDS)} ${t.name}`, price: Math.round(rand(t.min, t.max) / 100) * 100 }; })
     };
   }
@@ -2323,6 +3584,9 @@ function ribbon() {
   if (S.age >= 100) return ['🕰️', 'Ancient'];
   if (S.age < 18) return ['🥀', 'Short-Lived'];
   if (nw >= 10000000) return ['💰', 'Rich'];
+  if (S.pol && S.pol.history.some(h => h.startsWith(POL[S.country].head) || h.startsWith('General Secretary'))) return ['🏛️', 'Head of State'];
+  if (S.pol && S.pol.history.length >= 2) return ['🗳️', 'Politician'];
+  if (S.social && totalFollowers() >= 1000000) return ['🤳', 'Influencer'];
   if (S.fugitive) return ['🕵️', 'Outlaw'];
   if (S.flags.escaped) return ['🏃', 'Escape Artist'];
   if (S.record.length >= 3) return ['🔫', 'Criminal'];
@@ -2346,6 +3610,8 @@ function continueAs(childId) {
   const other = old.rels.find(r => r.alive && r.type === 'spouse') || old.rels.find(r => r.alive && (r.type === 'partner' || r.type === 'fiance'));
   S = baseLife({ first: ch.first, last: ch.last, gender: ch.gender, age: ch.age, country: old.country, city: old.city, app: ch.app });
   S.nextId = old.nextId; S.generation = old.generation + 1;
+  if (old.nation && old.nation.country === S.country) { S.nation = old.nation; if (S.nation.head && S.nation.head.player) S.nation.head = { name: npcName(), party: S.nation.head.party, since: S.age, player: false }; S.nation.parties.forEach(pt => { if (pt.own) { pt.own = false; pt.leader = npcName(); } }); }
+  polInit();
   S.lineage = old.lineage.concat([{ name: `${old.first} ${old.last}`, age: old.age, cause: old.cause, ribbon: oldRibbon }]);
   S.stats.smarts = ch.smarts; S.stats.looks = ch.looks;
   S.money = share;
@@ -2383,15 +3649,16 @@ function showModal() {
   const m = Q[0];
   modalOpen = true;
   wrap.classList.remove('hidden');
-  box.innerHTML = `<div class="m-emoji">${m.emoji || '💬'}</div>${m.title ? `<div class="m-title">${esc(m.title)}</div>` : ''}<div class="m-text">${esc(m.text || '').replace(/\n/g, '<br>')}</div><div class="m-opts"></div>`;
+  box.innerHTML = `<div class="m-emoji">${m.emoji || '💬'}</div>${m.title ? `<div class="m-title">${esc(m.title)}</div>` : ''}<div class="m-text">${esc(m.text || '').replace(/\n/g, '<br>')}</div>${m.input ? `<input id="mInput" class="m-input" maxlength="${m.input.max || 30}" placeholder="${esc(m.input.placeholder || '')}" aria-label="${esc(m.title || 'Input')}">` : ''}<div class="m-opts"></div>`;
   const wrapOpts = box.querySelector('.m-opts');
   m.options.forEach(o => {
     const b = document.createElement('button');
     b.className = 'm-btn';
     b.textContent = o.label;
     b.onclick = () => {
+      const val = m.input ? $('#mInput').value : undefined;
       Q.shift(); handling = true;
-      try { const r = o.fn ? o.fn() : null; if (r) showResult(r, m); }
+      try { const r = o.fn ? o.fn(val) : null; if (r) showResult(r, m); }
       catch (err) { console.error(err); }
       finally { handling = false; }
       showModal(); render(); save(); drawSheet();
@@ -2399,6 +3666,7 @@ function showModal() {
     wrapOpts.appendChild(b);
   });
   box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+  if (m.input) setTimeout(() => { const i = $('#mInput'); if (i) i.focus(); }, 50);
 }
 
 /* ================= Sheets (menus) ================= */
@@ -2512,7 +3780,10 @@ function jobsSheet() {
 function activitiesSheet() {
   const a = S.age, items = [];
   if (S.jail > 0) return prisonSheet();
-  if (a < 3) return [{ html: '<div class="big">🍼</div><p>You\'re just a baby! Age up to unlock activities.</p>' }];
+  items.push({ h: 'Public Life' });
+  items.push({ icon: '🏛️', title: 'Politics', sub: S.pol && S.pol.office ? S.pol.office.title : `${POL[S.country].head} · ${POL[S.country].legis}`, fn: () => openSheet('Politics', politicsSheet) });
+  items.push({ icon: '📱', title: 'Social Media', sub: S.age < 13 ? 'Opens at 13' : `Fame ${fame()}% · ${compact(S.social ? totalFollowers() : 0)} followers`, fn: () => openSheet('Social Media', socialSheet) });
+  if (a < 3) return items.concat([{ html: '<div class="big">🍼</div><p>You\'re just a baby! Age up to unlock more activities.</p>' }]);
   if (S.fugitive) items.push({ html: '<div class="big">🕵️</div><p>You are a <b>fugitive</b>. The police are looking for you, and every year there\'s a chance they find you.</p>' }, { icon: '🙋', title: 'Turn yourself in', sub: 'A shorter sentence than getting caught', fn: () => confirmThen('Turn yourself in to the police?', () => { turnSelfIn(); return null; }) });
   items.push({ h: 'Mind & Body' });
   items.push({ icon: '🚶', title: 'Go for a walk', fn: () => selfCare('walk', 2, `I went for a walk around ${S.city}.`, { health: [0, 3], happy: [1, 3] }) });
@@ -2551,7 +3822,7 @@ function activitiesSheet() {
 function doctorSheet() {
   const items = [{ icon: '📋', title: 'General check-up', sub: S.age >= 18 ? '$150' : 'Free (parents pay)', fn: checkup }];
   if (S.diseases.length) items.push({ h: 'My Conditions' });
-  for (const d of S.diseases) { const D = DISEASES[d]; items.push({ icon: '🤒', title: d, sub: `Treatment: ${S.age >= 18 ? fmt(D.cost) : 'parents pay'} • ${Math.round(D.cure * 100)}% success`, fn: () => doctor(d) }); }
+  for (const d of S.diseases) { const D = DISEASES[d]; items.push({ icon: '🤒', title: d, sub: `Treatment: ${S.age >= 18 ? fmt(D.cost * healthCost()) : 'parents pay'} • ${Math.round(D.cure * 100)}% success`, fn: () => doctor(d) }); }
   if (!S.diseases.length) items.push({ html: '<p class="muted">You have no known health conditions. 🎉</p>' });
   return items;
 }
@@ -2653,6 +3924,9 @@ function profileSheet() {
   rows.splice(3, 0, ['Look', describeLook(S.app)]);
   if (S.edu.uni) rows.push(['University', S.edu.uni]);
   if (S.fugitive) rows.push(['Status', 'Fugitive']);
+  rows.push(['Fame', `${fame()}%`]);
+  if (S.pol && S.pol.party) rows.push(['Political party', S.pol.party]);
+  if (S.pol && S.pol.history.length) rows.push(['Political career', S.pol.history.join(' → ')]);
   const items = [{ html: `<div class="big">${avatarSVG(S, 110)}</div><div class="ctitle">${esc(S.first + ' ' + S.last)}</div>` + rows.map(([k, v]) => `<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`).join('') }];
   if (S.lineage.length) { items.push({ h: 'Family Tree' }); S.lineage.forEach((l, i) => items.push({ icon: l.ribbon ? l.ribbon[0] : '🪦', title: l.name, sub: `Generation ${i + 1} • Died at ${l.age} from ${l.cause}` })); }
   return items;
@@ -2675,6 +3949,8 @@ function occupationLabel() {
   if (!S.alive) return 'Deceased';
   if (S.jail > 0) return 'Prisoner';
   if (S.fugitive && !S.job) return 'Fugitive';
+  if (S.pol && S.pol.office && S.pol.office.key !== 'council' && !(S.pol.office.key === 'china' && S.pol.office.rank === 0)) return S.pol.office.title;
+  if (!S.job && !S.edu.current && S.social && S.social.yearEarned >= 15000) return 'Content Creator';
   if (S.job) return S.job.title;
   if (S.edu.current) return S.edu.current === 'school' ? `${stageName()} Student` : S.edu.current === 'uni' ? `${S.edu.uni || 'University'} Student` : `${GRAD[S.edu.gradType].name} Student`;
   if (S.retired) return 'Retired';
@@ -2779,8 +4055,10 @@ function showDeath() {
     `Net worth: ${fmt(netWorth())}`,
     sp.length ? `Spouse: ${sp.map(nm).join(', ')}` : 'Never married',
     `Children: ${kidsAll.length ? kidsAll.map(k => k.first).join(', ') : 'None'}`,
-    S.record.length ? `Criminal record: ${S.record.join(', ')}` : 'Clean criminal record'
-  ];
+    S.record.length ? `Criminal record: ${S.record.join(', ')}` : 'Clean criminal record',
+    S.pol && S.pol.history.length ? `Political career: ${S.pol.history.join(' → ')}` : null,
+    S.social && totalFollowers() ? `Social media: ${compact(totalFollowers())} followers` : null
+  ].filter(Boolean);
   const hs = heirs();
   scr.innerHTML = `<div class="death">
     <div class="tomb">${avatarSVG(Object.assign({}, S, { alive: false }), 96)}<span>🪦</span></div>
