@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f6fde">
+  <title>Lifetime</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <button id="menuBtn" class="icon-btn" aria-label="Menu">☰</button>
+      <div id="profile" class="profile" title="View profile">
+        <div id="avatar" class="avatar">👶</div>
+        <div class="pinfo"><div id="pname" class="pname"></div><div id="psub" class="psub"></div></div>
+      </div>
+      <div class="bank"><div class="bank-label">Bank Balance</div><div id="pmoney" class="bank-val">$0</div></div>
+    </header>
+
+    <main id="log" aria-live="polite"></main>
+
+    <section id="stats"></section>
+
+    <nav id="nav">
+      <button data-tab="occupation"><span>💼</span>Occupation</button>
+      <button data-tab="assets"><span>🏠</span>Assets</button>
+      <button id="ageBtn" class="age-btn"><span>+</span>Age</button>
+      <button data-tab="relationships"><span>❤️</span>Relationships</button>
+      <button data-tab="activities"><span>🎲</span>Activities</button>
+    </nav>
+
+    <div id="sheet" class="sheet hidden">
+      <div class="sheet-head">
+        <button id="sheetBack" class="sh-btn" aria-label="Back">‹</button>
+        <div id="sheetTitle"></div>
+        <button id="sheetClose" class="sh-btn" aria-label="Close">✕</button>
+      </div>
+      <div id="sheetBody"></div>
+    </div>
+
+    <div id="modalWrap" class="modal-wrap hidden"><div id="modal" class="modal"></div></div>
+    <div id="screen" class="screen hidden"></div>
+  </div>
+  <script src="js/data.js"></script>
+  <script src="js/events.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
