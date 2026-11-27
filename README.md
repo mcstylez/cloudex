@@ -5,21 +5,34 @@ A text-based life simulator inspired by the classic "life sim" genre. Live a who
 **Play:** open `index.html` in any modern browser. There's no build step and no dependencies. Your progress saves automatically to `localStorage`.
 
 ## Features
-- **Birth & family:** random or custom name, gender and country (12 countries with local names), plus parents with jobs and siblings.
-- **Age up:** a big green button advances one year. You get random events with choices (50+ events, age-gated from toddler to retiree) and a running life log.
+- **Character creator:** pick name, gender, country, skin tone, hair color and style, eye color, build, height, glasses, freckles and beard, or randomize them. Every character in the game (parents, siblings, partners, friends, inmates) gets a random appearance and personality trait, drawn as an SVG avatar that ages with them. Children inherit their parents' looks. A salon lets you restyle or dye your hair later.
+- **26 countries,** each with local names, regional appearance, and its own school system:
+  - school stages with local names (Grundschule → Gymnasium, Primaria → Secundaria → Preparatoria, Primary → Secondary → Sixth Form, …)
+  - national exams graded in the country's real format: SAT, GCSEs/A-Levels, Abitur, Baccalauréat, Gaokao, Suneung, Leaving Cert, ATAR, NCEA, WAEC, Matric, ENEM and more
+  - real universities from elite to easy-entry, with admission odds based on your exam results, and local tuition costs
+  - country-specific school life: uniforms, cram schools (juku, hagwon), prom and matric dance, quinceañera, Carnaval, Korean military service, Japanese cleaning duty, French strikes, schoolies, Transition Year, studenten and more
+- **Age up:** a big green button advances one year. There are 100+ random events with choices, from toddler to retiree.
 - **Stats:** Happiness, Health, Smarts and Looks, plus hidden karma.
-- **Education:** elementary → middle → high school, university (12 majors), and law, medical or business school. Pay with parents, student loans, savings or scholarships. You can drop out or get a GED.
-- **Careers:** 20 career tracks with education/major/record requirements, interviews with questions, part-time jobs for teens and students, performance, promotions, raises, getting fired, retirement and pension. Kids can do odd jobs.
-- **Relationships:** parents, siblings, friends, dating (men or women), proposing, weddings, marriage, divorce, kids (or adoption), pets and exes. Every relationship has a meter and its own set of interactions.
-- **Activities:** gym, library, meditation, doctor and disease treatment, plastic surgery, vacations, casino, lottery, pet store, driving test, emigration.
-- **Crime & prison:** five crimes with risk and reward, sentencing, plus prison activities (workout, appeal, riot, escape).
-- **Assets:** buy houses (cash or mortgage) and cars, see appreciation and depreciation, renovate, sell, and track debt and net worth.
-- **Health & death:** diseases, aging and mortality, a death screen with your life summary and a ribbon.
-- **Generations:** when you die, continue as one of your children and inherit the estate. A family tree is tracked in your profile.
+- **Careers:** 20 career tracks, interviews, part-time work, promotions, raises, retirement and odd jobs.
+- **Relationships:** family, friends, dating, engagement, weddings, kids or adoption, divorce, pets and exes.
+- **Health:** 33 diseases, including country-specific ones like malaria and dengue. See a doctor, age, and die.
+- **Crime & justice:** 11 crimes. Plead guilty, or fight the charges with a public defender or a hired lawyer. Prisons have three security levels.
+- **Prison life:** respect, gangs, prison jobs, rehab programs, parole hearings, appeals, bribing guards, and prison events (contraband, gang wars, visitors, tunnels).
+- **Minigames:**
+  - *Escape:* a turn-based maze where guards patrol and chase you on sight, and you must reach the gate before sunrise.
+  - *Riot:* knock out guards as they pop up without hitting fellow inmates.
+  - A successful escape makes you a fugitive until the police catch you or you turn yourself in.
+- **Assets:** houses (cash or mortgage), cars, debt and net worth.
+- **Generations:** continue as your child after you die and inherit the estate. Your family tree is tracked.
 
 ## Files
 - `index.html`: layout
 - `style.css`: mobile-first UI
-- `js/data.js`: names, countries, careers, diseases, assets, crimes
-- `js/events.js`: random yearly events
+- `js/data.js`: names, countries and school systems, appearance data, careers, diseases, assets, crimes
+- `js/appearance.js`: random/inherited looks and SVG avatars
+- `js/school.js`: school stages, national exams and grading, university admissions
+- `js/events.js`: random yearly events (general, country-specific, prison)
+- `js/prison.js`: crimes, trials, prison life, parole, fugitives
+- `js/minigames.js`: escape and riot minigames
 - `js/game.js`: game engine, menus, modals, rendering, saving
+- `tools/build_artifact.py`: bundles everything into `dist/lifetime.html`, a single-file version of the game
