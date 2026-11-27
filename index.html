@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1b120c" />
+    <meta name="description" content="Hearthwood Housing – a cosy top-down fantasy housing simulator prototype." />
+    <title>Hearthwood Housing</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game" aria-label="Your room"></canvas>
+
+      <!-- ================= HUD ================= -->
+      <div id="hud">
+        <div class="hud-top-left">
+          <button id="btn-menu" class="hud-btn" data-tip="Main Menu" data-tip-sub="Coming soon" aria-label="Main menu">
+            <img data-icon="menu" alt="" />
+          </button>
+        </div>
+
+        <div class="room-plaque" id="room-plaque" data-tip="Your Home" data-tip-sub="Personal housing instance">
+          <span class="plaque-gem"></span>
+          <span class="plaque-text">
+            <span class="plaque-sub">Housing</span>
+            <span id="room-name">Hearthwood Cottage</span>
+          </span>
+          <span class="plaque-gem"></span>
+        </div>
+
+        <div class="hud-bottom-right">
+          <button id="btn-settings" class="hud-btn" data-tip="Room Settings" data-key="Y" aria-label="Room settings">
+            <img data-icon="gear" alt="" />
+            <span class="keycap">Y</span>
+          </button>
+          <button id="btn-build" class="hammer-btn" data-tip="Build Mode" data-key="B" aria-label="Toggle build mode" aria-pressed="false">
+            <span class="hammer-ring"></span>
+            <img data-icon="hammer" alt="" />
+            <span class="keycap">B</span>
+          </button>
+        </div>
+
+        <div id="build-bar" class="build-bar" aria-hidden="true">
+          <span class="bb-title"><img data-icon="hammer" alt="" />Build Mode</span>
+          <span class="bb-sep"></span>
+          <button class="bb-btn" id="bb-rotate" data-tip="Rotate" data-key="R"><img data-icon="rotate" alt="" /><span>Rotate</span><kbd>R</kbd></button>
+          <button class="bb-btn" id="bb-remove" data-tip="Remove" data-tip-sub="Deletes the held or hovered item" data-key="Del"><img data-icon="trash" alt="" /><span>Remove</span><kbd>Del</kbd></button>
+          <button class="bb-btn" id="bb-cancel" data-tip="Cancel" data-tip-sub="Put the held item back" data-key="Esc"><img data-icon="close" alt="" /><span>Cancel</span><kbd>Esc</kbd></button>
+          <span class="bb-sep"></span>
+          <span class="bb-hint" id="bb-hint">Click furniture to move it · Right-click to remove</span>
+        </div>
+
+        <div id="prompt" class="interact-prompt"><kbd>E</kbd><span id="prompt-text">Turn off</span></div>
+        <div id="toast" class="toast"></div>
+        <div id="controls-hint" class="controls-hint">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+          <span><kbd>E</kbd> Interact</span>
+          <span><kbd>B</kbd> Build</span>
+          <span><kbd>Y</kbd> Settings</span>
+        </div>
+      </div>
+
+      <!-- ================= Furniture catalogue ================= -->
+      <aside id="catalog" class="panel panel-right" aria-hidden="true">
+        <div class="panel-frame">
+          <header class="panel-header">
+            <span class="ph-ornament"></span>
+            <h2>Furniture Catalogue</h2>
+            <span class="ph-ornament"></span>
+          </header>
+          <nav class="cat-tabs" id="cat-tabs" role="tablist"></nav>
+          <div class="cat-heading"><span id="cat-name">All Items</span><span id="cat-count" class="cat-count"></span></div>
+          <div class="cat-scroll" id="cat-scroll">
+            <div class="cat-grid" id="cat-grid"></div>
+          </div>
+          <footer class="cat-footer" id="cat-footer">
+            <div class="cf-thumb"><canvas id="cf-canvas" width="48" height="48"></canvas></div>
+            <div class="cf-info">
+              <div class="cf-name" id="cf-name">Select an item</div>
+              <div class="cf-desc" id="cf-desc">Choose furniture to place it in your room.</div>
+            </div>
+          </footer>
+        </div>
+      </aside>
+
+      <!-- ================= Room settings ================= -->
+      <aside id="settings" class="panel panel-left" aria-hidden="true">
+        <div class="panel-frame">
+          <header class="panel-header">
+            <span class="ph-ornament"></span>
+            <h2>Room Settings</h2>
+            <span class="ph-ornament"></span>
+            <button class="panel-close" id="settings-close" data-tip="Close" data-key="Y" aria-label="Close settings"><img data-icon="close" alt="" /></button>
+          </header>
+          <div class="settings-scroll">
+            <section class="set-section">
+              <h3>Lighting</h3>
+              <div class="set-row">
+                <div class="set-label"><img data-icon="bulbOn" id="master-icon" alt="" />Room Lights</div>
+                <button class="toggle" id="toggle-master" role="switch" aria-checked="true" data-tip="Master lighting" data-key="L"><span class="toggle-knob"></span><span class="toggle-on">On</span><span class="toggle-off">Off</span></button>
+              </div>
+              <div class="set-row col">
+                <div class="set-label">Ambient Brightness <span class="set-val" id="val-bright">78%</span></div>
+                <input type="range" id="range-bright" min="0" max="100" value="78" class="slider" />
+              </div>
+              <div class="set-row col">
+                <div class="set-label">Light Colour <span class="set-val" id="val-temp">3300K</span></div>
+                <input type="range" id="range-temp" min="1800" max="6500" step="50" value="3300" class="slider slider-temp" />
+                <div class="slider-legend"><span>Candlelight</span><span>Daylight</span></div>
+              </div>
+              <div class="set-row buttons">
+                <button class="btn" id="lamps-on"><img data-icon="bulbOn" alt="" />All lamps on</button>
+                <button class="btn" id="lamps-off"><img data-icon="bulbOff" alt="" />All lamps off</button>
+              </div>
+            </section>
+            <section class="set-section">
+              <h3>Wallpaper <span class="set-val" id="val-wall"></span></h3>
+              <div class="swatches" id="wall-swatches"></div>
+            </section>
+            <section class="set-section">
+              <h3>Flooring <span class="set-val" id="val-floor"></span></h3>
+              <div class="swatches" id="floor-swatches"></div>
+            </section>
+            <section class="set-section">
+              <h3>Room</h3>
+              <button class="btn btn-danger wide" id="btn-reset"><img data-icon="reset" alt="" /><span id="reset-label">Reset to original layout</span></button>
+            </section>
+          </div>
+          <footer class="panel-foot">Press <kbd>Y</kbd> or <kbd>Esc</kbd> to close</footer>
+        </div>
+      </aside>
+
+      <div id="tooltip" class="tooltip" role="tooltip"></div>
+      <div id="loading" class="loading"><div class="loading-inner">Lighting the hearth…</div></div>
+    </div>
+
+    <!-- core -->
+    <script src="js/core/ns.js"></script>
+    <script src="js/core/config.js"></script>
+    <!-- art -->
+    <script src="js/art/pixel.js"></script>
+    <script src="js/art/tiles.js"></script>
+    <script src="js/art/furniture-art.js"></script>
+    <script src="js/art/decor-art.js"></script>
+    <script src="js/art/player-art.js"></script>
+    <script src="js/art/icons.js"></script>
+    <!-- data -->
+    <script src="js/data/catalog.js"></script>
+    <script src="js/data/default-layout.js"></script>
+    <!-- systems -->
+    <script src="js/systems/placement.js"></script>
+    <script src="js/systems/room-state.js"></script>
+    <script src="js/systems/collision.js"></script>
+    <script src="js/systems/player.js"></script>
+    <script src="js/systems/input.js"></script>
+    <script src="js/systems/lighting.js"></script>
+    <script src="js/systems/save.js"></script>
+    <script src="js/systems/build-mode.js"></script>
+    <!-- rendering -->
+    <script src="js/render/sprites.js"></script>
+    <script src="js/render/renderer.js"></script>
+    <!-- ui -->
+    <script src="js/ui/tooltip.js"></script>
+    <script src="js/ui/hud.js"></script>
+    <script src="js/ui/catalog-panel.js"></script>
+    <script src="js/ui/settings-panel.js"></script>
+    <!-- boot -->
+    <script src="js/main.js"></script>
+  </body>
+</html>
