@@ -208,3 +208,37 @@ static func parts_to_mesh(parts: Array) -> ArrayMesh:
 	if verts.size() > 0:
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return m
+
+## Lathe with UVs for pixel-art clothing textures. u wraps around the body with
+## the seam at the back (front = u 0.5); v runs top (0) to bottom (1).
+## The seam column is duplicated and its normals averaged so shading stays smooth.
+static func lathe_uv(profile: Array, sides: int, sx := 1.0, sz := 1.0) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var ymin := INF
+	var ymax := -INF
+	for p in profile:
+		ymin = minf(ymin, p.y)
+		ymax = maxf(ymax, p.y)
+	var cols := sides + 1
+	for p in profile:
+		for s in cols:
+			var a := TAU * float(s) / sides + PI
+			verts.append(Vector3(sin(a) * p.x * sx, p.y, cos(a) * p.x * sz))
+			uvs.append(Vector2(float(s) / sides, 1.0 - (p.y - ymin) / maxf(0.001, ymax - ymin)))
+	var idx := grid_indices(profile.size(), cols, false)
+	var cy := (ymin + ymax) * 0.5
+	var m := indexed_to_mesh(verts, idx, PackedColorArray(), Vector3(0, cy, 0), uvs)
+	# average normals across the seam
+	var arr := m.surface_get_arrays(0)
+	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	for r in profile.size():
+		var a := r * cols
+		var b := r * cols + sides
+		var n := (nrm[a] + nrm[b]).normalized()
+		nrm[a] = n
+		nrm[b] = n
+	arr[Mesh.ARRAY_NORMAL] = nrm
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return out

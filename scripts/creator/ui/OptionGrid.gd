@@ -9,6 +9,7 @@ var grid := GridContainer.new()
 var _group := ButtonGroup.new()
 var _buttons := {}
 var _btn_size := Vector2(38, 32)
+const ROWS := 5  ## options are always laid out 5 rows long
 
 func _init() -> void:
 	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -36,6 +37,12 @@ func set_items(items: Array, btn_size := Vector2(38, 32)) -> void:
 		b.expand_icon = false
 		b.tooltip_text = it.get("tooltip", "")
 		b.focus_mode = Control.FOCUS_NONE
+		# tight padding so 5 rows always fit without scrolling
+		b.add_theme_stylebox_override("normal", RetroTheme.bevel_box(RetroTheme.BEIGE, RetroTheme.BEIGE_LIGHT, RetroTheme.BEIGE_SHADE, RetroTheme.BORDER, false, 1))
+		b.add_theme_stylebox_override("hover", RetroTheme.bevel_box(RetroTheme.BEIGE_LIGHT, Color.WHITE, RetroTheme.BEIGE_SHADE, RetroTheme.BORDER, false, 1))
+		var sel := RetroTheme.bevel_box(RetroTheme.SELECT, RetroTheme.SELECT_LIGHT, RetroTheme.SELECT_SHADE, Color("7a3a0c"), true, 1)
+		b.add_theme_stylebox_override("pressed", sel)
+		b.add_theme_stylebox_override("hover_pressed", sel)
 		if b.icon == null:
 			b.text = it.get("tooltip", "?").left(6)
 		var id: String = it["id"]
@@ -43,7 +50,7 @@ func set_items(items: Array, btn_size := Vector2(38, 32)) -> void:
 		grid.add_child(b)
 		_buttons[id] = b
 	scroll_vertical = 0
-	_relayout()
+	_relayout.call_deferred()
 
 func set_icon(id: String, tex: Texture2D) -> void:
 	if _buttons.has(id):
@@ -59,5 +66,14 @@ func set_selected(id: String, scroll_into_view := false) -> void:
 			ensure_control_visible(_buttons[id])
 
 func _relayout() -> void:
-	var w := size.x - 10.0
-	grid.columns = maxi(1, int(floor((w + 2.0) / (_btn_size.x + 2.0))))
+	var n := _buttons.size()
+	if n == 0:
+		return
+	var cols := int(ceil(n / float(ROWS)))
+	grid.columns = cols
+	var w := floorf((size.x - 6.0 - (cols - 1) * 2.0) / cols)
+	var h := floorf((size.y - 2.0 - (ROWS - 1) * 2.0) / ROWS)
+	w = maxf(w, minf(_btn_size.x, 28.0))
+	h = clampf(h, 14.0, _btn_size.y * 1.6)
+	for b in grid.get_children():
+		b.custom_minimum_size = Vector2(w, h)

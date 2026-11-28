@@ -35,3 +35,14 @@ static func populate(ch: MiiCharacter, data: CharacterData) -> void:
 	if hmesh.get_surface_count() > 0:
 		var hmi := BodyBuilder.attach(head_node, hmesh, MaterialLib.hair(hair.color), "Hair")
 		hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# glasses: real 3D frames in front of the face
+	var g := data.f("glasses")
+	var gd := FeatureDB.get_def("glasses", g.id)
+	var e := data.f("eyes")
+	var gy: float = FaceLayout.GLASSES["y"] + FaceLayout.STEP_Y * (g.y + e.y)
+	var gs := FaceLayout.scale_of(g)
+	var gm := GlassesBuilder.build(gd, head, 0.0, gy, gs, 1.0 + FaceLayout.STEP_STRETCH * g.stretch)
+	if not gm.is_empty():
+		BodyBuilder.attach(head_node, gm["frame"], MaterialLib.matte(g.color), "GlassesFrame")
+		var lens := BodyBuilder.attach(head_node, gm["lens"], GlassesBuilder.lens_material(float(gd.get("tint", 0.22))), "GlassesLens")
+		lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -12,7 +12,7 @@ var _busy := 0
 var _current := {}
 
 func _init() -> void:
-	size = Vector2i(40, 34)
+	size = Vector2i(36, 30)
 	transparent_bg = true
 	own_world_3d = true
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -20,7 +20,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_cam.size = 2.9
+	_cam.size = 2.75
 	_cam.position = Vector3(0, 0.08, 6)
 	add_child(_cam)
 	var l := DirectionalLight3D.new()

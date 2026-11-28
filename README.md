@@ -22,7 +22,9 @@ Open the folder in **Godot 4.3+** and press Play. The project opens straight int
 ## Controls
 
 - **Drag** the left preview to spin the character. It turns back to face you when you edit the face.
-- **Tabs**: face shape, hair, eyebrows, eyes, nose, mouth, accessories, body, save & load.
+- **Steps** (gold arrows on the top bar): Step 1 Body (height / width / back-width sliders, face shape, hair, eyebrows, eyes, nose, mouth), Step 2 Clothes & Accessories, Step 3 Build (name, BUILD, load, new, random).
+- **Tabs**: the categories of the current step. Feature pages also have Size / Vertical / Horizontal sliders.
+- The preview camera is fixed and renders at a low fixed resolution, so pixels stay flat and never change size.
 - **Option grid**: click a design. **Swatches**: colour. **Icon row**: move, resize, widen,
   rotate, make one side lopsided, reset. Hold a button to repeat it.
 - **Coloured strip** (bottom left): sub-pages, e.g. Glasses / Tache / Beard / Mole / Cheek.
@@ -41,7 +43,7 @@ Open the folder in **Godot 4.3+** and press Play. The project opens straight int
 | Eyebrows | 22 |
 | Noses | 19 |
 | Mouths | 26 |
-| Glasses / moustaches / beards / cheeks / mole | 10 / 7 / 7 / 6 / 2 |
+| Glasses (3D frames) / moustaches / beards / cheeks / mole | 5 / 7 / 7 / 6 / 2 |
 
 All definitions live in `data/feature_definitions/*.json`. Palettes are in `data/palettes/palettes.json`.
 Features are referenced by **stable string IDs**, so adding or reordering items never breaks saves.
@@ -60,7 +62,8 @@ scripts/characters/
   MiiCharacter.gd           character node; rig + apply_data()
   HeadShape.gd              parametric head surface (shared by head mesh, hair and icons)
   HairBuilder.gd            chunky clump-edged hair shells + ponytails, buns, spikes, curls
-  BodyBuilder.gd            torso, trouser nub, floating head gap, floating mitten hands
+  BodyBuilder.gd            pixel-textured torso + trouser nub, floating head gap, low-poly mitten hands
+  GlassesBuilder.gd         3D glasses frames + lenses attached to the head joint
   FaceRenderer.gd           feeds feature textures/transforms to the face shader; expression hooks
   FaceLayout.gd             step -> face-space conversion
   CharacterAnimator.gd      idle sway + blinking, layered on the rest pose

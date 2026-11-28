@@ -70,7 +70,8 @@ func _refresh() -> void:
 	m.set_shader_parameter("mouth_rot", FaceLayout.rot_of(mo))
 
 	var g := data.f("glasses")
-	m.set_shader_parameter("glasses_tex", FeatureTextures.get_texture("glasses", g.id, g.color))
+	# glasses are 3D (GlassesBuilder); the face layer stays empty
+	m.set_shader_parameter("glasses_tex", FeatureTextures.get_texture("glasses", "glasses_none", g.color))
 	var gxf := FaceLayout.single(FaceLayout.GLASSES, g)
 	gxf.y += FaceLayout.STEP_Y * e.y  # glasses follow the eyes vertically
 	m.set_shader_parameter("glasses_xf", gxf)

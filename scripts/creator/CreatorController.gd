@@ -40,6 +40,8 @@ func _ready() -> void:
 	ui.undo_pressed.connect(undo)
 	ui.redo_pressed.connect(redo)
 	ui.tab_selected.connect(func(i): panel.show_page(i, 0))
+	ui.step_prev.connect(func(): panel.show_step(panel.step_index - 1))
+	ui.step_next.connect(func(): panel.show_step(panel.step_index + 1))
 	panel.show_page(0)
 	_update_undo_buttons()
 	resized.connect(_layout)
@@ -136,12 +138,35 @@ func adjust_feature(slot: String, action: String) -> void:
 		return
 	_changed(slot)
 
+## Slider edits for a feature field (clamped to FeatureSettings.LIMITS).
+func set_feature_value(slot: String, field: String, v: int) -> void:
+	var f := data.f(slot)
+	var lim: Array = FeatureSettings.LIMITS[field]
+	v = clampi(v, lim[0], lim[1])
+	if v == f.get(field):
+		return
+	_begin(slot + field)
+	f.set(field, v)
+	_changed(slot)
+
+func _body_get(key: String) -> int:
+	match key:
+		"height": return data.height
+		"width": return data.body_width
+	return data.body_depth
+
 func set_body(key: String, delta: int) -> void:
+	set_body_value(key, _body_get(key) + delta)
+
+func set_body_value(key: String, v: int) -> void:
+	v = clampi(v, -5, 5)
+	if v == _body_get(key):
+		return
 	_begin("body" + key)
-	if key == "height":
-		data.height = clampi(data.height + delta, -5, 5)
-	else:
-		data.body_width = clampi(data.body_width + delta, -5, 5)
+	match key:
+		"height": data.height = v
+		"width": data.body_width = v
+		_: data.body_depth = v
 	_changed("body")
 
 func set_character_name(t: String) -> void:
@@ -183,11 +208,13 @@ func _update_undo_buttons() -> void:
 # ---------------------------------------------------------------- save / load
 func profile_action(act: String) -> void:
 	match act:
-		"save":
+		"save", "build":
 			var ok := CharacterSaveManager.save_character(data, preview.capture())
 			CharacterSaveManager.autosave(data)
 			panel.refresh_saved()
-			panel.set_status("SAVED!" if ok else "SAVE FAILED")
+			panel.set_status(("BUILT AND SAVED!" if act == "build" else "SAVED!") if ok else "SAVE FAILED")
+			if ok and act == "build":
+				preview.celebrate()
 		"new":
 			_confirm("Start a new character?", func():
 				_begin()

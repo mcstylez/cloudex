@@ -52,7 +52,16 @@ func set_focus(mode: String) -> void:
 func face_front() -> void:
 	_yaw_target = 0.0
 
+## The camera never zooms or moves: a fixed frame keeps the on-screen pixel
+## grid constant (flat pixels that never change size with distance).
+const CAM_Y := 1.78
+const CAM_SIZE := 4.1
+
+func celebrate() -> void:
+	_yaw_target = _yaw + TAU
+
 func _target_cam() -> Vector2:
+	return Vector2(CAM_Y, CAM_SIZE)
 	if character == null or character.rig.is_empty():
 		return Vector2(1.6, 3.4)
 	var f: Dictionary = FOCUS[_focus]

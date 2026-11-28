@@ -28,6 +28,16 @@ static func hair(c: Color) -> StandardMaterial3D:
 	_cache[k] = m
 	return m
 
+static func textured(tex: Texture2D) -> StandardMaterial3D:
+	var k := "t" + str(tex.get_instance_id())
+	if _cache.has(k):
+		return _cache[k]
+	var m := matte(Color.WHITE).duplicate()
+	m.albedo_texture = tex
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_cache[k] = m
+	return m
+
 static var _shadow: StandardMaterial3D
 static func blob_shadow() -> StandardMaterial3D:
 	if _shadow:

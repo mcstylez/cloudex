@@ -42,8 +42,16 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .header { display: flex; justify-content: space-between; background: var(--brown-dark); color: var(--beige-light); padding: 3px 6px; border: 1px solid #23130a; box-shadow: inset 1px 1px 0 var(--brown); }
 .header .pg { color: var(--select-light); }
 .content { flex: 1 1 auto; min-height: 0; background: var(--beige-inset); border: 1px solid var(--border); border-radius: 2px; box-shadow: inset 1px 1px 0 var(--beige-shade), inset -1px -1px 0 var(--beige-light); padding: 4px; overflow-y: auto; scrollbar-color: var(--beige) color-mix(in srgb, var(--brown-dark) 65%, var(--beige-shade)); }
-.grid { display: grid; gap: 3px; grid-template-columns: repeat(auto-fill, minmax(var(--cell, 46px), 1fr)); }
-.opt { height: var(--cell-h, 40px); padding: 2px; }
+.grid { display: grid; gap: 3px; height: 100%; min-height: 150px; grid-template-rows: repeat(5, minmax(0, 1fr)); grid-auto-flow: row; }
+.opt { padding: 1px; min-width: 0; min-height: 0; overflow: hidden; }
+.stepbar { display: flex; gap: 4px; align-items: center; }
+.steplabel { flex: 1; text-align: center; background: var(--gold); border: 1px solid #5a3608; box-shadow: inset 1px 1px 0 var(--gold-light), inset -1px -1px 0 var(--gold-dark); color: #4a2a08; padding: 4px; font-weight: bold; }
+.stepbar .next { width: 24px; height: 24px; flex: 0 0 24px; }
+.next.prev::after { border-left: 0; border-right: 9px solid #fff; margin-left: 0; margin-right: 3px; }
+.next:disabled { opacity: .35; cursor: default; }
+#sliders .row { margin: 0; gap: 3px; }
+#sliders .bar { height: 9px; }
+.stepper .bar { cursor: pointer; touch-action: none; }
 .opt img { max-width: 100%; max-height: 100%; }
 .lower { background: var(--beige-inset); border: 1px solid var(--border); border-radius: 2px; box-shadow: inset 1px 1px 0 var(--beige-shade), inset -1px -1px 0 var(--beige-light); padding: 4px; display: flex; flex-direction: column; gap: 3px; }
 .pal { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; }
@@ -68,7 +76,7 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .stepper .bar { flex: 1 1 120px; height: 12px; border: 1px solid var(--border); background: var(--beige-light); display: flex; gap: 2px; padding: 2px; }
 .stepper .bar i { flex: 1; background: var(--beige-shade); }
 .stepper .bar i.on { background: var(--select); }
-.stepper .lbl { width: 60px; }
+.stepper .lbl { width: 78px; flex: 0 0 78px; }
 input[type=text], textarea { font-family: var(--font); font-size: 10px; color: var(--ink); background: var(--beige-light); border: 1px solid var(--border); padding: 3px 5px; box-shadow: inset 1px 1px 0 var(--beige-shade); min-width: 0; }
 textarea { width: 100%; box-sizing: border-box; height: 54px; resize: vertical; font-size: 9px; }
 .saved { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 3px; }
@@ -95,10 +103,11 @@ textarea { width: 100%; box-sizing: border-box; height: 54px; resize: vertical; 
       <button class="btn gold" id="back" type="button">BACK</button>
     </section>
     <section id="panel">
+      <div class="stepbar"><button class="next prev" id="stepPrev" type="button" title="Previous step" aria-label="Previous step"></button><div class="steplabel" id="stepLabel">STEP 1: BODY</div><button class="next" id="stepNext" type="button" title="Next step" aria-label="Next step"></button></div>
       <nav class="tabs" id="tabs" aria-label="Categories"></nav>
       <div class="header"><span id="hdr">FACE SHAPE</span><span class="pg" id="hdrpg"></span></div>
       <div class="content" id="content"></div>
-      <div class="lower" id="lower"><div class="pal" id="pal"></div><div class="adj" id="adj"></div></div>
+      <div class="lower" id="lower"><div class="pal" id="pal"></div><div class="adj" id="adj"></div><div id="sliders"></div></div>
       <div class="bottom">
         <div class="strip" id="strip"></div>
         <button class="btn icon-btn" id="undo" type="button" title="Undo (Ctrl+Z)"></button>
@@ -413,7 +422,7 @@ function defaultCharacter() {
   const f = {}; for (const s in SLOTS) f[s] = newFeature(s);
   f.eyebrows.asym = 2; f.eyes.asym = 1;
   return { format: "mii_style_character", version: 1, uid: uid(), name: "", created: Math.floor(Date.now()/1000), modified: 0, features: f,
-    body: { height: 0, width: 0, shirt: "#f4f4ee", trousers: "#2a2a30", shoes: "#26201c" } };
+    body: { height: 0, width: 0, depth: 0, shirt: "#f4f4ee", trousers: "#2a2a30", shoes: "#26201c" } };
 }
 const isHex = v => typeof v === "string" && /^#?[0-9a-fA-F]{6}$/.test(v);
 const normHex = v => "#" + v.replace("#", "").toLowerCase();
@@ -430,7 +439,7 @@ function validate(d) {
     f.flip = !!src.flip;
   }
   const b = d.body && typeof d.body === "object" ? d.body : {};
-  c.body.height = clamp(Math.round(+b.height || 0), -5, 5); c.body.width = clamp(Math.round(+b.width || 0), -5, 5);
+  c.body.height = clamp(Math.round(+b.height || 0), -5, 5); c.body.width = clamp(Math.round(+b.width || 0), -5, 5); c.body.depth = clamp(Math.round(+b.depth || 0), -5, 5);
   for (const k of ["shirt", "trousers", "shoes"]) if (isHex(b[k])) c.body[k] = normHex(b[k]);
   return c;
 }
@@ -527,6 +536,15 @@ MK.build = parts => {
   g.setIndex(I); return g;
 };
 MK.lathe = (prof, sides, sx = 1, sz = 1) => { const verts = []; let cy = 0; for (const p of prof) { cy += p[1]; for (let s = 0; s < sides; s++) { const a = Math.PI*2*s/sides; verts.push([Math.sin(a)*p[0]*sx, p[1], Math.cos(a)*p[0]*sz]); } } return MK.build([{ verts, idx: MK.grid(prof.length, sides), center: [0, cy/prof.length, 0] }]); };
+// lathe with UVs (seam at the back, front = u .5, v top->bottom), seam normals averaged
+MK.latheUV = (prof, sides, sx = 1, sz = 1) => {
+  const ys = prof.map(p => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), cols = sides + 1, verts = [], uvs = [];
+  for (const p of prof) for (let s = 0; s < cols; s++) { const a = Math.PI*2*s/sides + Math.PI; verts.push([Math.sin(a)*p[0]*sx, p[1], Math.cos(a)*p[0]*sz]); uvs.push([s/sides, 1 - (p[1]-y0)/Math.max(.001, y1-y0)]); }
+  const idx = []; for (let r = 0; r < prof.length - 1; r++) for (let c = 0; c < sides; c++) { const a = r*cols + c, b = a + 1, d = a + cols, e = d + 1; idx.push(a, b, d, b, e, d); }
+  const g = MK.build([{ verts, idx, center: [0, (y0+y1)/2, 0] }]), n = g.attributes.normal;
+  for (let r = 0; r < prof.length; r++) { const a = r*cols, b = a + sides; const x = n.getX(a)+n.getX(b), y = n.getY(a)+n.getY(b), z = n.getZ(a)+n.getZ(b), L = Math.hypot(x, y, z) || 1; n.setXYZ(a, x/L, y/L, z/L); n.setXYZ(b, x/L, y/L, z/L); }
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs.flat(), 2)); return g;
+};
 MK.ellipsoidPart = (c, r, shade = 1, seg = 7, rings = 5, twist = true) => {
   const verts = [], colors = [];
   for (let i = 0; i <= rings; i++) { const phi = Math.PI*i/rings; for (let s = 0; s < seg; s++) { const a = Math.PI*2*s/seg + (twist && i % 2 ? .3 : 0); verts.push([c[0] + Math.sin(phi)*Math.sin(a)*r[0], c[1] + Math.cos(phi)*r[1], c[2] + Math.sin(phi)*Math.cos(a)*r[2]]); const sh = shade * lerp(1, .82, i/rings); colors.push([sh, sh, sh]); } }
@@ -665,6 +683,59 @@ function matte(hexc, useVC = false) {
   });
   matCache.set(k, m); return m;
 }
+// pixel-art clothing textures (port of ClothingArt.gd)
+const Cloth = { cache: new Map() };
+Cloth.tex = (k, pc) => { if (!Cloth.cache.has(k)) { const t = new THREE.CanvasTexture(pc.canvas()); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false; t.wrapS = THREE.RepeatWrapping; Cloth.cache.set(k, t); } return Cloth.cache.get(k); };
+Cloth.lighten = (c, a) => [c[0]+(1-c[0])*a, c[1]+(1-c[1])*a, c[2]+(1-c[2])*a, 1];
+Cloth.shirt = (col, skin) => { const k = "s" + col + skin; if (Cloth.cache.has(k)) return Cloth.cache.get(k);
+  const W = 32, H = 16, c = hex(col), cv = new PC(W, H, c), shade = darken(c, .12), deep = darken(c, .22), light = Cloth.lighten(c, .18);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const side = Math.abs(x - 8) < 1.5 || Math.abs(x - 24) < 1.5;
+    if (side && (x + y) % 2 === 0 && y > 3) cv.px(x, y, shade);
+    if (hashF(x*3, y*5) > .95 && y > 4) cv.px(x, y, shade);
+    if (hashF(x*7, y*11) > .97) cv.px(x, y, light);
+  }
+  for (let x = 0; x < W; x++) { cv.px(x, H-1, deep); cv.px(x, H-2, x % 2 === 0 ? shade : deep); }
+  for (let y = 0; y < 5; y++) { const half = 3 - Math.floor(y*.75); for (let x = 16-half; x <= 16+half; x++) cv.px(x, y, hex(skin)); cv.px(16-half-1, y, deep); cv.px(16+half+1, y, deep); }
+  for (let x = 0; x < W; x += 3) cv.px(x, 1, shade);
+  return Cloth.tex(k, cv); };
+Cloth.trousers = col => { const k = "t" + col; if (Cloth.cache.has(k)) return Cloth.cache.get(k);
+  const W = 32, H = 8, c = hex(col), cv = new PC(W, H, c), shade = darken(c, .2), light = Cloth.lighten(c, .15);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if ((Math.abs(x-8) < 2 || Math.abs(x-24) < 2) && (x + y) % 2 === 0) cv.px(x, y, shade); if (hashF(x*5+1, y*9) > .92) cv.px(x, y, light); }
+  for (let y = 2; y < H; y++) cv.px(16, y, shade); for (let x = 0; x < W; x++) cv.px(x, 0, shade);
+  return Cloth.tex(k, cv); };
+function texturedMat(tex) {
+  const k = "tex" + tex.uuid; if (matCache.has(k)) return matCache.get(k);
+  const m = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, lightDir: { value: LIGHT_DIR } },
+    vertexShader: `varying vec3 vN; varying vec2 vUv; void main() { vN = normalize(mat3(modelMatrix) * normal); vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: LIGHT + `uniform sampler2D map; varying vec3 vN; varying vec2 vUv; void main() { gl_FragColor = vec4(shade(texture2D(map, vUv).rgb, vN), 1.0); }` });
+  matCache.set(k, m); return m;
+}
+function lensMat(tint) {
+  const k = "lens" + tint; if (matCache.has(k)) return matCache.get(k);
+  const m = new THREE.MeshBasicMaterial({ color: tint < .6 ? 0x99d1f2 : 0x0f0f1a, transparent: true, opacity: tint < .6 ? Math.min(tint, .12) : tint, side: THREE.DoubleSide, depthWrite: false });
+  matCache.set(k, m); return m;
+}
+// 3D glasses (port of GlassesBuilder.gd)
+const Glasses = { PX: 1.5 / 64 };
+Glasses.faceZ = (head, x, y) => { const t = Math.acos(clamp(y / head.H, -1, 1)) / Math.PI; let best = 0, bd = 1e9; for (let i = 0; i <= 40; i++) { const p = head.point(Math.PI*.5*i/40, t), d = Math.abs(p[0] - Math.abs(x)); if (d < bd) { bd = d; best = p[2]; } } return best; };
+Glasses.path = (kind, cx, cy, rx, ry, n = 18) => { const pts = []; for (let i = 0; i < n; i++) { const a = Math.PI*2*i/n; let c = Math.cos(a), s = Math.sin(a); if (kind === "rect") { c = Math.sign(c)*Math.pow(Math.abs(c), .35); s = Math.sign(s)*Math.pow(Math.abs(s), .35); } pts.push([cx + c*rx, cy + s*ry]); } return pts; };
+Glasses.build = (d, head, gy, scale, stretch) => {
+  if (!d.kind || d.kind === "none") return null;
+  const u = Glasses.PX * scale, rx = (d.rx ?? 10)*u*stretch, ry = (d.ry ?? 6.5)*u, r = (d.th ?? 1.4)*u*.6, off = .05 + r, fz = (x, y) => Glasses.faceZ(head, x, y) + off;
+  const frame = [], lv = [], li = [];
+  for (const sg of [-1, 1]) {
+    const cx = sg*16*u*stretch, p2 = Glasses.path(d.kind, cx, gy, rx, ry), path = p2.map(p => [p[0], p[1], fz(p[0], p[1])]);
+    path.push(path[0], path[1]); frame.push(MK.tube(path, path.map(() => r), 5));
+    const base = lv.length; lv.push([cx, gy, fz(cx, gy) - r*.5]); for (const p of p2) lv.push([p[0], p[1], fz(p[0], p[1]) - r*.5]);
+    for (let i = 0; i < p2.length; i++) li.push(base, base + 1 + i, base + 1 + (i + 1) % p2.length);
+    const ox = cx + sg*rx, hw = head.halfWidthAt(gy) + .03;
+    frame.push(MK.tube([[ox, gy + ry*.3, fz(ox, gy)], [sg*hw, gy + ry*.3, Glasses.faceZ(head, hw*.98, gy)*.5], [sg*hw, gy + ry*.1, -.25]], [r*.8, r*.8, r*.7], 4));
+  }
+  const bx = 16*u*stretch - rx;
+  frame.push(MK.tube([[-bx, gy + ry*.35, fz(-bx, gy + ry*.35)], [0, gy + ry*.55, fz(0, gy + ry*.55) + .01], [bx, gy + ry*.35, fz(bx, gy + ry*.35)]], [r*.8, r*.8, r*.8], 4));
+  return { frame: MK.build(frame), lens: MK.build([{ verts: lv, idx: li, center: [0, gy, -1] }]) };
+};
 const texCache = new Map();
 function featTex(cat, id, color = WHITE, state = "open") {
   const k = cat + "|" + id + "|" + toHex(color) + state; if (texCache.has(k)) return texCache.get(k);
@@ -737,25 +808,30 @@ class Character {
   apply(c) {
     this.data = c; for (const m of this.meshes) m.parent.remove(m); this.meshes = [];
     const F = c.features, head = HeadShape.get(F.head.id); this.head = head;
-    const hs = 1 + .055 * c.body.height, ws = 1 + .07 * c.body.width;
+    const hs = 1 + .055 * c.body.height, ws = 1 + .07 * c.body.width, ds = 1 + .08 * (c.body.depth || 0);
     const leg = .24 * hs, torso = .80 * hs, upper = .30 * hs, fore = .26 * hs, r = this.rig;
     r.Hips.position.set(0, leg, 0); r.Chest.position.set(0, torso * .55, 0); r.Neck.position.set(0, torso * .45, 0); r.Head.position.set(0, head.H + .16, 0);
     for (const [s, sg] of [["L", 1], ["R", -1]]) {
-      r["Shoulder" + s].position.set(sg * .30 * ws, torso * .45 - .11, 0); r["Shoulder" + s].rotation.set(0, 0, sg * .30);
+      r["Shoulder" + s].position.set(sg * .33 * ws, torso * .45 - .11, 0); r["Shoulder" + s].rotation.set(0, 0, sg * .30);
       r["Elbow" + s].position.set(0, -upper, 0); r["Elbow" + s].rotation.set(-.12, 0, 0); r["Hand" + s].position.set(0, -fore, 0);
     }
     for (const k in r) { r[k].userData.rest = r[k].rotation.clone(); r[k].userData.restPos = r[k].position.clone(); }
-    const shirt = matte(c.body.shirt), trousers = matte(c.body.trousers), hem = matte(c.body.shoes), skin = matte(F.head.color);
-    this.attach("Spine", cachedGeo("torso" + torso + ws, () => { const t = torso; return MK.lathe([[.001,-.06],[.27,-.05],[.285,.02],[.27,t*.45],[.255,t*.78],[.24,t*.90],[.19,t*.98],[.10,t*1.02],[.001,t*1.03]], 10, ws, .74); }), shirt);
-    this.attach("Hips", cachedGeo("trousers" + leg + ws, () => MK.lathe([[.001,-leg],[.17,-leg],[.20,-leg+.04],[.22,-leg*.45],[.24,-.02],[.24,.10],[.001,.12]], 10, ws, .72)), trousers);
-    this.attach("Hips", cachedGeo("hem" + leg + ws, () => MK.lathe([[.001,-leg-.002],[.175,-leg-.002],[.205,-leg+.05],[.001,-leg+.05]], 10, ws, .74)), hem);
-    const hand = cachedGeo("hand", () => MK.build([MK.ellipsoidPart([0,0,0], [.105,.105,.105], 1, 8, 6, false)]));
+    const shirt = texturedMat(Cloth.shirt(c.body.shirt, F.head.color)), trousers = texturedMat(Cloth.trousers(c.body.trousers)), hem = matte(c.body.shoes), skin = matte(F.head.color);
+    this.attach("Spine", cachedGeo("torso" + torso + ws + ds, () => { const t = torso; return MK.latheUV([[.001,-.06],[.27,-.05],[.285,.02],[.27,t*.45],[.255,t*.78],[.24,t*.90],[.19,t*.98],[.10,t*1.02],[.001,t*1.03]], 10, ws, .74 * ds); }), shirt);
+    this.attach("Hips", cachedGeo("trousers" + leg + ws + ds, () => MK.latheUV([[.001,-leg],[.17,-leg],[.20,-leg+.04],[.22,-leg*.45],[.24,-.02],[.24,.10],[.001,.12]], 10, ws, .72 * ds)), trousers);
+    this.attach("Hips", cachedGeo("hem" + leg + ws + ds, () => MK.lathe([[.001,-leg-.002],[.175,-leg-.002],[.205,-leg+.05],[.001,-leg+.05]], 10, ws, .74 * ds)), hem);
+    const hand = cachedGeo("hand", () => MK.build([MK.ellipsoidPart([0,0,0], [.15,.15,.15], 1, 6, 4, false)]));
     this.attach("HandL", hand, skin, [0, -.02, 0]); this.attach("HandR", hand, skin, [0, -.02, 0]);
     this.attach("Head", cachedGeo("head" + head.id, () => {
       const S = 16, R = 12, verts = []; for (let i = 0; i <= R; i++) for (let s = 0; s < S; s++) verts.push(head.point(Math.PI*2*s/S, i/R));
       return MK.build([{ verts, idx: MK.grid(R + 1, S) }]);
     }), this.face);
+    // hair and accessories hang off the Head joint, so they turn and bob with the character
     const hg = Hair.build(F.hair.id, head, F.hair.flip); if (hg.index.count) this.attach("Head", hg, matte(F.hair.color, true));
+    const G = F.glasses, gd = getDef("glasses", G.id), gy = FL.GLASSES.y + FL.SY * (G.y + F.eyes.y);
+    const gk = [G.id, head.id, G.y + F.eyes.y, G.scale, G.stretch].join("|");
+    const gm = cachedGeo("glasses" + gk, () => Glasses.build(gd, head, gy, fScale(G), 1 + FL.SST * G.stretch));
+    if (gm) { this.attach("Head", gm.frame, matte(G.color)); this.attach("Head", gm.lens, lensMat(gd.tint ?? .22)); }
     this.updateFace();
   }
   updateFace() {
@@ -767,7 +843,7 @@ class Character {
     u.browT.value = featTex("eyebrows", b.id); u.browXf.value = paired(FL.BROW, b); u.browRot.value = FL.SROT * b.rot; u.browAsym.value.set(FL.SAY * b.asym, FL.SAR * b.asym);
     u.noseT.value = featTex("noses", n.id); u.noseXf.value = single(FL.NOSE, n); u.noseRot.value = FL.SROT * n.rot;
     u.mouthT.value = featTex("mouths", m.id, hex(m.color)); u.mouthXf.value = single(FL.MOUTH, m); u.mouthRot.value = FL.SROT * m.rot;
-    u.glassT.value = featTex("glasses", g.id, hex(g.color)); const gx = single(FL.GLASSES, g); gx.y += FL.SY * e.y; u.glassXf.value = gx;
+    u.glassT.value = featTex("glasses", "glasses_none", hex(g.color)); const gx = single(FL.GLASSES, g); gx.y += FL.SY * e.y; u.glassXf.value = gx;
     u.mustT.value = featTex("mustaches", F.mustache.id); u.mustXf.value = single(FL.MUSTACHE, F.mustache);
     u.beardT.value = featTex("beards", F.beard.id); u.beardXf.value = single(FL.BEARD, F.beard);
     u.cheekT.value = featTex("cheeks", F.cheeks.id); u.cheekXf.value = paired(FL.CHEEKS, F.cheeks);
@@ -795,7 +871,9 @@ const character = new Character(); turntable.add(character.root);
 const PIXEL = 2.2; // CSS pixels per rendered pixel
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
-  renderer.setPixelRatio(1); renderer.setSize(Math.max(64, Math.round(r.width / PIXEL)), Math.max(64, Math.round(r.height / PIXEL)), false);
+  // fixed 180-pixel-tall render, scaled up with nearest filtering: flat pixels that never change size
+  const h = 180, w = Math.max(64, Math.round(r.width / Math.max(1, r.height) * h));
+  renderer.setPixelRatio(1); renderer.setSize(w, h, false);
 }
 new ResizeObserver(resize).observe(canvas.parentElement); resize();
 
@@ -862,25 +940,30 @@ function optionIcon(lib, id) {
 const PAIRED = ["up","down","left","right","bigger","smaller","wider","narrower","rot_ccw","rot_cw","asym_up","asym_down","reset"];
 const SINGLE = ["up","down","left","right","bigger","smaller","wider","narrower","rot_ccw","rot_cw","reset"];
 const C = ["#f2a33a", "#6cc04a", "#4aa8e0", "#e06a8a", "#a07ad8"];
+const PS = [["SIZE", "scale"], ["VERTICAL", "y"], ["HORIZONTAL", "spacing"]], SS = [["SIZE", "scale"], ["VERTICAL", "y"], ["HORIZONTAL", "x"]];
+const GA = ["up","down","bigger","smaller","wider","narrower","reset"];
 const CATS = [
-  { name: "FACE SHAPE", tab: "face", pages: [{ name: "Shape", grid: { lib: "head_shapes", slot: "head", cell: [42, 44] }, palette: { name: "skin", target: "head" } }] },
-  { name: "HAIR", tab: "hair", pages: [{ name: "Style", grid: { lib: "hairstyles", slot: "hair", cell: [50, 44] }, palette: { name: "hair", target: "hair" }, adjust: { slot: "hair", actions: ["flip", "reset"] } }] },
-  { name: "EYEBROWS", tab: "brow", pages: [{ name: "Type", grid: { lib: "eyebrows", slot: "eyebrows", cell: [46, 30] }, palette: { name: "hair", target: "eyebrows" }, adjust: { slot: "eyebrows", actions: PAIRED } }] },
-  { name: "EYES", tab: "eye", pages: [{ name: "Type", grid: { lib: "eyes", slot: "eyes", cell: [46, 38] }, palette: { name: "eyes", target: "eyes" }, adjust: { slot: "eyes", actions: PAIRED } }] },
-  { name: "NOSE", tab: "nose", pages: [{ name: "Type", grid: { lib: "noses", slot: "nose", cell: [42, 38] }, adjust: { slot: "nose", actions: SINGLE } }] },
-  { name: "MOUTH", tab: "mouth", pages: [{ name: "Type", grid: { lib: "mouths", slot: "mouth", cell: [48, 32] }, palette: { name: "lips", target: "mouth" }, adjust: { slot: "mouth", actions: SINGLE } }] },
-  { name: "ACCESSORIES", tab: "glasses", pages: [
-    { name: "Glasses", grid: { lib: "glasses", slot: "glasses", cell: [76, 32] }, palette: { name: "glasses", target: "glasses" }, adjust: { slot: "glasses", actions: ["up","down","bigger","smaller","wider","narrower","reset"] } },
-    { name: "Tache", grid: { lib: "mustaches", slot: "mustache", cell: [52, 30] }, palette: { name: "hair", target: "facial_hair" }, adjust: { slot: "mustache", actions: ["up","down","bigger","smaller","wider","narrower","reset"] } },
-    { name: "Beard", grid: { lib: "beards", slot: "beard", cell: [48, 38] }, palette: { name: "hair", target: "facial_hair" }, adjust: { slot: "beard", actions: ["up","down","bigger","smaller","wider","narrower","reset"] } },
-    { name: "Mole", grid: { lib: "moles", slot: "mole", cell: [42, 38] }, adjust: { slot: "mole", actions: ["up","down","left","right","bigger","smaller","reset"] } },
-    { name: "Cheek", grid: { lib: "cheeks", slot: "cheeks", cell: [42, 38] }, adjust: { slot: "cheeks", actions: ["up","down","left","right","bigger","smaller","reset"] } }] },
-  { name: "BODY", tab: "body", body: true, pages: [
-    { name: "Build", custom: "build" }, { name: "Shirt", custom: "swatch", palette: { name: "clothing", target: "shirt" } },
+  { name: "BODY", tab: "body", pages: [{ name: "Build", custom: "build" }] },
+  { name: "FACE SHAPE", tab: "face", pages: [{ name: "Shape", grid: { lib: "head_shapes", slot: "head" }, palette: { name: "skin", target: "head" } }] },
+  { name: "HAIR", tab: "hair", pages: [{ name: "Style", grid: { lib: "hairstyles", slot: "hair" }, palette: { name: "hair", target: "hair" }, adjust: { slot: "hair", actions: ["flip", "reset"] } }] },
+  { name: "EYEBROWS", tab: "brow", pages: [{ name: "Type", grid: { lib: "eyebrows", slot: "eyebrows" }, palette: { name: "hair", target: "eyebrows" }, adjust: { slot: "eyebrows", actions: PAIRED }, sliders: PS }] },
+  { name: "EYES", tab: "eye", pages: [{ name: "Type", grid: { lib: "eyes", slot: "eyes" }, palette: { name: "eyes", target: "eyes" }, adjust: { slot: "eyes", actions: PAIRED }, sliders: PS }] },
+  { name: "NOSE", tab: "nose", pages: [{ name: "Type", grid: { lib: "noses", slot: "nose" }, adjust: { slot: "nose", actions: SINGLE }, sliders: SS }] },
+  { name: "MOUTH", tab: "mouth", pages: [{ name: "Type", grid: { lib: "mouths", slot: "mouth" }, palette: { name: "lips", target: "mouth" }, adjust: { slot: "mouth", actions: SINGLE }, sliders: SS }] },
+  { name: "CLOTHES", tab: "shirt", pages: [
+    { name: "Shirt", custom: "swatch", palette: { name: "clothing", target: "shirt" } },
     { name: "Trouser", custom: "swatch", palette: { name: "trousers", target: "trousers" } }, { name: "Hem", custom: "swatch", palette: { name: "shoes", target: "shoes" } }] },
-  { name: "SAVE & LOAD", tab: "disk", body: true, pages: [{ name: "Profile", custom: "profile" }] },
+  { name: "ACCESSORIES", tab: "glasses", pages: [
+    { name: "Glasses", grid: { lib: "glasses", slot: "glasses" }, palette: { name: "glasses", target: "glasses" }, adjust: { slot: "glasses", actions: GA } },
+    { name: "Tache", grid: { lib: "mustaches", slot: "mustache" }, palette: { name: "hair", target: "facial_hair" }, adjust: { slot: "mustache", actions: GA } },
+    { name: "Beard", grid: { lib: "beards", slot: "beard" }, palette: { name: "hair", target: "facial_hair" }, adjust: { slot: "beard", actions: GA } },
+    { name: "Mole", grid: { lib: "moles", slot: "mole" }, adjust: { slot: "mole", actions: ["up","down","left","right","bigger","smaller","reset"] } },
+    { name: "Cheek", grid: { lib: "cheeks", slot: "cheeks" }, adjust: { slot: "cheeks", actions: ["up","down","left","right","bigger","smaller","reset"] } }] },
+  { name: "BUILD", tab: "disk", pages: [{ name: "Build", custom: "profile" }] },
 ];
-CATS.forEach(c => c.pages.forEach((p, i) => p.color = C[i % C.length]));
+const STEPS = [{ name: "STEP 1: BODY", cats: [0,1,2,3,4,5,6] }, { name: "STEP 2: CLOTHES & EXTRAS", cats: [7,8] }, { name: "STEP 3: BUILD", cats: [9] }];
+const stepOf = ci => STEPS.findIndex(st => st.cats.includes(ci));
+CATS.forEach(c => c.pages.forEach((p, i) => p.color = C[i % C.length])); //PAGECOLORS
 const TIPS = { up: "Move up", down: "Move down", left: "Move left / closer", right: "Move right / apart", bigger: "Bigger", smaller: "Smaller", wider: "Wider", narrower: "Narrower",
   rot_cw: "Rotate clockwise", rot_ccw: "Rotate anticlockwise", asym_up: "Lopsided: raise one side", asym_down: "Lopsided: lower one side", flip: "Flip parting", reset: "Reset this feature" };
 const PAIRED_SLOTS = ["eyes", "eyebrows", "cheeks"];
@@ -938,28 +1021,50 @@ function confirmBox(text, yes) {
 const cat = () => CATS[catI], page = () => cat().pages[pageI];
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function btn(cls, text, title, onClick, icon) { const b = el("button", "btn " + (cls || "")); b.type = "button"; if (icon) { const i = el("img"); i.src = icon; i.alt = ""; b.append(i); } if (text) b.append(text); if (title) { b.title = title; b.setAttribute("aria-label", title); } b.onclick = onClick; return b; }
-CATS.forEach((c, i) => $("tabs").append(btn("tab", null, c.name, () => showPage(i, 0), tabIcon(c.tab))));
+let stepI = -1;
+function buildTabs(si) {
+  stepI = si; $("tabs").innerHTML = "";
+  for (const ci of STEPS[si].cats) { const b = btn("tab", null, CATS[ci].name, () => showPage(ci, 0), tabIcon(CATS[ci].tab)); b.dataset.ci = ci; $("tabs").append(b); }
+  $("stepLabel").textContent = STEPS[si].name; $("stepPrev").disabled = si === 0; $("stepNext").disabled = si === STEPS.length - 1;
+}
+$("stepPrev").onclick = () => showPage(STEPS[Math.max(0, stepI - 1)].cats[0], 0);
+$("stepNext").onclick = () => showPage(STEPS[Math.min(STEPS.length - 1, stepI + 1)].cats[0], 0);
+// slider row: "-  [||||||    ]  +" ; click or drag the bar to set a value
+let sliderRefresh = [];
+function slider(label, min, max, get, set) {
+  const row = el("div", "row stepper"); row.append(el("span", "lbl", label));
+  const bar = el("div", "bar"); bar.setAttribute("role", "slider"); bar.setAttribute("aria-label", label); bar.setAttribute("aria-valuemin", min); bar.setAttribute("aria-valuemax", max); bar.tabIndex = 0;
+  for (let i = min; i <= max; i++) { const c = el("i"); if (i === 0) c.style.outline = "1px solid rgba(0,0,0,.15)"; bar.append(c); }
+  const fromX = e => { const r = bar.getBoundingClientRect(); return min + clamp(Math.floor((e.clientX - r.left) / r.width * (max - min + 1)), 0, max - min); };
+  bar.onpointerdown = e => { bar.setPointerCapture(e.pointerId); set(fromX(e)); };
+  bar.onpointermove = e => { if (e.buttons & 1) set(fromX(e)); };
+  bar.onkeydown = e => { if (e.key === "ArrowLeft") set(get() - 1); if (e.key === "ArrowRight") set(get() + 1); };
+  row.append(btn("icon-btn", null, label + " down", () => set(get() - 1), adjIcon("smaller")), bar, btn("icon-btn", null, label + " up", () => set(get() + 1), adjIcon("bigger")));
+  sliderRefresh.push(() => { const v = get(); bar.setAttribute("aria-valuenow", v); [...bar.children].forEach((c, k) => c.classList.toggle("on", min + k <= v)); });
+  return row;
+}
 $("undo").append(Object.assign(el("img"), { src: adjIcon("undo"), alt: "" })); $("redo").append(Object.assign(el("img"), { src: adjIcon("redo"), alt: "" }));
 $("undo").onclick = undo; $("redo").onclick = redo;
-$("next").onclick = () => { if (pageI + 1 < cat().pages.length) showPage(catI, pageI + 1); else showPage((catI + 1) % CATS.length, 0); };
+$("next").onclick = () => { if (pageI + 1 < cat().pages.length) showPage(catI, pageI + 1); else if (catI + 1 < CATS.length) showPage(catI + 1, 0); };
 $("back").onclick = () => {
   if (pageI > 0) showPage(catI, pageI - 1); else if (catI > 0) showPage(catI - 1, CATS[catI - 1].pages.length - 1);
   else confirmBox("Save this character to your library?", () => saveToLibrary());
 };
 let gridButtons = {}, hairThumbKey = "";
 function showPage(ci, pi = 0) {
-  catI = ci; pageI = pi; const c = cat(), p = page();
-  [...$("tabs").children].forEach((b, i) => b.classList.toggle("on", i === ci));
+  catI = ci; pageI = pi; const c = cat(), p = page(); sliderRefresh = [];
+  if (stepOf(ci) !== stepI) buildTabs(stepOf(ci));
+  [...$("tabs").children].forEach(b => b.classList.toggle("on", +b.dataset.ci === ci));
   $("hdr").textContent = c.name; $("hdrpg").textContent = c.pages.length > 1 ? p.name.toUpperCase() : "";
   const strip = $("strip"); strip.innerHTML = "";
   if (c.pages.length > 1) c.pages.forEach((pg, i) => { const ch = el("button", "chip" + (i === pi ? " on" : ""), pg.name); ch.type = "button"; ch.style.background = pg.color; ch.onclick = () => showPage(ci, i); strip.append(ch); });
   const content = $("content"); content.innerHTML = ""; content.scrollTop = 0; gridButtons = {};
   if (p.grid) {
-    const g = el("div", "grid"); g.style.setProperty("--cell", p.grid.cell[0] + "px"); g.style.setProperty("--cell-h", p.grid.cell[1] + "px");
+    const g = el("div", "grid"); g.style.gridTemplateColumns = `repeat(${Math.ceil(DB[p.grid.lib].items.length / 5)}, minmax(0, 1fr))`;
     for (const it of DB[p.grid.lib].items) {
       const icon = p.grid.lib === "hairstyles" ? null : optionIcon(p.grid.lib, it.id);
       const b = btn("opt", icon ? null : (p.grid.lib === "hairstyles" ? "" : it.name), it.name, () => setFeature(p.grid.slot, it.id), icon);
-      if (icon) { const img = b.querySelector("img"); img.onload = () => { img.style.width = img.naturalWidth * 2 + "px"; img.style.height = img.naturalHeight * 2 + "px"; }; }
+      if (icon) { const img = b.querySelector("img"); img.style.maxHeight = "100%"; img.onload = () => { img.style.width = img.naturalWidth * 2 + "px"; img.style.height = "auto"; }; }
       g.append(b); gridButtons[it.id] = b;
     }
     content.append(g);
@@ -971,6 +1076,12 @@ function showPage(ci, pi = 0) {
   $("lower").hidden = !(showPal || p.adjust);
   $("pal").innerHTML = ""; $("adj").innerHTML = "";
   if (showPal) for (const h of PAL[p.palette.name]) { const s = el("button", "sw"); s.type = "button"; s.style.background = h; s.title = h; s.dataset.c = h; s.onclick = () => setColor(p.palette.target, h); $("pal").append(s); }
+  $("sliders").innerHTML = "";
+  if (p.sliders) for (const [label, field] of p.sliders) {
+    const slot = p.adjust.slot;
+    $("sliders").append(slider(label, LIMITS[field][0], LIMITS[field][1], () => state.features[slot][field], v => {
+      v = clamp(v, ...LIMITS[field]); if (v === state.features[slot][field]) return; begin(slot + field); state.features[slot][field] = v; changed(slot); }));
+  }
   if (p.adjust) for (const a of p.adjust.actions) {
     const b = btn("", null, TIPS[a], null, adjIcon(a)); let t1 = 0, t2 = 0;
     const stop = () => { clearTimeout(t1); clearInterval(t2); };
@@ -1000,20 +1111,15 @@ function refresh(scroll = false) {
   const p = page();
   if (p.grid) { const sel = state.features[p.grid.slot].id; for (const id in gridButtons) gridButtons[id].classList.toggle("on", id === sel); if (scroll && gridButtons[sel]) gridButtons[sel].scrollIntoView({ block: "nearest" }); }
   if (p.palette) document.querySelectorAll("#pal .sw, #content .sw").forEach(s => s.classList.toggle("on", s.dataset.c === getColor(p.palette.target)));
-  document.querySelectorAll("[data-step]").forEach(bar => { const v = state.body[bar.dataset.step]; [...bar.children].forEach((i, k) => i.classList.toggle("on", k - 5 <= v)); });
+  sliderRefresh.forEach(f => f());
   $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
   const nm = $("nameInput"); if (nm && nm.value !== state.name) nm.value = state.name;
   $("plaque").textContent = state.name || "NO NAME";
 }
 function buildBody(content) {
-  content.append(el("div", "section", "HEIGHT AND BUILD"));
-  for (const [k, label] of [["height", "HEIGHT"], ["width", "BUILD"]]) {
-    const row = el("div", "row stepper"); row.append(el("span", "lbl", label));
-    const bar = el("div", "bar"); bar.dataset.step = k; for (let i = 0; i < 11; i++) bar.append(el("i"));
-    const step = d => { begin("body" + k); state.body[k] = clamp(state.body[k] + d, -5, 5); changed("body"); };
-    row.append(btn("icon-btn", null, label + " down", () => step(-1), adjIcon("smaller")), bar, btn("icon-btn", null, label + " up", () => step(1), adjIcon("bigger")));
-    content.append(row);
-  }
+  content.append(el("div", "section", "BODY SHAPE (drag the bars)"));
+  for (const [k, label] of [["height", "HEIGHT"], ["width", "WIDTH"], ["depth", "BACK WIDTH"]])
+    content.append(slider(label, -5, 5, () => state.body[k] || 0, v => { v = clamp(v, -5, 5); if (v === state.body[k]) return; begin("body" + k); state.body[k] = v; changed("body"); }));
   content.append(el("div", "muted", "The head always stays big!"));
 }
 function buildSwatchPage(content, p) {
@@ -1022,13 +1128,13 @@ function buildSwatchPage(content, p) {
   for (const h of PAL[p.palette.name]) { const s = el("button", "sw"); s.type = "button"; s.style.background = h; s.dataset.c = h; s.title = h; s.onclick = () => setColor(p.palette.target, h); pal.append(s); }
   content.append(pal);
 }
-function saveToLibrary() {
+function saveToLibrary(msg = "SAVED!") {
   state.modified = Math.floor(Date.now() / 1000);
   const lib = library(); renderer.render(scene, camera);
   const src = renderer.domElement, s = Math.min(src.width, src.height), cv = document.createElement("canvas"); cv.width = cv.height = 48;
   const ctx = cv.getContext("2d"); ctx.imageSmoothingEnabled = false; ctx.drawImage(src, (src.width - s) / 2, 0, s, s, 0, 0, 48, 48);
   lib[state.uid] = { data: state, thumb: cv.toDataURL() };
-  status = store.set("cc_library", lib) ? "SAVED!" : "SAVE FAILED (storage blocked)"; store.set("cc_autosave", state);
+  status = store.set("cc_library", lib) ? msg : "SAVE FAILED (storage blocked)"; store.set("cc_autosave", state);
   if (page().custom === "profile") showPage(catI, pageI);
 }
 function buildProfile(content) {
@@ -1038,7 +1144,9 @@ function buildProfile(content) {
   inp.oninput = () => { begin("name"); state.name = inp.value.slice(0, 16); $("plaque").textContent = state.name || "NO NAME"; clearTimeout(autosaveT); autosaveT = setTimeout(() => store.set("cc_autosave", state), 400); refresh(); };
   row.append(inp); content.append(row);
   const acts = el("div", "row");
-  acts.append(btn("", "SAVE", "Save to library", saveToLibrary),
+  const build = btn("gold", "BUILD CHARACTER", "Build and save this character", () => { saveToLibrary("BUILT AND SAVED!"); yawTarget = yaw + Math.PI * 2; });
+  build.style.width = "100%"; build.style.marginBottom = "5px"; build.style.padding = "7px"; content.append(build);
+  acts.append(
     btn("", "NEW", "New character", () => confirmBox("Start a new character?", () => { begin(); state = defaultCharacter(); changed("all", true); })),
     btn("", "RANDOM", "Random character", () => { begin(); const r = randomCharacter(); r.uid = state.uid; r.name = state.name; state = r; changed("all", true); }),
     btn("", "RESET", "Reset to default", () => confirmBox("Reset everything to default?", () => { begin(); const r = defaultCharacter(); r.uid = state.uid; r.name = state.name; state = r; changed("all", true); })));
@@ -1084,8 +1192,8 @@ function frame(now) {
   else if ((nextBlink -= dt) <= 0) { character.setEyes("blink"); blinkLeft = .11; nextBlink = 2 + Math.random() * 3; }
   if (!dragging) yaw += (yawTarget - yaw) * (1 - Math.exp(-dt * 6));
   turntable.rotation.y = yaw;
-  const top = character.height(), body = cat().body, ty = top * .5 + (body ? -.05 : .12), ts = Math.max(body ? 4.1 : 3.7, top * (body ? 1.2 : 1.08));
-  camY += (ty - camY) * (1 - Math.exp(-dt * 7)); camS += (ts - camS) * (1 - Math.exp(-dt * 7));
+  const ty = 1.78, ts = 4.1; // fixed camera: never zooms or moves
+  camY = ty; camS = ts;
   const w = renderer.domElement.width, h = renderer.domElement.height, aspect = w / h, sz = camS * Math.max(1, .95 / Math.max(.2, aspect));
   camera.left = -sz * aspect / 2; camera.right = sz * aspect / 2; camera.top = sz / 2; camera.bottom = -sz / 2; camera.position.y = camY; camera.updateProjectionMatrix();
   renderer.render(scene, camera);

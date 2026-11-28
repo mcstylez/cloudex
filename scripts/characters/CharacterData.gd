@@ -27,6 +27,7 @@ const DEFAULT_COLORS := {
 ## body: integer steps
 @export var height: int = 0       ## -5..5
 @export var body_width: int = 0   ## -5..5
+@export var body_depth: int = 0   ## -5..5 ("back width": front-to-back thickness)
 @export var shirt_color: Color = Color.html("#f4f4ee")
 @export var trousers_color: Color = Color.html("#2a2a30")
 @export var shoes_color: Color = Color.html("#26201c")
@@ -43,6 +44,7 @@ func reset_to_default() -> void:
 	features["eyes"].asym = 1
 	height = 0
 	body_width = 0
+	body_depth = 0
 	shirt_color = Color.html("#f4f4ee")
 	trousers_color = Color.html("#2a2a30")
 	shoes_color = Color.html("#26201c")
@@ -76,7 +78,7 @@ func to_dict() -> Dictionary:
 		"modified": modified,
 		"features": fd,
 		"body": {
-			"height": height, "width": body_width,
+			"height": height, "width": body_width, "depth": body_depth,
 			"shirt": "#" + shirt_color.to_html(false),
 			"trousers": "#" + trousers_color.to_html(false),
 			"shoes": "#" + shoes_color.to_html(false),
@@ -101,6 +103,7 @@ static func from_dict(d: Dictionary) -> CharacterData:
 	var b: Dictionary = d.get("body", {}) if typeof(d.get("body")) == TYPE_DICTIONARY else {}
 	c.height = clampi(int(b.get("height", 0)), -5, 5)
 	c.body_width = clampi(int(b.get("width", 0)), -5, 5)
+	c.body_depth = clampi(int(b.get("depth", 0)), -5, 5)
 	c.shirt_color = FeatureSettings._parse_color(b.get("shirt", ""), c.shirt_color)
 	c.trousers_color = FeatureSettings._parse_color(b.get("trousers", ""), c.trousers_color)
 	c.shoes_color = FeatureSettings._parse_color(b.get("shoes", ""), c.shoes_color)

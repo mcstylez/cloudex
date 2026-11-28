@@ -77,6 +77,9 @@ func _ready() -> void:
 			cd.f("hair").id = _hair
 		if _head != "":
 			cd.f("head").id = _head
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("glasses="):
+				cd.f("glasses").id = a.substr(8)
 		var ch := CharacterBuilder.build(cd, false)
 		ch.rotation_degrees = Vector3(_pitch, _yaw, 0)
 		add_child(ch)

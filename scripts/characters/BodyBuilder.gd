@@ -13,6 +13,7 @@ static func dims(data: CharacterData) -> Dictionary:
 	var hs := 1.0 + 0.055 * data.height
 	var ws := 1.0 + 0.07 * data.body_width
 	var d := {}
+	d.ds = 1.0 + 0.08 * data.body_depth
 	d.hs = hs
 	d.ws = ws
 	d.foot_h = 0.0
@@ -21,7 +22,7 @@ static func dims(data: CharacterData) -> Dictionary:
 	d.upper_arm = 0.30 * hs
 	d.fore_arm = 0.26 * hs
 	d.hips_y = d.foot_h + d.leg
-	d.shoulder_x = 0.30 * ws
+	d.shoulder_x = 0.33 * ws
 	d.hip_x = 0.135 * ws
 	return d
 
@@ -52,8 +53,9 @@ static func apply(ch: Node3D, data: CharacterData, head: HeadShape) -> void:
 	for k in r.keys():
 		clear_generated(r[k])
 	var ws: float = d.ws
-	var shirt := MaterialLib.matte(data.shirt_color)
-	var trousers := MaterialLib.matte(data.trousers_color)
+	var ds: float = d.ds
+	var shirt := MaterialLib.textured(ClothingArt.shirt(data.shirt_color, data.skin_color))
+	var trousers := MaterialLib.textured(ClothingArt.trousers(data.trousers_color))
 	var shoes := MaterialLib.matte(data.shoes_color)
 	var skin := MaterialLib.matte(data.skin_color)
 
@@ -80,29 +82,29 @@ static func apply(ch: Node3D, data: CharacterData, head: HeadShape) -> void:
 		r[k].set_meta("rest_position", r[k].position)
 
 	# --- meshes ---
-	var tkey := "torso|%.3f|%.3f" % [d.torso, ws]
+	var tkey := "torso|%.3f|%.3f|%.3f" % [d.torso, ws, ds]
 	var torso_mesh := _cached(tkey, func():
 		var t: float = d.torso
 		# broad flat shoulders directly under the head: no neck
 		var prof := [Vector2(0.001, -0.06), Vector2(0.27, -0.05), Vector2(0.285, 0.02),
 			Vector2(0.27, t * 0.45), Vector2(0.255, t * 0.78), Vector2(0.24, t * 0.90), Vector2(0.19, t * 0.98), Vector2(0.10, t * 1.02), Vector2(0.001, t * 1.03)]
-		return MeshKit.lathe(prof, 10, ws, 0.74))
+		return MeshKit.lathe_uv(prof, 10, ws, 0.74 * ds))
 	attach(r.Spine, torso_mesh, shirt, "Torso")
 	# trousers: a short rounded nub under the shirt (no legs)
 	var leg_len: float = d.leg
-	var trouser_mesh := _cached("trousers|%.3f|%.3f" % [leg_len, ws], func():
+	var trouser_mesh := _cached("trousers|%.3f|%.3f|%.3f" % [leg_len, ws, ds], func():
 		var prof := [Vector2(0.001, -leg_len), Vector2(0.17, -leg_len), Vector2(0.20, -leg_len + 0.04),
 			Vector2(0.22, -leg_len * 0.45), Vector2(0.24, -0.02), Vector2(0.24, 0.10), Vector2(0.001, 0.12)]
-		return MeshKit.lathe(prof, 10, ws, 0.72))
+		return MeshKit.lathe_uv(prof, 10, ws, 0.72 * ds))
 	attach(r.Hips, trouser_mesh, trousers, "Trousers")
 	# darker hem band at the bottom of the trousers (reads as the shoe line)
-	var hem_mesh := _cached("hem|%.3f|%.3f" % [leg_len, ws], func():
+	var hem_mesh := _cached("hem|%.3f|%.3f|%.3f" % [leg_len, ws, ds], func():
 		var prof := [Vector2(0.001, -leg_len - 0.002), Vector2(0.175, -leg_len - 0.002), Vector2(0.205, -leg_len + 0.05), Vector2(0.001, -leg_len + 0.05)]
-		return MeshKit.lathe(prof, 10, ws, 0.74))
+		return MeshKit.lathe(prof, 10, ws, 0.74 * ds))
 	attach(r.Hips, hem_mesh, shoes, "Hem")
 	# No visible neck: the head rests directly on the shoulders (Neck joint kept for animation).
 
-	var hand := _cached("hand", func(): return MeshKit.ellipsoid(Vector3(0.105, 0.105, 0.105), 8, 6))
+	var hand := _cached("hand", func(): return MeshKit.ellipsoid(Vector3(0.15, 0.15, 0.15), 6, 4))
 	# Floating hands only: no arms, legs or feet. Hands hang beside the body at the
 	# end of the (invisible) arm chain so future animation still moves them.
 	for side in ["L", "R"]:

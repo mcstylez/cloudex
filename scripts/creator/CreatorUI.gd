@@ -8,7 +8,12 @@ signal tab_selected(index: int)
 signal next_pressed
 signal undo_pressed
 signal redo_pressed
+signal step_prev
+signal step_next
 
+var step_label := Label.new()
+var step_prev_btn := GoldCircleButton.new()
+var step_next_btn := GoldCircleButton.new()
 var tabs := HBoxContainer.new()
 var header := Label.new()
 var page_label := Label.new()
@@ -20,12 +25,14 @@ var palette_label := Label.new()
 var palette := ColorPalette.new()
 var adjust_label := Label.new()
 var adjust := AdjustPad.new()
+var sliders := VBoxContainer.new()
 var strip := SubPageStrip.new()
 var undo_btn := Button.new()
 var redo_btn := Button.new()
 var next_btn := GoldCircleButton.new()
 var _tab_group := ButtonGroup.new()
 var _tab_buttons: Array = []
+var _tab_ids: Array = []
 
 func _ready() -> void:
 	var bg := TextureRect.new()
@@ -50,6 +57,26 @@ func _ready() -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 3)
 	margin.add_child(vb)
+
+	# --- step bar: < STEP 1: BODY > ---
+	var sb := HBoxContainer.new()
+	step_prev_btn.direction = -1
+	step_prev_btn.custom_minimum_size = Vector2(20, 20)
+	step_next_btn.custom_minimum_size = Vector2(20, 20)
+	step_prev_btn.tooltip_text = "Previous step"
+	step_next_btn.tooltip_text = "Next step"
+	var sp := PanelContainer.new()
+	sp.add_theme_stylebox_override("panel", RetroTheme.gold_box())
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	step_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	step_label.add_theme_color_override("font_color", Color("4a2a08"))
+	sp.add_child(step_label)
+	sb.add_child(step_prev_btn)
+	sb.add_child(sp)
+	sb.add_child(step_next_btn)
+	vb.add_child(sb)
+	step_prev_btn.pressed.connect(func(): step_prev.emit())
+	step_next_btn.pressed.connect(func(): step_next.emit())
 
 	# --- category tabs ---
 	tabs.add_theme_constant_override("separation", 2)
@@ -86,6 +113,8 @@ func _ready() -> void:
 	lower.add_child(lvb)
 	lvb.add_child(palette)
 	lvb.add_child(adjust)
+	sliders.add_theme_constant_override("separation", 1)
+	lvb.add_child(sliders)
 	vb.add_child(lower)
 
 	# --- bottom strip ---
@@ -113,24 +142,39 @@ func _ready() -> void:
 	redo_btn.pressed.connect(func(): redo_pressed.emit())
 	next_btn.pressed.connect(func(): next_pressed.emit())
 
-func build_tabs(defs: Array) -> void:
+func set_step(text: String, can_prev: bool, can_next: bool) -> void:
+	step_label.text = text
+	step_prev_btn.disabled = not can_prev
+	step_next_btn.disabled = not can_next
+	step_prev_btn.modulate.a = 1.0 if can_prev else 0.35
+	step_next_btn.modulate.a = 1.0 if can_next else 0.35
+
+## Shows only the tabs of the current step; ids are global category indices.
+func build_tabs(defs: Array, ids: Array = []) -> void:
+	for c in _tab_buttons:
+		tabs.remove_child(c)
+		c.queue_free()
+	_tab_buttons.clear()
+	_tab_ids = ids
+	_tab_group = ButtonGroup.new()
 	for d in defs:
 		var b := Button.new()
 		b.toggle_mode = true
 		b.button_group = _tab_group
 		b.icon = Icons.tab(d["tab"])
-		b.custom_minimum_size = Vector2(32, 26)
+		b.custom_minimum_size = Vector2(36, 24)
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.tooltip_text = d["name"]
 		b.focus_mode = Control.FOCUS_NONE
-		var i := _tab_buttons.size()
+		var i: int = ids[_tab_buttons.size()] if ids.size() > _tab_buttons.size() else _tab_buttons.size()
 		b.pressed.connect(func(): tab_selected.emit(i))
 		tabs.add_child(b)
 		_tab_buttons.append(b)
 
 func select_tab(i: int) -> void:
 	for k in _tab_buttons.size():
-		_tab_buttons[k].set_pressed_no_signal(k == i)
+		var gid: int = _tab_ids[k] if k < _tab_ids.size() else k
+		_tab_buttons[k].set_pressed_no_signal(gid == i)
 
 func show_grid(on: bool) -> void:
 	grid.visible = on
