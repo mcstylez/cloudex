@@ -84,8 +84,6 @@ func _ready() -> void:
 	var lvb := VBoxContainer.new()
 	lvb.add_theme_constant_override("separation", 2)
 	lower.add_child(lvb)
-	var prow := HBoxContainer.new()
-	palette_label.custom_minimum_size = Vector2(0, 0)
 	lvb.add_child(palette)
 	lvb.add_child(adjust)
 	vb.add_child(lower)

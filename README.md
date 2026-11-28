@@ -1,0 +1,127 @@
+# Mii-style Character Creator (Godot 4.3)
+
+A retro, handheld-era 3D character creator. It is the foundation for a larger
+game: characters are pure data (`CharacterData`) and can be built anywhere with
+`CharacterBuilder`, without the creator UI.
+
+Everything is generated procedurally (meshes, face pixel art, icons, UI
+textures, bitmap font). There are no imported images or third-party assets.
+
+## Run
+
+Open the folder in **Godot 4.3+** and press Play. The project opens straight into
+`scenes/creator/CharacterCreator.tscn`. It uses the GL Compatibility renderer.
+
+| Scene | Purpose |
+|---|---|
+| `scenes/creator/CharacterCreator.tscn` | The creator (main scene) |
+| `scenes/tests/CharacterGallery.tscn` | Builds saved + random characters with no UI (village-style line-up) |
+| `scenes/tests/CreatorSelfTest.tscn` | Headless functional test (`godot --headless --path . res://scenes/tests/CreatorSelfTest.tscn`) |
+| `scenes/tests/RenderCheck.tscn` | Dev renders (`-- out=x.png mode=body|face|grid|hairgrid|headgrid yaw=40`) |
+
+## Controls
+
+- **Drag** the left preview to spin the character. It turns back to face you when you edit the face.
+- **Tabs**: face shape, hair, eyebrows, eyes, nose, mouth, accessories, body, save & load.
+- **Option grid**: click a design. **Swatches**: colour. **Icon row**: move, resize, widen,
+  rotate, make one side lopsided, reset. Hold a button to repeat it.
+- **Coloured strip** (bottom left): sub-pages, e.g. Glasses / Tache / Beard / Mole / Cheek.
+- **Gold arrow**: next page. **BACK**: previous page; on the first page it offers save & quit.
+- **Undo / redo**: buttons, Ctrl+Z, Ctrl+Y.
+- **Save & Load tab**: optional name, save to library (with thumbnail), new, random, reset, load, delete.
+- Autosave: every edit is written to `user://autosave.json` and restored on launch.
+
+## Content
+
+| Library | Count |
+|---|---|
+| Head shapes | 14 |
+| Hairstyles (real 3D geometry) | 31 |
+| Eyes | 28 |
+| Eyebrows | 22 |
+| Noses | 19 |
+| Mouths | 26 |
+| Glasses / moustaches / beards / cheeks / mole | 10 / 7 / 7 / 6 / 2 |
+
+All definitions live in `data/feature_definitions/*.json`. Palettes are in `data/palettes/palettes.json`.
+Features are referenced by **stable string IDs**, so adding or reordering items never breaks saves.
+
+## Architecture
+
+```
+data/feature_definitions/   JSON libraries (shared with the web build)
+data/palettes/              colour palettes
+shaders/face.gdshader       layered, front-projected face features on the head mesh
+scripts/core/               FeatureDB (static JSON loader), PixelCanvas (aliased rasteriser)
+scripts/characters/
+  CharacterData.gd          serialisable model + validation (unknown IDs -> defaults, values clamped)
+  FeatureSettings.gd        one feature slot: id, colour, integer adjustment steps
+  CharacterBuilder.gd       data -> MiiCharacter, usable anywhere
+  MiiCharacter.gd           character node; rig + apply_data()
+  HeadShape.gd              parametric head surface (shared by head mesh, hair and icons)
+  HairBuilder.gd            chunky clump-edged hair shells + ponytails, buns, spikes, curls
+  BodyBuilder.gd            torso, trouser tube, floating mitten hands
+  FaceRenderer.gd           feeds feature textures/transforms to the face shader; expression hooks
+  FaceLayout.gd             step -> face-space conversion
+  CharacterAnimator.gd      idle sway + blinking, layered on the rest pose
+  art/                      Eye/Brow/Nose/Mouth/Accessory pixel-art generators + texture cache
+scripts/creator/
+  CreatorController.gd      edits, undo/redo, autosave, save/load, navigation
+  CategoryPanel.gd          category/page definitions and how each page fills the UI
+  CreatorUI.gd              the beige/brown panel layout (pure view)
+  CharacterPreview.gd       turntable preview, drag rotation, framing, thumbnail capture
+  CharacterSaveManager.gd   JSON files in user://characters/
+  ui/                       OptionGrid, ColorPalette, AdjustPad, SubPageStrip, Stepper, GoldCircleButton, ThumbnailRenderer
+scripts/ui/                 RetroTheme (generated nine-patches), PixelFont (bitmap font), Icons
+web/                        browser port (three.js) built from the same JSON: python3 tools/build_web.py
+```
+
+### Rig (for future animation)
+
+`MiiCharacter.tscn` contains a named transform hierarchy, so AnimationPlayer
+tracks can target it directly:
+
+```
+Rig/Hips/Spine/Chest/Neck/Head(/HatAnchor)
+Chest/ShoulderL/UpperArmL/ElbowL/HandL     (and R)
+Hips/LegL/KneeL/FootL                      (and R; no visible legs, kept for walk cycles)
+```
+
+The visible arms, legs, neck and ears are deliberately absent: hands float, and the
+trousers are a single tube. The joints are still there, so walking, waving, sitting
+and gestures can move the floating hands and the body without rebuilding anything.
+Rest transforms are stored as `rest_rotation` / `rest_position` metadata.
+`FaceRenderer.set_expression(eye_id, mouth_id)` swaps facial features for talking
+and emotions, and `set_eye_state("blink")` closes the eyes.
+
+### Using characters elsewhere
+
+```gdscript
+var data := CharacterSaveManager.load_file("user://characters/<uid>.json")
+var npc := CharacterBuilder.build(data)
+add_child(npc)
+```
+
+Head meshes, hair meshes, materials and feature textures are cached by ID and
+colour, so many villagers can share resources.
+
+### Save format
+
+```json
+{ "format": "mii_style_character", "version": 1, "uid": "...", "name": "...",
+  "features": { "eyes": { "id": "eye_sleepy", "color": "#2f74d8", "x": 0, "y": 1,
+                "spacing": 0, "scale": 0, "stretch": 0, "rot": -1, "asym": 1, "flip": false }, ... },
+  "body": { "height": 0, "width": 0, "shirt": "#f4f4ee", "trousers": "#2a2a30", "shoes": "#26201c" } }
+```
+
+The browser version reads and writes the same JSON.
+
+## Rendering notes
+
+- The viewport renders at 640x360 and is scaled up (`stretch/mode = viewport`, `aspect = expand`),
+  so the 3D view and the UI share one retro pixel grid at any window size.
+- The camera is orthographic, lighting is matte wrap lighting without specular, and the ground shadow is a soft blob.
+- Face features are nearest-filtered pixel textures composited in the face shader.
+  They are painted on the head surface, so they cannot float off it.
+- Real faces are not mirror images, so eyes and brows have a per-side lopsided control (`asym`),
+  and the default character is slightly asymmetric.

@@ -9,6 +9,22 @@ for name in ["head_shapes", "eyes", "eyebrows", "noses", "mouths", "hairstyles"]
     data[name] = json.loads((defs / f"{name}.json").read_text())
 for k, v in json.loads((defs / "accessories.json").read_text()).items():
     data[k] = v
+# pixel icons are shared with the Godot UI (string art in scripts/ui/Icons.gd)
+import re
+icons_src = (root / "scripts" / "ui" / "Icons.gd").read_text()
+def grab(name):
+    start = icons_src.index("const %s := {" % name) + len("const %s := " % name)
+    depth, i = 0, start
+    while True:
+        ch = icons_src[i]
+        depth += ch == "{"
+        depth -= ch == "}"
+        i += 1
+        if depth == 0:
+            break
+    body = re.sub(r",(\s*[\]}])", r"\1", icons_src[start:i])
+    return json.loads(body)
+data["icons"] = {"tab": grab("TAB"), "adj": grab("ADJ")}
 data["palettes"] = json.loads((root / "data" / "palettes" / "palettes.json").read_text())
 tpl = (root / "web" / "template.html").read_text()
 out = tpl.replace("/*__DATA__*/null", json.dumps(data, separators=(",", ":")))
