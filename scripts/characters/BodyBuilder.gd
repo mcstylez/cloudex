@@ -16,10 +16,10 @@ static func dims(data: CharacterData) -> Dictionary:
 	d.hs = hs
 	d.ws = ws
 	d.foot_h = 0.0
-	d.leg = 0.62 * hs  # trouser tube height (no separate legs or feet)
+	d.leg = 0.24 * hs  # short trouser nub: no legs or feet
 	d.torso = 0.80 * hs
-	d.upper_arm = 0.36 * hs
-	d.fore_arm = 0.32 * hs
+	d.upper_arm = 0.30 * hs
+	d.fore_arm = 0.26 * hs
 	d.hips_y = d.foot_h + d.leg
 	d.shoulder_x = 0.30 * ws
 	d.hip_x = 0.135 * ws
@@ -62,7 +62,7 @@ static func apply(ch: Node3D, data: CharacterData, head: HeadShape) -> void:
 	r.Spine.position = Vector3.ZERO
 	r.Chest.position = Vector3(0, d.torso * 0.55, 0)
 	r.Neck.position = Vector3(0, d.torso * 0.45, 0)
-	r.Head.position = Vector3(0, head.H * 0.80, 0)
+	r.Head.position = Vector3(0, head.H + 0.16, 0)  # floating head: gap above the shoulders, no neck
 	for s in [["L", 1.0], ["R", -1.0]]:
 		var side: String = s[0]
 		var sg: float = s[1]
@@ -85,19 +85,19 @@ static func apply(ch: Node3D, data: CharacterData, head: HeadShape) -> void:
 		var t: float = d.torso
 		# broad flat shoulders directly under the head: no neck
 		var prof := [Vector2(0.001, -0.06), Vector2(0.27, -0.05), Vector2(0.285, 0.02),
-			Vector2(0.27, t * 0.45), Vector2(0.255, t * 0.78), Vector2(0.245, t * 0.92), Vector2(0.20, t * 0.99), Vector2(0.001, t * 1.01)]
+			Vector2(0.27, t * 0.45), Vector2(0.255, t * 0.78), Vector2(0.24, t * 0.90), Vector2(0.19, t * 0.98), Vector2(0.10, t * 1.02), Vector2(0.001, t * 1.03)]
 		return MeshKit.lathe(prof, 10, ws, 0.74))
 	attach(r.Spine, torso_mesh, shirt, "Torso")
-	# trousers: one slightly flared tube from the shirt hem to the ground
+	# trousers: a short rounded nub under the shirt (no legs)
 	var leg_len: float = d.leg
 	var trouser_mesh := _cached("trousers|%.3f|%.3f" % [leg_len, ws], func():
-		var prof := [Vector2(0.001, -leg_len), Vector2(0.235, -leg_len), Vector2(0.245, -leg_len + 0.05),
-			Vector2(0.235, -leg_len * 0.5), Vector2(0.255, -0.02), Vector2(0.24, 0.10), Vector2(0.001, 0.12)]
+		var prof := [Vector2(0.001, -leg_len), Vector2(0.17, -leg_len), Vector2(0.20, -leg_len + 0.04),
+			Vector2(0.22, -leg_len * 0.45), Vector2(0.24, -0.02), Vector2(0.24, 0.10), Vector2(0.001, 0.12)]
 		return MeshKit.lathe(prof, 10, ws, 0.72))
 	attach(r.Hips, trouser_mesh, trousers, "Trousers")
 	# darker hem band at the bottom of the trousers (reads as the shoe line)
 	var hem_mesh := _cached("hem|%.3f|%.3f" % [leg_len, ws], func():
-		var prof := [Vector2(0.001, -leg_len - 0.002), Vector2(0.240, -leg_len - 0.002), Vector2(0.250, -leg_len + 0.07), Vector2(0.001, -leg_len + 0.07)]
+		var prof := [Vector2(0.001, -leg_len - 0.002), Vector2(0.175, -leg_len - 0.002), Vector2(0.205, -leg_len + 0.05), Vector2(0.001, -leg_len + 0.05)]
 		return MeshKit.lathe(prof, 10, ws, 0.74))
 	attach(r.Hips, hem_mesh, shoes, "Hem")
 	# No visible neck: the head rests directly on the shoulders (Neck joint kept for animation).

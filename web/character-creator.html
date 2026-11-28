@@ -738,17 +738,17 @@ class Character {
     this.data = c; for (const m of this.meshes) m.parent.remove(m); this.meshes = [];
     const F = c.features, head = HeadShape.get(F.head.id); this.head = head;
     const hs = 1 + .055 * c.body.height, ws = 1 + .07 * c.body.width;
-    const leg = .62 * hs, torso = .80 * hs, upper = .36 * hs, fore = .32 * hs, r = this.rig;
-    r.Hips.position.set(0, leg, 0); r.Chest.position.set(0, torso * .55, 0); r.Neck.position.set(0, torso * .45, 0); r.Head.position.set(0, head.H * .80, 0);
+    const leg = .24 * hs, torso = .80 * hs, upper = .30 * hs, fore = .26 * hs, r = this.rig;
+    r.Hips.position.set(0, leg, 0); r.Chest.position.set(0, torso * .55, 0); r.Neck.position.set(0, torso * .45, 0); r.Head.position.set(0, head.H + .16, 0);
     for (const [s, sg] of [["L", 1], ["R", -1]]) {
       r["Shoulder" + s].position.set(sg * .30 * ws, torso * .45 - .11, 0); r["Shoulder" + s].rotation.set(0, 0, sg * .30);
       r["Elbow" + s].position.set(0, -upper, 0); r["Elbow" + s].rotation.set(-.12, 0, 0); r["Hand" + s].position.set(0, -fore, 0);
     }
     for (const k in r) { r[k].userData.rest = r[k].rotation.clone(); r[k].userData.restPos = r[k].position.clone(); }
     const shirt = matte(c.body.shirt), trousers = matte(c.body.trousers), hem = matte(c.body.shoes), skin = matte(F.head.color);
-    this.attach("Spine", cachedGeo("torso" + torso + ws, () => { const t = torso; return MK.lathe([[.001,-.06],[.27,-.05],[.285,.02],[.27,t*.45],[.255,t*.78],[.245,t*.92],[.20,t*.99],[.001,t*1.01]], 10, ws, .74); }), shirt);
-    this.attach("Hips", cachedGeo("trousers" + leg + ws, () => MK.lathe([[.001,-leg],[.235,-leg],[.245,-leg+.05],[.235,-leg*.5],[.255,-.02],[.24,.10],[.001,.12]], 10, ws, .72)), trousers);
-    this.attach("Hips", cachedGeo("hem" + leg + ws, () => MK.lathe([[.001,-leg-.002],[.24,-leg-.002],[.25,-leg+.07],[.001,-leg+.07]], 10, ws, .74)), hem);
+    this.attach("Spine", cachedGeo("torso" + torso + ws, () => { const t = torso; return MK.lathe([[.001,-.06],[.27,-.05],[.285,.02],[.27,t*.45],[.255,t*.78],[.24,t*.90],[.19,t*.98],[.10,t*1.02],[.001,t*1.03]], 10, ws, .74); }), shirt);
+    this.attach("Hips", cachedGeo("trousers" + leg + ws, () => MK.lathe([[.001,-leg],[.17,-leg],[.20,-leg+.04],[.22,-leg*.45],[.24,-.02],[.24,.10],[.001,.12]], 10, ws, .72)), trousers);
+    this.attach("Hips", cachedGeo("hem" + leg + ws, () => MK.lathe([[.001,-leg-.002],[.175,-leg-.002],[.205,-leg+.05],[.001,-leg+.05]], 10, ws, .74)), hem);
     const hand = cachedGeo("hand", () => MK.build([MK.ellipsoidPart([0,0,0], [.105,.105,.105], 1, 8, 6, false)]));
     this.attach("HandL", hand, skin, [0, -.02, 0]); this.attach("HandR", hand, skin, [0, -.02, 0]);
     this.attach("Head", cachedGeo("head" + head.id, () => {

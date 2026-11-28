@@ -60,7 +60,7 @@ scripts/characters/
   MiiCharacter.gd           character node; rig + apply_data()
   HeadShape.gd              parametric head surface (shared by head mesh, hair and icons)
   HairBuilder.gd            chunky clump-edged hair shells + ponytails, buns, spikes, curls
-  BodyBuilder.gd            torso, trouser tube, floating mitten hands
+  BodyBuilder.gd            torso, trouser nub, floating head gap, floating mitten hands
   FaceRenderer.gd           feeds feature textures/transforms to the face shader; expression hooks
   FaceLayout.gd             step -> face-space conversion
   CharacterAnimator.gd      idle sway + blinking, layered on the rest pose
@@ -87,8 +87,8 @@ Chest/ShoulderL/UpperArmL/ElbowL/HandL     (and R)
 Hips/LegL/KneeL/FootL                      (and R; no visible legs, kept for walk cycles)
 ```
 
-The visible arms, legs, neck and ears are deliberately absent: hands float, and the
-trousers are a single tube. The joints are still there, so walking, waving, sitting
+The visible arms, legs, neck and ears are deliberately absent: the head floats
+above the shoulders, the hands float, and the trousers are a short nub. The joints are still there, so walking, waving, sitting
 and gestures can move the floating hands and the body without rebuilding anything.
 Rest transforms are stored as `rest_rotation` / `rest_position` metadata.
 `FaceRenderer.set_expression(eye_id, mouth_id)` swaps facial features for talking
