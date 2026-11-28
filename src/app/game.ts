@@ -27,6 +27,8 @@ import { CatalogPanel } from '../ui/catalogPanel';
 import { SettingsPanel } from '../ui/settingsPanel';
 import { GoldDisplay } from '../ui/goldDisplay';
 import { QuestPanel } from '../ui/questPanel';
+import { CharacterPanel } from '../ui/characterPanel';
+import { sanitizeAppearance } from '../art/character/appearance';
 import { Tooltip } from '../ui/tooltip';
 
 const isInteractable = (id: string): boolean => {
@@ -47,6 +49,9 @@ export class Game {
   hud!: HUD;
   settings!: SettingsPanel;
   quests!: QuestPanel;
+  character!: CharacterPanel;
+  /** true for a brand-new player (no save yet): opens the character creator */
+  private isNewPlayer = false;
   hoverUid: string | null = null;
   settingsOpen = false;
   time = 0;
@@ -62,14 +67,22 @@ export class Game {
     let pl = DefaultLayout.player;
     if (saved) {
       this.room.load(saved.room);
-      if (saved.player) pl = saved.player;
+      if (saved.player) pl = { ...pl, ...saved.player };
       if (saved.economy) this.economy.load(saved.economy);
-    } else this.room.loadLayout(DefaultLayout);
+      // v2 saves predate characters: let the player create one
+      if (!saved.player?.appearance) this.isNewPlayer = true;
+    } else {
+      this.room.loadLayout(DefaultLayout);
+      this.isNewPlayer = true;
+    }
     this.economy.inventory.reconcile(this.room);
     this.player = new Player(pl.x, pl.y, pl.facing);
+    const saved2 = saved?.player;
+    if (saved2?.appearance) this.player.appearance = sanitizeAppearance(saved2.appearance);
+    if (saved2?.name) this.player.name = String(saved2.name).slice(0, 16);
     this.ensurePlayerFree();
     this.build = new BuildMode({ room: this.room, player: this.player, pick: (x, y, f) => this.renderer.pick(x, y, f), available: (id) => this.economy.available(id) });
-    this.net = new RoomSync(createTransport(), this.room, this.player, { id: this.player.id, name: 'You' });
+    this.net = new RoomSync(createTransport(), this.room, this.player, { id: this.player.id, name: this.player.name, appearance: this.player.appearance });
     this.net.onEconomy = (gold, owned) => this.economy.load({ gold, owned });
   }
 
@@ -80,16 +93,19 @@ export class Game {
     new CatalogPanel(this);
     this.settings = new SettingsPanel(this);
     this.quests = new QuestPanel(this);
+    this.character = new CharacterPanel(this);
+    byId('btn-character').addEventListener('click', () => this.character.setOpen(!this.character.open));
     new GoldDisplay(this);
     this.input.onAction = (a) => this.action(a);
     this.bindPointer();
 
-    for (const evt of ['furniture:placed', 'furniture:removed', 'furniture:updated', 'furniture:moved', 'room:wallpaper', 'room:floor', 'room:lighting', 'player:moved', 'wallet:changed', 'inventory:changed'] as const) {
+    for (const evt of ['furniture:placed', 'furniture:removed', 'furniture:updated', 'furniture:moved', 'room:wallpaper', 'room:floor', 'room:lighting', 'player:moved', 'wallet:changed', 'inventory:changed', 'player:appearance'] as const) {
       events.on(evt, () => this.save.schedule());
     }
     await this.net.start();
     this.renderer.app.ticker.add((t) => this.frame(t));
     byId('loading').classList.add('done');
+    if (this.isNewPlayer) this.character.setOpen(true, 'create');
   }
 
   private ensurePlayerFree(): void {
@@ -101,6 +117,8 @@ export class Game {
 
   // ------------------------------------------------------------ actions
   action(a: Action): void {
+    // the character creator is modal
+    if (this.character?.open && a !== 'escape' && a !== 'character') return;
     switch (a) {
       case 'build':
         this.toggleBuild();
@@ -121,8 +139,13 @@ export class Game {
         if (this.quests.open) this.quests.setOpen(false);
         else if (!this.build.held) this.interact();
         break;
+      case 'character':
+        if (!this.character.open) this.character.setOpen(true);
+        else this.character.cancel();
+        break;
       case 'escape':
-        if (this.quests.open) this.quests.setOpen(false);
+        if (this.character.open) this.character.cancel();
+        else if (this.quests.open) this.quests.setOpen(false);
         else if (this.build.held) this.build.cancel();
         else if (this.settingsOpen) this.toggleSettings(false);
         else if (this.build.active) this.toggleBuild(false);
@@ -178,12 +201,14 @@ export class Game {
     if (!it) return;
     const def = Catalog.def(it.id);
     if (def.interact === 'quests') this.quests.setOpen(true);
+    else if (def.interact === 'appearance') this.character.setOpen(true);
     else if (def.toggle) this.toggleLamp(uid);
   }
   /** Prompt label for an interactable item. */
   useLabel(it: ItemInstance): string {
     const def = Catalog.def(it.id);
     if (def.interact === 'quests') return `Read ${def.name}`;
+    if (def.interact === 'appearance') return def.id === 'mirror' ? 'Change appearance' : 'Change outfit';
     return `${it.lit !== false ? 'Turn off' : 'Turn on'} ${def.name}`;
   }
 
@@ -259,7 +284,8 @@ export class Game {
   private frame(ticker: Ticker): void {
     const dt = Math.max(0, Math.min(0.05, ticker.deltaMS / 1000));
     this.time += dt;
-    this.player.update(dt, this.quests.open ? NO_INPUT : this.input, this.room);
+    const modal = this.quests.open || this.character.open;
+    this.player.update(dt, modal ? NO_INPUT : this.input, this.room);
     this.input.endFrame();
     for (const rp of this.net.remotePlayers.values()) rp.update(dt, NO_INPUT, this.room);
     this.net.update(dt);
@@ -278,7 +304,7 @@ export class Game {
 
     this.renderer.render({ room: this.room, players: [this.player, ...this.net.remotePlayers.values()], build: b, hoverUid: this.hoverUid, time: this.time });
 
-    const it = !b.active && !this.quests.open ? this.facingInteractable() : null;
+    const it = !b.active && !modal ? this.facingInteractable() : null;
     if (it) {
       const p = placement(this.room, it, this.time);
       this.hud.showPrompt(this.useLabel(it), p.x + p.w / 2, p.y);

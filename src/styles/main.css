@@ -1576,3 +1576,298 @@ kbd,
 .btn[hidden] {
   display: none;
 }
+
+/* ------------------------------------------------------- character */
+.portrait-btn {
+  overflow: hidden;
+}
+.hud-portrait canvas {
+  display: block;
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
+}
+.char-frame {
+  width: min(860px, calc(100vw - 24px));
+  height: min(640px, calc(100vh - 24px));
+  transform: translateY(18px) scale(0.97);
+  transition: transform 0.32s var(--ease-out);
+}
+.modal.open .char-frame {
+  transform: none;
+}
+#char-panel.create .panel-close,
+#char-panel.create #char-cancel {
+  display: none;
+}
+#char-panel.create {
+  background: rgba(8, 5, 3, 0.82);
+}
+.char-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 260px 1fr;
+}
+.char-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 16px;
+  border-right: 1px solid rgba(214, 173, 87, 0.22);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.18), transparent);
+}
+.char-stage {
+  position: relative;
+  width: 200px;
+  height: 300px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  cursor: pointer;
+  background:
+    radial-gradient(ellipse 60% 12% at 50% 88%, rgba(0, 0, 0, 0.45), transparent 70%),
+    radial-gradient(circle at 50% 40%, rgba(255, 210, 140, 0.18), transparent 65%),
+    repeating-linear-gradient(90deg, #8a5a32 0 22px, #7c5030 22px 23px),
+    #8a5a32;
+  box-shadow:
+    inset 0 0 0 1px rgba(214, 173, 87, 0.45),
+    inset 0 0 0 3px rgba(20, 12, 6, 0.85),
+    inset 0 -40px 60px rgba(0, 0, 0, 0.35);
+}
+.char-stage canvas {
+  width: 128px;
+  height: 256px;
+  image-rendering: pixelated;
+  margin-top: -8px;
+}
+.char-turn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn.small {
+  flex: 0 0 auto;
+  padding: 5px 12px;
+  font-size: 12px;
+  min-width: 82px;
+}
+.btn.small.active {
+  box-shadow:
+    inset 0 0 0 1px var(--gold-hi),
+    0 0 8px rgba(240, 190, 90, 0.25);
+}
+.char-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.char-name input {
+  font: 700 16px var(--font-title);
+  letter-spacing: 0.04em;
+  color: var(--gold-hi);
+  text-align: center;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid #070403;
+  background: linear-gradient(180deg, #160e08, #24170d);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(214, 173, 87, 0.35);
+  outline: none;
+  user-select: text;
+}
+.char-name input:focus {
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px var(--gold-hi);
+}
+#char-random {
+  flex: 0 0 auto;
+  width: 100%;
+}
+.char-options {
+  overflow-y: auto;
+  padding: 6px 20px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-lo) transparent;
+}
+.char-section {
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(214, 173, 87, 0.14);
+}
+.char-section:last-child {
+  border-bottom: 0;
+}
+.char-section h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-title);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.char-sub {
+  margin: -4px 0 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.race-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.race-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px 7px;
+  border-radius: 8px;
+  border: 1px solid #0a0604;
+  background: linear-gradient(180deg, #2f1e10, #1c1209);
+  box-shadow: inset 0 0 0 1px rgba(214, 173, 87, 0.22);
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--muted);
+  transition:
+    transform 0.14s var(--ease-out),
+    box-shadow 0.15s,
+    filter 0.12s;
+}
+.race-card canvas {
+  width: 56px;
+  height: 56px;
+  image-rendering: pixelated;
+  border-radius: 6px;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 220, 160, 0.2), transparent 70%);
+}
+.race-card:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.15);
+}
+.race-card.selected {
+  color: var(--gold-hi);
+  background: linear-gradient(180deg, #5a3a1c, #352110);
+  box-shadow:
+    inset 0 0 0 1px var(--gold-hi),
+    0 0 12px rgba(240, 190, 90, 0.35);
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.step-btn {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 7px;
+  border: 1px solid #0a0604;
+  background: linear-gradient(180deg, #4a3019, #2c1b0e);
+  box-shadow: inset 0 0 0 1px rgba(214, 173, 87, 0.4);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--gold-hi);
+  padding: 0 0 3px;
+  transition:
+    filter 0.12s,
+    transform 0.12s;
+}
+.step-btn:hover {
+  filter: brightness(1.25);
+}
+.step-btn:active {
+  transform: scale(0.94);
+}
+.step-label {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 6px 12px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(214, 173, 87, 0.18);
+  font-weight: 700;
+  font-size: 14px;
+}
+.step-label small {
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--dim);
+}
+.color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.color-dot {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #0a0604;
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+    inset 0 2px 0 rgba(255, 255, 255, 0.2);
+  transition:
+    transform 0.12s var(--ease-out),
+    box-shadow 0.15s;
+}
+.color-dot:hover {
+  transform: scale(1.12);
+}
+.color-dot.selected {
+  box-shadow:
+    0 0 0 2px var(--gold-hi),
+    0 0 10px rgba(240, 190, 90, 0.5),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+}
+.char-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid rgba(214, 173, 87, 0.25);
+}
+.char-foot .btn {
+  flex: 0 0 auto;
+  min-width: 140px;
+}
+#char-confirm {
+  font-family: var(--font-title);
+  letter-spacing: 0.04em;
+}
+@media (max-width: 760px) {
+  .char-body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+  .char-preview {
+    border-right: 0;
+    border-bottom: 1px solid rgba(214, 173, 87, 0.22);
+  }
+  .char-stage {
+    height: 200px;
+  }
+  .char-stage canvas {
+    width: 80px;
+    height: 160px;
+  }
+  .char-options {
+    overflow: visible;
+  }
+  .race-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

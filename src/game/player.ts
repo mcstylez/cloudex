@@ -10,6 +10,7 @@ import { lerp } from '../core/util';
 import type { Facing, PlayerSnapshot, Tile } from '../core/types';
 import { isWalkable } from './collision';
 import type { RoomState } from './roomState';
+import { DEFAULT_APPEARANCE, type Appearance } from '../art/character/appearance';
 
 const DIRS: Record<Facing, Tile> = {
   up: { x: 0, y: -1 },
@@ -26,6 +27,8 @@ export interface DirectionSource {
 
 export class Player {
   id = 'local';
+  name = 'Wanderer';
+  appearance: Appearance = { ...DEFAULT_APPEARANCE };
   tx: number;
   ty: number;
   facing: Facing;
@@ -124,6 +127,6 @@ export class Player {
   }
 
   serialize(): PlayerSnapshot {
-    return { x: this.tx, y: this.ty, facing: this.facing };
+    return { x: this.tx, y: this.ty, facing: this.facing, name: this.name, appearance: { ...this.appearance } };
   }
 }

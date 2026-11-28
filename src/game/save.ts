@@ -8,8 +8,9 @@ import { events } from '../core/events';
 import type { PlayerSnapshot, RoomSnapshot } from '../core/types';
 import type { EconomySnapshot } from './economy';
 
-/** v2 added the economy (gold bars + owned furniture). */
-export const SAVE_VERSION = 2;
+/** v2 added the economy (gold bars + owned furniture); v3 adds name + appearance. */
+export const SAVE_VERSION = 3;
+const COMPATIBLE = new Set([2, 3]);
 
 export interface SaveData {
   v: number;
@@ -73,7 +74,7 @@ export class SaveManager {
 
   load(): SaveData | null {
     const d = this.adapter.load(this.key);
-    if (!d || d.v !== SAVE_VERSION || !d.room) return null;
+    if (!d || !COMPATIBLE.has(d.v) || !d.room) return null;
     return d;
   }
   saveNow(): void {

@@ -20,7 +20,7 @@ import { Config as C } from '../core/config';
 import { events, type ViewRect } from '../core/events';
 import type { Facing, ItemInstance } from '../core/types';
 import { buildRoom } from '../art/roomArt';
-import { PlayerArt } from '../art/playerArt';
+import { CharacterArt } from '../art/character/characterArt';
 import { canvas, outlineOnly, silhouette } from '../art/pixel';
 import { Catalog } from '../data/catalog';
 import { childOffsets } from '../game/placement';
@@ -142,8 +142,6 @@ export class GameRenderer {
       objects: new SpritePool(L.objects),
     };
     this.overlaySprites = new SpritePool(L.overlay);
-    // pre-upload player frames so the first steps never hitch
-    for (const c of PlayerArt.all()) textureOf(c);
     window.addEventListener('resize', () => requestAnimationFrame(() => this.resize()));
     this.resize();
   }
@@ -272,7 +270,7 @@ export class GameRenderer {
     px = this.snap(px);
     py = this.snap(py);
     const an = pl.animation();
-    const spr = P.objects.get('player:' + pl.id, textureOf(PlayerArt.get(pl.facing, an.anim, an.frame)));
+    const spr = P.objects.get('player:' + pl.id, textureOf(CharacterArt.frame(pl.appearance, pl.facing, an.anim, an.frame)));
     spr.position.set(px, py);
     spr.zIndex = C.FLOOR_Y + (pp.y + 1) * T + 0.25;
     P.shadows.get('player:' + pl.id, textureOf(shadowCanvas(10, 3))).position.set(px + 1, py + 27);

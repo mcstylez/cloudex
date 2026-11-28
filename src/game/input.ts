@@ -5,7 +5,7 @@
 import type { Facing } from '../core/types';
 import type { DirectionSource } from './player';
 
-export type Action = 'rotate' | 'escape' | 'settings' | 'build' | 'interact' | 'lights' | 'delete';
+export type Action = 'rotate' | 'escape' | 'settings' | 'build' | 'interact' | 'lights' | 'delete' | 'character';
 
 const DIR_KEYS: Record<string, Facing> = {
   KeyW: 'up',
@@ -26,6 +26,7 @@ const ACTION_KEYS: Record<string, Action> = {
   Space: 'interact',
   Enter: 'interact',
   KeyL: 'lights',
+  KeyC: 'character',
   Delete: 'delete',
   Backspace: 'delete',
 };

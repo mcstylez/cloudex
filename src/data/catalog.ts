@@ -57,7 +57,7 @@ export interface ItemDef {
   defaultOn?: boolean;
   backWall?: boolean;
   /** non-toggle interaction triggered with E / click (e.g. the quest board) */
-  interact?: 'quests';
+  interact?: 'quests' | 'appearance';
   /** shop price in gold bars */
   price: number;
   anim?: number;
@@ -109,7 +109,7 @@ const RAW: Array<Omit<ItemDef, 'layer' | 'solid' | 'up' | 'price'> & { layer?: L
   // ---- storage
   { id: 'bookshelf', name: 'Tall Bookshelf', cat: 'storage', w: 2, h: 1, up: 28, rot: 4, desc: 'Three shelves of well-thumbed tomes.', art: (g, v, W, H, s) => FA.bookshelf(g, v, W, H, s, opts({ wood: WOOD.walnut, up: 28, depth: 8, seed: 3 })) },
   { id: 'small_bookcase', name: 'Narrow Bookcase', cat: 'storage', w: 1, h: 1, up: 20, rot: 4, desc: 'For the overflow.', art: (g, v, W, H, s) => FA.bookshelf(g, v, W, H, s, opts({ wood: WOOD.oak, up: 20, depth: 8, seed: 9 })) },
-  { id: 'wardrobe', name: 'Carved Wardrobe', cat: 'storage', w: 2, h: 1, up: 30, rot: 4, desc: 'Panelled doors and brass pulls.', art: (g, v, W, H, s) => FA.wardrobe(g, v, W, H, s, opts({ wood: WOOD.cherry, up: 30, depth: 10 })) },
+  { id: 'wardrobe', name: 'Carved Wardrobe', cat: 'storage', w: 2, h: 1, up: 30, rot: 4, interact: 'appearance', desc: 'Panelled doors and brass pulls. Use it to change your outfit.', art: (g, v, W, H, s) => FA.wardrobe(g, v, W, H, s, opts({ wood: WOOD.cherry, up: 30, depth: 10 })) },
   { id: 'chest', name: 'Iron-Bound Chest', cat: 'storage', w: 1, h: 1, up: 9, rot: 4, surface: true, surfaceH: 13, desc: "An adventurer's trunk.", art: (g, v, W, H, s) => FA.chest(g, v, W, H, s, opts({ wood: WOOD.oak, up: 9 })) },
   { id: 'cabinet', name: 'Oak Sideboard', cat: 'storage', w: 2, h: 1, up: 12, rot: 4, surface: true, surfaceH: 14, desc: 'Drawers above, cupboards below.', art: (g, v, W, H, s) => FA.cabinet(g, v, W, H, s, opts({ wood: WOOD.oak, up: 12, depth: 12 })) },
   { id: 'bedside_table', name: 'Bedside Table', cat: 'storage', w: 1, h: 1, up: 10, rot: 4, surface: true, surfaceH: 12, desc: 'One drawer, one cupboard.', art: (g, v, W, H, s) => FA.cabinet(g, v, W, H, s, opts({ wood: WOOD.cherry, up: 10, depth: 12 })) },
@@ -140,7 +140,7 @@ const RAW: Array<Omit<ItemDef, 'layer' | 'solid' | 'up' | 'price'> & { layer?: L
   { id: 'painting_portrait', name: 'Portrait of a Wizard', cat: 'wall', layer: 'wall', w: 1, h: 1, rot: 1, wall: { pxW: 16, pxH: 22, y: 6 }, desc: 'Great-great-uncle Aldric.', art: FA.portrait },
   { id: 'tapestry', name: 'Oakheart Tapestry', cat: 'wall', layer: 'wall', w: 1, h: 1, rot: 1, wall: { pxW: 16, pxH: 30, y: 3 }, desc: 'A woven family crest.', art: FA.tapestry },
   { id: 'wall_clock', name: 'Pendulum Wall Clock', cat: 'wall', layer: 'wall', w: 1, h: 1, rot: 1, anim: 4, animFps: 2, wall: { pxW: 16, pxH: 24, y: 5 }, desc: 'Always five minutes fast.', art: FA.wallClock },
-  { id: 'mirror', name: 'Oval Mirror', cat: 'wall', layer: 'wall', w: 1, h: 1, rot: 1, wall: { pxW: 16, pxH: 20, y: 7 }, desc: 'Gilt-framed looking glass.', art: FA.mirror },
+  { id: 'mirror', name: 'Oval Mirror', cat: 'wall', layer: 'wall', w: 1, h: 1, rot: 1, interact: 'appearance', wall: { pxW: 16, pxH: 20, y: 7 }, desc: 'Gilt-framed looking glass. Use it to change your appearance.', art: FA.mirror },
   { id: 'shield_crest', name: 'Shield & Swords', cat: 'wall', layer: 'wall', w: 2, h: 1, rot: 1, wall: { pxW: 32, pxH: 22, y: 5 }, desc: 'Retired, but polished.', art: FA.shieldCrest },
   { id: 'wall_shelf', name: "Alchemist's Shelf", cat: 'wall', layer: 'wall', w: 2, h: 1, rot: 1, wall: { pxW: 32, pxH: 18, y: 9 }, desc: 'Potions, books and a tiny skull.', art: FA.wallShelf },
   { id: 'world_map', name: 'Map of the Realm', cat: 'wall', layer: 'wall', w: 2, h: 1, rot: 1, wall: { pxW: 32, pxH: 18, y: 8 }, desc: 'X marks the spot.', art: FA.worldMap },

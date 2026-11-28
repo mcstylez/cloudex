@@ -35,6 +35,7 @@ export interface GameEvents {
   'wallet:changed': { gold: number; delta: number; reason: string };
   'inventory:changed': { id: string; owned: number };
   'economy:purchase': { id: string; price: number };
+  'player:appearance': { id: string; name: string; appearance: import('../art/character/appearance').Appearance };
   'net:status': { status: 'offline' | 'connecting' | 'online'; detail?: string };
 }
 

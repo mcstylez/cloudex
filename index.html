@@ -21,6 +21,9 @@
           <button id="btn-menu" class="hud-btn" data-tip="Main Menu" data-tip-sub="Coming soon" aria-label="Main menu">
             <img data-icon="menu" alt="" />
           </button>
+          <button id="btn-character" class="hud-btn portrait-btn" data-tip="Appearance" data-tip-sub="Race, hair and outfit" data-key="C" aria-label="Change appearance">
+            <span id="hud-portrait" class="hud-portrait"></span>
+          </button>
         </div>
 
         <div class="room-plaque" id="room-plaque" data-tip="Your Home" data-tip-sub="Personal housing instance">
@@ -168,6 +171,40 @@
             </div>
           </div>
           <footer class="panel-foot">Press <kbd>E</kbd> or <kbd>Esc</kbd> to close</footer>
+        </div>
+      </div>
+
+      <!-- ================= Character creator ================= -->
+      <div id="char-panel" class="modal" aria-hidden="true" role="dialog" aria-labelledby="char-title">
+        <div class="panel-frame char-frame">
+          <header class="panel-header">
+            <span class="ph-ornament"></span>
+            <h2 id="char-title">Appearance</h2>
+            <span class="ph-ornament"></span>
+            <button class="panel-close" id="char-close" data-tip="Close" data-key="Esc" aria-label="Close"><img data-icon="close" alt="" /></button>
+          </header>
+          <div class="char-body">
+            <div class="char-preview">
+              <div class="char-stage" id="char-stage" data-tip="Click to turn">
+                <canvas id="char-canvas" width="16" height="32"></canvas>
+              </div>
+              <div class="char-turn">
+                <button class="step-btn" id="char-rot-l" aria-label="Turn left">‹</button>
+                <button class="btn small active" id="char-walk">Walking</button>
+                <button class="step-btn" id="char-rot-r" aria-label="Turn right">›</button>
+              </div>
+              <label class="char-name">
+                <span>Name</span>
+                <input id="char-name" type="text" maxlength="16" autocomplete="off" spellcheck="false" />
+              </label>
+              <button class="btn" id="char-random"><img data-icon="reset" alt="" />Randomise</button>
+            </div>
+            <div class="char-options" id="char-options"></div>
+          </div>
+          <footer class="char-foot">
+            <button class="btn" id="char-cancel">Cancel</button>
+            <button class="btn btn-buy" id="char-confirm">Save appearance</button>
+          </footer>
         </div>
       </div>
 

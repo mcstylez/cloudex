@@ -11,6 +11,7 @@ import type { RoomState } from '../game/roomState';
 import { Player } from '../game/player';
 import { PROTOCOL_VERSION, type PlayerIdentity, type PlayerState, type ServerMessage } from './protocol';
 import type { NetworkTransport } from './transport';
+import { sanitizeAppearance } from '../art/character/appearance';
 
 const PLAYER_SEND_INTERVAL = 0.1; // seconds
 
@@ -43,6 +44,11 @@ export class RoomSync {
       events.on('room:lighting', (e) => !e.remote && tx.send({ t: 'room.lighting', patch: e.patch })),
       events.on('room:reset', (e) => !e.remote && tx.send({ t: 'room.reset' })),
       events.on('economy:purchase', (e) => tx.send({ t: 'shop.buy', id: e.id })),
+      events.on('player:appearance', (e) => {
+        if (e.id !== this.local.id) return;
+        this.identity = { ...this.identity, name: e.name, appearance: e.appearance };
+        tx.send({ t: 'player.appearance', name: e.name, appearance: e.appearance });
+      }),
     );
     await tx.connect(this.room.id, this.identity);
     tx.send({ t: 'hello', v: PROTOCOL_VERSION, roomId: this.room.id, player: this.identity });
@@ -75,7 +81,7 @@ export class RoomSync {
       case 'welcome':
       case 'room.state':
         room.load(m.room);
-        if (m.t === 'welcome') for (const s of m.players) if (s.id !== m.you) this.upsertPlayer(s);
+        if (m.t === 'welcome') for (const s of m.players) if (s.id !== m.you) this.upsertPlayer(s, s.identity);
         break;
       case 'furniture.placed':
         room.add(m.item, opts);
@@ -100,9 +106,19 @@ export class RoomSync {
         room.setLighting(m.patch, opts);
         break;
       case 'player.joined':
+        this.upsertPlayer(m.state, m.player);
+        break;
       case 'player.state':
         this.upsertPlayer(m.state);
         break;
+      case 'player.appearance': {
+        const p = this.remotePlayers.get(m.id);
+        if (p) {
+          p.name = m.name;
+          p.appearance = sanitizeAppearance(m.appearance);
+        }
+        break;
+      }
       case 'player.left':
         this.remotePlayers.delete(m.id);
         break;
@@ -115,12 +131,16 @@ export class RoomSync {
     }
   }
 
-  private upsertPlayer(s: PlayerState): void {
+  private upsertPlayer(s: PlayerState, identity?: PlayerIdentity): void {
     let p = this.remotePlayers.get(s.id);
     if (!p) {
       p = new Player(s.x, s.y, s.facing);
       p.id = s.id;
       this.remotePlayers.set(s.id, p);
+    }
+    if (identity) {
+      p.name = identity.name;
+      p.appearance = sanitizeAppearance(identity.appearance);
     }
     // remote avatars glide toward their reported tile
     if (p.tx !== s.x || p.ty !== s.y) {

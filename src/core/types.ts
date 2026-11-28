@@ -42,6 +42,10 @@ export interface PlayerSnapshot {
   x: number;
   y: number;
   facing: Facing;
+  /** display name chosen in the character creator */
+  name?: string;
+  /** character look (see art/character/appearance.ts) */
+  appearance?: import('../art/character/appearance').Appearance;
 }
 
 export interface Tile {

@@ -12,12 +12,15 @@
  * only collision-checked by peers.
  */
 import type { Facing, ItemInstance, LightingSettings, RoomSnapshot } from '../core/types';
+import type { Appearance } from '../art/character/appearance';
 
 export const PROTOCOL_VERSION = 1;
 
 export interface PlayerIdentity {
   id: string;
   name: string;
+  /** race, hair, outfit… – peers render this player with it */
+  appearance: Appearance;
 }
 
 export interface PlayerState {
@@ -41,11 +44,12 @@ export type ClientMessage =
   | { t: 'room.reset' }
   | { t: 'player.state'; state: PlayerState }
   /** purchase intent – the server checks the price and the balance */
-  | { t: 'shop.buy'; id: string };
+  | { t: 'shop.buy'; id: string }
+  | { t: 'player.appearance'; name: string; appearance: Appearance };
 
 /** room host → clients */
 export type ServerMessage =
-  | { t: 'welcome'; v: number; you: string; room: RoomSnapshot; players: PlayerState[] }
+  | { t: 'welcome'; v: number; you: string; room: RoomSnapshot; players: (PlayerState & { identity?: PlayerIdentity })[] }
   | { t: 'furniture.placed'; item: ItemInstance; by: string }
   | { t: 'furniture.moved'; item: ItemInstance; by: string }
   | { t: 'furniture.removed'; uid: string; by: string }
@@ -56,6 +60,7 @@ export type ServerMessage =
   | { t: 'room.lighting'; patch: Partial<LightingSettings> }
   | { t: 'player.joined'; player: PlayerIdentity; state: PlayerState }
   | { t: 'player.left'; id: string }
+  | { t: 'player.appearance'; id: string; name: string; appearance: Appearance }
   | { t: 'player.state'; state: PlayerState }
   /** authoritative account economy (gold bars + owned furniture) */
   | { t: 'economy.state'; gold: number; owned: Record<string, number> }
