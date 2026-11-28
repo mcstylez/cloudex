@@ -105,7 +105,7 @@ func hang_t() -> float:
 func half_width_at(local_y: float) -> float:
 	return profile(clampf(local_y / H, -1.0, 1.0)) * W
 
-func build_mesh(segments := 26, rings := 18) -> ArrayMesh:
+func build_mesh(segments := 16, rings := 12) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var idx := PackedInt32Array()
 	for r in range(rings + 1):

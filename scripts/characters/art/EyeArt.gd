@@ -20,8 +20,8 @@ static func draw(d: Dictionary, iris_col: Color, state := "open") -> Image:
 	var bot := _g(d, "bot", 6)
 	var tilt := deg_to_rad(_g(d, "tilt", 0))
 	var pu := _g(d, "pu", 0.6)
-	var uth := _g(d, "uth", 2.6)
-	var lth := _g(d, "lth", 1.2)
+	var uth := _g(d, "uth", 3.2)
+	var lth := _g(d, "lth", 1.9)
 
 	if state == "blink" and kind in ["open", "dot"]:
 		# closed lid: a thick line following a gentle downward arc

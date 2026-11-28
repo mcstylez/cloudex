@@ -13,9 +13,9 @@ const SLOTS := {
 }
 
 const DEFAULT_COLORS := {
-	"head": "#fad7b7", "hair": "#5b3a20", "eyebrows": "#3a2416", "eyes": "#2f74d8",
-	"nose": "#000000", "mouth": "#1a1412", "glasses": "#1b1512", "mustache": "#5b3a20",
-	"beard": "#5b3a20", "mole": "#000000", "cheeks": "#000000",
+	"head": "#ffe6cf", "hair": "#c47a1e", "eyebrows": "#8a5a2a", "eyes": "#2f74d8",
+	"nose": "#000000", "mouth": "#1a1412", "glasses": "#1b1512", "mustache": "#c47a1e",
+	"beard": "#c47a1e", "mole": "#000000", "cheeks": "#000000",
 }
 
 @export var uid: String = ""

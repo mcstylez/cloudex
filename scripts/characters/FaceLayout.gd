@@ -3,12 +3,12 @@ extends RefCounted
 ## Converts the integer adjustment steps stored in FeatureSettings into
 ## face-space transforms (head-local units; head is ~2 units tall).
 
-const EYE := {"spacing": 0.30, "y": -0.08, "size": Vector2(0.44, 0.44)}
-const BROW := {"spacing": 0.31, "y": 0.17, "size": Vector2(0.38, 0.19)}
-const NOSE := {"y": -0.27, "size": Vector2(0.24, 0.24)}
-const MOUTH := {"y": -0.53, "size": Vector2(0.44, 0.264)}
-const GLASSES := {"y": -0.08, "size": Vector2(1.30, 0.49)}
-const MUSTACHE := {"y": -0.42, "size": Vector2(0.52, 0.21)}
+const EYE := {"spacing": 0.36, "y": -0.02, "size": Vector2(0.50, 0.50)}
+const BROW := {"spacing": 0.35, "y": 0.19, "size": Vector2(0.48, 0.24)}
+const NOSE := {"y": -0.24, "size": Vector2(0.40, 0.40)}
+const MOUTH := {"y": -0.62, "size": Vector2(0.62, 0.37)}
+const GLASSES := {"y": -0.02, "size": Vector2(1.50, 0.56)}
+const MUSTACHE := {"y": -0.48, "size": Vector2(0.56, 0.22)}
 const BEARD := {"y": -0.62, "size": Vector2(1.8, 1.35)}
 const CHEEKS := {"spacing": 0.47, "y": -0.30, "size": Vector2(0.34, 0.34)}
 const MOLE := {"x": 0.34, "y": -0.46, "r": 0.028}

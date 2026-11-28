@@ -46,7 +46,7 @@
     "canvas": [24, 24],
     "items": [
       {"id": "cheeks_none",     "name": "None",     "kind": "none"},
-      {"id": "cheeks_rosy",     "name": "Rosy",     "kind": "blush", "amount": 0.45},
+      {"id": "cheeks_rosy",     "name": "Rosy",     "kind": "blush", "amount": 0.3},
       {"id": "cheeks_blush",    "name": "Blush",    "kind": "blush", "amount": 0.85},
       {"id": "cheeks_freckles", "name": "Freckles", "kind": "freckles"},
       {"id": "cheeks_both",     "name": "Rosy Freckles", "kind": "both"},

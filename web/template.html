@@ -262,7 +262,7 @@ Art.lashes = (cv, d, cx, cy, w, tilt, top = 0, pu = .6) => {
 Art.eye = (d, iris, state = "open") => {
   const cv = new PC(32, 32), kind = d.kind || "open", cx = 16, cy = 16;
   const g = (k, v) => d[k] ?? v;
-  const w = g("w", 12), top = g("top", 8), bot = g("bot", 6), tilt = g("tilt", 0) * Math.PI / 180, pu = g("pu", .6), uth = g("uth", 2.6), lth = g("lth", 1.2);
+  const w = g("w", 12), top = g("top", 8), bot = g("bot", 6), tilt = g("tilt", 0) * Math.PI / 180, pu = g("pu", .6), uth = g("uth", 3.2), lth = g("lth", 1.9);
   if (state === "blink" && (kind === "open" || kind === "dot")) { cv.stroke(Art.curve(cx, cy + bot*.35, w*.95, -2, tilt, 9, .8), uth, INK); Art.lashes(cv, d, cx, cy + bot*.35, w*.95, tilt); return cv; }
   if (kind === "dot") { cv.ellipse(cx, cy, w, top, INK); cv.rect(Math.floor(cx - w*.45), Math.floor(cy - top*.55), 1, 1, WHITE); return cv; }
   if (kind === "arc_up") { cv.stroke(Art.curve(cx, cy + 3, w, top*.8, tilt, 11, .7), uth, INK); return cv; }
@@ -404,8 +404,8 @@ function featureArt(cat, id, color = WHITE, state = "open") {
 // ======================================================================
 const SLOTS = { head: "head_shapes", hair: "hairstyles", eyebrows: "eyebrows", eyes: "eyes", nose: "noses", mouth: "mouths",
   glasses: "glasses", mustache: "mustaches", beard: "beards", mole: "moles", cheeks: "cheeks" };
-const DEF_COL = { head: "#fad7b7", hair: "#5b3a20", eyebrows: "#3a2416", eyes: "#2f74d8", nose: "#000000", mouth: "#1a1412",
-  glasses: "#1b1512", mustache: "#5b3a20", beard: "#5b3a20", mole: "#000000", cheeks: "#000000" };
+const DEF_COL = { head: "#ffe6cf", hair: "#c47a1e", eyebrows: "#8a5a2a", eyes: "#2f74d8", nose: "#000000", mouth: "#1a1412",
+  glasses: "#1b1512", mustache: "#c47a1e", beard: "#c47a1e", mole: "#000000", cheeks: "#000000" };
 const LIMITS = { x: [-10, 10], y: [-12, 12], spacing: [-8, 10], scale: [-6, 6], stretch: [-6, 6], rot: [-8, 8], asym: [-6, 6] };
 const uid = () => (Date.now() >>> 0).toString(16).padStart(8, "0") + Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, "0");
 function newFeature(slot) { return { id: DB[SLOTS[slot]].def, color: DEF_COL[slot], x: 0, y: 0, spacing: 0, scale: 0, stretch: 0, rot: 0, asym: 0, flip: false }; }
@@ -450,9 +450,9 @@ function randomCharacter() {
 // Face layout (port of FaceLayout.gd)
 // ======================================================================
 const FL = {
-  EYE: { spacing: .30, y: -.08, size: [.44, .44] }, BROW: { spacing: .31, y: .17, size: [.38, .19] },
-  NOSE: { y: -.27, size: [.24, .24] }, MOUTH: { y: -.53, size: [.44, .264] }, GLASSES: { y: -.08, size: [1.30, .49] },
-  MUSTACHE: { y: -.42, size: [.52, .21] }, BEARD: { y: -.62, size: [1.8, 1.35] }, CHEEKS: { spacing: .47, y: -.30, size: [.34, .34] },
+  EYE: { spacing: .36, y: -.02, size: [.50, .50] }, BROW: { spacing: .35, y: .19, size: [.48, .24] },
+  NOSE: { y: -.24, size: [.40, .40] }, MOUTH: { y: -.62, size: [.62, .37] }, GLASSES: { y: -.02, size: [1.50, .56] },
+  MUSTACHE: { y: -.48, size: [.56, .22] }, BEARD: { y: -.62, size: [1.8, 1.35] }, CHEEKS: { spacing: .47, y: -.30, size: [.34, .34] },
   MOLE: { x: .34, y: -.46, r: .028 }, SY: .028, SX: .022, SSP: .018, SSC: .07, SST: .07, SROT: 5 * Math.PI / 180, SAY: .012, SAR: 2.5 * Math.PI / 180,
 };
 const fScale = f => 1 + FL.SSC * f.scale;
@@ -553,7 +553,7 @@ MK.tube = (path, radii, sides, twist = 0) => {
 // ======================================================================
 // Hair (port of HairBuilder.gd)
 // ======================================================================
-const Hair = { COLS: 48, ROWS: 7, CLUMP: [0, .6, 1, .6], cache: new Map() };
+const Hair = { COLS: 32, ROWS: 5, CLUMP: [0, .55, 1, .55], cache: new Map() };
 Hair.interp = (line, a) => { const f = clamp(a / (Math.PI/4), 0, 3.9999), i = Math.floor(f); let t = f - i; t = t*t*(3 - 2*t); return lerp(line[i], line[i+1], t); };
 Hair.h = (i, j) => hashF(i*7 + 3, j*13 + 5) - .5;
 Hair.point = (head, theta, t, off, hang) => {
@@ -570,7 +570,7 @@ Hair.shell = (d, head, flip) => {
     const theta = -Math.PI + Math.PI*2*j/Hair.COLS, a = Math.abs(theta), side = Math.sign(theta) * fs;
     let tl = Hair.interp(line, a); const frontW = 1 - smoothstep(0, Math.PI*.55, a);
     tl += part * side * frontW;
-    const cp = Hair.CLUMP[j % 4]; tl += zig * (a < Math.PI/3 ? 1 : .7) * (cp - .3); tl += mess * Hair.h(j, 99) * 1.5;
+    const cp = Hair.CLUMP[j % Hair.CLUMP.length]; tl += zig * (a < Math.PI/3 ? 1 : .7) * (cp - .3); tl += mess * Hair.h(j, 99) * 1.5;
     let t0 = 0; if (bald) { t0 = .40; tl = lerp(t0, tl, smoothstep(1, 1.5, a)); }
     tl = Math.max(tl, t0 + .001);
     const colRidge = (cp - .45) * .5 * ridge; let lastT = theta;
@@ -579,7 +579,7 @@ Hair.shell = (d, head, flip) => {
       let off = vol + crown * (1 - smoothstep(0, .42, t)) + bulge * smoothstep(.25, .7, t) * Math.pow(Math.abs(Math.sin(th)), .5);
       off *= 1 + colRidge * kf; off += mess * Hair.h(j, k) * .8; off += curl * Math.sin(th*12) * Math.sin(t*28);
       if (k === R) off *= .72; off = Math.max(off, .012);
-      verts.push(Hair.point(head, th, t, off, hang)); const sh = lerp(1, .86, kf); colors.push([sh, sh, sh]); lastT = th;
+      verts.push(Hair.point(head, th, t, off, hang)); const sh = lerp(1, .95, kf); colors.push([sh, sh, sh]); lastT = th;
     }
     verts.push(verts[verts.length-1].slice()); colors.push([.7,.7,.7]);
     let ie, iu;
@@ -752,7 +752,7 @@ class Character {
     const hand = cachedGeo("hand", () => MK.build([MK.ellipsoidPart([0,0,0], [.105,.105,.105], 1, 8, 6, false)]));
     this.attach("HandL", hand, skin, [0, -.02, 0]); this.attach("HandR", hand, skin, [0, -.02, 0]);
     this.attach("Head", cachedGeo("head" + head.id, () => {
-      const S = 26, R = 18, verts = []; for (let i = 0; i <= R; i++) for (let s = 0; s < S; s++) verts.push(head.point(Math.PI*2*s/S, i/R));
+      const S = 16, R = 12, verts = []; for (let i = 0; i <= R; i++) for (let s = 0; s < S; s++) verts.push(head.point(Math.PI*2*s/S, i/R));
       return MK.build([{ verts, idx: MK.grid(R + 1, S) }]);
     }), this.face);
     const hg = Hair.build(F.hair.id, head, F.hair.flip); if (hg.index.count) this.attach("Head", hg, matte(F.hair.color, true));

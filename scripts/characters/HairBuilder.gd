@@ -5,10 +5,10 @@ extends RefCounted
 ## zig-zag of angular clumps (the classic handheld-era look). Extras such as
 ## ponytails, buns, spikes and curls are low-poly primitives placed on the shell.
 
-const COLS := 48
-## clump profile: 4 columns per clump, tip in the middle -> chunky angular points
-const CLUMP := [0.0, 0.6, 1.0, 0.6]
-const ROWS := 7
+const COLS := 32
+## clump profile: alternate short/long columns -> big triangular points (low poly)
+const CLUMP := [0.0, 0.55, 1.0, 0.55]
+const ROWS := 5
 
 static var _cache := {}
 
@@ -99,7 +99,7 @@ static func _shell(d: Dictionary, head: HeadShape, flip: bool) -> Dictionary:
 				off *= 0.72
 			off = maxf(off, 0.012)
 			verts.append(hair_point(head, th, t, off, hang))
-			var shade := lerpf(1.0, 0.86, kf)
+			var shade := lerpf(1.0, 0.95, kf)
 			cols.append(Color(shade, shade, shade))
 			last_off = off
 			last_theta = th

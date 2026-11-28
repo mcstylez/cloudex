@@ -3,7 +3,7 @@
   "default": "hair_classic",
   "note": "line = hairline t-values at angles [front, 45deg, side 90deg, 135deg, back]. t: 0 = crown, 0.5 = widest part of head, 1 = chin level, >1 hangs below the chin. vol = shell thickness, crown = extra top puff, zig = clump tip depth, part = side-part asymmetry, sweep = fringe lean (radians), ridge = clump ridge strength, mess = random jitter, curl = bumpy curls, side_bulge = bob volume.",
   "items": [
-    {"id": "hair_classic", "name": "Classic", "line": [0.41, 0.43, 0.53, 0.62, 0.66], "vol": 0.075, "crown": 0.056, "zig": 0.05, "ridge": 0.25, "sweep": 0.1},
+    {"id": "hair_classic", "name": "Classic", "line": [0.325, 0.4, 0.57, 0.63, 0.67], "vol": 0.13, "crown": 0.06, "zig": 0.08, "ridge": 0.15, "sweep": 0.08},
     {"id": "hair_sideswept", "name": "Side Swept", "line": [0.32, 0.4, 0.52, 0.6, 0.64], "vol": 0.075, "crown": 0.048, "zig": 0.05, "ridge": 0.25, "part": 0.12, "sweep": 0.45},
     {"id": "hair_messy", "name": "Messy", "line": [0.31, 0.43, 0.54, 0.62, 0.68], "vol": 0.09, "crown": 0.064, "zig": 0.08, "ridge": 0.4, "mess": 0.05, "sweep": 0.2},
     {"id": "hair_bowl", "name": "Bowl Cut", "line": [0.35, 0.4, 0.46, 0.5, 0.52], "vol": 0.083, "crown": 0.04, "zig": 0.01, "ridge": 0.05, "side_bulge": 0.04},
