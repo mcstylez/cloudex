@@ -1,78 +1,110 @@
 # Hearthwood Housing
 
-A cosy, top-down 2D housing simulator built as the foundation for a fantasy MMORPG's player-housing system. It runs entirely in the browser with HTML, CSS, vanilla JavaScript and Canvas 2D. There is no build step and nothing to install.
+A cosy, top-down 2D housing simulator and the foundation for a fantasy MMORPG's player-housing system.
+
+**Stack:** TypeScript · PixiJS v8 (WebGL) · Vite · HTML · CSS. It has no framework, no backend and needs no API keys.
 
 ![Hearthwood Cottage](docs/screenshot.png)
 
-![Room lights off](docs/screenshot-night.png)
+![Room lights off, room settings open](docs/screenshot-night.png)
 
-## Running it
+## Getting started
 
-**Easiest:** double-click `index.html`. The game uses classic scripts rather than ES modules, so it works straight from `file://`.
-
-**Local web server** (recommended for development):
+Requires Node.js 20 or newer.
 
 ```bash
-cd cloudex
-python3 -m http.server 8080      # or: npx serve .
-# open http://localhost:8080
+npm install
+npm run dev        # http://localhost:5173 with hot reload
 ```
 
-**Cloudflare Pages:** connect the repository and set the build command to *none* and the output directory to `/`. The site is fully static.
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server |
+| `npm run typecheck` | `tsc --noEmit` (strict mode) |
+| `npm run build` | type-check, then production build into `dist/` |
+| `npm run preview` | serve the production build at http://localhost:4173 |
 
-> Fonts (Cinzel / Alegreya Sans) load from Google Fonts. When you're offline the UI falls back to serif and sans-serif system fonts. All game art is generated in code at runtime, so there are no image files.
+> The game is an ES-module app, so serve it over HTTP (`dev` or `preview`). Opening `index.html` directly from disk won't work.
+
+## Deploying to Cloudflare Pages
+
+The build is fully static.
+
+- **Dashboard (Git integration):** framework preset *None*, build command `npm run build`, build output directory `dist`, environment variable `NODE_VERSION=22`.
+- **CLI:** `npm run build && npx wrangler pages deploy` (`wrangler.toml` already points at `dist`).
+
+`public/_headers` gives hashed assets long-term immutable caching. `vite.config.ts` uses `base: './'`, so the build also works from a sub-path. PixiJS is split into its own chunk, so game updates don't force players to re-download the engine.
 
 ## Controls
 
 | Action | Input |
 | --- | --- |
 | Move (grid-based) | `W` `A` `S` `D` / arrow keys (tap to turn on the spot) |
-| Interact (toggle the lamp you're facing) | `E`, `Space` or `Enter`, or click a lamp |
+| Interact with the lamp you're facing | `E` / `Space` / `Enter`, or click a lamp |
 | Build mode | Hammer button or `B` |
 | Room settings | Gear button or `Y` (`Y` / `Esc` closes it) |
-| Master room lights | `L` (or the switch in Room Settings) |
+| Master room lights | `L` |
 | Rotate held or hovered furniture | `R` |
-| Cancel the held item | `Esc` (returns a moved item to where it was) |
-| Remove | `Del`, right-click a placed item, or the Remove button |
-| Place several copies | Hold `Shift` while clicking |
-
-In build mode, pick an item from the catalogue and click a tile to place it. Click any placed item to pick it up and move it. Items standing on a surface (lamps, vases, books) move with it, and rotate with it too.
+| Cancel held item | `Esc` |
+| Remove | `Del`, right-click, or the Remove button |
+| Place several copies | `Shift` + click |
 
 ## Features
 
-- **Room:** exactly 13×11 walkable tiles. The walls are fully connected, with corner posts, crown moulding and skirting boards on all sides. There are **7 wallpapers** and **6 floors**, all procedurally drawn pixel art.
-- **Player:** an original 16×32 sprite with idle and walk animations in four directions. Movement interpolates smoothly between tiles. Collision is checked at the feet, and sprites are depth-sorted by Y position.
-- **Furniture:** **49 items** in 9 categories. Many items have 2 or 4 orientations. Items can cover several tiles, rugs can be walked on, and wall decor hangs on the back wall. Small items can stand on tables, desks, cabinets, chests, barrels and the fireplace mantel. Fireplaces can only go against the back wall.
-- **Build mode:** a grid over all 143 tiles, a cursor-snapped translucent preview (green for valid, red for invalid with the reason shown), placement checks for overlap, room bounds and the player's position, plus pick up, move, rotate and remove.
-- **Lighting:** a warm ambient light map is multiplied over the scene. Each lamp, candle, sconce, scrying orb and fireplace has its own light with smooth falloff, and flames flicker. The window casts moonlight. Furniture and the player cast soft shadows. A master switch toggles the room lights, and you can adjust brightness and colour temperature (1800–6500 K).
-- **Saving:** furniture, wallpaper, flooring, lighting and player position are saved to `localStorage` automatically, debounced and also on tab close. Corrupted or overlapping saves are cleaned up when loaded.
+- A 13×11-tile room with connected walls, corner posts, crown moulding and skirting boards. It comes with 7 wallpapers and 6 floors, all procedural pixel art.
+- An original 16×32 player sprite with 4-direction idle and walk animations. Movement interpolates smoothly between tiles, collision uses the player's feet, and depth sorting lets you walk behind tall furniture.
+- 49 furniture items in 9 categories. Many have 2 or 4 orientations. Items can cover several tiles, rugs are walkable, wall decor hangs on the back wall, and small items can sit on surfaces and move with them.
+- Build mode with a grid over all 143 tiles, snapped previews (green when valid, red with the reason when not), and pick-up, move, rotate and remove.
+- Lighting: a 2× light map is multiplied over the scene with screen-blended glows. There are per-lamp lights, flickering flames, window moonlight, soft shadows, a master switch, a brightness setting and a colour temperature setting (1800–6500 K).
+- Everything autosaves to `localStorage`.
 
 ## Project structure
 
 ```
-index.html            HUD/panel markup + script load order
-css/style.css         UI theme (dark timber frames, gold filigree)
-js/core/              namespace, event bus, layout constants
-js/art/               procedural pixel art: room shell, furniture, player, UI icons
-js/data/              furniture catalogue (metadata + art binding), default layout
-js/systems/
-  room-state.js       authoritative room model + occupancy grids (serialisable)
-  placement.js        pure placement validation + place/pick-up/remove operations
-  collision.js        walkability queries
-  player.js           grid movement controller
-  input.js            keyboard → directions/actions
-  build-mode.js       build-mode interaction state machine
-  lighting.js         light map + compositing
-  save.js             persistence behind a swappable adapter
-js/render/            sprite cache, world geometry, renderer (depth sorting, overlays)
-js/ui/                tooltip, HUD, furniture catalogue, room settings panel
-js/main.js            bootstrap + game loop
+index.html              DOM HUD/panels + <script type="module" src="/src/main.ts">
+public/_headers         Cloudflare Pages cache/security headers
+wrangler.toml           Cloudflare Pages config (output: dist)
+src/
+  main.ts               entry: Pixi defaults, boot
+  app/game.ts           Game: wires systems, frame loop (Pixi ticker)
+  core/                 config, shared types, typed event bus, utils
+  art/                  procedural pixel art → offscreen canvases
+                        (room shell, furniture, decor, player, UI icons)
+  data/                 furniture catalogue (metadata + art binding), default layout
+  game/                 engine-agnostic simulation
+    roomState.ts        authoritative room model + occupancy grids
+    placement.ts        pure placement validation + operations
+    collision.ts        walkability, nearest free tile
+    player.ts           grid movement controller
+    buildMode.ts        build-mode state machine
+    input.ts            keyboard → directions/actions
+    save.ts             SaveManager + swappable SaveAdapter
+  render/               PixiJS v8 view layer
+    renderer.ts         scene graph, sprite pools, depth sorting, overlays
+    lighting.ts         light/glow map generation
+    sprites.ts          sprite canvas cache, world geometry, pixel-accurate picking
+    textures.ts         canvas → Pixi texture bridge
+  net/                  multiplayer seam (offline today)
+    protocol.ts         typed client/server messages
+    transport.ts        NetworkTransport interface + OfflineTransport + factory
+    roomSync.ts         event bus ⇄ transport bridge, remote players
+  ui/                   DOM HUD, catalogue, settings panel, tooltips
+  styles/main.css       UI theme
 ```
 
-## Ready for multiplayer and an online database
+The `game/` layer never imports PixiJS. Rendering only reads game state, and simulation code can run headless, for example on an authoritative room host.
 
-- Every state change goes through `RoomState` and emits a semantic event on `HS.events`, such as `furniture:placed`, `furniture:moved`, `furniture:removed`, `furniture:updated`, `room:wallpaper`, `room:lighting` or `player:moved`. A network layer can forward these to a server. Incoming remote changes can be applied through the same `RoomState` methods with `{ remote: true }`.
-- `Placement.validate()` is pure and deterministic, so a server can run the same rules to reject illegal placements.
-- Furniture instances carry stable `uid`s, and catalogue items use stable string ids.
-- `HS.Save.adapter` (`load` / `save` / `clear`) can be swapped from `localStorage` to a REST or real-time backend without touching game code.
-- `Config.ROOM_ID` and `Player.id` are placeholders for server-side identifiers.
+## Adding Antics multiplayer later
+
+The integration point is a single file:
+
+1. Implement `NetworkTransport` (`src/net/transport.ts`) in `src/net/anticsTransport.ts`, wrapping the Antics client SDK: `connect`, `send`, `onMessage`, `onStatus`, `disconnect`.
+2. Return it from `createTransport()` when `VITE_NET_MODE=antics` (see `.env.example`).
+
+Everything else is already wired:
+
+- `RoomSync` forwards local changes (`furniture:placed/moved/removed/updated`, `room:wallpaper/floor/lighting/reset`) as `ClientMessage`s. It also replicates player state at 10 Hz, and only when it changes.
+- Incoming `ServerMessage`s are applied through `RoomState` with `{ remote: true }`, so they're never echoed back. Remote avatars are `Player` instances, and the renderer draws them automatically.
+- `placement.validate()` is pure and deterministic, so the room host or server can enforce the same rules on untrusted intents.
+- Item instances have stable `uid`s, catalogue items have stable ids, and every snapshot type is plain JSON.
+- `SaveManager` takes any `SaveAdapter`, so persistent online storage can replace `localStorage` without touching game code.

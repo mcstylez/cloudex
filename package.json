@@ -1,0 +1,20 @@
+{
+  "name": "hearthwood-housing",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Top-down 2D fantasy housing simulator (PixiJS v8 + TypeScript + Vite)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pixi.js": "^8.23.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}
