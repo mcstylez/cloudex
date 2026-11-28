@@ -1,0 +1,104 @@
+extends Node3D
+## Dev utility: renders characters to PNG for visual comparison, then quits.
+## godot --path . res://scenes/tests/RenderCheck.tscn -- out=/tmp/x.png mode=face
+
+var _frames := 0
+var _out := "user://render_check.png"
+var _mode := "body"
+var _yaw := 0.0
+var _pitch := 0.0
+var _hair := ""
+var _head := ""
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("out="):
+			_out = a.substr(4)
+		elif a.begins_with("mode="):
+			_mode = a.substr(5)
+		elif a.begins_with("yaw="):
+			_yaw = float(a.substr(4))
+		elif a.begins_with("pitch="):
+			_pitch = float(a.substr(6))
+		elif a.begins_with("hair="):
+			_hair = a.substr(5)
+		elif a.begins_with("head="):
+			_head = a.substr(5)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	add_child(cam)
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-35, -30, 0)
+	light.light_energy = (0.0 if OS.get_cmdline_user_args().has("nolight") else 0.62)
+	light.shadow_enabled = false
+	add_child(light)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.62, 0.8, 0.93)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(1, 1, 1)
+	env.environment.ambient_light_energy = 0.5
+	add_child(env)
+	if _mode == "hairgrid":
+		var hs := FeatureDB.ids("hairstyles")
+		for i in hs.size():
+			var d0 := CharacterData.new()
+			d0.f("hair").id = hs[i]
+			var c0 := CharacterBuilder.build(d0, false)
+			c0.position = Vector3((i % 7) * 2.3 - 6.9, -(i / 7) * 2.6, 0)
+			c0.rotation_degrees.y = _yaw
+			add_child(c0)
+		cam.size = 11.0
+		cam.position = Vector3(0, -1.6, 10)
+	elif _mode == "headgrid":
+		var hds := FeatureDB.ids("head_shapes")
+		for i in hds.size():
+			var d1 := CharacterData.new()
+			d1.f("head").id = hds[i]
+			var c1 := CharacterBuilder.build(d1, false)
+			c1.position = Vector3((i % 7) * 2.3 - 6.9, -(i / 7) * 3.4, 0)
+			add_child(c1)
+		cam.size = 8.0
+		cam.position = Vector3(0, 0.0, 10)
+	elif _mode == "grid":
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		for i in 8:
+			var d := CharacterData.new() if i == 0 else CharacterData.random(rng)
+			var c := CharacterBuilder.build(d)
+			c.position = Vector3((i % 4) * 2.4 - 3.6, -(i / 4) * 3.7, 0)
+			add_child(c)
+		cam.size = 8.0
+		cam.position = Vector3(0, 0.0, 10)
+	else:
+		var cd := CharacterData.new()
+		if _hair != "":
+			cd.f("hair").id = _hair
+		if _head != "":
+			cd.f("head").id = _head
+		var ch := CharacterBuilder.build(cd, false)
+		ch.rotation_degrees = Vector3(_pitch, _yaw, 0)
+		add_child(ch)
+		if OS.get_cmdline_user_args().has("nohair"):
+			ch.find_child("Hair", true, false).visible = false
+		if OS.get_cmdline_user_args().has("nohead"):
+			var hm := ch.find_child("HeadMesh", true, false)
+			if hm: hm.visible = false
+		if _mode == "face":
+			cam.size = 2.6
+			cam.position = Vector3(0, 2.35, 10)
+		elif _mode == "side":
+			ch.rotation_degrees.y = 60
+			cam.size = 4.0
+			cam.position = Vector3(0, 1.75, 10)
+		else:
+			cam.size = 4.0
+			cam.position = Vector3(0, 1.75, 10)
+
+func _process(_d: float) -> void:
+	_frames += 1
+	if _frames == 6:
+		var img := get_viewport().get_texture().get_image()
+		img.save_png(_out)
+		get_tree().quit()

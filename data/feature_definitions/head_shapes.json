@@ -1,0 +1,20 @@
+{
+  "category": "head_shapes",
+  "default": "head_classic",
+  "items": [
+    {"id": "head_classic", "name": "Classic", "fw": 0.96, "cw": 0.95, "jw": 0.86, "chw": 0.62, "chin": 0.62, "W": 0.827, "H": 1.0, "depth": 0.938},
+    {"id": "head_round", "name": "Round", "fw": 0.94, "cw": 0.98, "jw": 0.9, "chw": 0.7, "chin": 0.5, "W": 0.827, "H": 0.97, "depth": 0.969},
+    {"id": "head_oval", "name": "Oval", "fw": 0.88, "cw": 0.9, "jw": 0.78, "chw": 0.56, "chin": 0.55, "W": 0.766, "H": 1.05, "depth": 0.938},
+    {"id": "head_pointed", "name": "Pointed Chin", "fw": 0.98, "cw": 0.9, "jw": 0.64, "chw": 0.36, "chin": 1.05, "W": 0.827, "H": 1.02, "depth": 0.918},
+    {"id": "head_square", "name": "Square", "fw": 0.95, "cw": 0.96, "jw": 0.94, "chw": 0.86, "chin": 0.22, "W": 0.818, "H": 0.98, "depth": 0.938},
+    {"id": "head_wide", "name": "Wide", "fw": 1.0, "cw": 1.0, "jw": 0.9, "chw": 0.66, "chin": 0.5, "W": 0.94, "H": 0.93, "depth": 0.918},
+    {"id": "head_narrow", "name": "Narrow", "fw": 0.92, "cw": 0.9, "jw": 0.76, "chw": 0.52, "chin": 0.6, "W": 0.696, "H": 1.06, "depth": 0.979},
+    {"id": "head_heart", "name": "Heart", "fw": 1.0, "cw": 0.94, "jw": 0.66, "chw": 0.4, "chin": 0.8, "W": 0.853, "H": 1.0, "depth": 0.918},
+    {"id": "head_pear", "name": "Pear", "fw": 0.8, "cw": 0.94, "jw": 0.98, "chw": 0.8, "chin": 0.4, "W": 0.835, "H": 0.98, "depth": 0.938},
+    {"id": "head_long", "name": "Long", "fw": 0.92, "cw": 0.9, "jw": 0.82, "chw": 0.6, "chin": 0.48, "W": 0.748, "H": 1.14, "depth": 0.938},
+    {"id": "head_diamond", "name": "Diamond", "fw": 0.78, "cw": 1.0, "jw": 0.74, "chw": 0.42, "chin": 0.85, "W": 0.835, "H": 1.02, "depth": 0.938},
+    {"id": "head_softsq", "name": "Soft Square", "fw": 0.96, "cw": 0.95, "jw": 0.86, "chw": 0.7, "chin": 0.36, "W": 0.835, "H": 1.0, "depth": 0.938},
+    {"id": "head_egg", "name": "Egg", "fw": 0.86, "cw": 0.95, "jw": 0.88, "chw": 0.64, "chin": 0.52, "W": 0.8, "H": 1.04, "depth": 0.969},
+    {"id": "head_baby", "name": "Chubby", "fw": 0.92, "cw": 1.0, "jw": 0.98, "chw": 0.74, "chin": 0.46, "W": 0.87, "H": 0.94, "depth": 1.0}
+  ]
+}

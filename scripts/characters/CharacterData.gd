@@ -1,0 +1,142 @@
+class_name CharacterData
+extends Resource
+## Complete, serialisable description of one character. Nothing here depends on
+## the creator UI: CharacterBuilder can turn this into a 3D model anywhere.
+
+const VERSION := 1
+
+## slot -> feature library name
+const SLOTS := {
+	"head": "head_shapes", "hair": "hairstyles", "eyebrows": "eyebrows", "eyes": "eyes",
+	"nose": "noses", "mouth": "mouths", "glasses": "glasses", "mustache": "mustaches",
+	"beard": "beards", "mole": "moles", "cheeks": "cheeks",
+}
+
+const DEFAULT_COLORS := {
+	"head": "#fad7b7", "hair": "#5b3a20", "eyebrows": "#3a2416", "eyes": "#2f74d8",
+	"nose": "#000000", "mouth": "#1a1412", "glasses": "#1b1512", "mustache": "#5b3a20",
+	"beard": "#5b3a20", "mole": "#000000", "cheeks": "#000000",
+}
+
+@export var uid: String = ""
+@export var character_name: String = ""
+@export var created: int = 0
+@export var modified: int = 0
+## feature slots (see SLOTS); head.color is the skin tone
+@export var features: Dictionary = {}
+## body: integer steps
+@export var height: int = 0       ## -5..5
+@export var body_width: int = 0   ## -5..5
+@export var shirt_color: Color = Color.html("#f4f4ee")
+@export var trousers_color: Color = Color.html("#2a2a30")
+@export var shoes_color: Color = Color.html("#26201c")
+
+func _init() -> void:
+	reset_to_default()
+
+func reset_to_default() -> void:
+	features = {}
+	for slot in SLOTS.keys():
+		features[slot] = FeatureSettings.make(FeatureDB.default_id(SLOTS[slot]), Color.html(DEFAULT_COLORS[slot]))
+	# real faces are never perfectly mirrored: default to a slight lopsidedness
+	features["eyebrows"].asym = 2
+	features["eyes"].asym = 1
+	height = 0
+	body_width = 0
+	shirt_color = Color.html("#f4f4ee")
+	trousers_color = Color.html("#2a2a30")
+	shoes_color = Color.html("#26201c")
+	if uid == "":
+		uid = _new_uid()
+	if created == 0:
+		created = int(Time.get_unix_time_from_system())
+
+func f(slot: String) -> FeatureSettings:
+	return features[slot]
+
+var skin_color: Color:
+	get:
+		return f("head").color
+
+static func _new_uid() -> String:
+	var r := RandomNumberGenerator.new()
+	r.randomize()
+	return "%08x%08x" % [int(Time.get_unix_time_from_system()) & 0xffffffff, r.randi()]
+
+func to_dict() -> Dictionary:
+	var fd := {}
+	for slot in SLOTS.keys():
+		fd[slot] = f(slot).to_dict()
+	return {
+		"format": "mii_style_character",
+		"version": VERSION,
+		"uid": uid,
+		"name": character_name,
+		"created": created,
+		"modified": modified,
+		"features": fd,
+		"body": {
+			"height": height, "width": body_width,
+			"shirt": "#" + shirt_color.to_html(false),
+			"trousers": "#" + trousers_color.to_html(false),
+			"shoes": "#" + shoes_color.to_html(false),
+		},
+	}
+
+## Validates and loads; unknown IDs fall back to library defaults, numbers are clamped.
+static func from_dict(d: Dictionary) -> CharacterData:
+	var c := CharacterData.new()
+	c.uid = str(d.get("uid", c.uid))
+	if c.uid == "":
+		c.uid = _new_uid()
+	c.character_name = str(d.get("name", "")).left(16)
+	c.created = int(d.get("created", c.created))
+	c.modified = int(d.get("modified", 0))
+	var fd: Dictionary = d.get("features", {}) if typeof(d.get("features")) == TYPE_DICTIONARY else {}
+	for slot in SLOTS.keys():
+		var sd = fd.get(slot, {})
+		if typeof(sd) != TYPE_DICTIONARY:
+			sd = {}
+		c.f(slot).load_dict(sd, SLOTS[slot], Color.html(DEFAULT_COLORS[slot]))
+	var b: Dictionary = d.get("body", {}) if typeof(d.get("body")) == TYPE_DICTIONARY else {}
+	c.height = clampi(int(b.get("height", 0)), -5, 5)
+	c.body_width = clampi(int(b.get("width", 0)), -5, 5)
+	c.shirt_color = FeatureSettings._parse_color(b.get("shirt", ""), c.shirt_color)
+	c.trousers_color = FeatureSettings._parse_color(b.get("trousers", ""), c.trousers_color)
+	c.shoes_color = FeatureSettings._parse_color(b.get("shoes", ""), c.shoes_color)
+	return c
+
+func duplicate_data() -> CharacterData:
+	return CharacterData.from_dict(to_dict())
+
+func equals(other: CharacterData) -> bool:
+	return JSON.stringify(to_dict()) == JSON.stringify(other.to_dict())
+
+## Random but tasteful character (handy for testing and future NPC generation).
+static func random(rng: RandomNumberGenerator) -> CharacterData:
+	var c := CharacterData.new()
+	for slot in ["head", "hair", "eyebrows", "eyes", "nose", "mouth"]:
+		var ids: PackedStringArray = FeatureDB.ids(SLOTS[slot])
+		c.f(slot).id = ids[rng.randi() % ids.size()]
+	var pick := func(pal: String) -> Color:
+		var p: PackedColorArray = FeatureDB.palette(pal)
+		return p[rng.randi() % p.size()]
+	c.f("head").color = pick.call("skin")
+	var hc: Color = pick.call("hair")
+	c.f("hair").color = hc
+	c.f("eyebrows").color = hc.darkened(0.25)
+	c.f("mustache").color = hc
+	c.f("beard").color = hc
+	c.f("eyes").color = pick.call("eyes")
+	c.f("hair").flip = rng.randf() < 0.5
+	c.f("eyes").asym = rng.randi_range(-2, 2)
+	c.f("eyebrows").asym = rng.randi_range(-3, 3)
+	c.f("mouth").rot = rng.randi_range(-1, 1)
+	if rng.randf() < 0.2:
+		var g := FeatureDB.ids("glasses")
+		c.f("glasses").id = g[1 + rng.randi() % (g.size() - 1)]
+		c.f("glasses").color = pick.call("glasses")
+	c.shirt_color = pick.call("clothing")
+	c.height = rng.randi_range(-3, 3)
+	c.body_width = rng.randi_range(-3, 3)
+	return c

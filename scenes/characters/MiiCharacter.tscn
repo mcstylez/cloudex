@@ -1,0 +1,57 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/MiiCharacter.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/characters/CharacterAnimator.gd" id="2"]
+
+[node name="MiiCharacter" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Rig" type="Node3D" parent="."]
+
+[node name="Hips" type="Node3D" parent="Rig"]
+
+[node name="Spine" type="Node3D" parent="Rig/Hips"]
+
+[node name="Chest" type="Node3D" parent="Rig/Hips/Spine"]
+
+[node name="Neck" type="Node3D" parent="Rig/Hips/Spine/Chest"]
+
+[node name="Head" type="Node3D" parent="Rig/Hips/Spine/Chest/Neck"]
+
+[node name="HatAnchor" type="Node3D" parent="Rig/Hips/Spine/Chest/Neck/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+
+[node name="ShoulderL" type="Node3D" parent="Rig/Hips/Spine/Chest"]
+
+[node name="UpperArmL" type="Node3D" parent="Rig/Hips/Spine/Chest/ShoulderL"]
+
+[node name="ElbowL" type="Node3D" parent="Rig/Hips/Spine/Chest/ShoulderL/UpperArmL"]
+
+[node name="HandL" type="Node3D" parent="Rig/Hips/Spine/Chest/ShoulderL/UpperArmL/ElbowL"]
+
+[node name="ShoulderR" type="Node3D" parent="Rig/Hips/Spine/Chest"]
+
+[node name="UpperArmR" type="Node3D" parent="Rig/Hips/Spine/Chest/ShoulderR"]
+
+[node name="ElbowR" type="Node3D" parent="Rig/Hips/Spine/Chest/ShoulderR/UpperArmR"]
+
+[node name="HandR" type="Node3D" parent="Rig/Hips/Spine/Chest/ShoulderR/UpperArmR/ElbowR"]
+
+[node name="LegL" type="Node3D" parent="Rig/Hips"]
+
+[node name="KneeL" type="Node3D" parent="Rig/Hips/LegL"]
+
+[node name="FootL" type="Node3D" parent="Rig/Hips/LegL/KneeL"]
+
+[node name="LegR" type="Node3D" parent="Rig/Hips"]
+
+[node name="KneeR" type="Node3D" parent="Rig/Hips/LegR"]
+
+[node name="FootR" type="Node3D" parent="Rig/Hips/LegR/KneeR"]
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+
+[node name="Animator" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]

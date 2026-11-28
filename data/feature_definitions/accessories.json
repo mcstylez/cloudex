@@ -1,0 +1,63 @@
+{
+  "glasses": {
+    "default": "glasses_none",
+    "canvas": [64, 24],
+    "items": [
+      {"id": "glasses_none",    "name": "None",       "kind": "none"},
+      {"id": "glasses_square",  "name": "Square",     "kind": "rect",  "rx": 10, "ry": 6.5, "th": 1.6},
+      {"id": "glasses_round",   "name": "Round",      "kind": "ellipse", "rx": 8.5, "ry": 8.5, "th": 1.5},
+      {"id": "glasses_oval",    "name": "Oval",       "kind": "ellipse", "rx": 10.5, "ry": 6.5, "th": 1.5},
+      {"id": "glasses_thick",   "name": "Thick",      "kind": "rect",  "rx": 10.5, "ry": 7, "th": 3.0},
+      {"id": "glasses_cat",     "name": "Cat Eye",    "kind": "cat",   "rx": 11, "ry": 6.5, "th": 2.0},
+      {"id": "glasses_aviator", "name": "Aviator",    "kind": "aviator","rx": 10.5, "ry": 8, "th": 1.2, "tint": 0.45},
+      {"id": "glasses_half",    "name": "Half Rim",   "kind": "half",  "rx": 10.5, "ry": 6, "th": 2.2},
+      {"id": "glasses_tiny",    "name": "Tiny Round", "kind": "ellipse", "rx": 5.5, "ry": 5.5, "th": 1.3},
+      {"id": "glasses_sun",     "name": "Sunglasses", "kind": "rect",  "rx": 11, "ry": 6.5, "th": 2.0, "tint": 0.88}
+    ]
+  },
+  "mustaches": {
+    "default": "mustache_none",
+    "canvas": [40, 16],
+    "items": [
+      {"id": "mustache_none",     "name": "None", "pts": []},
+      {"id": "mustache_classic",  "name": "Classic",   "pts": [[0.12,0.70],[0.30,0.40],[0.50,0.46],[0.70,0.40],[0.88,0.70]], "th": [2.0,5.0,3.0,5.0,2.0]},
+      {"id": "mustache_thin",     "name": "Pencil",    "pts": [[0.20,0.55],[0.50,0.45],[0.80,0.55]], "th": [1.2,1.6,1.2]},
+      {"id": "mustache_walrus",   "name": "Walrus",    "pts": [[0.10,0.85],[0.25,0.45],[0.50,0.42],[0.75,0.45],[0.90,0.85]], "th": [4.0,7.0,6.0,7.0,4.0], "jag": 1.2},
+      {"id": "mustache_curl",     "name": "Curled",    "pts": [[0.06,0.30],[0.10,0.55],[0.28,0.55],[0.50,0.42],[0.72,0.55],[0.90,0.55],[0.94,0.30]], "th": [1.4,2.4,4.0,3.0,4.0,2.4,1.4]},
+      {"id": "mustache_horseshoe","name": "Horseshoe", "pts": [[0.14,1.00],[0.18,0.45],[0.50,0.40],[0.82,0.45],[0.86,1.00]], "th": [3.0,3.4,3.0,3.4,3.0]},
+      {"id": "mustache_toothbrush","name": "Brush",    "pts": [[0.40,0.50],[0.60,0.50]], "th": [5.0,5.0]}
+    ]
+  },
+  "beards": {
+    "default": "beard_none",
+    "canvas": [64, 48],
+    "items": [
+      {"id": "beard_none",     "name": "None",       "kind": "none"},
+      {"id": "beard_full",     "name": "Full",       "kind": "full", "top": 0.30, "bottom": 0.98, "hole": [0.5, 0.36, 0.17, 0.10]},
+      {"id": "beard_goatee",   "name": "Goatee",     "kind": "goatee"},
+      {"id": "beard_chinstrap","name": "Chin Strap", "kind": "strap"},
+      {"id": "beard_stubble",  "name": "Stubble",    "kind": "stubble"},
+      {"id": "beard_soul",     "name": "Soul Patch", "kind": "soul"},
+      {"id": "beard_short",    "name": "Short Full", "kind": "full", "top": 0.40, "bottom": 0.86, "hole": [0.5, 0.36, 0.16, 0.10]}
+    ]
+  },
+  "cheeks": {
+    "default": "cheeks_rosy",
+    "canvas": [24, 24],
+    "items": [
+      {"id": "cheeks_none",     "name": "None",     "kind": "none"},
+      {"id": "cheeks_rosy",     "name": "Rosy",     "kind": "blush", "amount": 0.45},
+      {"id": "cheeks_blush",    "name": "Blush",    "kind": "blush", "amount": 0.85},
+      {"id": "cheeks_freckles", "name": "Freckles", "kind": "freckles"},
+      {"id": "cheeks_both",     "name": "Rosy Freckles", "kind": "both"},
+      {"id": "cheeks_lines",    "name": "Blush Lines", "kind": "lines"}
+    ]
+  },
+  "moles": {
+    "default": "mole_none",
+    "items": [
+      {"id": "mole_none", "name": "None"},
+      {"id": "mole_dot",  "name": "Mole"}
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "category": "noses",
+  "default": "nose_curve",
+  "canvas": [24, 24],
+  "note": "strokes: polylines in normalised canvas coords with pixel thickness. ellipses: [cx, cy, rx, ry] normalised. Drawn as ink and tinted by the shader.",
+  "items": [
+    {"id": "nose_curve",   "name": "Small Curve", "strokes": [{"pts": [[0.50,0.34],[0.44,0.56],[0.48,0.68],[0.60,0.68]], "th": 1.6}]},
+    {"id": "nose_hook",    "name": "Hook",        "strokes": [{"pts": [[0.46,0.22],[0.52,0.48],[0.62,0.66],[0.52,0.74],[0.42,0.70]], "th": 1.6}]},
+    {"id": "nose_short",   "name": "Short",       "strokes": [{"pts": [[0.50,0.46],[0.50,0.66]], "th": 1.6}]},
+    {"id": "nose_point",   "name": "Pointed",     "strokes": [{"pts": [[0.48,0.26],[0.62,0.64],[0.44,0.68]], "th": 1.6}]},
+    {"id": "nose_u",       "name": "Rounded U",   "strokes": [{"pts": [[0.36,0.50],[0.38,0.64],[0.50,0.70],[0.62,0.64],[0.64,0.50]], "th": 1.6}]},
+    {"id": "nose_long",    "name": "Long",        "strokes": [{"pts": [[0.50,0.12],[0.48,0.50],[0.46,0.72],[0.56,0.78],[0.64,0.74]], "th": 1.6}]},
+    {"id": "nose_dot",     "name": "Dot",         "ellipses": [[0.50,0.60,0.07,0.07]]},
+    {"id": "nose_nostril", "name": "Nostrils",    "ellipses": [[0.40,0.64,0.05,0.045],[0.60,0.64,0.05,0.045]]},
+    {"id": "nose_button",  "name": "Button",      "strokes": [{"pts": [[0.34,0.60],[0.40,0.70],[0.50,0.72],[0.60,0.70],[0.66,0.60]], "th": 1.4}], "ellipses": [[0.42,0.62,0.035,0.035],[0.58,0.62,0.035,0.035]]},
+    {"id": "nose_wide",    "name": "Wide",        "strokes": [{"pts": [[0.26,0.56],[0.32,0.68],[0.42,0.66]], "th": 1.6}, {"pts": [[0.74,0.56],[0.68,0.68],[0.58,0.66]], "th": 1.6}]},
+    {"id": "nose_angle",   "name": "Angled",      "strokes": [{"pts": [[0.52,0.30],[0.40,0.66],[0.58,0.66]], "th": 1.6}]},
+    {"id": "nose_tiny",    "name": "Tiny Line",   "strokes": [{"pts": [[0.44,0.62],[0.56,0.62]], "th": 1.4}]},
+    {"id": "nose_bridge",  "name": "Bridge",      "strokes": [{"pts": [[0.54,0.16],[0.54,0.56]], "th": 1.2}, {"pts": [[0.40,0.64],[0.50,0.70],[0.62,0.66]], "th": 1.6}]},
+    {"id": "nose_bulb",    "name": "Bulb",        "strokes": [{"pts": [[0.50,0.28],[0.46,0.50],[0.36,0.58],[0.38,0.70],[0.50,0.74],[0.62,0.70],[0.64,0.58],[0.56,0.52]], "th": 1.6}]},
+    {"id": "nose_check",   "name": "Check",       "strokes": [{"pts": [[0.40,0.56],[0.50,0.68],[0.64,0.44]], "th": 1.6}]},
+    {"id": "nose_l",       "name": "L Shape",     "strokes": [{"pts": [[0.44,0.30],[0.44,0.68],[0.62,0.68]], "th": 1.6}]},
+    {"id": "nose_snub",    "name": "Snub",        "strokes": [{"pts": [[0.36,0.66],[0.50,0.58],[0.64,0.66]], "th": 1.6}]},
+    {"id": "nose_round",   "name": "Round",       "strokes": [{"pts": [[0.40,0.50],[0.36,0.62],[0.44,0.72],[0.56,0.72],[0.64,0.62],[0.60,0.50]], "th": 1.4}]},
+    {"id": "nose_none",    "name": "None",        "strokes": []}
+  ]
+}
