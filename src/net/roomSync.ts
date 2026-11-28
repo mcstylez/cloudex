@@ -19,6 +19,8 @@ export class RoomSync {
   private lastSent = '';
   private sendTimer = 0;
   private offs: (() => void)[] = [];
+  /** set by the game to apply server-authoritative economy state */
+  onEconomy: ((gold: number, owned: Record<string, number>) => void) | null = null;
 
   constructor(
     private transport: NetworkTransport,
@@ -40,6 +42,7 @@ export class RoomSync {
       events.on('room:floor', (e) => !e.remote && tx.send({ t: 'room.floor', id: e.id })),
       events.on('room:lighting', (e) => !e.remote && tx.send({ t: 'room.lighting', patch: e.patch })),
       events.on('room:reset', (e) => !e.remote && tx.send({ t: 'room.reset' })),
+      events.on('economy:purchase', (e) => tx.send({ t: 'shop.buy', id: e.id })),
     );
     await tx.connect(this.room.id, this.identity);
     tx.send({ t: 'hello', v: PROTOCOL_VERSION, roomId: this.room.id, player: this.identity });
@@ -102,6 +105,9 @@ export class RoomSync {
         break;
       case 'player.left':
         this.remotePlayers.delete(m.id);
+        break;
+      case 'economy.state':
+        this.onEconomy?.(m.gold, m.owned);
         break;
       case 'error':
         events.emit('toast', { text: m.message, bad: true });

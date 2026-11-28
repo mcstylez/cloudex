@@ -39,7 +39,9 @@ export type ClientMessage =
   | { t: 'room.floor'; id: string }
   | { t: 'room.lighting'; patch: Partial<LightingSettings> }
   | { t: 'room.reset' }
-  | { t: 'player.state'; state: PlayerState };
+  | { t: 'player.state'; state: PlayerState }
+  /** purchase intent – the server checks the price and the balance */
+  | { t: 'shop.buy'; id: string };
 
 /** room host → clients */
 export type ServerMessage =
@@ -55,4 +57,6 @@ export type ServerMessage =
   | { t: 'player.joined'; player: PlayerIdentity; state: PlayerState }
   | { t: 'player.left'; id: string }
   | { t: 'player.state'; state: PlayerState }
+  /** authoritative account economy (gold bars + owned furniture) */
+  | { t: 'economy.state'; gold: number; owned: Record<string, number> }
   | { t: 'error'; code: string; message: string };

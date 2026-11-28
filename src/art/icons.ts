@@ -176,8 +176,37 @@ function moveArrows() {
   return c;
 }
 
-export type IconName = 'hammer' | 'gear' | 'menu' | 'close' | 'rotate' | 'reset' | 'trash' | 'bulbOn' | 'bulbOff' | 'move';
+
+/** A small pyramid of three gold bars. */
+function goldBar(): HTMLCanvasElement {
+  const { c, g } = canvas(16, 16);
+  const O = '#3a240c';
+  const ingot = (x: number, y: number) => {
+    R(g, x + 1, y, 6, 1, O);
+    R(g, x, y + 1, 8, 4, O);
+    R(g, x + 1, y + 5, 6, 1, O);
+    R(g, x + 1, y + 1, 6, 1, '#fff1a8');
+    R(g, x + 1, y + 2, 6, 1, '#f4cb4c');
+    R(g, x + 1, y + 3, 6, 1, '#d99f2e');
+    R(g, x + 1, y + 4, 6, 1, '#a8701e');
+    P(g, x + 6, y + 2, '#d99f2e');
+    P(g, x + 2, y + 1, '#ffffff');
+  };
+  ingot(0, 9);
+  ingot(8, 9);
+  ingot(4, 4);
+  // sparkle
+  P(g, 13, 2, '#fff6d0');
+  P(g, 12, 3, '#fff6d0');
+  P(g, 14, 3, '#fff6d0');
+  P(g, 13, 4, '#fff6d0');
+  P(g, 13, 3, '#ffffff');
+  return c;
+}
+
+export type IconName = 'goldBar' | 'hammer' | 'gear' | 'menu' | 'close' | 'rotate' | 'reset' | 'trash' | 'bulbOn' | 'bulbOff' | 'move';
 const MAKERS: Record<IconName, () => HTMLCanvasElement> = {
+  goldBar,
   hammer,
   gear,
   menu,

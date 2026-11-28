@@ -32,6 +32,9 @@ export interface GameEvents {
   toast: { text: string; bad?: boolean };
   'save:done': { at: number };
   'view:resized': ViewRect;
+  'wallet:changed': { gold: number; delta: number; reason: string };
+  'inventory:changed': { id: string; owned: number };
+  'economy:purchase': { id: string; price: number };
   'net:status': { status: 'offline' | 'connecting' | 'online'; detail?: string };
 }
 

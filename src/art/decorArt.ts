@@ -193,23 +193,30 @@ function fireplace(g: G, v: View, W: number, H: number, st: ArtState) {
       }
     }
   };
-  // chimney breast rising up the wall
-  R(g, 5, 0, W - 10, 12, OL);
-  stoneWall(6, 0, W - 12, 12);
-  for (let i = 0; i < 4; i++) R(g, 6, i, W - 12, 1, `rgba(20,10,5,${0.3 - i * 0.07})`);
+  // chimney breast: rises from the mantel all the way to the wooden wall cap
+  const o = H - 46; // extra height above the classic 46px fireplace
+  R(g, 5, 0, W - 10, 12 + o, OL);
+  stoneWall(6, 0, W - 12, 12 + o);
+  // flue collar where the stack meets the ceiling beam
+  R(g, 4, 0, W - 8, 3, OL);
+  R(g, 5, 0, W - 10, 1, '#6e5544');
+  R(g, 5, 1, W - 10, 1, '#93775f');
+  for (let i = 0; i < 4; i++) R(g, 6, 3 + i, W - 12, 1, `rgba(20,10,5,${0.32 - i * 0.07})`);
+  R(g, 6, 3, 1, 9 + o - 3, 'rgba(20,10,5,0.18)');
+  R(g, W - 7, 3, 1, 9 + o - 3, 'rgba(20,10,5,0.28)');
   // mantel shelf
-  R(g, 0, 10, W, 6, OL);
-  woodTop(g, 1, 11, W - 2, 2, WOOD.walnut, 5);
-  woodFace(g, 1, 13, W - 2, 2, WOOD.walnut, 6);
-  R(g, 3, 16, W - 6, 1, OL);
+  R(g, 0, 10 + o, W, 6, OL);
+  woodTop(g, 1, 11 + o, W - 2, 2, WOOD.walnut, 5);
+  woodFace(g, 1, 13 + o, W - 2, 2, WOOD.walnut, 6);
+  R(g, 3, 16 + o, W - 6, 1, OL);
   // surround
-  R(g, 2, 16, W - 4, H - 19, OL);
-  stoneWall(3, 16, W - 6, H - 19);
+  R(g, 2, 16 + o, W - 4, H - 19 - o, OL);
+  stoneWall(3, 16 + o, W - 6, H - 19 - o);
   // firebox arch
   const fx = 12,
     fw = W - 24,
-    fy = 21,
-    fh = H - 24;
+    fy = 21 + o,
+    fh = H - 24 - o;
   R(g, fx - 1, fy + 2, fw + 2, fh - 1, OL);
   R(g, fx + 1, fy, fw - 2, 2, OL);
   R(g, fx, fy + 1, fw, fh, '#140a06');
@@ -252,8 +259,8 @@ function fireplace(g: G, v: View, W: number, H: number, st: ArtState) {
   R(g, 1, H - 4, W - 2, 1, '#bfb19c');
   for (let x = 12; x < W; x += 12) R(g, x, H - 3, 1, 2, '#6a5e50');
   // brass fire tools
-  R(g, W - 6, 18, 1, H - 22, OL);
-  P(g, W - 6, 17, GOLD.h);
+  R(g, W - 6, 18 + o, 1, H - 22 - o, OL);
+  P(g, W - 6, 17 + o, GOLD.h);
   R(g, W - 7, H - 7, 3, 2, IRON.m);
 }
 
@@ -868,7 +875,69 @@ function worldMap(g: G, v: View, W: number, H: number) {
   P(g, W - 6, H - 6, '#5a3a22');
 }
 
+
+// ------------------------------------------------------------ quest board
+function questBoard(g: G, v: View, W: number, H: number) {
+  const wd = WOOD.oak,
+    dk = WOOD.walnut;
+  // posts
+  for (const px of [3, W - 6]) {
+    R(g, px, 6, 3, H - 6, OL);
+    R(g, px + 1, 7, 1, H - 8, dk.l);
+    P(g, px + 1, H - 2, dk.d);
+  }
+  // feet
+  R(g, 1, H - 3, 7, 3, OL);
+  R(g, 2, H - 3, 5, 1, dk.m);
+  R(g, W - 8, H - 3, 7, 3, OL);
+  R(g, W - 7, H - 3, 5, 1, dk.m);
+  // crossbar below the board
+  R(g, 5, H - 9, W - 10, 3, OL);
+  R(g, 6, H - 8, W - 12, 1, wd.m);
+  // board frame + planks
+  const bx = 4,
+    by = 8,
+    bw = W - 8,
+    bh = H - 19;
+  R(g, bx, by, bw, bh, OL);
+  R(g, bx + 1, by + 1, bw - 2, bh - 2, dk.m);
+  R(g, bx + 1, by + 1, bw - 2, 1, dk.h);
+  R(g, bx + 3, by + 3, bw - 6, bh - 6, '#b88a56');
+  for (let y = by + 3 + 4; y < by + bh - 3; y += 5) R(g, bx + 3, y, bw - 6, 1, '#9c7244');
+  R(g, bx + 3, by + 3, bw - 6, 1, '#d2a46a');
+  // pinned notices
+  const note = (x: number, y: number, w: number, h: number, pin: string, tilt: number) => {
+    R(g, x, y, w, h, '#2a1a12');
+    R(g, x + 1, y + 1, w - 2, h - 2, '#f1e4c2');
+    R(g, x + 1, y + h - 2, w - 2, 1, '#d6c49c');
+    for (let ly = y + 3; ly < y + h - 2; ly += 2) R(g, x + 2, ly, w - 4 - ((ly + tilt) % 3 === 0 ? 1 : 0), 1, '#a8957a');
+    P(g, x + (w >> 1), y, pin);
+    P(g, x + (w >> 1), y - 1, shade(pin, 0.3));
+  };
+  note(bx + 4, by + 5, 8, 10, '#c0392b', 0);
+  note(bx + 13, by + 4, 9, 7, '#2d6fb8', 1);
+  note(bx + 14, by + 13, 7, 8, '#3a9a5a', 2);
+  // a wanted poster with a red seal
+  R(g, bx + 5, by + 9, 2, 2, '#b8433a');
+  // gabled roof
+  for (let j = 0; j < 7; j++) {
+    const x0 = 9 - j,
+      x1 = W - 9 + j;
+    R(g, x0 - 1, j, x1 - x0 + 2, 1, OL);
+    if (j > 0) R(g, x0, j, x1 - x0, 1, j % 2 ? '#8a3a26' : '#a24a2e');
+  }
+  R(g, 1, 7, W - 2, 2, OL);
+  R(g, 2, 7, W - 4, 1, '#6a2a1c');
+  for (let x = 6; x < W - 6; x += 4) P(g, x, 3 + ((x / 4) % 2), '#c0603a');
+  // golden quest emblem
+  R(g, (W >> 1) - 2, 1, 4, 5, OL);
+  R(g, (W >> 1) - 1, 2, 2, 2, GOLD.h);
+  P(g, (W >> 1) - 1, 4, GOLD.m);
+  P(g, W >> 1, 4, GOLD.m);
+}
+
 export const DecorArt = {
+  questBoard,
   floorLamp,
   tableLamp,
   candelabra,

@@ -32,6 +32,13 @@
           <span class="plaque-gem"></span>
         </div>
 
+        <div class="hud-top-right">
+          <div id="gold-display" class="gold-display" data-tip="Gold Bars" data-tip-sub="Spend them in the furniture shop" role="status" aria-label="Gold bars">
+            <img data-icon="goldBar" alt="" />
+            <span class="gold-text"><span class="gold-label">Gold</span><span id="gold-amount" class="gold-amount">0</span></span>
+          </div>
+        </div>
+
         <div class="hud-bottom-right">
           <button id="btn-settings" class="hud-btn" data-tip="Room Settings" data-key="Y" aria-label="Room settings">
             <img data-icon="gear" alt="" />
@@ -72,6 +79,10 @@
             <h2>Furniture Catalogue</h2>
             <span class="ph-ornament"></span>
           </header>
+          <div class="cat-modes" role="tablist" aria-label="Catalogue view">
+            <button class="cat-mode active" data-mode="owned" role="tab" aria-selected="true">Owned</button>
+            <button class="cat-mode" data-mode="shop" role="tab" aria-selected="false"><img data-icon="goldBar" alt="" />Shop</button>
+          </div>
           <nav class="cat-tabs" id="cat-tabs" role="tablist"></nav>
           <div class="cat-heading"><span id="cat-name">All Items</span><span id="cat-count" class="cat-count"></span></div>
           <div class="cat-scroll" id="cat-scroll">
@@ -83,6 +94,7 @@
               <div class="cf-name" id="cf-name">Select an item</div>
               <div class="cf-desc" id="cf-desc">Choose furniture to place it in your room.</div>
             </div>
+            <button class="btn btn-buy" id="cf-buy" hidden><img data-icon="goldBar" alt="" /><span id="cf-buy-label">Buy</span></button>
           </footer>
         </div>
       </aside>
@@ -133,6 +145,31 @@
           <footer class="panel-foot">Press <kbd>Y</kbd> or <kbd>Esc</kbd> to close</footer>
         </div>
       </aside>
+
+      <!-- ================= Quest board ================= -->
+      <div id="quest-panel" class="modal" aria-hidden="true" role="dialog" aria-labelledby="quest-title">
+        <div class="panel-frame quest-frame">
+          <header class="panel-header">
+            <span class="ph-ornament"></span>
+            <h2 id="quest-title">Quest Board</h2>
+            <span class="ph-ornament"></span>
+            <button class="panel-close" id="quest-close" data-tip="Close" data-key="Esc" aria-label="Close quest board"><img data-icon="close" alt="" /></button>
+          </header>
+          <div class="quest-body">
+            <div class="quest-board">
+              <div class="quest-note main">
+                <span class="pin red"></span>
+                <h3>No quests posted yet</h3>
+                <p>The realm is quiet for now. Bounties, deliveries and requests from your neighbours will be pinned here soon. Completing them will earn you gold bars.</p>
+              </div>
+              <div class="quest-note faded"><span class="pin blue"></span><h4>Coming soon</h4><p>Daily tasks</p></div>
+              <div class="quest-note faded"><span class="pin green"></span><h4>Coming soon</h4><p>Town requests</p></div>
+              <div class="quest-note faded"><span class="pin gold"></span><h4>Coming soon</h4><p>Bounties</p></div>
+            </div>
+          </div>
+          <footer class="panel-foot">Press <kbd>E</kbd> or <kbd>Esc</kbd> to close</footer>
+        </div>
+      </div>
 
       <div id="tooltip" class="tooltip" role="tooltip"></div>
       <div id="loading" class="loading"><div class="loading-inner">Lighting the hearth…</div></div>

@@ -6,8 +6,10 @@
 import { Config as C } from '../core/config';
 import { events } from '../core/events';
 import type { PlayerSnapshot, RoomSnapshot } from '../core/types';
+import type { EconomySnapshot } from './economy';
 
-export const SAVE_VERSION = 1;
+/** v2 added the economy (gold bars + owned furniture). */
+export const SAVE_VERSION = 2;
 
 export interface SaveData {
   v: number;
@@ -15,6 +17,7 @@ export interface SaveData {
   savedAt: number;
   room: RoomSnapshot;
   player: PlayerSnapshot;
+  economy: EconomySnapshot;
 }
 
 export interface SaveAdapter {
@@ -91,6 +94,6 @@ export class SaveManager {
   }
 }
 
-export function snapshot(room: RoomSnapshot, player: PlayerSnapshot): SaveData {
-  return { v: SAVE_VERSION, roomId: room.id, savedAt: Date.now(), room, player };
+export function snapshot(room: RoomSnapshot, player: PlayerSnapshot, economy: EconomySnapshot): SaveData {
+  return { v: SAVE_VERSION, roomId: room.id, savedAt: Date.now(), room, player, economy };
 }

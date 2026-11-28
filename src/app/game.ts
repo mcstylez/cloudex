@@ -17,6 +17,7 @@ import { Input, type Action } from '../game/input';
 import { BuildMode } from '../game/buildMode';
 import { isWalkable, nearestWalkable } from '../game/collision';
 import { SaveManager, snapshot } from '../game/save';
+import { Economy } from '../game/economy';
 import { GameRenderer } from '../render/renderer';
 import { placement } from '../render/sprites';
 import { RoomSync } from '../net/roomSync';
@@ -24,8 +25,14 @@ import { createTransport } from '../net/transport';
 import { HUD } from '../ui/hud';
 import { CatalogPanel } from '../ui/catalogPanel';
 import { SettingsPanel } from '../ui/settingsPanel';
+import { GoldDisplay } from '../ui/goldDisplay';
+import { QuestPanel } from '../ui/questPanel';
 import { Tooltip } from '../ui/tooltip';
 
+const isInteractable = (id: string): boolean => {
+  const d = Catalog.def(id);
+  return !!(d.toggle || d.interact);
+};
 const NO_INPUT = { heldDirection: () => null, justPressed: () => false };
 
 export class Game {
@@ -35,9 +42,11 @@ export class Game {
   readonly build: BuildMode;
   readonly input = new Input(window);
   readonly save: SaveManager;
+  readonly economy: Economy;
   readonly net: RoomSync;
   hud!: HUD;
   settings!: SettingsPanel;
+  quests!: QuestPanel;
   hoverUid: string | null = null;
   settingsOpen = false;
   time = 0;
@@ -47,17 +56,21 @@ export class Game {
 
   constructor() {
     this.canvas = byId<HTMLCanvasElement>('game');
-    this.save = new SaveManager(() => snapshot(this.room.serialize(), this.player.serialize()));
+    this.save = new SaveManager(() => snapshot(this.room.serialize(), this.player.serialize(), this.economy.serialize()));
+    this.economy = new Economy(this.room);
     const saved = this.save.load();
     let pl = DefaultLayout.player;
     if (saved) {
       this.room.load(saved.room);
       if (saved.player) pl = saved.player;
+      if (saved.economy) this.economy.load(saved.economy);
     } else this.room.loadLayout(DefaultLayout);
+    this.economy.inventory.reconcile(this.room);
     this.player = new Player(pl.x, pl.y, pl.facing);
     this.ensurePlayerFree();
-    this.build = new BuildMode({ room: this.room, player: this.player, pick: (x, y, f) => this.renderer.pick(x, y, f) });
+    this.build = new BuildMode({ room: this.room, player: this.player, pick: (x, y, f) => this.renderer.pick(x, y, f), available: (id) => this.economy.available(id) });
     this.net = new RoomSync(createTransport(), this.room, this.player, { id: this.player.id, name: 'You' });
+    this.net.onEconomy = (gold, owned) => this.economy.load({ gold, owned });
   }
 
   async start(): Promise<void> {
@@ -66,10 +79,12 @@ export class Game {
     this.hud = new HUD(this);
     new CatalogPanel(this);
     this.settings = new SettingsPanel(this);
+    this.quests = new QuestPanel(this);
+    new GoldDisplay(this);
     this.input.onAction = (a) => this.action(a);
     this.bindPointer();
 
-    for (const evt of ['furniture:placed', 'furniture:removed', 'furniture:updated', 'furniture:moved', 'room:wallpaper', 'room:floor', 'room:lighting', 'player:moved'] as const) {
+    for (const evt of ['furniture:placed', 'furniture:removed', 'furniture:updated', 'furniture:moved', 'room:wallpaper', 'room:floor', 'room:lighting', 'player:moved', 'wallet:changed', 'inventory:changed'] as const) {
       events.on(evt, () => this.save.schedule());
     }
     await this.net.start();
@@ -103,10 +118,12 @@ export class Game {
         this.setMasterLight(!this.room.lighting.master);
         break;
       case 'interact':
-        if (!this.build.held) this.interact();
+        if (this.quests.open) this.quests.setOpen(false);
+        else if (!this.build.held) this.interact();
         break;
       case 'escape':
-        if (this.build.held) this.build.cancel();
+        if (this.quests.open) this.quests.setOpen(false);
+        else if (this.build.held) this.build.cancel();
         else if (this.settingsOpen) this.toggleSettings(false);
         else if (this.build.active) this.toggleBuild(false);
         break;
@@ -155,7 +172,22 @@ export class Game {
     this.hud.toast('Room restored to its original layout');
   }
 
-  /** The toggleable item in front of the player, if any. */
+  /** Use an item: toggle a light or open the quest board. */
+  use(uid: string): void {
+    const it = this.room.get(uid);
+    if (!it) return;
+    const def = Catalog.def(it.id);
+    if (def.interact === 'quests') this.quests.setOpen(true);
+    else if (def.toggle) this.toggleLamp(uid);
+  }
+  /** Prompt label for an interactable item. */
+  useLabel(it: ItemInstance): string {
+    const def = Catalog.def(it.id);
+    if (def.interact === 'quests') return `Read ${def.name}`;
+    return `${it.lit !== false ? 'Turn off' : 'Turn on'} ${def.name}`;
+  }
+
+  /** The interactable item in front of the player, if any. */
   facingInteractable(): ItemInstance | null {
     const p = this.player;
     if (p.moving) return null;
@@ -164,19 +196,19 @@ export class Game {
     if (p.facing === 'up' && p.ty === 0) cand.push(this.room.wallAt(p.tx));
     for (const uid of cand) {
       const it = this.room.get(uid);
-      if (it && Catalog.def(it.id).toggle) return it;
+      if (it && isInteractable(it.id)) return it;
     }
     return null;
   }
   interact(): void {
     const it = this.facingInteractable();
-    if (it) this.toggleLamp(it.uid);
+    if (it) this.use(it.uid);
   }
 
   // ------------------------------------------------------------ pointer
   private bindPointer(): void {
     const cv = this.canvas;
-    const toggles = (q: { def: { toggle?: boolean } }) => !!q.def.toggle;
+    const toggles = (q: { it: ItemInstance }) => isInteractable(q.it.id);
     cv.addEventListener('pointermove', (e) => {
       this.mouseWorld = this.renderer.clientToWorld(e.clientX, e.clientY);
       if (this.build.active) {
@@ -203,7 +235,7 @@ export class Game {
         this.hud.updateBuildBar();
       } else {
         const p = this.renderer.pick(this.mouseWorld.x, this.mouseWorld.y, toggles);
-        if (p) this.toggleLamp(p.it.uid);
+        if (p) this.use(p.it.uid);
       }
       this.updateCursor();
     });
@@ -227,7 +259,7 @@ export class Game {
   private frame(ticker: Ticker): void {
     const dt = Math.max(0, Math.min(0.05, ticker.deltaMS / 1000));
     this.time += dt;
-    this.player.update(dt, this.input, this.room);
+    this.player.update(dt, this.quests.open ? NO_INPUT : this.input, this.room);
     this.input.endFrame();
     for (const rp of this.net.remotePlayers.values()) rp.update(dt, NO_INPUT, this.room);
     this.net.update(dt);
@@ -246,10 +278,10 @@ export class Game {
 
     this.renderer.render({ room: this.room, players: [this.player, ...this.net.remotePlayers.values()], build: b, hoverUid: this.hoverUid, time: this.time });
 
-    const it = !b.active ? this.facingInteractable() : null;
+    const it = !b.active && !this.quests.open ? this.facingInteractable() : null;
     if (it) {
       const p = placement(this.room, it, this.time);
-      this.hud.showPrompt(`${it.lit !== false ? 'Turn off' : 'Turn on'} ${Catalog.def(it.id).name}`, p.x + p.w / 2, p.y);
+      this.hud.showPrompt(this.useLabel(it), p.x + p.w / 2, p.y);
     } else this.hud.showPrompt(null);
   }
 }

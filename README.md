@@ -4,9 +4,9 @@ A cosy, top-down 2D housing simulator and the foundation for a fantasy MMORPG's 
 
 **Stack:** TypeScript · PixiJS v8 (WebGL) · Vite · HTML · CSS. It has no framework, no backend and needs no API keys.
 
-![Hearthwood Cottage](docs/screenshot.png)
+![The starter home](docs/screenshot.png)
 
-![Room lights off, room settings open](docs/screenshot-night.png)
+![Furniture shop with gold-bar prices](docs/screenshot-shop.png)
 
 ## Getting started
 
@@ -51,9 +51,14 @@ The build is fully static.
 
 ## Features
 
+- **Starter home:** a new player's room is nearly empty, with a small bed in the corner, a rug, and a desk with a chair. A **Quest Board** waits in storage.
+- **Gold bars:** the currency, shown in the top-right corner of the HUD (new players start with 150). Spend them in the catalogue's **Shop** tab to buy any of the 50 catalogue items.
+- **Owned furniture:** the catalogue's **Owned** tab lists only furniture you own, with how many copies are in storage. Placing an item uses a copy from storage; removing it puts the copy back. Ownership is stored as *total owned*, and storage is worked out as owned minus placed, so items can never be duplicated or lost.
+- **Quest Board:** a placeable notice board. Press `E` in front of it, or click it, to open the quest board. Quests aren't implemented yet, so it shows an empty state for now.
+
 - A 13×11-tile room with connected walls, corner posts, crown moulding and skirting boards. It comes with 7 wallpapers and 6 floors, all procedural pixel art.
 - An original 16×32 player sprite with 4-direction idle and walk animations. Movement interpolates smoothly between tiles, collision uses the player's feet, and depth sorting lets you walk behind tall furniture.
-- 49 furniture items in 9 categories. Many have 2 or 4 orientations. Items can cover several tiles, rugs are walkable, wall decor hangs on the back wall, and small items can sit on surfaces and move with them.
+- 50 furniture items in 10 categories. Many have 2 or 4 orientations. Items can cover several tiles, rugs are walkable, wall decor hangs on the back wall, and small items can sit on surfaces and move with them.
 - Build mode with a grid over all 143 tiles, snapped previews (green when valid, red with the reason when not), and pick-up, move, rotate and remove.
 - Lighting: a 2× light map is multiplied over the scene with screen-blended glows. There are per-lamp lights, flickering flames, window moonlight, soft shadows, a master switch, a brightness setting and a colour temperature setting (1800–6500 K).
 - Everything autosaves to `localStorage`.
@@ -78,7 +83,8 @@ src/
     player.ts           grid movement controller
     buildMode.ts        build-mode state machine
     input.ts            keyboard → directions/actions
-    save.ts             SaveManager + swappable SaveAdapter
+    economy.ts          gold-bar Wallet + owned-furniture Inventory
+    save.ts             SaveManager + swappable SaveAdapter (save format v2)
   render/               PixiJS v8 view layer
     renderer.ts         scene graph, sprite pools, depth sorting, overlays
     lighting.ts         light/glow map generation
@@ -88,7 +94,8 @@ src/
     protocol.ts         typed client/server messages
     transport.ts        NetworkTransport interface + OfflineTransport + factory
     roomSync.ts         event bus ⇄ transport bridge, remote players
-  ui/                   DOM HUD, catalogue, settings panel, tooltips
+  ui/                   DOM HUD, gold display, catalogue (owned/shop), quest board,
+                        settings panel, tooltips
   styles/main.css       UI theme
 ```
 
@@ -107,4 +114,5 @@ Everything else is already wired:
 - Incoming `ServerMessage`s are applied through `RoomState` with `{ remote: true }`, so they're never echoed back. Remote avatars are `Player` instances, and the renderer draws them automatically.
 - `placement.validate()` is pure and deterministic, so the room host or server can enforce the same rules on untrusted intents.
 - Item instances have stable `uid`s, catalogue items have stable ids, and every snapshot type is plain JSON.
+- The economy is ready for server authority: buying emits a `shop.buy` intent, and an `economy.state` message from the server replaces the local wallet and inventory.
 - `SaveManager` takes any `SaveAdapter`, so persistent online storage can replace `localStorage` without touching game code.

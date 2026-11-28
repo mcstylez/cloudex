@@ -20,6 +20,8 @@ export interface BuildContext {
   room: RoomState;
   player: Player;
   pick(wx: number, wy: number, filter?: (p: Placement) => boolean): Placement | null;
+  /** copies of an item in storage (owned but not placed) */
+  available(id: string): number;
 }
 
 export interface BuildTarget {
@@ -51,6 +53,10 @@ export class BuildMode {
   selectFromCatalog(id: string): void {
     const def = Catalog.get(id);
     if (!def) return;
+    if (this.ctx.available(id) <= 0) {
+      events.emit('toast', { text: `No ${def.name} in storage`, bad: true });
+      return;
+    }
     if (this.held) this.cancel(true);
     this.held = { def, dir: 0, src: null, children: [], turns: 0 };
     this.updateTarget();
@@ -79,7 +85,7 @@ export class BuildMode {
     this.target = null;
     if (src) events.emit('furniture:removed', { uid: src.uid, item: src, remote: false });
     events.emit('build:held', { id: null });
-    events.emit('toast', { text: (src ? 'Removed ' : 'Discarded ') + def.name });
+    events.emit('toast', { text: src ? `${def.name} returned to storage` : `Put away ${def.name}` });
     return true;
   }
   rotate(): void {
@@ -117,7 +123,7 @@ export class BuildMode {
     const it = this.ctx.room.get(this.hover);
     if (!it) return;
     P.removeWithChildren(this.ctx.room, it.uid);
-    events.emit('toast', { text: 'Removed ' + Catalog.def(it.id).name });
+    events.emit('toast', { text: `${Catalog.def(it.id).name} returned to storage` });
     this.hover = null;
   }
 
@@ -181,7 +187,7 @@ export class BuildMode {
       const wasNew = !this.held.src;
       const res = P.place(this.ctx.room, this.held, t.x, t.y, { player: this.ctx.player.occupied() });
       if (!res.ok) return;
-      if (wasNew && shift) {
+      if (wasNew && shift && this.ctx.available(def.id) > 0) {
         this.held = { def, dir: this.held.dir, src: null, children: [], turns: 0 };
         this.updateTarget();
       } else {

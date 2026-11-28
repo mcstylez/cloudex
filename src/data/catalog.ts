@@ -56,6 +56,10 @@ export interface ItemDef {
   toggle?: boolean;
   defaultOn?: boolean;
   backWall?: boolean;
+  /** non-toggle interaction triggered with E / click (e.g. the quest board) */
+  interact?: 'quests';
+  /** shop price in gold bars */
+  price: number;
   anim?: number;
   animFps?: number;
   wall?: { pxW: number; pxH: number; y: number };
@@ -79,12 +83,13 @@ export const CATEGORIES: CategoryDef[] = [
   { id: 'plants', name: 'Plants', icon: 'tall_plant' },
   { id: 'wall', name: 'Wall Decor', icon: 'painting_landscape' },
   { id: 'decor', name: 'Ornaments', icon: 'potion_set' },
+  { id: 'utility', name: 'Utility', icon: 'quest_board' },
 ];
 
 const WARM = 'warm';
 const FLAME = '#ffb35c';
 
-const RAW: Array<Omit<ItemDef, 'layer' | 'solid' | 'up'> & { layer?: Layer; up?: number }> = [
+const RAW: Array<Omit<ItemDef, 'layer' | 'solid' | 'up' | 'price'> & { layer?: Layer; up?: number; price?: number }> = [
   // ---- beds
   { id: 'single_bed', name: 'Cottage Single Bed', cat: 'beds', w: 1, h: 2, up: 8, rot: 4, desc: 'A snug oak bed with a cornflower quilt.', art: (g, v, W, H, s) => FA.bed(g, v, W, H, s, opts({ wood: WOOD.oak, quilt: FAB.blue })) },
   { id: 'double_bed', name: 'Rosewood Double Bed', cat: 'beds', w: 2, h: 2, up: 8, rot: 4, desc: 'Cherrywood frame, crimson patchwork quilt.', art: (g, v, W, H, s) => FA.bed(g, v, W, H, s, opts({ wood: WOOD.cherry, quilt: FAB.red, double: true })) },
@@ -117,7 +122,7 @@ const RAW: Array<Omit<ItemDef, 'layer' | 'solid' | 'up'> & { layer?: Layer; up?:
   { id: 'candle', name: 'Pewter Candle', cat: 'lighting', layer: 'small', w: 1, h: 1, up: 10, rot: 1, toggle: true, anim: 4, animFps: 8, light: { up: 16, radius: 36, color: FLAME, intensity: 0.65, flicker: 0.15 }, desc: 'A single flickering flame.', art: FA.candle },
   { id: 'crystal_ball', name: 'Scrying Orb', cat: 'lighting', layer: 'small', w: 1, h: 1, up: 10, rot: 1, toggle: true, anim: 4, animFps: 4, light: { up: 12, radius: 44, color: '#b48cff', intensity: 0.7, flicker: 0.05 }, desc: 'Swirls with arcane light.', art: FA.crystalBall },
   { id: 'wall_sconce', name: 'Brass Wall Sconce', cat: 'lighting', layer: 'wall', w: 1, h: 1, rot: 1, toggle: true, anim: 4, animFps: 8, wall: { pxW: 16, pxH: 18, y: 10 }, light: { wx: 8, wy: 5, radius: 52, color: FLAME, intensity: 0.7, flicker: 0.1 }, desc: 'A candle in a brass cup.', art: FA.wallSconce },
-  { id: 'fireplace', name: 'Hearthstone Fireplace', cat: 'lighting', w: 3, h: 1, up: 30, rot: 1, backWall: true, toggle: true, anim: 4, animFps: 8, surface: true, surfaceH: 31, light: { up: 12, radius: 96, color: '#ff9a48', intensity: 1.0, flicker: 0.14 }, desc: 'Must stand against the back wall.', art: FA.fireplace },
+  { id: 'fireplace', name: 'Hearthstone Fireplace', cat: 'lighting', w: 3, h: 1, up: 40, price: 180, rot: 1, backWall: true, toggle: true, anim: 4, animFps: 8, surface: true, surfaceH: 31, light: { up: 12, radius: 96, color: '#ff9a48', intensity: 1.0, flicker: 0.14 }, desc: 'Must stand against the back wall.', art: FA.fireplace },
   // ---- rugs
   { id: 'rug_round', name: 'Round Crimson Rug', cat: 'rugs', layer: 'rug', w: 2, h: 2, rot: 1, desc: 'Walkable.', art: (g, v, W, H, s) => FA.rugRound(g, v, W, H, s, opts({ border: '#7a2632', trim: '#d9b25a', field: '#a83c48', accent: '#5a1820' })) },
   { id: 'rug_ornate', name: 'Grand Azure Rug', cat: 'rugs', layer: 'rug', w: 4, h: 3, rot: 2, desc: 'Walkable. Hand-knotted medallion.', art: (g, v, W, H, s) => FA.rugRect(g, v, W, H, s, opts({ border: '#1e2c50', trim: '#d9b25a', field: '#2d4478', accent: '#a83c48', fringe: '#efe3c6', pattern: 'medallion' })) },
@@ -142,14 +147,24 @@ const RAW: Array<Omit<ItemDef, 'layer' | 'solid' | 'up'> & { layer?: Layer; up?:
   // ---- ornaments
   { id: 'book_stack', name: 'Stack of Tomes', cat: 'decor', layer: 'small', w: 1, h: 1, up: 10, rot: 1, desc: 'One of them is open.', art: FA.bookStack },
   { id: 'potion_set', name: 'Potion Bottles', cat: 'decor', layer: 'small', w: 1, h: 1, up: 10, rot: 1, desc: 'Do not drink the blue one.', art: FA.potionSet },
+  // ---- utility
+  { id: 'quest_board', name: 'Quest Board', cat: 'utility', w: 2, h: 1, up: 26, rot: 1, interact: 'quests', price: 60, desc: 'Notices, bounties and requests from the realm. Press E to read.', art: FA.questBoard },
   { id: 'tea_set', name: 'Porcelain Tea Set', cat: 'decor', layer: 'small', w: 1, h: 1, up: 8, rot: 1, desc: 'Still warm.', art: FA.teaSet },
 ];
 
+
+/** Default shop price: category base plus a little per tile, rounded to 5. */
+const BASE_PRICE: Record<string, number> = { beds: 40, seating: 18, tables: 22, storage: 28, lighting: 24, rugs: 10, plants: 12, wall: 16, decor: 8, utility: 40 };
+function defaultPrice(it: { cat: string; w: number; h: number; layer?: Layer }): number {
+  const tiles = it.layer === 'wall' ? it.w : it.w * it.h;
+  return Math.round(((BASE_PRICE[it.cat] ?? 20) + tiles * 6) / 5) * 5;
+}
 
 export const ITEMS: ItemDef[] = RAW.map((it) => {
   const layer: Layer = it.layer ?? 'floor';
   return {
     ...it,
+    price: it.price ?? defaultPrice(it),
     layer,
     up: it.up ?? 0,
     solid: layer === 'floor' || layer === 'small',
