@@ -1,0 +1,323 @@
+class_name CategoryPanel
+extends RefCounted
+## Category/page definitions and the logic that fills CreatorUI for each page.
+## Adding a new category = adding an entry to CATEGORIES (+ a library JSON).
+
+const PAIRED := ["up", "down", "left", "right", "bigger", "smaller", "wider", "narrower", "rot_ccw", "rot_cw", "asym_up", "asym_down", "reset"]
+const SINGLE := ["up", "down", "left", "right", "bigger", "smaller", "wider", "narrower", "rot_ccw", "rot_cw", "reset"]
+const C1 := Color("f2a33a")
+const C2 := Color("6cc04a")
+const C3 := Color("4aa8e0")
+const C4 := Color("e06a8a")
+const C5 := Color("a07ad8")
+
+const CATEGORIES := [
+	{"id": "face", "name": "FACE SHAPE", "tab": "face", "focus": "face", "pages": [
+		{"name": "Shape", "color": C1, "grid": {"lib": "head_shapes", "slot": "head", "size": Vector2(34, 36)}, "palette": {"name": "skin", "target": "head"}}]},
+	{"id": "hair", "name": "HAIR", "tab": "hair", "focus": "face", "pages": [
+		{"name": "Style", "color": C1, "grid": {"lib": "hairstyles", "slot": "hair", "size": Vector2(44, 38)}, "palette": {"name": "hair", "target": "hair"}, "adjust": {"slot": "hair", "actions": ["flip", "reset"]}}]},
+	{"id": "eyebrows", "name": "EYEBROWS", "tab": "brow", "focus": "face", "pages": [
+		{"name": "Type", "color": C1, "grid": {"lib": "eyebrows", "slot": "eyebrows", "size": Vector2(38, 24)}, "palette": {"name": "hair", "target": "eyebrows"}, "adjust": {"slot": "eyebrows", "actions": PAIRED}}]},
+	{"id": "eyes", "name": "EYES", "tab": "eye", "focus": "face", "pages": [
+		{"name": "Type", "color": C1, "grid": {"lib": "eyes", "slot": "eyes", "size": Vector2(38, 30)}, "palette": {"name": "eyes", "target": "eyes"}, "adjust": {"slot": "eyes", "actions": PAIRED}}]},
+	{"id": "nose", "name": "NOSE", "tab": "nose", "focus": "face", "pages": [
+		{"name": "Type", "color": C1, "grid": {"lib": "noses", "slot": "nose", "size": Vector2(34, 30)}, "adjust": {"slot": "nose", "actions": SINGLE}}]},
+	{"id": "mouth", "name": "MOUTH", "tab": "mouth", "focus": "face", "pages": [
+		{"name": "Type", "color": C1, "grid": {"lib": "mouths", "slot": "mouth", "size": Vector2(40, 26)}, "palette": {"name": "lips", "target": "mouth"}, "adjust": {"slot": "mouth", "actions": SINGLE}}]},
+	{"id": "extras", "name": "ACCESSORIES", "tab": "glasses", "focus": "face", "pages": [
+		{"name": "Glasses", "color": C1, "grid": {"lib": "glasses", "slot": "glasses", "size": Vector2(70, 28)}, "palette": {"name": "glasses", "target": "glasses"}, "adjust": {"slot": "glasses", "actions": ["up", "down", "bigger", "smaller", "wider", "narrower", "reset"]}},
+		{"name": "Tache", "color": C2, "grid": {"lib": "mustaches", "slot": "mustache", "size": Vector2(46, 24)}, "palette": {"name": "hair", "target": "facial_hair"}, "adjust": {"slot": "mustache", "actions": ["up", "down", "bigger", "smaller", "wider", "narrower", "reset"]}},
+		{"name": "Beard", "color": C3, "grid": {"lib": "beards", "slot": "beard", "size": Vector2(40, 32)}, "palette": {"name": "hair", "target": "facial_hair"}, "adjust": {"slot": "beard", "actions": ["up", "down", "bigger", "smaller", "wider", "narrower", "reset"]}},
+		{"name": "Mole", "color": C4, "grid": {"lib": "moles", "slot": "mole", "size": Vector2(34, 30)}, "adjust": {"slot": "mole", "actions": ["up", "down", "left", "right", "bigger", "smaller", "reset"]}},
+		{"name": "Cheek", "color": C5, "grid": {"lib": "cheeks", "slot": "cheeks", "size": Vector2(34, 30)}, "adjust": {"slot": "cheeks", "actions": ["up", "down", "left", "right", "bigger", "smaller", "reset"]}}]},
+	{"id": "body", "name": "BODY", "tab": "body", "focus": "body", "pages": [
+		{"name": "Build", "color": C1, "custom": "build"},
+		{"name": "Shirt", "color": C2, "custom": "swatch_page", "palette": {"name": "clothing", "target": "shirt"}},
+		{"name": "Trouser", "color": C3, "custom": "swatch_page", "palette": {"name": "trousers", "target": "trousers"}},
+		{"name": "Hem", "color": C4, "custom": "swatch_page", "palette": {"name": "shoes", "target": "shoes"}}]},
+	{"id": "profile", "name": "SAVE & LOAD", "tab": "disk", "focus": "body", "pages": [
+		{"name": "Profile", "color": C1, "custom": "profile"}]},
+]
+
+var ui: CreatorUI
+var ctl  # CreatorController (untyped to avoid a cyclic class reference)
+var cat_index := 0
+var page_index := 0
+var thumbs: ThumbnailRenderer
+var _hair_thumb_key := ""
+var _steppers := {}
+var _name_edit: LineEdit
+var _saved_box: GridContainer
+var _status: Label
+
+func _init(p_ui: CreatorUI, p_ctl, p_thumbs: ThumbnailRenderer) -> void:
+	ui = p_ui
+	ctl = p_ctl
+	thumbs = p_thumbs
+	thumbs.thumbnail_ready.connect(_on_thumb)
+	ui.build_tabs(CATEGORIES)
+	ui.grid.option_selected.connect(_on_option)
+	ui.palette.color_picked.connect(_on_color)
+	ui.adjust.adjust.connect(_on_adjust)
+	ui.strip.page_selected.connect(func(i): show_page(cat_index, i))
+
+func category() -> Dictionary:
+	return CATEGORIES[cat_index]
+
+func page() -> Dictionary:
+	return category()["pages"][page_index]
+
+func show_page(ci: int, pi := 0) -> void:
+	cat_index = clampi(ci, 0, CATEGORIES.size() - 1)
+	page_index = clampi(pi, 0, category()["pages"].size() - 1)
+	var cat := category()
+	var pg := page()
+	ui.select_tab(cat_index)
+	ui.header.text = cat["name"]
+	ui.page_label.text = pg["name"].to_upper() if cat["pages"].size() > 1 else ""
+	var names := []
+	var colors := []
+	for p in cat["pages"]:
+		names.append(p["name"])
+		colors.append(p["color"])
+	ui.strip.set_pages(names, colors)
+	ui.strip.set_current(page_index)
+	ctl.preview.set_focus(cat["focus"])
+	ui.clear_custom()
+	_steppers.clear()
+	if pg.has("grid"):
+		ui.show_grid(true)
+		_fill_grid(pg["grid"])
+	else:
+		ui.show_grid(false)
+		match pg.get("custom", ""):
+			"build":
+				_build_body_page()
+			"swatch_page":
+				_build_swatch_page(pg)
+			"profile":
+				_build_profile_page()
+	ui.set_lower(pg.has("palette") and pg.get("custom", "") != "swatch_page", pg.has("adjust"))
+	if pg.has("palette"):
+		ui.palette.set_colors(FeatureDB.palette(pg["palette"]["name"]), 12)
+	if pg.has("adjust"):
+		ui.adjust.set_actions(pg["adjust"]["actions"])
+	refresh_selection(true)
+
+func next_page() -> void:
+	if page_index + 1 < category()["pages"].size():
+		show_page(cat_index, page_index + 1)
+	else:
+		show_page((cat_index + 1) % CATEGORIES.size(), 0)
+
+func prev_page() -> bool:
+	if page_index > 0:
+		show_page(cat_index, page_index - 1)
+		return true
+	if cat_index > 0:
+		show_page(cat_index - 1, CATEGORIES[cat_index - 1]["pages"].size() - 1)
+		return true
+	return false
+
+# ---------------------------------------------------------------- grids
+func _fill_grid(g: Dictionary) -> void:
+	var lib: String = g["lib"]
+	var items := []
+	var d: CharacterData = ctl.data
+	for it in FeatureDB.items(lib):
+		var id: String = it["id"]
+		var icon: Texture2D = null
+		match lib:
+			"head_shapes":
+				icon = Icons.face_shape(id)
+			"eyes":
+				icon = Icons.feature("eyes", id, d.f("eyes").color, false)
+			"eyebrows":
+				icon = Icons.feature("eyebrows", id)
+			"noses":
+				icon = Icons.feature("noses", id)
+			"mouths":
+				icon = Icons.feature("mouths", id, Color.BLACK, false)
+			"glasses":
+				icon = Icons.feature("glasses", id, Color.BLACK, false)
+			"mustaches":
+				icon = Icons.feature("mustaches", id)
+			"beards":
+				icon = Icons.feature("beards", id, Color.BLACK, true, true)
+			"cheeks":
+				icon = Icons.cheeks(id, d.skin_color)
+			"moles":
+				icon = Icons.mole(id)
+		if icon != null and icon.get_width() <= 3 and lib != "moles":
+			icon = null  # empty art ("None") -> the button shows its name instead
+		items.append({"id": id, "icon": icon, "tooltip": it.get("name", id)})
+	ui.grid.set_items(items, g.get("size", Vector2(38, 32)))
+	if lib == "hairstyles":
+		_request_hair_thumbs()
+
+func _request_hair_thumbs(force := true) -> void:
+	var d: CharacterData = ctl.data
+	var key := "%s|%s|%s|%s" % [d.f("head").id, d.f("hair").color.to_html(), d.skin_color.to_html(), d.f("hair").flip]
+	if not force and key == _hair_thumb_key:
+		return
+	_hair_thumb_key = key
+	thumbs.clear_queue()
+	for id in FeatureDB.ids("hairstyles"):
+		var td := CharacterData.new()
+		td.f("head").id = d.f("head").id
+		td.f("head").color = d.skin_color
+		td.f("hair").id = id
+		td.f("hair").color = d.f("hair").color
+		td.f("hair").flip = d.f("hair").flip
+		td.f("eyebrows").color = d.f("eyebrows").color
+		thumbs.request(_hair_thumb_key + "#" + id, td)
+
+func _on_thumb(key: String, tex: Texture2D) -> void:
+	var parts := key.split("#")
+	if parts.size() == 2 and parts[0] == _hair_thumb_key and page().get("grid", {}).get("lib", "") == "hairstyles":
+		ui.grid.set_icon(parts[1], tex)
+
+func _on_option(id: String) -> void:
+	var slot: String = page()["grid"]["slot"]
+	ctl.set_feature_id(slot, id)
+
+func _on_color(c: Color) -> void:
+	ctl.set_color(page()["palette"]["target"], c)
+
+func _on_adjust(action: String) -> void:
+	ctl.adjust_feature(page()["adjust"]["slot"], action)
+
+## Re-sync widget states with the current data (after edits, undo or load).
+func refresh_selection(scroll := false) -> void:
+	var pg := page()
+	var d: CharacterData = ctl.data
+	if pg.has("grid"):
+		ui.grid.set_selected(d.f(pg["grid"]["slot"]).id, scroll)
+	if pg.has("palette"):
+		ui.palette.set_selected(ctl.get_color(pg["palette"]["target"]))
+	for k in _steppers:
+		_steppers[k].set_value(d.height if k == "height" else d.body_width)
+	if _name_edit and _name_edit.text != d.character_name:
+		_name_edit.text = d.character_name
+
+## Some icons depend on colours (eye colour, skin, hair) -> rebuild after colour edits.
+func on_data_changed(what: String) -> void:
+	var lib: String = page().get("grid", {}).get("lib", "")
+	if (what == "eyes" and lib == "eyes") or (what == "head" and lib == "cheeks"):
+		_fill_grid(page()["grid"])
+	elif lib == "hairstyles" and what in ["hair", "head", "all"]:
+		_request_hair_thumbs(false)
+	refresh_selection()
+
+# ---------------------------------------------------------------- custom pages
+func _section(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	ui.custom_area.add_child(l)
+	return l
+
+func _build_body_page() -> void:
+	_section("HEIGHT AND BUILD")
+	for key in ["height", "width"]:
+		var s := Stepper.new("HEIGHT" if key == "height" else "BUILD")
+		var k: String = key
+		s.step.connect(func(dlt): ctl.set_body(k, dlt))
+		ui.custom_area.add_child(s)
+		_steppers[key] = s
+	var hint := Label.new()
+	hint.text = "The head always stays big!"
+	hint.add_theme_color_override("font_color", RetroTheme.TEXT.lightened(0.35))
+	ui.custom_area.add_child(hint)
+
+func _build_swatch_page(pg: Dictionary) -> void:
+	_section(pg["name"].to_upper() + " COLOUR")
+	var pal := ColorPalette.new()
+	pal.swatch_size = Vector2(36, 24)
+	pal.set_colors(FeatureDB.palette(pg["palette"]["name"]), 6)
+	pal.set_selected(ctl.get_color(pg["palette"]["target"]))
+	var target: String = pg["palette"]["target"]
+	pal.color_picked.connect(func(c):
+		ctl.set_color(target, c)
+		pal.set_selected(c))
+	ui.custom_area.add_child(pal)
+
+func _build_profile_page() -> void:
+	var row := HBoxContainer.new()
+	var l := Label.new()
+	l.text = "NAME"
+	row.add_child(l)
+	_name_edit = LineEdit.new()
+	_name_edit.max_length = 16
+	_name_edit.placeholder_text = "optional"
+	_name_edit.custom_minimum_size = Vector2(120, 18)
+	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name_edit.text = ctl.data.character_name
+	_name_edit.text_changed.connect(func(t): ctl.set_character_name(t))
+	row.add_child(_name_edit)
+	ui.custom_area.add_child(row)
+	var actions := HBoxContainer.new()
+	for spec in [["SAVE", "save"], ["NEW", "new"], ["RANDOM", "random"], ["RESET", "reset"]]:
+		var b := Button.new()
+		b.text = spec[0]
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(0, 18)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_stylebox_override("pressed", RetroTheme.button_pressed())
+		var act: String = spec[1]
+		b.pressed.connect(func(): ctl.profile_action(act))
+		actions.add_child(b)
+	ui.custom_area.add_child(actions)
+	_status = _section("SAVED CHARACTERS")
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_saved_box = GridContainer.new()
+	_saved_box.columns = 2
+	_saved_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_saved_box)
+	ui.custom_area.add_child(scroll)
+	refresh_saved()
+
+func set_status(t: String) -> void:
+	if _status and is_instance_valid(_status):
+		_status.text = t
+
+func refresh_saved() -> void:
+	if _saved_box == null or not is_instance_valid(_saved_box):
+		return
+	for c in _saved_box.get_children():
+		_saved_box.remove_child(c)
+		c.queue_free()
+	var list := CharacterSaveManager.list_saved()
+	if list.is_empty():
+		var l := Label.new()
+		l.text = "(nothing saved yet)"
+		_saved_box.add_child(l)
+		return
+	for e in list:
+		var row := HBoxContainer.new()
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var b := Button.new()
+		b.text = e["name"] if e["name"] != "" else "NO NAME"
+		b.icon = e["thumb"]
+		b.expand_icon = false
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.tooltip_text = "Load " + b.text
+		b.custom_minimum_size = Vector2(110, 30)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.focus_mode = Control.FOCUS_NONE
+		b.clip_text = true
+		if ctl.data.uid == e["uid"]:
+			b.add_theme_stylebox_override("normal", RetroTheme.button_selected())
+		var path: String = e["path"]
+		b.pressed.connect(func(): ctl.load_character(path))
+		row.add_child(b)
+		var del := Button.new()
+		del.text = "X"
+		del.tooltip_text = "Delete"
+		del.focus_mode = Control.FOCUS_NONE
+		del.custom_minimum_size = Vector2(16, 30)
+		var uid: String = e["uid"]
+		del.pressed.connect(func(): ctl.delete_character(uid))
+		row.add_child(del)
+		_saved_box.add_child(row)

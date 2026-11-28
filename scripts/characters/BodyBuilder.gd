@@ -83,8 +83,9 @@ static func apply(ch: Node3D, data: CharacterData, head: HeadShape) -> void:
 	var tkey := "torso|%.3f|%.3f" % [d.torso, ws]
 	var torso_mesh := _cached(tkey, func():
 		var t: float = d.torso
+		# broad flat shoulders directly under the head: no neck
 		var prof := [Vector2(0.001, -0.06), Vector2(0.27, -0.05), Vector2(0.285, 0.02),
-			Vector2(0.265, t * 0.40), Vector2(0.235, t * 0.72), Vector2(0.215, t * 0.88), Vector2(0.17, t * 0.97), Vector2(0.10, t * 1.0), Vector2(0.001, t * 1.01)]
+			Vector2(0.27, t * 0.45), Vector2(0.255, t * 0.78), Vector2(0.245, t * 0.92), Vector2(0.20, t * 0.99), Vector2(0.001, t * 1.01)]
 		return MeshKit.lathe(prof, 10, ws, 0.74))
 	attach(r.Spine, torso_mesh, shirt, "Torso")
 	# trousers: one slightly flared tube from the shirt hem to the ground

@@ -1,0 +1,97 @@
+extends Node
+## Headless functional test of the creator:
+##   godot --headless --path . res://scenes/tests/CreatorSelfTest.tscn
+## Selects every option of every category, presses every adjust button, checks
+## that the data changes, round-trips save/load and builds characters without UI.
+
+var creator
+var fails := 0
+var checks := 0
+
+func ok(cond: bool, msg: String) -> void:
+	checks += 1
+	if not cond:
+		fails += 1
+		print("FAIL: ", msg)
+
+func _ready() -> void:
+	creator = load("res://scenes/creator/CharacterCreator.tscn").instantiate()
+	add_child(creator)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var ctl = creator
+	var panel: CategoryPanel = ctl.panel
+	# every grid option in every page
+	for ci in CategoryPanel.CATEGORIES.size():
+		var cat: Dictionary = CategoryPanel.CATEGORIES[ci]
+		for pi in cat["pages"].size():
+			panel.show_page(ci, pi)
+			var pg: Dictionary = cat["pages"][pi]
+			if pg.has("grid"):
+				var slot: String = pg["grid"]["slot"]
+				var ids := FeatureDB.ids(pg["grid"]["lib"])
+				ok(ctl.ui.grid._buttons.size() == ids.size(), "%s grid has all %d buttons" % [slot, ids.size()])
+				for id in ids:
+					ctl.ui.grid._buttons[id].emit_signal("pressed")
+					ok(ctl.data.f(slot).id == id, "select %s -> %s" % [slot, id])
+					ok(ctl.ui.grid._buttons[id].button_pressed, "button highlighted %s" % id)
+			if pg.has("palette"):
+				var pal := FeatureDB.palette(pg["palette"]["name"])
+				var c: Color = pal[pal.size() - 1]
+				ctl.set_color(pg["palette"]["target"], c)
+				ok(ctl.get_color(pg["palette"]["target"]).is_equal_approx(c), "colour %s" % pg["palette"]["target"])
+			if pg.has("adjust"):
+				var slot2: String = pg["adjust"]["slot"]
+				for a in pg["adjust"]["actions"]:
+					if a == "reset":
+						continue
+					var before := JSON.stringify(ctl.data.f(slot2).to_dict())
+					ctl.ui.adjust.emit_signal("adjust", a)
+					ok(before != JSON.stringify(ctl.data.f(slot2).to_dict()), "adjust %s %s changes data" % [slot2, a])
+				ctl.adjust_feature(slot2, "reset")
+				var f: FeatureSettings = ctl.data.f(slot2)
+				ok(f.x == 0 and f.y == 0 and f.scale == 0 and f.rot == 0 and f.asym == 0, "reset %s" % slot2)
+	# body
+	ctl.set_body("height", 2)
+	ctl.set_body("width", -1)
+	ok(ctl.data.height == 2 and ctl.data.body_width == -1, "body steppers")
+	# undo / redo
+	var snap := JSON.stringify(ctl.data.to_dict())
+	ctl.set_feature_id("eyes", "eye_round")
+	ctl.undo()
+	ok(JSON.stringify(ctl.data.to_dict()) == snap, "undo restores exactly")
+	ctl.redo()
+	ok(ctl.data.f("eyes").id == "eye_round", "redo")
+	# save / load exact round trip
+	ctl.set_character_name("Tester")
+	ctl.adjust_feature("eyes", "up")
+	ctl.adjust_feature("eyes", "rot_cw")
+	ctl.adjust_feature("mouth", "wider")
+	var expect := JSON.stringify(ctl.data.to_dict())
+	ok(CharacterSaveManager.save_character(ctl.data), "save")
+	var path: String = CharacterSaveManager.DIR + ctl.data.uid + ".json"
+	var loaded := CharacterSaveManager.load_file(path)
+	var d1: Dictionary = ctl.data.to_dict()
+	var d2: Dictionary = loaded.to_dict()
+	d1.erase("modified")
+	d2.erase("modified")
+	ok(JSON.stringify(d1) == JSON.stringify(d2), "save/load round trip is exact")
+	ctl.profile_action("random")
+	ctl.load_character(path)
+	var d3: Dictionary = ctl.data.to_dict()
+	d3.erase("modified")
+	ok(JSON.stringify(d3) == JSON.stringify(d1), "load into creator is exact")
+	ok(CharacterSaveManager.list_saved().size() >= 1, "listed in library")
+	# validation of bad data
+	var bad := CharacterData.from_dict({"features": {"eyes": {"id": "nope", "y": 999}}, "body": {"height": 50}})
+	ok(bad.f("eyes").id == FeatureDB.default_id("eyes") and bad.f("eyes").y == 12 and bad.height == 5, "validation clamps/falls back")
+	# standalone characters without the creator
+	for i in 30:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = i
+		var ch := CharacterBuilder.build(CharacterData.random(rng))
+		add_child(ch)
+		ok(ch.rig.size() == MiiCharacter.JOINTS.size(), "standalone rig %d" % i)
+	CharacterSaveManager.delete_character(ctl.data.uid)
+	print("SELFTEST checks=%d fails=%d" % [checks, fails])
+	get_tree().quit(1 if fails > 0 else 0)
