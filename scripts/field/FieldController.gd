@@ -1,0 +1,238 @@
+class_name FieldController
+extends Node3D
+## The field: every saved character wanders about. Tap/click one and it falls
+## over, and an overview card (name, traits, stats) opens with an EDIT button
+## that takes that character back into the creator.
+
+const CREATOR_SCENE := "res://scenes/creator/CharacterCreator.tscn"
+const AREA := Rect2(-6.5, -4.5, 13, 9)
+
+var camera := Camera3D.new()
+var walkers: Array = []
+var ui := CanvasLayer.new()
+var card: PanelContainer
+var _selected: FieldWalker
+
+func _ready() -> void:
+	_build_world()
+	_build_ui()
+	var saved := CharacterSaveManager.list_saved()
+	var i := 0
+	for e in saved:
+		var d := CharacterSaveManager.load_file(e["path"])
+		if d == null:
+			continue
+		_spawn(d, i)
+		i += 1
+	if walkers.is_empty():
+		_show_message("Nobody here yet! Press NEW CHARACTER to make someone.")
+
+func _build_world() -> void:
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	camera.fov = 38
+	camera.position = Vector3(0, 11.5, 13.5)
+	add_child(camera)
+	camera.look_at(Vector3(0, 0.6, 0.3))
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, -30, 0)
+	sun.light_energy = 0.75
+	sun.shadow_enabled = false
+	add_child(sun)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color("bfe08a")
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color.WHITE
+	env.environment.ambient_light_energy = 0.55
+	add_child(env)
+	# grassy ground with a soft speckled texture
+	var cv := PixelCanvas.new(64, 64, Color("c4e290"), 2)
+	for k in 600:
+		var x := PixelCanvas.hash_f(k, 1) * 64.0
+		var y := PixelCanvas.hash_f(k, 2) * 64.0
+		var c := Color("b2d47c") if k % 3 else Color("d2ec9e")
+		cv.ellipse(x, y, 0.6 + PixelCanvas.hash_f(k, 3), 0.4 + PixelCanvas.hash_f(k, 4) * 0.5, c)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = cv.texture()
+	mat.uv1_scale = Vector3(6, 6, 1)
+	mat.roughness = 1.0
+	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var ground := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(60, 60)
+	ground.mesh = pm
+	ground.material_override = mat
+	add_child(ground)
+
+func _spawn(d: CharacterData, i: int) -> void:
+	var ch := CharacterBuilder.build(d, false)
+	add_child(ch)
+	ch.position = Vector3(randf_range(AREA.position.x, AREA.end.x), 0, randf_range(AREA.position.y, AREA.end.y))
+	ch.scale = Vector3.ONE * 0.8
+	# click target
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.85
+	cap.height = 3.6
+	shape.shape = cap
+	shape.position = Vector3(0, 1.8, 0)
+	body.add_child(shape)
+	ch.add_child(body)
+	var w := FieldWalker.new()
+	w.name = "Walker"
+	ch.add_child(w)
+	w.setup(ch, d, AREA, i * 7919 + 13)
+	body.set_meta("walker", w)
+	walkers.append(w)
+
+func _unhandled_input(e: InputEvent) -> void:
+	var pos := Vector2(-1, -1)
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		pos = e.position
+	elif e is InputEventScreenTouch and e.pressed:
+		pos = e.position
+	if pos.x < 0.0:
+		return
+	var from := camera.project_ray_origin(pos)
+	var to := from + camera.project_ray_normal(pos) * 100.0
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to))
+	if hit.is_empty() or not hit["collider"].has_meta("walker"):
+		return
+	var w: FieldWalker = hit["collider"].get_meta("walker")
+	w.knock_over()
+	_open_card(w)
+
+# ---------------------------------------------------------------- UI
+func _build_ui() -> void:
+	add_child(ui)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = RetroTheme.get_theme()
+	ui.add_child(root)
+	var bar := HBoxContainer.new()
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_left = 8
+	bar.offset_right = -8
+	bar.offset_top = 8
+	bar.add_theme_constant_override("separation", 6)
+	root.add_child(bar)
+	var title := Label.new()
+	title.text = "THE FIELD"
+	title.add_theme_stylebox_override("normal", RetroTheme.plaque())
+	title.add_theme_color_override("font_color", RetroTheme.BEIGE_LIGHT)
+	bar.add_child(title)
+	var hint := Label.new()
+	hint.text = "tap someone!"
+	hint.add_theme_color_override("font_color", Color("4a6a2a"))
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(hint)
+	var new_btn := Button.new()
+	new_btn.text = "NEW CHARACTER"
+	new_btn.focus_mode = Control.FOCUS_NONE
+	new_btn.add_theme_stylebox_override("normal", RetroTheme.gold_box())
+	new_btn.add_theme_stylebox_override("hover", RetroTheme.gold_box())
+	new_btn.add_theme_stylebox_override("pressed", RetroTheme.gold_box_pressed())
+	new_btn.pressed.connect(func(): _edit(CharacterData.new()))
+	bar.add_child(new_btn)
+	card = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", RetroTheme.bevel_box(RetroTheme.BEIGE, RetroTheme.BEIGE_LIGHT, RetroTheme.BEIGE_SHADE, RetroTheme.BORDER, false, 8))
+	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	card.offset_left = -236
+	card.offset_right = -10
+	card.offset_top = -140
+	card.offset_bottom = 140
+	card.visible = false
+	root.add_child(card)
+
+func _show_message(text: String) -> void:
+	for c in card.get_children():
+		c.queue_free()
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	card.add_child(l)
+	card.visible = true
+
+func _open_card(w: FieldWalker) -> void:
+	_selected = w
+	for c in card.get_children():
+		card.remove_child(c)
+		c.queue_free()
+	var d := w.data
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	card.add_child(vb)
+	var name_l := Label.new()
+	name_l.text = d.character_name if d.character_name != "" else "NO NAME"
+	name_l.add_theme_stylebox_override("normal", RetroTheme.plaque())
+	name_l.add_theme_color_override("font_color", RetroTheme.BEIGE_LIGHT)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(name_l)
+	var top := FeatureDB.get_def("tops", d.f("top").id)
+	var info := Label.new()
+	info.text = "Wearing: %s\\nHair: %s" % [top.get("name", "?"), FeatureDB.get_def("hairstyles", d.f("hair").id).get("name", "?")]
+	info.text = info.text.replace("\\n", "\n")
+	vb.add_child(info)
+	var any := false
+	for id in d.traits:
+		if id == "":
+			continue
+		any = true
+		var t := TraitSystem.def(id)
+		var row := HBoxContainer.new()
+		var ic := TextureRect.new()
+		ic.texture = TraitIcons.icon(id, 20)
+		row.add_child(ic)
+		var tl := Label.new()
+		tl.text = String(t["name"])
+		tl.tooltip_text = t["desc"]
+		tl.mouse_filter = Control.MOUSE_FILTER_PASS
+		row.add_child(tl)
+		vb.add_child(row)
+	if not any:
+		var nt := Label.new()
+		nt.text = "No traits yet."
+		vb.add_child(nt)
+	var tot := TraitSystem.totals(d.traits)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	for st in ["social", "drive", "combat", "looks", "hunger", "health"]:
+		var l := Label.new()
+		l.text = "%s %s%d" % [st.to_upper(), "+" if tot[st] > 0 else "", tot[st]]
+		l.custom_minimum_size = Vector2(96, 0)
+		grid.add_child(l)
+	vb.add_child(grid)
+	if TraitSystem.has_flag(d.traits, "charm_immune"):
+		var ci := Label.new()
+		ci.text = "Cannot be charmed."
+		ci.add_theme_color_override("font_color", Color("8a4a0a"))
+		vb.add_child(ci)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(spacer)
+	var row2 := HBoxContainer.new()
+	var edit := Button.new()
+	edit.text = "EDIT"
+	edit.focus_mode = Control.FOCUS_NONE
+	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	edit.add_theme_stylebox_override("normal", RetroTheme.gold_box())
+	edit.add_theme_stylebox_override("hover", RetroTheme.gold_box())
+	edit.pressed.connect(func(): _edit(d))
+	row2.add_child(edit)
+	var close := Button.new()
+	close.text = "CLOSE"
+	close.focus_mode = Control.FOCUS_NONE
+	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	close.pressed.connect(func(): card.visible = false)
+	row2.add_child(close)
+	vb.add_child(row2)
+	card.visible = true
+
+## Hand a character to the creator (it opens the autosave) and switch scenes.
+func _edit(d: CharacterData) -> void:
+	CharacterSaveManager.autosave(d)
+	get_tree().change_scene_to_file(CREATOR_SCENE)

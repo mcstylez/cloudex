@@ -46,17 +46,17 @@ const CATEGORIES := [
 		{"name": "Marks", "color": Color("d86a6a"), "grid": {"lib": "markings", "slot": "markings", "size": Vector2(36, 36)}, "palette": {"name": "ink", "target": "markings"}, "adjust": {"slot": "markings", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
 		{"name": "Mole", "color": C4, "grid": {"lib": "moles", "slot": "mole", "size": Vector2(34, 30)}, "adjust": {"slot": "mole", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
 		{"name": "Cheek", "color": C5, "grid": {"lib": "cheeks", "slot": "cheeks", "size": Vector2(34, 30)}, "adjust": {"slot": "cheeks", "actions": ["reset"]}, "sliders": CHEEK_SLIDERS}]},
-	{"id": "build", "name": "BUILD", "tab": "disk", "pages": [
-		{"name": "Build", "color": C1, "custom": "profile"}]},
 	{"id": "traits", "name": "TRAITS", "tab": "traits", "pages": [
 		{"name": "Traits", "color": C1, "custom": "traits"}]},
+	{"id": "name", "name": "NAME", "tab": "name", "pages": [
+		{"name": "Name", "color": C1, "custom": "name"}]},
 ]
 
 const STEPS := [
 	{"name": "STEP 1: BODY", "cats": [0, 1, 2, 3, 4, 5, 6]},
 	{"name": "STEP 2: CLOTHES & EXTRAS", "cats": [7, 8]},
-	{"name": "STEP 3: BUILD", "cats": [9]},
-	{"name": "STEP 4: TRAITS", "cats": [10]},
+	{"name": "STEP 3: TRAITS", "cats": [9]},
+	{"name": "STEP 4: NAME", "cats": [10]},
 ]
 
 var ui: CreatorUI
@@ -138,6 +138,8 @@ func show_page(ci: int, pi := 0) -> void:
 				_build_profile_page()
 			"traits":
 				_build_traits_page(pg)
+			"name":
+				_build_name_page()
 	ui.set_lower(pg.has("palette") and pg.get("custom", "") != "swatch_page", pg.has("adjust"))
 	if pg.has("palette"):
 		ui.palette.set_colors(FeatureDB.palette(pg["palette"]["name"]), 12)
@@ -162,6 +164,8 @@ func next_page() -> void:
 		show_page(cat_index, page_index + 1)
 	elif cat_index + 1 < CATEGORIES.size():
 		show_page(cat_index + 1, 0)
+	else:
+		ctl.finish()  # last page: off to the field
 
 func prev_page() -> bool:
 	if page_index > 0:
@@ -434,6 +438,36 @@ func refresh_saved() -> void:
 		del.pressed.connect(func(): ctl.delete_character(uid))
 		row.add_child(del)
 		_saved_box.add_child(row)
+
+# ---------------------------------------------------------------- name
+func _build_name_page() -> void:
+	_section("WHAT IS THEIR NAME?")
+	_name_edit = LineEdit.new()
+	_name_edit.max_length = 16
+	_name_edit.placeholder_text = "type a name"
+	_name_edit.custom_minimum_size = Vector2(0, 24)
+	_name_edit.text = ctl.data.character_name
+	_name_edit.text_changed.connect(func(t): ctl.set_character_name(t))
+	_name_edit.text_submitted.connect(func(_t): ctl.finish())
+	ui.custom_area.add_child(_name_edit)
+	var hint := Label.new()
+	hint.text = "Then head to the field to meet everyone you've made."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_color_override("font_color", RetroTheme.TEXT.lightened(0.3))
+	ui.custom_area.add_child(hint)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ui.custom_area.add_child(spacer)
+	var go := Button.new()
+	go.text = "NEXT  >"
+	go.custom_minimum_size = Vector2(0, 30)
+	go.focus_mode = Control.FOCUS_NONE
+	go.add_theme_stylebox_override("normal", RetroTheme.gold_box())
+	go.add_theme_stylebox_override("hover", RetroTheme.gold_box())
+	go.add_theme_stylebox_override("pressed", RetroTheme.gold_box_pressed())
+	go.pressed.connect(func(): ctl.finish())
+	ui.custom_area.add_child(go)
+	_name_edit.grab_focus.call_deferred()
 
 # ---------------------------------------------------------------- traits
 ## Two views: four big trait boxes, or (after pressing + / a box) one long

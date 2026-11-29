@@ -15,6 +15,7 @@ Open the folder in **Godot 4.3+** and press Play. The project opens straight int
 | Scene | Purpose |
 |---|---|
 | `scenes/creator/CharacterCreator.tscn` | The creator (main scene) |
+| `scenes/field/CharacterField.tscn` | The field: saved characters wander, tap to knock over, card with EDIT |
 | `scenes/tests/CharacterGallery.tscn` | Builds saved + random characters with no UI (village-style line-up) |
 | `scenes/tests/CreatorSelfTest.tscn` | Headless functional test (`godot --headless --path . res://scenes/tests/CreatorSelfTest.tscn`) |
 | `scenes/tests/RenderCheck.tscn` | Dev renders (`-- out=x.png mode=body|face|grid|hairgrid|headgrid yaw=40`) |
@@ -22,7 +23,8 @@ Open the folder in **Godot 4.3+** and press Play. The project opens straight int
 ## Controls
 
 - **Drag** the left preview to spin the character. It turns back to face you when you edit the face.
-- **Steps** (gold arrows on the top bar): Step 1 Body (height / width / back-width sliders, face shape, hair, eyebrows, eyes, nose, mouth), Step 2 Clothes & Accessories, Step 3 Build (name, BUILD, load, new, random).
+- **Steps** (gold arrows on the top bar): Step 1 Body (sliders, face shape, hair, eyebrows, eyes, nose, mouth), Step 2 Clothes & Accessories, Step 3 Traits, Step 4 Name. NEXT on the Name step adds the character and opens **the field**.
+- **The field** (`scenes/field/CharacterField.tscn`): every saved character wanders around. Tap/click one and it falls over and an overview card opens (outfit, traits, stat totals) with **EDIT** to reopen them in the creator. **NEW CHARACTER** starts a fresh one.
 - **Tabs**: the categories of the current step.
 - **Sliders** (smooth, click or drag): every face feature has size / width / up-down / left-right or spacing / rotate (and lopsided for eyes and brows). There are no movement buttons; each page has a reset button.
 - **Clothes**: 30 tops/outfits (T-shirts, polo, shirts, hoodies, jackets, jumper, uniforms, suit, tuxedo, dresses, maid outfit, overalls, pyjamas...) and 6 bottoms. Dresses continue as a skirt; suits, tracksuits, overalls, pyjamas and uniforms come with matching bottoms. Main colour + trim colour.

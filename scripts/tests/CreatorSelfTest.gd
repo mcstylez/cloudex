@@ -70,14 +70,14 @@ func _ready() -> void:
 		var bal: int = int(st.get("social", 0)) + int(st.get("drive", 0)) + int(st.get("combat", 0)) + int(st.get("looks", 0)) + int(st.get("health", 0)) - int(st.get("hunger", 0))
 		ok(bal == 0, "trait %s balanced" % t["id"])
 		ok(TraitIcons.icon(t["id"]) != null, "trait icon %s" % t["id"])
-	ctl.panel.show_page(10, 0)
+	ctl.panel.show_page(9, 0)
 	for i in 4:
 		ctl.set_trait(i, "")
 	ctl.set_trait(0, "trait_gay")
 	ok(ctl.data.traits[0] == "trait_gay", "trait set")
 	ok(ctl.panel.trait_slot == 1, "advances to next empty slot")
 	ctl.panel.trait_picker = 1
-	ctl.panel.show_page(10, 0)
+	ctl.panel.show_page(9, 0)
 	ok(ctl.ui.custom_area.get_child_count() >= 3, "trait picker column shows")
 	ctl.set_trait(1, "trait_bi")
 	ok(ctl.data.traits[1] == "", "only one sexuality")

@@ -61,6 +61,15 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 #sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
 #sliders .row { margin: 0; gap: 4px; flex-wrap: nowrap; }
 #sliders .lbl { width: 66px; flex: 0 0 66px; }
+#field { position: fixed; inset: 0; background: #bfe08a; }
+#fieldView { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; cursor: pointer; }
+.fbar { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); top: calc(12px + env(safe-area-inset-top, 0px)); display: flex; gap: 8px; align-items: center; }
+.fhint { flex: 1; color: #4a6a2a; }
+.card { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: 56px; width: min(280px, calc(100% - 24px)); max-height: calc(100% - 72px); overflow-y: auto; box-sizing: border-box; background: var(--beige); border: 2px solid var(--border); box-shadow: inset 1px 1px 0 var(--beige-light), 0 6px 18px rgba(0,0,0,.25); padding: 10px; display: flex; flex-direction: column; gap: 5px; line-height: 1.4; }
+.card[hidden] { display: none !important; }
+.cname { background: var(--brown-dark); color: var(--beige-light); text-align: center; padding: 4px; }
+.ctraits { display: flex; flex-direction: column; gap: 5px; } .crow { display: flex; gap: 6px; align-items: flex-start; } .crow img { width: 22px; height: 22px; flex: 0 0 22px; }
+.cstats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
 .tboxes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
 .tbox { background: var(--beige-light); border: 1px solid var(--border); border-radius: 2px; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 var(--beige-shade); padding: 6px; min-height: 96px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .tbox:hover { background: #fff; } .tbox:focus-visible { outline: 2px solid #fff; }
@@ -149,6 +158,12 @@ textarea { width: 100%; box-sizing: border-box; height: 54px; resize: vertical; 
     </section>
   </main>
 </div>
+<section id="field" hidden aria-label="The field">
+  <canvas id="fieldView" aria-label="Your characters wandering around. Tap one."></canvas>
+  <div class="fbar"><span class="plaque" style="position:static">THE FIELD</span><span class="fhint">tap someone!</span><button class="btn gold" id="newChar" type="button">NEW CHARACTER</button></div>
+  <div class="card" id="card" hidden></div>
+  <div class="card" id="fieldEmpty" hidden>Nobody here yet! Press NEW CHARACTER to make someone.</div>
+</section>
 <div class="modal" id="modal" hidden><div class="box"><div id="modalText"></div><div class="row" style="justify-content:center"><button class="btn" id="modalYes" type="button">YES</button><button class="btn" id="modalNo" type="button">NO</button></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1041,6 +1056,7 @@ function tabIcon(name) {
   else if (name === "glasses") { for (const x of [4.4, 11.6]) { cv.ellipse(x, 8.5, 3.3, 3, [.6,.82,.95,.6]); cv.ellipseRing(x, 8.5, 3.3, 3, 1.1, ink); } cv.stroke([[7.6,8],[8,7.2],[8.4,8]], .9, ink); }
   else if (name === "body") { cv.ellipse(8, 4, 3.4, 3.4, skin); cv.ellipseRing(8, 4, 3.4, 3.4, .9, ink); const t = [[5,8.4],[11,8.4],[11.6,13.2],[4.4,13.2]]; cv.polygon(t, WHITE); cv.stroke(closed(t), .9, ink); for (const x of [2.6, 13.4]) { cv.ellipse(x, 11.6, 1.4, 1.4, skin); cv.ellipseRing(x, 11.6, 1.4, 1.4, .7, ink); } cv.rect(5, 13, 6, 2, ink); }
   else if (name === "shirt") { const sh = [[5.5,2],[7,2.6],[9,2.6],[10.5,2],[15,5.2],[13.2,8],[11.6,7],[11.6,14.4],[4.4,14.4],[4.4,7],[2.8,8],[1,5.2]]; cv.polygon(sh, WHITE); cv.fillWhere(blue, (x, y) => PC.inPoly(x, y, sh) && y % 3 < 1.2 && y > 6); cv.stroke(closed(sh), 1, ink); }
+  else if (name === "name") { const r = [[1.5,4],[14.5,4],[14.5,12],[1.5,12]]; cv.polygon(r, WHITE); cv.stroke(closed(r), 1, ink); cv.stroke([[4,9.6],[5.4,6.4],[6.8,9.6]], .9, ink); cv.stroke([[4.6,8.4],[6.2,8.4]], .7, ink); cv.stroke([[8.4,6.4],[8.4,9.6],[10.4,9.6]], .9, ink); cv.stroke([[12,6],[12,10]], .8, blue); }
   else if (name === "traits") { const st = []; for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + Math.PI*i/5, r = i % 2 === 0 ? 6.6 : 2.8; st.push([8 + Math.cos(a)*r, 8.6 + Math.sin(a)*r]); } cv.polygon(st, hex("#e6b52c")); cv.stroke(closed(st), .9, ink); }
   else if (name === "disk") { const d = [[1.8,1.8],[12,1.8],[14.2,4],[14.2,14.2],[1.8,14.2]]; cv.polygon(d, hex("#3a5fb8")); cv.polygon([[4.5,1.8],[11,1.8],[11,6],[4.5,6]], hex("#d8d8d8")); cv.rect(9, 2, 1, 3, hex("#3a5fb8")); cv.polygon([[3.8,8.6],[12.2,8.6],[12.2,14.2],[3.8,14.2]], WHITE); cv.stroke(closed(d), 1, ink); }
   iconURL.set(k, cv.fittedURL(36, 36, false)); return iconURL.get(k);
@@ -1138,10 +1154,10 @@ const CATS = [
     { name: "Marks", grid: { lib: "markings", slot: "markings" }, palette: { name: "ink", target: "markings" }, adjust: { slot: "markings", actions: RS }, sliders: MS },
     { name: "Mole", grid: { lib: "moles", slot: "mole" }, adjust: { slot: "mole", actions: RS }, sliders: MS },
     { name: "Cheek", grid: { lib: "cheeks", slot: "cheeks" }, adjust: { slot: "cheeks", actions: RS }, sliders: CS }] },
-  { name: "BUILD", tab: "disk", pages: [{ name: "Build", custom: "profile" }] },
   { name: "TRAITS", tab: "traits", pages: [{ name: "Traits", custom: "traits" }] },
+  { name: "NAME", tab: "name", pages: [{ name: "Name", custom: "name" }] },
 ];
-const STEPS = [{ name: "STEP 1: BODY", cats: [0,1,2,3,4,5,6] }, { name: "STEP 2: CLOTHES & EXTRAS", cats: [7,8] }, { name: "STEP 3: BUILD", cats: [9] }, { name: "STEP 4: TRAITS", cats: [10] }];
+const STEPS = [{ name: "STEP 1: BODY", cats: [0,1,2,3,4,5,6] }, { name: "STEP 2: CLOTHES & EXTRAS", cats: [7,8] }, { name: "STEP 3: TRAITS", cats: [9] }, { name: "STEP 4: NAME", cats: [10] }];
 const stepOf = ci => STEPS.findIndex(st => st.cats.includes(ci));
 CATS.forEach(c => c.pages.forEach((p, i) => p.color = p.tcat ? Traits.cat(p.tcat).color : C[i % C.length])); //PAGECOLORS
 const TIPS = { up: "Move up", down: "Move down", left: "Move left / closer", right: "Move right / apart", bigger: "Bigger", smaller: "Smaller", wider: "Wider", narrower: "Narrower",
@@ -1210,6 +1226,13 @@ function buildTabs(si) {
 }
 $("stepPrev").onclick = () => showPage(STEPS[Math.max(0, stepI - 1)].cats[0], 0);
 $("stepNext").onclick = () => showPage(STEPS[Math.min(STEPS.length - 1, stepI + 1)].cats[0], 0);
+$("undo").append(Object.assign(el("img"), { src: adjIcon("undo"), alt: "" })); $("redo").append(Object.assign(el("img"), { src: adjIcon("redo"), alt: "" }));
+$("undo").onclick = undo; $("redo").onclick = redo;
+$("next").onclick = () => { if (pageI + 1 < cat().pages.length) showPage(catI, pageI + 1); else if (catI + 1 < CATS.length) showPage(catI + 1, 0); else goToField(true); };
+$("back").onclick = () => {
+  if (pageI > 0) showPage(catI, pageI - 1); else if (catI > 0) showPage(catI - 1, CATS[catI - 1].pages.length - 1);
+  else confirmBox("Go to the field? (this character is not added yet)", () => goToField(false));
+};
 // smooth slider row: "LABEL [=====o----]"; click or drag anywhere on the track
 let sliderRefresh = [];
 function slider(label, min, max, get, set) {
@@ -1226,6 +1249,7 @@ function slider(label, min, max, get, set) {
   return row;
 }
 let gridButtons = {}, hairThumbKey = "";
+$("newChar").onclick = () => { begin(); state = defaultCharacter(); leaveField(); changed("all", true); showPage(0, 0); };
 function showPage(ci, pi = 0) {
   catI = ci; pageI = pi; const c = cat(), p = page(); sliderRefresh = [];
   if (stepOf(ci) !== stepI) buildTabs(stepOf(ci));
@@ -1248,6 +1272,7 @@ function showPage(ci, pi = 0) {
   else if (p.custom === "swatch") buildSwatchPage(content, p);
   else if (p.custom === "profile") buildProfile(content);
   else if (p.custom === "traits") buildTraits(content);
+  else if (p.custom === "name") buildName(content);
   const showPal = p.palette && p.custom !== "swatch";
   $("lower").hidden = !(showPal || p.adjust);
   $("pal").innerHTML = ""; $("adj").innerHTML = "";
@@ -1346,6 +1371,111 @@ function buildTraits(content) {
     grid.append(box);
   }
   content.append(grid, el("div", "ttot", traitTotals()));
+}
+// ----------------------------------------------------------------- name page (no save button: NEXT adds them to the field)
+function buildName(content) {
+  content.append(el("div", "section", "WHAT IS THEIR NAME?"));
+  const inp = el("input"); inp.type = "text"; inp.id = "nameInput"; inp.maxLength = 16; inp.placeholder = "type a name"; inp.value = state.name;
+  inp.setAttribute("aria-label", "Character name"); inp.style.width = "100%"; inp.style.boxSizing = "border-box"; inp.style.fontSize = "13px"; inp.style.padding = "7px";
+  inp.oninput = () => { begin("name"); state.name = inp.value.slice(0, 16); $("plaque").textContent = state.name || "NO NAME"; clearTimeout(autosaveT); autosaveT = setTimeout(() => store.set("cc_autosave", state), 400); };
+  inp.onkeydown = e => { if (e.key === "Enter") goToField(true); };
+  const go = btn("gold", "NEXT  >", "Go to the field", () => goToField(true)); go.style.width = "100%"; go.style.padding = "10px"; go.style.marginTop = "14px";
+  content.append(inp, el("div", "muted", "Then head to the field to meet everyone you've made."), go);
+  setTimeout(() => inp.focus(), 0);
+}
+
+// ======================================================================
+// The field: saved characters wander around; tap one and it falls over and
+// shows an overview card with EDIT
+// ======================================================================
+const Field = { on: false, walkers: [], renderer: null, scene: null, camera: null, last: 0 };
+function storeCharacter() {
+  state.modified = Math.floor(Date.now() / 1000);
+  const lib = library(); renderer.render(scene, camera);
+  const src = renderer.domElement, sz = Math.min(src.width, src.height), cv = document.createElement("canvas"); cv.width = cv.height = 64;
+  const ctx = cv.getContext("2d"); ctx.drawImage(src, (src.width - sz) / 2, 0, sz, sz, 0, 0, 64, 64);
+  lib[state.uid] = { data: JSON.parse(JSON.stringify(state)), thumb: cv.toDataURL() };
+  store.set("cc_library", lib); store.set("cc_autosave", state);
+}
+function goToField(add) {
+  if (add) storeCharacter();
+  $("app").hidden = true; $("field").hidden = false; Field.on = true;
+  if (!Field.renderer) {
+    Field.renderer = new THREE.WebGLRenderer({ canvas: $("fieldView"), antialias: true });
+    Field.scene = new THREE.Scene(); Field.scene.background = new THREE.Color(0xbfe08a);
+    Field.camera = new THREE.PerspectiveCamera(38, 1, .1, 200); Field.camera.position.set(0, 11.5, 13.5); Field.camera.lookAt(0, .6, .3);
+    const g = new PC(64, 64, hex("#c4e290"), 2); for (let k = 0; k < 600; k++) g.ellipse(hashF(k, 1) * 64, hashF(k, 2) * 64, .6 + hashF(k, 3), .4 + hashF(k, 4) * .5, hex(k % 3 ? "#b2d47c" : "#d2ec9e"));
+    const t = new THREE.CanvasTexture(g.canvas()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ map: t })); ground.rotation.x = -Math.PI / 2; Field.scene.add(ground);
+    const fit = () => { const r = $("field").getBoundingClientRect(); if (!r.width) return; Field.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); Field.renderer.setSize(r.width, r.height, false); Field.camera.aspect = r.width / Math.max(1, r.height); Field.camera.updateProjectionMatrix(); };
+    new ResizeObserver(fit).observe($("field")); Field.fit = fit;
+    $("fieldView").addEventListener("pointerdown", fieldTap);
+  }
+  Field.fit();
+  for (const w of Field.walkers) Field.scene.remove(w.ch.root);
+  Field.walkers = [];
+  const entries = Object.values(library());
+  entries.forEach(e => {
+    const d = validate(e.data), ch = new Character(); ch.apply(d); ch.root.scale.setScalar(.8);
+    ch.root.position.set(-6 + Math.random() * 12, 0, -4 + Math.random() * 8); Field.scene.add(ch.root);
+    Field.walkers.push({ ch, data: d, target: null, wait: Math.random() * 1.5, speed: .8 + Math.random() * .6, t: Math.random() * 10, fallen: 0, fall: 0 });
+  });
+  $("fieldEmpty").hidden = entries.length > 0; $("card").hidden = true;
+  Field.last = performance.now(); requestAnimationFrame(fieldFrame);
+}
+function leaveField() { Field.on = false; $("field").hidden = true; $("app").hidden = false; resize(); }
+function fieldFrame(now) {
+  if (!Field.on) return;
+  const dt = Math.min(.1, (now - Field.last) / 1000); Field.last = now;
+  for (const w of Field.walkers) {
+    const ch = w.ch, r = ch.rig, root = ch.root; w.t += dt;
+    if (w.fallen > 0) { w.fallen -= dt; w.fall = Math.min(1, w.fall + dt * 5); } else w.fall = Math.max(0, w.fall - dt * 2.2);
+    let walking = false;
+    if (w.fall <= 0) {
+      if (!w.target) w.target = [-6.5 + Math.random() * 13, -4.5 + Math.random() * 9];
+      const dx = w.target[0] - root.position.x, dz = w.target[1] - root.position.z, d = Math.hypot(dx, dz);
+      if (w.wait > 0) w.wait -= dt;
+      else if (d < .15) { w.wait = .5 + Math.random() * 2; w.target = null; }
+      else { walking = true; root.position.x += dx / d * w.speed * dt; root.position.z += dz / d * w.speed * dt; const want = Math.atan2(dx, dz); let a = want - root.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); root.rotation.y += a * (1 - Math.exp(-dt * 8)); }
+    }
+    const f = w.fallen > 0 && w.fall >= 1 ? 1 + Math.sin(clamp((2.6 - w.fallen) * 9, 0, Math.PI)) * .04 : w.fall;
+    root.rotation.order = "YXZ"; root.rotation.x = -f * Math.PI / 2;
+    const ph = w.t * 9 * w.speed, amt = walking ? 1 : 0, rest = n => r[n].userData.rest;
+    r.Hips.position.y = r.Hips.userData.restPos.y + Math.abs(Math.sin(ph)) * .07 * amt;
+    r.Chest.rotation.set(rest("Chest").x + .06 * amt, rest("Chest").y + Math.sin(ph) * .06 * amt, rest("Chest").z);
+    r.Head.rotation.set(rest("Head").x, rest("Head").y + Math.sin(w.t * .7) * .15 * (1 - amt), rest("Head").z + Math.sin(ph) * .04 * amt);
+    r.ShoulderL.rotation.set(rest("ShoulderL").x + Math.sin(ph) * .7 * amt, 0, rest("ShoulderL").z + f * .9);
+    r.ShoulderR.rotation.set(rest("ShoulderR").x - Math.sin(ph) * .7 * amt, 0, rest("ShoulderR").z - f * .9);
+  }
+  Field.renderer.render(Field.scene, Field.camera);
+  requestAnimationFrame(fieldFrame);
+}
+function fieldTap(e) {
+  const r = $("fieldView").getBoundingClientRect(), m = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  const ray = new THREE.Raycaster(); ray.setFromCamera(m, Field.camera);
+  let best = null, bd = 1e9;
+  for (const w of Field.walkers) { const hit = ray.intersectObject(w.ch.root, true).find(h => h.object !== w.ch.shadow); if (hit && hit.distance < bd) { bd = hit.distance; best = w; } }
+  if (!best) return;
+  if (best.fallen <= 0) best.fallen = 2.6;
+  openCard(best);
+}
+function openCard(w) {
+  const d = w.data, card = $("card"); card.innerHTML = "";
+  const hat = getDef("hats", d.features.hat.id);
+  card.append(el("div", "cname", d.name || "NO NAME"), el("div", null, "Wearing: " + getDef("tops", d.features.top.id).name), el("div", null, (hat.kind !== "none" ? "Hat: " + hat.name : "Hair: " + getDef("hairstyles", d.features.hair.id).name)));
+  const tl = el("div", "ctraits"); let any = false;
+  for (const id of d.traits) { if (!id) continue; any = true; const t = Traits.def(id), row = el("div", "crow"), ic = el("img"); ic.src = traitIcon(id, 22); ic.alt = ""; const tx = el("div"); tx.append(el("div", "tname", t.name), el("div", "tdesc", t.desc)); row.append(ic, tx); tl.append(row); }
+  if (!any) tl.append(el("div", "muted", "No traits yet."));
+  card.append(tl);
+  const T = Traits.totals(d.traits), g = el("div", "cstats");
+  for (const s2 of ["social", "drive", "combat", "looks", "hunger", "health"]) g.append(el("div", null, s2.toUpperCase() + " " + (T[s2] > 0 ? "+" : "") + T[s2]));
+  card.append(g);
+  if (d.traits.some(id => id && (Traits.def(id).flags || []).includes("charm_immune"))) card.append(el("div", "tstats", "Cannot be charmed."));
+  const row = el("div", "row"); row.style.marginTop = "8px";
+  const edit = btn("gold", "EDIT", "Edit " + (d.name || "this character"), () => { begin(); state = validate(d); leaveField(); changed("all", true); showPage(0, 0); });
+  const close = btn("", "CLOSE", "Close", () => { card.hidden = true; });
+  edit.style.flex = close.style.flex = "1"; row.append(edit, close); card.append(row);
+  card.hidden = false;
 }
 function buildBody(content) {
   content.append(el("div", "section", "BODY SHAPE"));

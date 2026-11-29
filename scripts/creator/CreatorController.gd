@@ -288,13 +288,19 @@ func _after_load() -> void:
 	_autosave_timer.start()
 	_update_undo_buttons()
 
+## Name step "NEXT": the character is stored with the others and we go to the field.
+const FIELD_SCENE := "res://scenes/field/CharacterField.tscn"
+func finish() -> void:
+	CharacterSaveManager.save_character(data, preview.capture())
+	CharacterSaveManager.autosave(data)
+	get_tree().change_scene_to_file(FIELD_SCENE)
+
 # ---------------------------------------------------------------- navigation
 func _on_back() -> void:
 	if not panel.prev_page():
-		_confirm("Save and quit the creator?", func():
-			CharacterSaveManager.save_character(data, preview.capture())
+		_confirm("Go to the field? (this character is not added yet)", func():
 			CharacterSaveManager.autosave(data)
-			get_tree().quit())
+			get_tree().change_scene_to_file(FIELD_SCENE))
 
 func _confirm(text: String, on_yes: Callable) -> void:
 	if _popup:

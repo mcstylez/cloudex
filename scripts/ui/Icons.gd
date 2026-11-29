@@ -157,6 +157,14 @@ static func tab(name: String) -> ImageTexture:
 			var o2 := sh.duplicate()
 			o2.append(sh[0])
 			cv.stroke(o2, 1.0, ink)
+		"name":
+			cv.polygon(PackedVector2Array([Vector2(1.5, 4), Vector2(14.5, 4), Vector2(14.5, 12), Vector2(1.5, 12)]), Color.WHITE)
+			var o3 := PackedVector2Array([Vector2(1.5, 4), Vector2(14.5, 4), Vector2(14.5, 12), Vector2(1.5, 12), Vector2(1.5, 4)])
+			cv.stroke(o3, 1.0, ink)
+			cv.stroke(PackedVector2Array([Vector2(4, 9.6), Vector2(5.4, 6.4), Vector2(6.8, 9.6)]), 0.9, ink)
+			cv.stroke(PackedVector2Array([Vector2(4.6, 8.4), Vector2(6.2, 8.4)]), 0.7, ink)
+			cv.stroke(PackedVector2Array([Vector2(8.4, 6.4), Vector2(8.4, 9.6), Vector2(10.4, 9.6)]), 0.9, ink)
+			cv.stroke(PackedVector2Array([Vector2(12, 6), Vector2(12, 10)]), 0.8, blue)
 		"traits":
 			var st := PackedVector2Array()
 			for i in 10:
