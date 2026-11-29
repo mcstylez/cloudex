@@ -177,3 +177,13 @@ PLAY AS ... (after choosing your character) or START GAME on the field opens the
 - **TouchAble phone** (clock always reads 12:00): the Inventory app shows what's in storage (house or settlement) under three tabs: Buildings, Food and Items. The Settings app picks one of three wallpapers (CC0 photos from the WordPress.org Photo Directory; see `assets/wallpapers/CREDITS.md`).
 - **Menu (three lines)**: SETTINGS (autosave on/off, on a fixed schedule of every 1/2/5/10/15 minutes), SAVES (autosave plus 3 manual slots: save, load, delete) and RETURN TO MENU (autosaves first).
 - Models and layout are data: `tools/make_game.py` writes `data/game/homestead.json`, which both builds read. `scripts/game/WorldBuilder.gd` turns the parts into meshes; saves live in `user://game/` (web: localStorage).
+
+
+## 3D models (Blender)
+Every homestead model (furniture, the cabin inside and out, the door and the three tree kinds) is modelled in Blender by `tools/blender/build_models.py`, using bevels, smooth shading with sharp edges, metaballs for organic shapes (deer head, pillow, curtains, tree canopies), curves for antlers and handles, lathed profiles for turned legs and jars, and a voxel-remeshed, boolean-cut fireplace with painted stonework. It runs headless with the `bpy` module from PyPI:
+
+    python -m venv bvenv && bvenv/bin/pip install bpy==5.1.2
+    bvenv/bin/python tools/blender/build_models.py            # all models
+    bvenv/bin/python tools/blender/build_models.py fireplace  # just one
+
+It writes `data/game/meshes.json` (compact base64 meshes with vertex colours), which both the Godot game (`WorldBuilder.model()`) and the web build read. Fires (campfire, fireplace) are particle systems (`def.fire` in homestead.json), not models.

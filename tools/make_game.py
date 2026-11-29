@@ -38,143 +38,170 @@ def cone(c, r, h, col, e=0):
 WOOD, WOOD_D, WOOD_L = "#9a6a3e", "#6e4626", "#c08a54"
 
 # ------------------------------------------------------------ furniture
-def bed():
-    """Wooden bed: turned posts, panelled head/foot boards, mattress, pillow, patchwork quilt."""
+def flame(c, r, h, sway=.25):
+    """Organic flame: a column of shrinking blobs that leans sideways, coloured
+    by height (bright yellow at the base, orange in the middle, deep orange tips),
+    with a pale core poking out at the bottom."""
     p = []
-    for x in (.07, .93):
-        p += [rod([x, 0, .06], [x, .82, .06], .055, WOOD_D), ell([x, .85, .06], [.07, .06, .07], WOOD_L),
-              rod([x, 0, 1.94], [x, .52, 1.94], .05, WOOD_D), ell([x, .55, 1.94], [.065, .055, .065], WOOD_L)]
-    p += [box([.5, .2, 1], [.86, .12, 1.86], WOOD), box([.5, .62, .06], [.82, .4, .05], WOOD), box([.5, .62, .085], [.6, .26, .02], WOOD_L),
-          box([.5, .38, 1.94], [.82, .26, .05], WOOD), box([.5, .38, 1.965], [.6, .14, .02], WOOD_L),
-          box([.5, .33, 1.0], [.84, .14, 1.82], "#f4f1ea"),
-          ell([.5, .44, .3], [.3, .07, .14], "#ffffff"), ell([.5, .45, .3], [.26, .05, .1], "#f3eee4")]
-    # patchwork quilt: 3 x 4 squares, folded edge at the top
-    quilt = ["#c0392b", "#e6b52c", "#2a6aa8", "#e8e2d4"]
+    n = 7
+    for i in range(n):
+        t = i / (n - 1)
+        rr = r * (1 - t * .86) ** .85
+        x = c[0] + math.sin(t * 3.2 + c[2] * 7) * r * sway * t
+        col = "#ffe27a" if t < .3 else "#ffb030" if t < .6 else "#ff7a1a" if t < .85 else "#ff5a10"
+        p.append(ell([x, c[1] + r * .7 + t * h, c[2]], [rr, rr * 1.35, rr * .9], col, 1))
+    p.append(ell([c[0], c[1] + r * .55, c[2]], [r * .8, r * .5, r * .8], "#fff3c0", 1))   # hot core at the base
+    return p
+
+def arc(cx, cy, cz, rx, ry, a0, a1, n, rad, col, plane="xy"):
+    pts = []
+    for i in range(n + 1):
+        a = a0 + (a1 - a0) * i / n
+        pts.append([cx + math.cos(a) * rx, cy + math.sin(a) * ry, cz] if plane == "xy" else [cx + math.cos(a) * rx, cy, cz + math.sin(a) * ry])
+    return [rod(pts[i], pts[i + 1], rad, col) for i in range(n)]
+
+def bed():
+    """Chunky cabin bed: log-post frame, arched headboard, puffy mattress and duvet."""
+    p = []
+    for x in (.08, .92):
+        p += [rod([x, 0, .07], [x, .86, .07], .06, WOOD_D), ell([x, .9, .07], [.075, .065, .075], WOOD_L),
+              rod([x, 0, 1.93], [x, .56, 1.93], .055, WOOD_D), ell([x, .6, 1.93], [.07, .06, .07], WOOD_L)]
+    # side rails and the slatted base
+    p += [box([.08, .2, 1], [.07, .12, 1.8], WOOD), box([.92, .2, 1], [.07, .12, 1.8], WOOD), box([.5, .19, 1], [.8, .06, 1.8], WOOD_D)]
+    # arched headboard (stacked planks getting shorter) and footboard
+    for i, (y, wdt) in enumerate([(.36, .78), (.5, .78), (.64, .76), (.76, .66), (.84, .44)]):
+        p.append(box([.5, y, .07], [wdt, .13, .06], WOOD if i % 2 else WOOD_L))
+    p += [box([.5, .34, 1.93], [.78, .14, .06], WOOD_L), box([.5, .47, 1.93], [.78, .12, .06], WOOD)]
+    # mattress and pillow
+    p += [box([.5, .3, 1.0], [.82, .16, 1.78], "#f6f3ec", ), ell([.5, .42, .32], [.3, .08, .15], "#ffffff"), ell([.5, .45, .3], [.22, .045, .1], "#f7f3ea")]
+    # duvet: one soft slab draping over the sides, with a patchwork top and a folded hem
+    p += [box([.5, .4, 1.22], [.86, .1, 1.34], "#c0392b"), box([.06, .3, 1.22], [.04, .22, 1.3], "#a8302a"), box([.94, .3, 1.22], [.04, .22, 1.3], "#a8302a"),
+          box([.5, .3, 1.88], [.86, .22, .04], "#a8302a"), box([.5, .45, .6], [.86, .06, .14], "#f6f3ec")]
+    quilt = ["#e6b52c", "#2a6aa8", "#f2ead8", "#c0392b"]
     for i in range(3):
         for j in range(4):
-            p.append(box([.22 + i * .28, .415, .78 + j * .3], [.28, .04, .3], quilt[(i + j) % 4]))
-    p += [box([.5, .43, .62], [.88, .05, .1], "#f4f1ea"), box([.065, .33, 1.2], [.02, .16, 1.15], "#c0392b"), box([.935, .33, 1.2], [.02, .16, 1.15], "#c0392b")]
+            p.append(box([.22 + i * .28, .456, .74 + j * .3], [.24, .016, .26], quilt[(i + j) % 4]))
     return p
 
 def table():
-    p = [box([1, .63, .5], [1.92, .07, .92], WOOD_L), box([1, .585, .5], [1.78, .06, .78], WOOD)]
-    for x in (.14, 1.86):
-        for z in (.14, .86):
-            p += [rod([x, 0, z], [x, .58, z], .045, WOOD), ell([x, .3, z], [.06, .04, .06], WOOD_D)]
-    p += [box([1, .668, .5], [1.0, .005, .92], "#f4ecdc"), box([1, .669, .5], [1.0, .006, .08], "#c0392b"),   # runner
-          ell([1.35, .69, .45], [.13, .025, .13], "#e8e4dc"), ell([1.35, .70, .45], [.09, .02, .09], "#d06a3a"),   # plate + food
-          rod([.6, .667, .5], [.6, .72, .5], .06, "#8a8a86"), rod([.6, .72, .5], [.6, .88, .5], .03, "#f2e6c8"), cone([.6, .88, .5], .025, .06, "#ffcc55", 1),
-          rod([1.6, .667, .62], [1.6, .78, .62], .045, "#9fd8ff"), ell([1.6, .78, .62], [.045, .01, .045], "#c8ecff")]   # candle, glass
+    p = [box([1, .64, .5], [1.94, .08, .94], WOOD_L), box([1, .575, .5], [1.76, .1, .76], WOOD)]       # top + apron
+    for x in (.16, 1.84):
+        for z in (.16, .84):
+            p += [rod([x, 0, z], [x, .2, z], .05, WOOD), ell([x, .22, z], [.065, .05, .065], WOOD_D), rod([x, .24, z], [x, .53, z], .042, WOOD),
+                  ell([x, .45, z], [.055, .035, .055], WOOD_D)]
+    p += [box([1, .687, .5], [1.0, .012, .94], "#f4ecdc"), box([1, .693, .5], [1.0, .006, .1], "#c0392b"),                      # runner
+          rod([1.38, .687, .46], [1.38, .705, .46], .15, "#ecebe6"), ell([1.38, .72, .46], [.1, .035, .07], "#c98a3e"),          # plate + bread
+          rod([.6, .687, .5], [.6, .71, .5], .07, "#8a8a86"), rod([.6, .71, .5], [.6, .86, .5], .03, "#f4ead0")]
+    p += flame([.6, .86, .5], .022, .05)
+    p += [rod([1.62, .687, .66], [1.62, .79, .66], .045, "#3a6ea8")]  # mug
+    p += arc(1.665, .74, .66, .035, .03, -1.3, 1.3, 4, .009, "#3a6ea8")
     return p
 
 def chair():
-    p = [box([.5, .42, .48], [.6, .06, .56], WOOD_L), box([.5, .385, .48], [.54, .03, .5], WOOD)]
+    p = [box([.5, .43, .5], [.62, .07, .58], WOOD_L), box([.5, .385, .5], [.54, .05, .5], WOOD), ell([.5, .48, .48], [.24, .04, .22], "#b8463c")]
     for x in (.24, .76):
-        p += [rod([x, 0, .24], [x, .4, .24], .035, WOOD), rod([x, 0, .74], [x, 1.0, .74], .038, WOOD)]
-    p += [rod([.24, .14, .24], [.76, .14, .24], .02, WOOD_D), rod([.24, .14, .74], [.76, .14, .74], .02, WOOD_D)]
-    for i in range(4):   # spindle back
-        x = .32 + i * .12
-        p.append(rod([x, .45, .74], [x, .92, .74], .016, WOOD_D))
-    p += [box([.5, .96, .74], [.6, .08, .06], WOOD), box([.5, .44, .48], [.46, .03, .42], "#a8453a")]   # top rail, cushion
+        p += [rod([x, 0, .26], [x, .4, .26], .036, WOOD), rod([x, 0, .76], [x, 1.04, .76], .04, WOOD), ell([x, 1.06, .76], [.05, .04, .05], WOOD_L)]
+    p += [rod([.24, .14, .26], [.76, .14, .26], .02, WOOD_D), rod([.24, .14, .76], [.76, .14, .76], .02, WOOD_D),
+          rod([.24, .14, .26], [.24, .14, .76], .02, WOOD_D), rod([.76, .14, .26], [.76, .14, .76], .02, WOOD_D)]
+    for i, y in enumerate((.62, .82, .98)):   # curved back slats
+        p.append(box([.5, y, .77], [.5, .07 if i < 2 else .1, .04], WOOD_L if i % 2 else WOOD))
     return p
 
 def deer_head():
-    br, dk, lt = "#8a5a32", "#5e3b1e", "#b07a48"
-    p = [ell([.5, 1.75, .06], [.34, .42, .05], WOOD_D), ell([.5, 1.75, .09], [.29, .37, .04], WOOD_L),
-         ell([.5, 1.56, .14], [.13, .1, .1], br),                     # neck
-         ell([.5, 1.74, .26], [.16, .19, .18], br), ell([.5, 1.66, .3], [.12, .1, .16], lt),
-         ell([.5, 1.6, .45], [.09, .085, .14], br), ell([.5, 1.57, .52], [.075, .06, .08], lt),
-         ell([.5, 1.59, .6], [.045, .035, .025], "#1a1210"),
-         ell([.43, 1.79, .37], [.03, .034, .022], "#111111"), ell([.57, 1.79, .37], [.03, .034, .022], "#111111"),
-         ell([.44, 1.8, .385], [.01, .01, .006], "#ffffff"), ell([.58, 1.8, .385], [.01, .01, .006], "#ffffff"),
-         ell([.31, 1.86, .23], [.09, .04, .035], br), ell([.69, 1.86, .23], [.09, .04, .035], br),
-         ell([.31, 1.86, .245], [.06, .022, .02], "#e8b8a0"), ell([.69, 1.86, .245], [.06, .022, .02], "#e8b8a0")]
-    ant = "#efe3c6"
+    br, lt, dk = "#8a5a32", "#b88454", "#5e3b1e"
+    p = [ell([.5, 1.72, .05], [.32, .4, .05], WOOD_D), ell([.5, 1.72, .08], [.27, .35, .04], WOOD_L), ell([.5, 1.72, .1], [.22, .3, .02], WOOD),   # shield plaque
+         ell([.5, 1.52, .16], [.13, .12, .11], br), ell([.5, 1.6, .2], [.14, .13, .13], br),                                                   # neck
+         ell([.5, 1.75, .27], [.16, .17, .16], br), ell([.5, 1.66, .34], [.12, .1, .14], lt),                                                  # head, cheeks
+         ell([.5, 1.62, .46], [.085, .08, .12], br), ell([.5, 1.59, .53], [.075, .06, .07], lt), ell([.5, 1.6, .6], [.045, .034, .025], "#1c1410"),  # muzzle, nose
+         ell([.5, 1.66, .39], [.1, .03, .06], lt)]
     for sg in (-1, 1):
-        x0 = .5 + sg * .09
-        a, b = [x0, 1.9, .26], [x0 + sg * .16, 2.12, .23]
-        c, d = [x0 + sg * .26, 2.34, .2], [x0 + sg * .3, 2.5, .18]
-        p += [rod(a, b, .026, ant), rod(b, c, .021, ant), rod(c, d, .016, ant),
-              rod(b, [x0 + sg * .08, 2.3, .24], .016, ant), rod(c, [x0 + sg * .42, 2.36, .2], .015, ant), rod(c, [x0 + sg * .18, 2.48, .21], .013, ant)]
+        x = .5 + sg * .085
+        p += [ell([x, 1.79, .385], [.032, .036, .022], "#141010"), ell([x - sg * .006, 1.8, .403], [.011, .011, .006], "#ffffff"),            # eyes
+              ell([.5 + sg * .2, 1.87, .22], [.09, .04, .035], br), ell([.5 + sg * .2, 1.87, .24], [.06, .022, .018], "#e8b8a0")]           # ears
+        # antlers: a curving beam with three tines
+        b0, b1, b2, b3 = [.5 + sg * .08, 1.9, .26], [.5 + sg * .17, 2.05, .25], [.5 + sg * .27, 2.22, .22], [.5 + sg * .3, 2.42, .19]
+        p += [ell(b0, [.04, .03, .04], "#d8c8a0"), rod(b0, b1, .03, "#efe3c6"), rod(b1, b2, .024, "#efe3c6"), rod(b2, b3, .018, "#efe3c6"), ell(b3, [.018, .018, .018], "#efe3c6"),
+              rod(b1, [.5 + sg * .12, 2.24, .27], .017, "#efe3c6"), rod(b2, [.5 + sg * .42, 2.3, .21], .016, "#efe3c6"), rod(b2, [.5 + sg * .2, 2.4, .23], .015, "#efe3c6")]
     return p
 
 def radio():
-    p = [box([.5, .25, .5], [.72, .5, .62], WOOD_D), box([.5, .5, .5], [.76, .03, .66], WOOD)]   # little side table
-    for x in (.18, .82):
+    p = [box([.5, .27, .5], [.74, .5, .62], WOOD), box([.5, .53, .5], [.8, .04, .68], WOOD_L), box([.5, .3, .815], [.6, .14, .01], WOOD_D),   # little cabinet
+         ell([.5, .3, .83], [.04, .03, .02], "#d8b04a")]
+    for x in (.16, .84):
         for z in (.22, .78):
-            p.append(rod([x, 0, z], [x, .1, z], .03, WOOD_D))
-    p += [box([.5, .66, .5], [.58, .3, .3], "#a8382a"), ell([.5, .81, .5], [.29, .05, .15], "#a8382a"),   # rounded cabinet
-          box([.37, .66, .655], [.24, .22, .02], "#2e2522")]
-    for i in range(5):   # speaker grille
-        p.append(box([.37, .58 + i * .04, .667], [.22, .012, .006], "#c9a46a"))
-    p += [ell([.64, .7, .66], [.07, .07, .015], "#f2e6c4"), box([.64, .7, .668], [.004, .1, .004], "#c0392b"),
-          ell([.58, .58, .665], [.025, .025, .02], "#e8e0c8"), ell([.7, .58, .665], [.025, .025, .02], "#e8e0c8"),
-          rod([.72, .84, .42], [.9, 1.18, .4], .01, "#d0d0d0"), ell([.9, 1.18, .4], [.018, .018, .018], "#d0d0d0")]
+            p.append(rod([x, 0, z], [x, .03, z], .04, WOOD_D))
+    # radio: box body with a rounded (half-cylinder) top
+    p += [box([.5, .67, .5], [.62, .24, .3], "#b8382a"), rod([.19, .79, .5], [.81, .79, .5], .15, "#b8382a"), box([.5, .56, .5], [.66, .03, .34], "#7a2018")]
+    p += [box([.36, .7, .656], [.24, .24, .012], "#e8d8b0")]                     # cloth speaker
+    for i in range(5):
+        p.append(box([.36, .6 + i * .05, .664], [.22, .012, .006], "#9a7a4a"))
+    p += [rod([.66, .74, .655], [.66, .74, .67], .07, "#f4ecd0"), box([.66, .74, .672], [.004, .1, .004], "#c0392b"),   # dial
+          rod([.6, .61, .65], [.6, .61, .68], .028, "#2a2020"), rod([.72, .61, .65], [.72, .61, .68], .028, "#2a2020"),
+          rod([.74, .9, .44], [.93, 1.22, .42], .01, "#d0d0d0"), ell([.93, 1.22, .42], [.02, .02, .02], "#d0d0d0")]
     return p
 
 def lantern():
-    k = "#2b2b2b"
-    p = [rod([.5, 0, .5], [.5, .04, .5], .17, k), rod([.5, .04, .5], [.5, .07, .5], .14, "#4a4a48"),
-         ell([.5, .22, .5], [.11, .15, .11], "#ffd36a", 1), ell([.5, .22, .5], [.05, .07, .05], "#fff2c0", 1),
-         rod([.5, .37, .5], [.5, .41, .5], .15, k), cone([.5, .41, .5], .15, .1, k), rod([.5, .51, .5], [.5, .55, .5], .025, k)]
-    for i in range(4):
+    k, gl = "#2b2b2b", "#ffd36a"
+    p = [rod([.5, 0, .5], [.5, .05, .5], .17, k), rod([.5, .05, .5], [.5, .08, .5], .13, "#4a4a48"),
+         ell([.5, .24, .5], [.12, .16, .12], gl, 1), ell([.5, .22, .5], [.045, .07, .045], "#fff6d0", 1),
+         rod([.5, .38, .5], [.5, .42, .5], .15, k), cone([.5, .42, .5], .15, .1, k), rod([.5, .51, .5], [.5, .55, .5], .03, k)]
+    for i in range(4):   # wire guards bowing around the glass
         a = math.tau * i / 4 + math.pi / 4
-        x, z = .5 + math.cos(a) * .13, .5 + math.sin(a) * .13
-        p.append(rod([x, .06, z], [x, .38, z], .012, k))
-    p += [rod([.4, .55, .5], [.5, .64, .5], .012, k), rod([.5, .64, .5], [.6, .55, .5], .012, k)]   # handle
+        pts = [[.5 + math.cos(a) * r, y, .5 + math.sin(a) * r] for y, r in ((.07, .12), (.16, .15), (.3, .15), (.39, .12))]
+        p += [rod(pts[j], pts[j + 1], .011, k) for j in range(3)]
+    p += arc(.5, .55, .5, .1, .1, 0, math.pi, 8, .011, k)   # carry handle
     return p
 
 def campfire():
-    p = [ell([1, .02, 1], [.72, .02, .72], "#5a4a3a")]   # ash bed
+    p = [ell([1, .02, 1], [.7, .025, .7], "#4a3a2e"), ell([1, .035, 1], [.4, .02, .4], "#2a1a12")]   # ash bed and char
     stones = ["#8a8a86", "#a4a29c", "#7a7a76", "#96938c"]
-    for i in range(12):
-        a = math.tau * i / 12
-        p.append(ell([1 + math.cos(a) * .66, .09, 1 + math.sin(a) * .66], [.15, .12, .13], stones[i % 4]))
-        p.append(ell([1 + math.cos(a) * .66, .17, 1 + math.sin(a) * .66], [.06, .03, .05], "#c0beb8"))
-    for a in (10, 70, 130, 190, 250, 310):   # logs leaning in like a teepee
+    for i in range(11):
+        a = math.tau * i / 11
+        r = .66 + .02 * math.sin(i * 3)
+        p += [ell([1 + math.cos(a) * r, .1, 1 + math.sin(a) * r], [.17, .13, .15], stones[i % 4]), ell([1 + math.cos(a) * r, .19, 1 + math.sin(a) * r], [.08, .03, .07], "#c4c2bc")]
+    for a in (15, 75, 135, 195, 255, 315):
         r = math.radians(a)
-        p.append(rod([1 + math.cos(r) * .48, .05, 1 + math.sin(r) * .48], [1 + math.cos(r) * .08, .42, 1 + math.sin(r) * .08], .055, WOOD_D))
-        p.append(ell([1 + math.cos(r) * .5, .05, 1 + math.sin(r) * .5], [.05, .05, .05], "#d8b07a"))
-    p += [ell([1, .1, 1], [.26, .07, .26], "#ff5a1a", 1),
-          cone([1, .1, 1], .26, .7, "#ff7a1a", 1), cone([.9, .1, 1.07], .17, .5, "#ffb02e", 1), cone([1.1, .1, .94], .13, .42, "#ffb02e", 1),
-          cone([1, .12, 1], .1, .36, "#ffe27a", 1)]
-    for i in range(3):   # embers
-        p.append(ell([.92 + i * .08, .9 + i * .12, 1 + (i - 1) * .05], [.025, .025, .025], "#ffc04a", 1))
+        p += [rod([1 + math.cos(r) * .5, .05, 1 + math.sin(r) * .5], [1 + math.cos(r) * .07, .44, 1 + math.sin(r) * .07], .06, WOOD_D),
+              ell([1 + math.cos(r) * .52, .05, 1 + math.sin(r) * .52], [.055, .055, .055], "#d8b07a")]
+    p += [ell([1, .1, 1], [.3, .08, .3], "#ff5a14", 1)]
+    p += flame([1, .06, 1], .17, .62) + flame([.84, .06, 1.08], .1, .38) + flame([1.16, .06, .94], .1, .42) + flame([.98, .06, .82], .09, .32) + flame([1.06, .06, 1.16], .08, .3)
+    for i in range(4):
+        p.append(ell([.94 + i * .05, .95 + i * .13, 1 + (i % 2 - .5) * .08], [.022, .022, .022], "#ffc04a", 1))
     return p
 
 def log_seat():
-    p = [rod([.1, .25, .5], [1.9, .25, .5], .24, "#7a4c28")]
-    for x in (.09, 1.91):   # cut ends with rings
-        p += [ell([x, .25, .5], [.015, .225, .225], "#d8b07a"), ell([x + (.004 if x > 1 else -.004), .25, .5], [.012, .14, .14], "#c49a64"),
-              ell([x + (.008 if x > 1 else -.008), .25, .5], [.01, .06, .06], "#a87e4c")]
-    for x in (.45, 1.0, 1.5):   # bark ridges and a seat flat
-        p.append(rod([x, .03, .5], [x + .12, .47, .5], .03, "#5e3a1c"))
-    p += [box([1, .47, .5], [1.6, .03, .26], "#9a6a3e"), rod([.3, .02, .32], [.3, .02, .68], .045, "#5e3a1c"), rod([1.7, .02, .32], [1.7, .02, .68], .045, "#5e3a1c")]
+    p = [rod([.1, .26, .5], [1.9, .26, .5], .25, "#7a4c28"), box([1, .5, .5], [1.66, .04, .3], "#a8784a")]
+    for x, sg in ((.09, -1), (1.91, 1)):
+        p += [ell([x, .26, .5], [.016, .235, .235], "#d8b07a"), ell([x + sg * .005, .26, .5], [.012, .15, .15], "#c49a64"), ell([x + sg * .01, .26, .5], [.01, .06, .06], "#a87e4c")]
+    for x, z in ((.4, .27), (.9, .73), (1.45, .28)):   # bark knots
+        p.append(ell([x, .3, z], [.05, .05, .03], "#5e3a1c"))
+    p += [rod([.3, 0, .3], [.3, .06, .3], .05, "#5e3a1c"), rod([.3, 0, .7], [.3, .06, .7], .05, "#5e3a1c"), rod([1.7, 0, .3], [1.7, .06, .3], .05, "#5e3a1c"), rod([1.7, 0, .7], [1.7, .06, .7], .05, "#5e3a1c")]
     return p
 
 def fireplace():
-    """Stone hearth (2 x 1 tiles), its back against a wall at z=0, opening facing +z."""
-    st = ["#8a8a86", "#9a9892", "#7a7874", "#a8a59e"]
-    p = [box([1, .06, .62], [1.9, .12, .76], "#6a6864")]   # hearth slab
-    for row in range(7):   # stone body with staggered blocks
-        y = .2 + row * .2
-        off = .14 if row % 2 else 0
-        for i in range(5):
-            x = .2 + i * .4 + off
-            if x > 1.86:
-                continue
-            if row < 3 and .5 < x < 1.5:   # leave the firebox open
-                continue
-            p.append(box([x, y, .32], [.38, .18, .5], st[(row * 3 + i) % 4]))
-    p += [box([1, .36, .2], [1.0, .5, .26], "#1a120e"),                   # firebox (soot)
-          box([1, .72, .55], [1.3, .08, .12], WOOD_D),                    # mantel beam
-          box([1, .79, .5], [1.5, .06, .3], WOOD),                        # mantel shelf
-          box([1, 1.75, .3], [1.0, .9, .44], "#8a8884"), box([1, 2.2, .3], [1.1, .08, .5], "#6a6864")]   # chimney breast
-    for a in (30, 150):   # little log fire
+    """Stone hearth (2 x 1 tiles), back against a wall at z=0, opening facing +z."""
+    st = ["#8e8c86", "#a09d96", "#7c7a75", "#b0ada6"]
+    p = [box([1, .05, .62], [1.96, .1, .76], "#706e6a"), box([1, .11, .62], [1.8, .03, .64], "#7c7a76")]   # hearth
+    # two stone piers either side of the firebox, then a lintel and the breast above
+    for side in (0, 1):
+        x0 = .08 if side == 0 else 1.46
+        for row in range(4):
+            off = .07 if row % 2 else 0
+            for i in range(2):
+                p.append(box([x0 + .12 + i * .24 + off * (1 if side == 0 else -1), .22 + row * .17, .38], [.22, .15, .44], st[(row + i + side) % 4]))
+    p += [box([1, .4, .12], [.92, .6, .08], "#1a120e"), box([.57, .4, .3], [.06, .6, .36], "#241812"), box([1.43, .4, .3], [.06, .6, .36], "#241812"),
+          box([1, .125, .32], [.86, .02, .36], "#3a241a")]           # firebox (soot) and grate
+    for i in range(5):   # stone arch / lintel over the opening
+        p.append(box([.6 + i * .2, .9, .4], [.18, .16, .46], st[i % 4]))
+    p += [box([1, 1.02, .58], [1.5, .08, .26], WOOD), box([1, .97, .64], [1.38, .05, .08], WOOD_D)]          # mantel
+    for row in range(4):   # chimney breast up the wall
+        for i in range(3):
+            p.append(box([.66 + i * .34 + (.17 if row % 2 else 0) - (.17 if row % 2 and i == 2 else 0), 1.18 + row * .17, .24], [.32, .15, .36], st[(row * 2 + i) % 4]))
+    for a in (25, 155):
         r = math.radians(a)
-        p.append(rod([1 - math.cos(r) * .3, .16, .32 + math.sin(r) * .05], [1 + math.cos(r) * .3, .16, .32 - math.sin(r) * .05], .05, WOOD_D))
-    p += [cone([1, .16, .32], .2, .38, "#ff7a1a", 1), cone([.92, .16, .34], .12, .28, "#ffb02e", 1), cone([1.08, .16, .3], .1, .24, "#ffe27a", 1),
-          rod([.55, .85, .5], [.55, .98, .5], .04, "#8a5a32"), ell([1.45, .9, .5], [.07, .09, .07], "#5a8ac8")]   # mantel ornaments
+        p.append(rod([1 - math.cos(r) * .3, .17, .3 + math.sin(r) * .05], [1 + math.cos(r) * .3, .17, .3 - math.sin(r) * .05], .055, WOOD_D))
+    p += [ell([1, .16, .32], [.22, .04, .1], "#ff5a14", 1)] + flame([1, .15, .34], .09, .34) + flame([.86, .15, .35], .06, .22) + flame([1.13, .15, .33], .06, .24)
+    p += [rod([.5, 1.06, .58], [.5, 1.18, .58], .04, "#8a5a32"), ell([1.5, 1.12, .58], [.06, .08, .06], "#4a7ac0"), box([1, 1.12, .62], [.22, .14, .04], "#e8dcc0")]
     return p
 
 OBJECTS = {
@@ -189,6 +216,10 @@ OBJECTS = {
     "fireplace": {"name": "Fireplace", "tab": "buildings", "size": [2, 1], "where": "inside", "parts": fireplace(), "light": {"y": .4, "color": "#ff9a40", "energy": 1.6, "range": 5}},
 }
 
+# Particle fires (game space: x across, y up, z depth): position, spread radius, flame height, particle count
+OBJECTS["campfire"]["fire"] = {"x": 1, "y": .12, "z": 1, "r": .22, "h": .85, "n": 70}
+OBJECTS["fireplace"]["fire"] = {"x": 1, "y": .16, "z": .34, "r": .16, "h": .5, "n": 45}
+
 # Furniture gets the "toy" finish: every box is bevelled (rounded edges, radius
 # "b" in tiles) and the parts are drawn with a soft satin material ("satin").
 for _o in OBJECTS.values():
@@ -200,6 +231,11 @@ for _o in OBJECTS.values():
 # ------------------------------------------------------------ the cabin
 CAB_W, CAB_D = 3, 5            # outside footprint (tiles)
 LOG, LOG_D, ROOF, ROOF_D = "#8b5a2b", "#6a4220", "#5a3a2a", "#47301f"
+def frange(a, b, step):
+    out, x = [], a
+    while x < b:
+        out.append(x); x += step
+    return out
 def log_wall(a, b, h, r, col_a=LOG, col_b=LOG_D, skip=None):
     """Horizontal logs stacked between a and b (x,z), up to height h."""
     p, n = [], int(h / (r * 1.8))
@@ -215,6 +251,9 @@ def cabin_outside():
     p += log_wall((-.08, 0), (w + .08, 0), h, r)                              # back
     p += log_wall((0, -.08), (0, d + .08), h, r)                              # left
     p += log_wall((w, -.08), (w, d + .08), h, r)                              # right
+    # dark timber core behind the logs and a floor, so the gaps between logs never show grass
+    p += [box([w / 2, h / 2, .02], [w, h, .1], "#3a2414"), box([w / 2, h / 2, d - .02], [w, h, .1], "#3a2414"),
+          box([.02, h / 2, d / 2], [.1, h, d], "#3a2414"), box([w - .02, h / 2, d / 2], [.1, h, d], "#3a2414"), box([w / 2, .03, d / 2], [w, .06, d], "#2a1a10")]
     # front wall with a door gap in the middle tile
     p += log_wall((-.08, d), (1.05, d), h, r)
     p += log_wall((1.95, d), (w + .08, d), h, r)
@@ -237,9 +276,21 @@ def cabin_outside():
         for k in range(5):   # shingle rows (slightly raised strips)
             u = (k + .5) / 5 - .5
             dx, dy = math.cos(math.radians(ang)) * slope * u, -math.sin(math.radians(ang)) * slope * u
-            p.append(box([cx + sg * dx, cy + dy + .07, d / 2], [slope / 5 * .9, .03, d + .5], "#6a4632" if k % 2 else "#523424", rot=[0, 0, -sg * ang]))
+            p.append(box([cx + sg * dx, cy + dy + .07, d / 2], [slope / 5 * 1.06, .03, d + .5], "#6a4632" if k % 2 else "#5e3e2c", rot=[0, 0, -sg * ang]))
     p.append(box([w / 2, ridge - .08, d / 2], [.2, .14, d + .52], ROOF_D))
-    p += [box([w - .55, ridge + .25, 1.1], [.42, 1.0, .42], "#8a8a86"), box([w - .55, ridge + .78, 1.1], [.5, .08, .5], "#6a6a66")]   # chimney
+    # attic fill: dark blocks under the roof so nothing shows through the gable ends
+    for i in range(6):
+        y = h + .1 + i * .16
+        half = (ridge - .32 - (y + .085)) / math.tan(math.radians(ang))   # stays under the roof boards
+        if half < .08:
+            break
+        p.append(box([w / 2, y, d / 2], [half * 2, .17, d - .02], "#2a1a10"))
+    # chimney: stone stack rising from inside the walls up through the roof
+    cxh, czh = w - .6, 1.1
+    top = ridge + .7
+    for i, y in enumerate(frange(h - .1, top - .05, .17)):
+        p.append(box([cxh + (.015 if i % 2 else -.015), y + .085, czh], [.46, .16, .46], ["#8e8c86", "#a09d96", "#7c7a75"][i % 3]))
+    p += [box([cxh, top + .04, czh], [.56, .08, .56], "#6a6864"), box([cxh, top + .02, czh], [.3, .1, .3], "#1a1410")]
     # windows (glowing) on the sides and front
     for z in (1.4, 3.4):
         p += [box([-.12, 1.0, z], [.04, .46, .6], "#ffd98a", e=1), box([-.15, 1.0, z], [.05, .52, .06], WOOD_D), box([-.15, 1.0, z], [.05, .06, .66], WOOD_D)]
@@ -275,9 +326,17 @@ def cabin_outside():
           box([1.5, .05, d + .35], [1.3, .1, .5], "#8a8a86")]
     return p
 def door(local_w=.9, h=1.3):
-    """Door hinged at x=0 (local), closed along +x."""
-    return [box([local_w / 2, h / 2, 0], [local_w, h, .07], "#7a4a24"), box([local_w / 2, h * .75, .04], [local_w * .8, .05, .02], "#5a3418"),
-            box([local_w / 2, h * .3, .04], [local_w * .8, .05, .02], "#5a3418"), ell([local_w - .12, h * .5, .06], [.04, .04, .04], "#d8b04a")]
+    """Plank door hinged at x=0 (local), closed along +x. Detailed on both faces."""
+    p = [box([local_w / 2, h / 2, 0], [local_w, h, .08], "#7a4a24")]
+    for side in (1, -1):
+        z = side * .045
+        for i in range(5):   # vertical planks with grooves
+            p.append(box([.09 + i * .18, h / 2, z], [.165, h - .04, .012], "#8a5630" if i % 2 else "#7e4c28"))
+        p += [box([local_w / 2, h * .82, z + side * .01], [local_w * .9, .09, .015], "#5e3a1c"), box([local_w / 2, h * .18, z + side * .01], [local_w * .9, .09, .015], "#5e3a1c"),
+              box([local_w / 2, h / 2, z + side * .012], [.08, h * .78, .012], "#5e3a1c", rot=[0, 0, -32]),
+              box([.12, h * .82, z + side * .02], [.2, .05, .01], "#2b2b2b"), box([.12, h * .18, z + side * .02], [.2, .05, .01], "#2b2b2b"),
+              ell([local_w - .13, h * .48, z + side * .03], [.035, .035, .03], "#d8b04a"), box([local_w - .13, h * .48, z + side * .015], [.06, .16, .01], "#2b2b2b")]
+    return p
 
 IN_W, IN_D = 5, 7              # inside (tiles)
 def cabin_inside():
@@ -292,16 +351,30 @@ def cabin_inside():
     p += log_wall((-.1, d + .05), (2.05, d + .05), .5, r)
     p += log_wall((2.95, d + .05), (w + .1, d + .05), .5, r)
     p += [box([2.0, .45, d + .05], [.08, .9, .12], WOOD_D), box([3.0, .45, d + .05], [.08, .9, .12], WOOD_D)]
-    # side windows with sills and cross bars (daylight outside)
-    for x, sx in ((-.02, .05), (w + .02, -.05)):
-        p += [box([x, 1.3, 4.6], [.04, .62, .8], "#a8e0ff", e=1), box([x + sx, 1.3, 4.6], [.05, .66, .06], WOOD_D), box([x + sx, 1.3, 4.6], [.05, .06, .84], WOOD_D),
-              box([x + sx * 2, .97, 4.6], [.14, .05, .94], WOOD_L)]
+    # side windows on the inner wall face: frame, cross bars, sill and curtains
+    for x, sx in ((.08, 1), (w - .08, -1)):
+        p += [box([x, 1.3, 4.6], [.03, .6, .78], "#a8e0ff", e=1)]
+        for dz in (-.41, .41):
+            p.append(box([x + sx * .03, 1.3, 4.6 + dz], [.06, .7, .06], WOOD_L))
+        p += [box([x + sx * .03, 1.63, 4.6], [.06, .06, .88], WOOD_L), box([x + sx * .03, .97, 4.6], [.06, .06, .88], WOOD_L),
+              box([x + sx * .04, 1.3, 4.6], [.03, .6, .03], WOOD_L), box([x + sx * .04, 1.3, 4.6], [.03, .03, .78], WOOD_L),
+              box([x + sx * .08, .93, 4.6], [.14, .04, .96], WOOD), rod([x + sx * .1, 1.72, 4.0], [x + sx * .1, 1.72, 5.2], .015, WOOD_D)]
+        for dz in (-.5, .5):   # gathered curtains
+            for k in range(3):
+                p.append(ell([x + sx * .12, 1.32, 4.6 + dz + (k - 1) * .05 * (1 if dz > 0 else -1)], [.035, .42, .06], "#c0392b" if k != 1 else "#a8302a"))
     # oval braided rug: rings of alternating colour
     for i, (rx, rz, col) in enumerate([(1.25, .85, "#7a2e2a"), (1.1, .72, "#c8a050"), (.92, .58, "#a8453a"), (.72, .42, "#2a5a8a"), (.5, .26, "#a8453a")]):
         p.append(ell([2.5, .004 + i * .002, 3.5], [rx, .006, rz], col))
-    # corner shelf with jars, and floor-board seams
-    p += [box([4.75, 1.45, 3.2], [.4, .05, 1.0], WOOD_L), box([4.82, 1.3, 2.8], [.24, .25, .04], WOOD_D), box([4.82, 1.3, 3.6], [.24, .25, .04], WOOD_D),
-          rod([4.72, 1.475, 2.95], [4.72, 1.65, 2.95], .07, "#c8e8f0"), rod([4.72, 1.475, 3.25], [4.72, 1.6, 3.25], .06, "#e8b04a"), rod([4.72, 1.475, 3.5], [4.72, 1.7, 3.5], .05, "#8ac080")]
+    # wall shelf on the right wall: brackets, jars with lids, books and a potted plant
+    sx = w - .12
+    p += [box([sx - .12, 1.42, 3.2], [.3, .05, 1.1], WOOD_L)]
+    for z in (2.8, 3.6):
+        p += [box([sx - .03, 1.32, z], [.06, .16, .05], WOOD_D), box([sx - .1, 1.36, z], [.16, .05, .05], WOOD_D, rot=[0, 0, 35])]
+    for z, hh, col, lid in ((2.82, .2, "#bfe6f0", "#c0392b"), (3.02, .16, "#f0c860", "#3a6ea8"), (3.2, .24, "#a8d890", "#e6b52c")):
+        p += [rod([sx - .14, 1.445, z], [sx - .14, 1.445 + hh, z], .055, col), rod([sx - .14, 1.445 + hh, z], [sx - .14, 1.47 + hh, z], .06, lid)]
+    for k, col in enumerate(("#2a6aa8", "#c0392b", "#3a8c44")):
+        p.append(box([sx - .14, 1.56, 3.42 + k * .07], [.18, .24 - k * .02, .06], col))
+    p += [rod([sx - .14, 1.445, 3.68], [sx - .14, 1.56, 3.68], .07, "#c87a4a"), ell([sx - .14, 1.66, 3.68], [.1, .1, .1], "#4a9a3e"), ell([sx - .1, 1.72, 3.64], [.06, .06, .06], "#62b852")]
     for z in (1.4, 2.8, 4.2, 5.6):
         p.append(box([w / 2, .002, z], [w, .004, .02], "#7a5030"))
     return p

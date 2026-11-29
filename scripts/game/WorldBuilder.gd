@@ -5,6 +5,9 @@ extends RefCounted
 ## Parts are in grid tiles; see tools/make_game.py for the format.
 
 const DATA := "res://data/game/homestead.json"
+const MESHES := "res://data/game/meshes.json"   # Blender models (tools/blender/build_models.py)
+static var _mesh_data := {}
+static var _built := {}
 static var _data := {}
 static var _mats := {}
 static var _meshes := {}
@@ -39,6 +42,150 @@ static func mat(col: String, glow := false) -> StandardMaterial3D:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mats[k] = m
 	return m
+
+# ---------------------------------------------------------------- Blender models
+static func has_model(name: String) -> bool:
+	if _mesh_data.is_empty() and FileAccess.file_exists(MESHES):
+		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(MESHES))
+		_mesh_data = j if j is Dictionary else {"_": []}
+	return _mesh_data.has(name) and not (_mesh_data[name] as Array).is_empty()
+
+## Decodes a model into [{mesh: ArrayMesh, glow: bool}] (cached). Positions are
+## Int16 in 1/2000 tile, normals Int8, colours a palette index per vertex.
+static func model(name: String) -> Array:
+	if _built.has(name):
+		return _built[name]
+	var out := []
+	var T := tile()
+	for part in _mesh_data.get(name, []):
+		var P := Marshalls.base64_to_raw(part["p"])
+		var N := Marshalls.base64_to_raw(part["n"])
+		var C := Marshalls.base64_to_raw(part["c"])
+		var I := Marshalls.base64_to_raw(part["i"])
+		var pal: Array = part["pal"]
+		var cols := []
+		for h in pal:
+			cols.append(Color(h))
+		var nv := C.size()
+		var verts := PackedVector3Array()
+		var norms := PackedVector3Array()
+		var vcol := PackedColorArray()
+		verts.resize(nv)
+		norms.resize(nv)
+		vcol.resize(nv)
+		for k in nv:
+			verts[k] = Vector3(P.decode_s16(k * 6), P.decode_s16(k * 6 + 2), P.decode_s16(k * 6 + 4)) / 2000.0 * T
+			norms[k] = Vector3(N.decode_s8(k * 3), N.decode_s8(k * 3 + 1), N.decode_s8(k * 3 + 2)) / 127.0
+			vcol[k] = cols[C[k]]
+		var idx := PackedInt32Array()
+		var big := int(part.get("i32", 0)) == 1
+		var ni := I.size() / (4 if big else 2)
+		idx.resize(ni)
+		for k in ni:
+			# the data is wound for a right-handed, Y-up, counter-clockwise renderer; Godot
+			# treats clockwise as front-facing, so swap two corners of each triangle
+			var src: int = k - (k % 3) + [0, 2, 1][k % 3]
+			idx[k] = I.decode_u32(src * 4) if big else I.decode_u16(src * 2)
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = verts
+		arr[Mesh.ARRAY_NORMAL] = norms
+		arr[Mesh.ARRAY_COLOR] = vcol
+		arr[Mesh.ARRAY_INDEX] = idx
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.append({"mesh": am, "glow": int(part["glow"]) == 1})
+	_built[name] = out
+	return out
+
+## "satin" (furniture), "matte" (buildings, trees) or "glow" (fire, windows), all vertex-coloured.
+static func vc_mat(kind: String) -> StandardMaterial3D:
+	var k := "vc_" + kind
+	if _mats.has(k):
+		return _mats[k]
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	match kind:
+		"glow":
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"satin":
+			m.roughness = 0.42
+			m.metallic_specular = 0.35
+			m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+			m.rim_enabled = true
+			m.rim = 0.2
+			m.rim_tint = 0.6
+		_:
+			m.roughness = 1.0
+			m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+			m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	_mats[k] = m
+	return m
+
+static func model_node(name: String, kind: String, override: Material = null) -> Node3D:
+	var g := Node3D.new()
+	for part in model(name):
+		var mi := MeshInstance3D.new()
+		mi.mesh = part["mesh"]
+		mi.material_override = override if override else vc_mat("glow" if part["glow"] else kind)
+		g.add_child(mi)
+	return g
+
+## Particle fire: soft additive sprites that rise, sway, shrink and cool from
+## yellow-white to orange to red, then fade (def["fire"], in tiles).
+static func fire_node(F: Dictionary) -> CPUParticles3D:
+	var T := tile()
+	var p := CPUParticles3D.new()
+	p.amount = int(F["n"])
+	p.lifetime = 0.75
+	p.position = Vector3(F["x"], F["y"], F["z"]) * T
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = float(F["r"]) * T * 0.8
+	p.direction = Vector3.UP
+	p.spread = 12.0
+	p.gravity = Vector3(0, float(F["h"]) * T * 1.6, 0)
+	p.initial_velocity_min = float(F["h"]) * T * 0.5
+	p.initial_velocity_max = float(F["h"]) * T * 0.9
+	p.scale_amount_min = 0.8
+	p.scale_amount_max = 1.3
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.6))
+	curve.add_point(Vector2(0.2, 1.0))
+	curve.add_point(Vector2(1, 0.15))
+	p.scale_amount_curve = curve
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 0.95, 0.7, 0.0))
+	grad.set_color(1, Color(0.85, 0.18, 0.05, 0.0))
+	grad.add_point(0.08, Color(1, 0.9, 0.6, 0.9))
+	grad.add_point(0.4, Color(1, 0.55, 0.12, 0.8))
+	grad.add_point(0.75, Color(0.9, 0.25, 0.06, 0.4))
+	p.color_ramp = grad
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * float(F["r"]) * T * 1.1
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _fire_sprite()
+	m.no_depth_test = false
+	q.material = m
+	p.mesh = q
+	return p
+
+static func _fire_sprite() -> ImageTexture:
+	if _mats.has("fire_tex"):
+		return _mats["fire_tex"]
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var d := Vector2((x + 0.5 - 32.0) / 32.0, (y + 0.5 - 32.0) / 32.0).length()
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - smoothstep(0.35, 1.0, d) - (0.3 if d > 0.35 else 0.0) * 0.0, 0.0, 1.0)))
+	var t := ImageTexture.create_from_image(img)
+	_mats["fire_tex"] = t
+	return t
 
 ## Soft satin finish for furniture (matches the web build's satin shader).
 static func satin(col: String) -> StandardMaterial3D:
@@ -208,18 +355,11 @@ static func object_node(o: Dictionary, override: Material = null) -> Node3D:
 	var s: Array = def["size"]
 	var es := obj_size(o["id"], int(o["rot"]))
 	var outer := Node3D.new()
-	var inner := build_parts(def["parts"], override, int(def.get("satin", 0)) == 1)
+	var inner := model_node(o["id"], "satin", override) if has_model(o["id"]) else build_parts(def["parts"], override, int(def.get("satin", 0)) == 1)
+	if def.has("fire") and override == null:
+		inner.add_child(fire_node(def["fire"]))
 	inner.position = Vector3(-float(s[0]) / 2.0, 0, -float(s[1]) / 2.0) * T
 	outer.add_child(inner)
-	if override == null and not def.has("mount"):   # soft contact shadow on the floor
-		var sh := MeshInstance3D.new()
-		var pm := PlaneMesh.new()
-		pm.size = Vector2(float(s[0]), float(s[1])) * T * 1.15
-		sh.mesh = pm
-		sh.material_override = contact_shadow()
-		sh.position.y = 0.012
-		sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		outer.add_child(sh)
 	outer.position = Vector3(float(o["x"]) + es.x / 2.0, 0, float(o["z"]) + es.y / 2.0) * T
 	outer.rotation.y = -int(o["rot"]) * PI / 2.0
 	if def.has("light") and override == null:
@@ -258,11 +398,11 @@ static func build_outside(root: Node3D) -> Dictionary:
 	ground.material_override = grass_material(40)
 	ground.position = Vector3(float(OUT["w"]) * T / 2.0, 0, float(OUT["d"]) * T / 2.0)
 	root.add_child(ground)
-	var cab := build_parts(D["cabin_outside"])
+	var cab := model_node("cabin_outside", "matte") if has_model("cabin_outside") else build_parts(D["cabin_outside"])
 	cab.position = Vector3(CAB["x"], 0, CAB["z"]) * T
 	root.add_child(cab)
 	var door := Node3D.new()
-	door.add_child(build_parts(D["door"]))
+	door.add_child(model_node("door", "satin") if has_model("door") else build_parts(D["door"]))
 	door.position = Vector3(float(CAB["x"]) + float(CAB["door_x"]) - 0.45, 0, float(CAB["z"]) + float(CAB["d"]) + 0.02) * T
 	root.add_child(door)
 	# trees: one MultiMesh per tree part
@@ -276,6 +416,21 @@ static func build_outside(root: Node3D) -> Dictionary:
 		var t: Array = trees[i]
 		var off := 0.5 if i < inner else 0.0
 		per[int(t[2])].append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(t[3])), Vector3(float(t[0]) + off, 0, float(t[1]) + off) * T))
+	if has_model("tree0"):
+		for k in kinds.size():
+			for part in model("tree%d" % k):
+				var mm2 := MultiMesh.new()
+				mm2.transform_format = MultiMesh.TRANSFORM_3D
+				mm2.mesh = part["mesh"]
+				mm2.instance_count = per[k].size()
+				for j in per[k].size():
+					var tr: Transform3D = per[k][j]
+					mm2.set_instance_transform(j, Transform3D(tr.basis.rotated(Vector3.UP, fmod(tr.origin.x * 7.3 + tr.origin.z * 3.1, TAU)), tr.origin))
+				var mmi2 := MultiMeshInstance3D.new()
+				mmi2.multimesh = mm2
+				mmi2.material_override = vc_mat("matte")
+				root.add_child(mmi2)
+		kinds = []
 	for k in kinds.size():
 		for p in kinds[k]:
 			var mm := MultiMesh.new()
@@ -326,9 +481,9 @@ static func build_inside(root: Node3D) -> Dictionary:
 	var D := data()
 	var T := tile()
 	var INS: Dictionary = D["inside"]
-	root.add_child(build_parts(D["cabin_inside"]))
+	root.add_child(model_node("cabin_inside", "matte") if has_model("cabin_inside") else build_parts(D["cabin_inside"]))
 	var door := Node3D.new()
-	door.add_child(build_parts(D["door"]))
+	door.add_child(model_node("door", "satin") if has_model("door") else build_parts(D["door"]))
 	door.position = Vector3(float(INS["door_x"]) - 0.45, 0, float(INS["d"]) + 0.05) * T
 	root.add_child(door)
 	return {"door": door}
