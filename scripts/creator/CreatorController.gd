@@ -68,9 +68,9 @@ func _begin(key := "") -> void:
 		_undo.pop_front()
 	_redo.clear()
 
-func _changed(what: String) -> void:
+func _changed(what: String, turn_to_front := false) -> void:
 	preview.set_data(data)
-	if what in FACE_SLOTS:
+	if turn_to_front and what in FACE_SLOTS:
 		preview.face_front()
 	panel.on_data_changed(what)
 	_autosave_timer.start()
@@ -81,7 +81,7 @@ func set_feature_id(slot: String, id: String) -> void:
 		return
 	_begin()
 	data.f(slot).id = id
-	_changed(slot)
+	_changed(slot, true)
 
 func get_color(target: String) -> Color:
 	match target:
@@ -89,6 +89,8 @@ func get_color(target: String) -> Color:
 		"trousers": return data.trousers_color
 		"shoes": return data.shoes_color
 		"facial_hair": return data.f("mustache").color
+		"top2": return data.f("top").color2
+		"bottom2": return data.f("bottom").color2
 	return data.f(target).color
 
 func set_color(target: String, c: Color) -> void:
@@ -102,8 +104,13 @@ func set_color(target: String, c: Color) -> void:
 		"facial_hair":
 			data.f("mustache").color = c
 			data.f("beard").color = c
+		"top2": data.f("top").color2 = c
+		"bottom2": data.f("bottom").color2 = c
 		_: data.f(target).color = c
-	_changed(target if target in FACE_SLOTS or target == "hair" else "body")
+	var what := target.trim_suffix("2")
+	if target == "shirt": what = "top"
+	if target == "trousers": what = "bottom"
+	_changed(what if what in FACE_SLOTS or what in ["hair", "top", "bottom"] else "body")
 
 func adjust_feature(slot: String, action: String) -> void:
 	var f := data.f(slot)
@@ -139,28 +146,28 @@ func adjust_feature(slot: String, action: String) -> void:
 	_changed(slot)
 
 ## Slider edits for a feature field (clamped to FeatureSettings.LIMITS).
-func set_feature_value(slot: String, field: String, v: int) -> void:
+func set_feature_value(slot: String, field: String, v: float) -> void:
 	var f := data.f(slot)
 	var lim: Array = FeatureSettings.LIMITS[field]
-	v = clampi(v, lim[0], lim[1])
-	if v == f.get(field):
+	v = snappedf(clampf(v, lim[0], lim[1]), 0.01)
+	if is_equal_approx(v, f.get(field)):
 		return
 	_begin(slot + field)
 	f.set(field, v)
 	_changed(slot)
 
-func _body_get(key: String) -> int:
+func _body_get(key: String) -> float:
 	match key:
 		"height": return data.height
 		"width": return data.body_width
 	return data.body_depth
 
-func set_body(key: String, delta: int) -> void:
+func set_body(key: String, delta: float) -> void:
 	set_body_value(key, _body_get(key) + delta)
 
-func set_body_value(key: String, v: int) -> void:
-	v = clampi(v, -5, 5)
-	if v == _body_get(key):
+func set_body_value(key: String, v: float) -> void:
+	v = snappedf(clampf(v, -5.0, 5.0), 0.01)
+	if is_equal_approx(v, _body_get(key)):
 		return
 	_begin("body" + key)
 	match key:

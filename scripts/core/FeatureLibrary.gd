@@ -21,9 +21,10 @@ static func _load_all() -> void:
 	for f in ["head_shapes", "eyes", "eyebrows", "noses", "mouths", "hairstyles"]:
 		var d: Dictionary = _read_json(DEF_DIR + f + ".json")
 		_register(f, d)
-	var acc: Dictionary = _read_json(DEF_DIR + "accessories.json")
-	for k in acc.keys():
-		_register(k, acc[k])
+	for multi in ["accessories.json", "clothing.json"]:
+		var acc: Dictionary = _read_json(DEF_DIR + multi)
+		for k in acc.keys():
+			_register(k, acc[k])
 	palettes = _read_json(PALETTE_FILE)
 
 static func _register(cat: String, d: Dictionary) -> void:

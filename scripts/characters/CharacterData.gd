@@ -10,13 +10,16 @@ const SLOTS := {
 	"head": "head_shapes", "hair": "hairstyles", "eyebrows": "eyebrows", "eyes": "eyes",
 	"nose": "noses", "mouth": "mouths", "glasses": "glasses", "mustache": "mustaches",
 	"beard": "beards", "mole": "moles", "cheeks": "cheeks",
+	"top": "tops", "bottom": "bottoms",
 }
 
 const DEFAULT_COLORS := {
 	"head": "#ffe6cf", "hair": "#c47a1e", "eyebrows": "#8a5a2a", "eyes": "#2f74d8",
 	"nose": "#000000", "mouth": "#1a1412", "glasses": "#1b1512", "mustache": "#c47a1e",
 	"beard": "#c47a1e", "mole": "#000000", "cheeks": "#000000",
+	"top": "#f4f4ee", "bottom": "#2a2a30",
 }
+const DEFAULT_COLORS2 := {"top": "#2a50c0", "bottom": "#7a4a22"}
 
 @export var uid: String = ""
 @export var character_name: String = ""
@@ -25,11 +28,16 @@ const DEFAULT_COLORS := {
 ## feature slots (see SLOTS); head.color is the skin tone
 @export var features: Dictionary = {}
 ## body: integer steps
-@export var height: int = 0       ## -5..5
-@export var body_width: int = 0   ## -5..5
-@export var body_depth: int = 0   ## -5..5 ("back width": front-to-back thickness)
-@export var shirt_color: Color = Color.html("#f4f4ee")
-@export var trousers_color: Color = Color.html("#2a2a30")
+@export var height: float = 0.0     ## -5..5
+@export var body_width: float = 0.0 ## -5..5
+@export var body_depth: float = 0.0 ## -5..5 ("back width": front-to-back thickness)
+## shirt/trousers colours are the main colours of the top/bottom features
+var shirt_color: Color:
+	get: return f("top").color
+	set(v): f("top").color = v
+var trousers_color: Color:
+	get: return f("bottom").color
+	set(v): f("bottom").color = v
 @export var shoes_color: Color = Color.html("#26201c")
 
 func _init() -> void:
@@ -39,14 +47,14 @@ func reset_to_default() -> void:
 	features = {}
 	for slot in SLOTS.keys():
 		features[slot] = FeatureSettings.make(FeatureDB.default_id(SLOTS[slot]), Color.html(DEFAULT_COLORS[slot]))
+		if DEFAULT_COLORS2.has(slot):
+			features[slot].color2 = Color.html(DEFAULT_COLORS2[slot])
 	# real faces are never perfectly mirrored: default to a slight lopsidedness
 	features["eyebrows"].asym = 2
 	features["eyes"].asym = 1
 	height = 0
 	body_width = 0
 	body_depth = 0
-	shirt_color = Color.html("#f4f4ee")
-	trousers_color = Color.html("#2a2a30")
 	shoes_color = Color.html("#26201c")
 	if uid == "":
 		uid = _new_uid()
@@ -79,8 +87,6 @@ func to_dict() -> Dictionary:
 		"features": fd,
 		"body": {
 			"height": height, "width": body_width, "depth": body_depth,
-			"shirt": "#" + shirt_color.to_html(false),
-			"trousers": "#" + trousers_color.to_html(false),
 			"shoes": "#" + shoes_color.to_html(false),
 		},
 	}
@@ -99,13 +105,16 @@ static func from_dict(d: Dictionary) -> CharacterData:
 		var sd = fd.get(slot, {})
 		if typeof(sd) != TYPE_DICTIONARY:
 			sd = {}
+		if typeof(sd) == TYPE_DICTIONARY and sd.is_empty() and slot in ["top", "bottom"]:
+			# older saves: colours lived in body.shirt / body.trousers
+			var bb = d.get("body", {})
+			if typeof(bb) == TYPE_DICTIONARY:
+				sd = {"color": bb.get("shirt" if slot == "top" else "trousers", DEFAULT_COLORS[slot])}
 		c.f(slot).load_dict(sd, SLOTS[slot], Color.html(DEFAULT_COLORS[slot]))
 	var b: Dictionary = d.get("body", {}) if typeof(d.get("body")) == TYPE_DICTIONARY else {}
-	c.height = clampi(int(b.get("height", 0)), -5, 5)
-	c.body_width = clampi(int(b.get("width", 0)), -5, 5)
-	c.body_depth = clampi(int(b.get("depth", 0)), -5, 5)
-	c.shirt_color = FeatureSettings._parse_color(b.get("shirt", ""), c.shirt_color)
-	c.trousers_color = FeatureSettings._parse_color(b.get("trousers", ""), c.trousers_color)
+	c.height = snappedf(clampf(float(b.get("height", 0)), -5, 5), 0.01)
+	c.body_width = snappedf(clampf(float(b.get("width", 0)), -5, 5), 0.01)
+	c.body_depth = snappedf(clampf(float(b.get("depth", 0)), -5, 5), 0.01)
 	c.shoes_color = FeatureSettings._parse_color(b.get("shoes", ""), c.shoes_color)
 	return c
 
@@ -140,6 +149,12 @@ static func random(rng: RandomNumberGenerator) -> CharacterData:
 		c.f("glasses").id = g[1 + rng.randi() % (g.size() - 1)]
 		c.f("glasses").color = pick.call("glasses")
 	c.shirt_color = pick.call("clothing")
+	var tops := FeatureDB.ids("tops")
+	c.f("top").id = tops[rng.randi() % tops.size()]
+	c.f("top").color2 = pick.call("clothing")
+	var bots := FeatureDB.ids("bottoms")
+	c.f("bottom").id = bots[rng.randi() % bots.size()]
+	c.f("bottom").color = pick.call("trousers")
 	c.height = rng.randi_range(-3, 3)
 	c.body_width = rng.randi_range(-3, 3)
 	return c

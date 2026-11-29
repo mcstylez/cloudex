@@ -7,8 +7,9 @@ defs = root / "data" / "feature_definitions"
 data = {}
 for name in ["head_shapes", "eyes", "eyebrows", "noses", "mouths", "hairstyles"]:
     data[name] = json.loads((defs / f"{name}.json").read_text())
-for k, v in json.loads((defs / "accessories.json").read_text()).items():
-    data[k] = v
+for multi in ["accessories.json", "clothing.json"]:
+    for k, v in json.loads((defs / multi).read_text()).items():
+        data[k] = v
 # pixel icons are shared with the Godot UI (string art in scripts/ui/Icons.gd)
 import re
 icons_src = (root / "scripts" / "ui" / "Icons.gd").read_text()

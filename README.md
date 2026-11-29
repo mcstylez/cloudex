@@ -23,10 +23,11 @@ Open the folder in **Godot 4.3+** and press Play. The project opens straight int
 
 - **Drag** the left preview to spin the character. It turns back to face you when you edit the face.
 - **Steps** (gold arrows on the top bar): Step 1 Body (height / width / back-width sliders, face shape, hair, eyebrows, eyes, nose, mouth), Step 2 Clothes & Accessories, Step 3 Build (name, BUILD, load, new, random).
-- **Tabs**: the categories of the current step. Feature pages also have Size / Vertical / Horizontal sliders.
-- The preview camera is fixed and renders at a low fixed resolution, so pixels stay flat and never change size.
-- **Option grid**: click a design. **Swatches**: colour. **Icon row**: move, resize, widen,
-  rotate, make one side lopsided, reset. Hold a button to repeat it.
+- **Tabs**: the categories of the current step.
+- **Sliders** (smooth, click or drag): every face feature has size / width / up-down / left-right or spacing / rotate (and lopsided for eyes and brows). There are no movement buttons; each page has a reset button.
+- **Clothes**: 10 tops and 6 bottoms, each with a main colour, and a trim colour for styles that use one.
+- The preview renders at full screen resolution with smooth, high-resolution facial features (drawn at 4x and mipmapped).
+- **Option grid**: click a design. **Swatches**: colour.
 - **Coloured strip** (bottom left): sub-pages, e.g. Glasses / Tache / Beard / Mole / Cheek.
 - **Gold arrow**: next page. **BACK**: previous page; on the first page it offers save & quit.
 - **Undo / redo**: buttons, Ctrl+Z, Ctrl+Y.
@@ -121,10 +122,9 @@ The browser version reads and writes the same JSON.
 
 ## Rendering notes
 
-- The viewport renders at 640x360 and is scaled up (`stretch/mode = viewport`, `aspect = expand`),
-  so the 3D view and the UI share one retro pixel grid at any window size.
+- The UI is laid out at 640x360 and scaled (`stretch/mode = canvas_items`); the 3D preview renders at the real window resolution with MSAA.
 - The camera is orthographic, lighting is matte wrap lighting without specular, and the ground shadow is a soft blob.
-- Face features are nearest-filtered pixel textures composited in the face shader.
+- Face features are high-resolution textures (mipmapped) composited in the face shader.
   They are painted on the head surface, so they cannot float off it.
 - Real faces are not mirror images, so eyes and brows have a per-side lopsided control (`asym`),
   and the default character is slightly asymmetric.

@@ -25,7 +25,10 @@ var palette_label := Label.new()
 var palette := ColorPalette.new()
 var adjust_label := Label.new()
 var adjust := AdjustPad.new()
-var sliders := VBoxContainer.new()
+var sliders := GridContainer.new()
+var palette2 := ColorPalette.new()
+var palette2_label := Label.new()
+var _pal2_row := HBoxContainer.new()
 var strip := SubPageStrip.new()
 var undo_btn := Button.new()
 var redo_btn := Button.new()
@@ -112,9 +115,15 @@ func _ready() -> void:
 	lvb.add_theme_constant_override("separation", 2)
 	lower.add_child(lvb)
 	lvb.add_child(palette)
-	lvb.add_child(adjust)
-	sliders.add_theme_constant_override("separation", 1)
+	palette2_label.custom_minimum_size = Vector2(70, 0)
+	_pal2_row.add_child(palette2_label)
+	_pal2_row.add_child(palette2)
+	lvb.add_child(_pal2_row)
+	sliders.columns = 2
+	sliders.add_theme_constant_override("h_separation", 8)
+	sliders.add_theme_constant_override("v_separation", 2)
 	lvb.add_child(sliders)
+	lvb.add_child(adjust)
 	vb.add_child(lower)
 
 	# --- bottom strip ---
@@ -189,3 +198,8 @@ func set_lower(palette_on: bool, adjust_on: bool) -> void:
 	palette.visible = palette_on
 	adjust.visible = adjust_on
 	lower.visible = palette_on or adjust_on
+
+func set_palette2(on: bool) -> void:
+	_pal2_row.visible = on
+	if on:
+		lower.visible = true

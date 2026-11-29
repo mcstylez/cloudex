@@ -1,0 +1,28 @@
+{
+  "tops": {
+    "default": "top_vneck",
+    "items": [
+      {"id": "top_vneck",   "name": "V-Neck",    "pattern": "vneck"},
+      {"id": "top_tee",     "name": "T-Shirt",   "pattern": "crew"},
+      {"id": "top_stripes", "name": "Stripes",   "pattern": "stripes", "secondary": true},
+      {"id": "top_collar",  "name": "Collared",  "pattern": "collar",  "secondary": true},
+      {"id": "top_hoodie",  "name": "Hoodie",    "pattern": "hoodie",  "secondary": true},
+      {"id": "top_raglan",  "name": "Raglan",    "pattern": "raglan",  "secondary": true},
+      {"id": "top_vest",    "name": "Waistcoat", "pattern": "vest",    "secondary": true},
+      {"id": "top_jumper",  "name": "Jumper",    "pattern": "jumper",  "secondary": true},
+      {"id": "top_star",    "name": "Star Tee",  "pattern": "star",    "secondary": true},
+      {"id": "top_split",   "name": "Two-Tone",  "pattern": "split",   "secondary": true}
+    ]
+  },
+  "bottoms": {
+    "default": "bottom_trousers",
+    "items": [
+      {"id": "bottom_trousers", "name": "Trousers", "pattern": "plain"},
+      {"id": "bottom_jeans",    "name": "Jeans",    "pattern": "jeans",   "secondary": true},
+      {"id": "bottom_belted",   "name": "Belted",   "pattern": "belted",  "secondary": true},
+      {"id": "bottom_check",    "name": "Check",    "pattern": "check",   "secondary": true},
+      {"id": "bottom_skirt",    "name": "Skirt",    "pattern": "plain",   "shape": "skirt"},
+      {"id": "bottom_pleated",  "name": "Pleated",  "pattern": "pleated", "shape": "skirt", "secondary": true}
+    ]
+  }
+}

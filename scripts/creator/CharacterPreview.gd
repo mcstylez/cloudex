@@ -6,10 +6,10 @@ extends Control
 signal back_pressed
 
 @onready var sky: TextureRect = $Sky
-@onready var container: SubViewportContainer = $ViewportContainer
-@onready var viewport: SubViewport = $ViewportContainer/SubViewport
-@onready var camera: Camera3D = $ViewportContainer/SubViewport/Camera3D
-@onready var turntable: Node3D = $ViewportContainer/SubViewport/Turntable
+@onready var container: TextureRect = $View
+@onready var viewport: SubViewport = $SubViewport
+@onready var camera: Camera3D = $SubViewport/Camera3D
+@onready var turntable: Node3D = $SubViewport/Turntable
 @onready var back_button: Button = $BackButton
 @onready var name_plaque: Label = $NamePlaque
 
@@ -37,6 +37,8 @@ func _ready() -> void:
 	name_plaque.add_theme_stylebox_override("normal", RetroTheme.plaque())
 	name_plaque.add_theme_color_override("font_color", RetroTheme.BEIGE_LIGHT)
 	container.gui_input.connect(_on_input)
+	container.texture = viewport.get_texture()
+	container.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	character = CharacterBuilder.build(CharacterData.new())
 	turntable.add_child(character)
 	_snap_camera()
@@ -76,7 +78,15 @@ func _snap_camera() -> void:
 	_cam_y = t.x
 	_cam_size = t.y
 
+## Render the 3D view at the real on-screen resolution (no pixel upscaling).
+func _sync_resolution() -> void:
+	var scale := get_viewport().get_final_transform().get_scale().x
+	var want := Vector2i(maxi(16, int(container.size.x * scale)), maxi(16, int(container.size.y * scale)))
+	if viewport.size != want:
+		viewport.size = want
+
 func _process(delta: float) -> void:
+	_sync_resolution()
 	var t := _target_cam()
 	var k := 1.0 - exp(-delta * 7.0)
 	_cam_y = lerpf(_cam_y, t.x, k)

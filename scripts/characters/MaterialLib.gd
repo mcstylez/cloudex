@@ -34,7 +34,7 @@ static func textured(tex: Texture2D) -> StandardMaterial3D:
 		return _cache[k]
 	var m := matte(Color.WHITE).duplicate()
 	m.albedo_texture = tex
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_cache[k] = m
 	return m
 

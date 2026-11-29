@@ -8,7 +8,7 @@ const TONGUE := Color(0.92, 0.42, 0.42)
 const TEETH := Color(1, 1, 1)
 
 static func draw(d: Dictionary, lip: Color, size := Vector2i(40, 24)) -> Image:
-	var cv := PixelCanvas.new(size.x, size.y)
+	var cv := PixelCanvas.new(size.x, size.y, Color(0, 0, 0, 0), 4)
 	var W := float(size.x)
 	var H := float(size.y)
 	var cx := W * 0.5
@@ -35,8 +35,10 @@ static func draw(d: Dictionary, lip: Color, size := Vector2i(40, 24)) -> Image:
 					var e := pts[0] if sgn < 0.0 else pts[pts.size() - 1]
 					cv.stroke(PackedVector2Array([e + Vector2(sgn * 0.5, -ends * 0.5), e + Vector2(sgn * 1.5, ends * 0.6)]), th * 0.9, line_col)
 			if int(d.get("tooth", 0)) == 1:
-				cv.rect(int(cx - 2), int(cy + curve * 0.5 + 1), 4, 3, TEETH)
-				cv.rect_outline(int(cx - 3), int(cy + curve * 0.5 + 0), 6, 5, line_col)
+				var tp := PackedVector2Array([Vector2(cx - 2.5, cy + curve * 0.5), Vector2(cx + 2.5, cy + curve * 0.5), Vector2(cx + 2.5, cy + curve * 0.5 + 4.0), Vector2(cx - 2.5, cy + curve * 0.5 + 4.0)])
+				cv.polygon(tp, TEETH)
+				tp.append(tp[0])
+				cv.stroke(tp, 1.0, line_col)
 			if int(d.get("tongue_out", 0)) == 1:
 				cv.ellipse(cx + hw * 0.35, cy + curve * 0.5 + 3.2, 3.2, 3.4, TONGUE)
 				cv.stroke(PackedVector2Array([Vector2(cx + hw * 0.35, cy + curve * 0.5 + 1.5), Vector2(cx + hw * 0.35, cy + curve * 0.5 + 4.5)]), 1.0, INSIDE)
@@ -83,20 +85,14 @@ static func draw(d: Dictionary, lip: Color, size := Vector2i(40, 24)) -> Image:
 				var u := -1.0 + 2.0 * i / float(n)
 				poly.append(Vector2(cx + u * hw, cy + lo * (1.0 - u * u) - skew * u))
 			cv.polygon(poly, INSIDE)
-			var inside := func(x: int, y: int) -> bool:
-				return PixelCanvas._point_in_poly(Vector2(x + 0.5, y + 0.5), poly)
+			var inside := func(p: Vector2) -> bool:
+				return PixelCanvas._point_in_poly(p, poly)
 			var teeth: String = d.get("teeth", "none")
 			if teeth == "top" or teeth == "both":
 				var ty := cy - up
-				for y in range(int(ty) - 1, int(ty + 3.5)):
-					for x in range(int(cx - hw), int(cx + hw) + 1):
-						if inside.call(x, y):
-							cv.px(x, y, TEETH)
+				cv.fill_where(TEETH, func(p: Vector2) -> bool: return inside.call(p) and p.y < ty + 3.0)
 			if teeth == "both":
-				for y in range(int(cy + lo * 0.15) - 2, int(cy + lo + 2)):
-					for x in range(int(cx - hw), int(cx + hw) + 1):
-						if inside.call(x, y) and y > cy + lo * 0.2 - 1:
-							cv.px(x, y, TEETH)
+				cv.fill_where(TEETH, func(p: Vector2) -> bool: return inside.call(p) and p.y > cy + lo * 0.25)
 			if int(d.get("tongue", 0)) == 1:
 				cv.ellipse(cx, cy + lo * 0.85, hw * 0.55, maxf(2.0, lo * 0.5), TONGUE, inside)
 			# outline

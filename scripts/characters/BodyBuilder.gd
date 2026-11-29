@@ -54,8 +54,11 @@ static func apply(ch: Node3D, data: CharacterData, head: HeadShape) -> void:
 		clear_generated(r[k])
 	var ws: float = d.ws
 	var ds: float = d.ds
-	var shirt := MaterialLib.textured(ClothingArt.shirt(data.shirt_color, data.skin_color))
-	var trousers := MaterialLib.textured(ClothingArt.trousers(data.trousers_color))
+	var top_def := FeatureDB.get_def("tops", data.f("top").id)
+	var bottom_def := FeatureDB.get_def("bottoms", data.f("bottom").id)
+	var shirt := MaterialLib.textured(ClothingArt.top(top_def, data.f("top").color, data.f("top").color2, data.skin_color))
+	var trousers := MaterialLib.textured(ClothingArt.bottom(bottom_def, data.f("bottom").color, data.f("bottom").color2))
+	var skirt: bool = bottom_def.get("shape", "") == "skirt"
 	var shoes := MaterialLib.matte(data.shoes_color)
 	var skin := MaterialLib.matte(data.skin_color)
 
@@ -92,7 +95,10 @@ static func apply(ch: Node3D, data: CharacterData, head: HeadShape) -> void:
 	attach(r.Spine, torso_mesh, shirt, "Torso")
 	# trousers: a short rounded nub under the shirt (no legs)
 	var leg_len: float = d.leg
-	var trouser_mesh := _cached("trousers|%.3f|%.3f|%.3f" % [leg_len, ws, ds], func():
+	var trouser_mesh := _cached("trousers|%.3f|%.3f|%.3f|%s" % [leg_len, ws, ds, skirt], func():
+		if skirt:
+			return MeshKit.lathe_uv([Vector2(0.001, -leg_len), Vector2(0.30, -leg_len), Vector2(0.315, -leg_len + 0.035),
+				Vector2(0.275, -leg_len * 0.45), Vector2(0.245, -0.02), Vector2(0.24, 0.10), Vector2(0.001, 0.12)], 12, ws, 0.72 * ds)
 		var prof := [Vector2(0.001, -leg_len), Vector2(0.17, -leg_len), Vector2(0.20, -leg_len + 0.04),
 			Vector2(0.22, -leg_len * 0.45), Vector2(0.24, -0.02), Vector2(0.24, 0.10), Vector2(0.001, 0.12)]
 		return MeshKit.lathe_uv(prof, 10, ws, 0.72 * ds))
@@ -101,7 +107,8 @@ static func apply(ch: Node3D, data: CharacterData, head: HeadShape) -> void:
 	var hem_mesh := _cached("hem|%.3f|%.3f|%.3f" % [leg_len, ws, ds], func():
 		var prof := [Vector2(0.001, -leg_len - 0.002), Vector2(0.175, -leg_len - 0.002), Vector2(0.205, -leg_len + 0.05), Vector2(0.001, -leg_len + 0.05)]
 		return MeshKit.lathe(prof, 10, ws, 0.74 * ds))
-	attach(r.Hips, hem_mesh, shoes, "Hem")
+	if not skirt:
+		attach(r.Hips, hem_mesh, shoes, "Hem")
 	# No visible neck: the head rests directly on the shoulders (Neck joint kept for animation).
 
 	var hand := _cached("hand", func(): return MeshKit.ellipsoid(Vector3(0.15, 0.15, 0.15), 6, 4))

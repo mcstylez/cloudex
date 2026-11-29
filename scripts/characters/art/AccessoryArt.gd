@@ -4,7 +4,7 @@ extends RefCounted
 ## as the eyes so they can never drift away from the head.
 
 static func glasses(d: Dictionary, frame: Color) -> Image:
-	var cv := PixelCanvas.new(64, 24)
+	var cv := PixelCanvas.new(64, 24, Color(0, 0, 0, 0), 3)
 	var kind: String = d.get("kind", "none")
 	if kind == "none":
 		return cv.img
@@ -53,7 +53,7 @@ static func glasses(d: Dictionary, frame: Color) -> Image:
 	return cv.img
 
 static func mustache(d: Dictionary) -> Image:
-	var cv := PixelCanvas.new(40, 16)
+	var cv := PixelCanvas.new(40, 16, Color(0, 0, 0, 0), 4)
 	var pts := PackedVector2Array()
 	for p in d.get("pts", []):
 		pts.append(Vector2(p[0] * 40.0, p[1] * 16.0))
@@ -62,13 +62,13 @@ static func mustache(d: Dictionary) -> Image:
 	return cv.img
 
 static func beard(d: Dictionary) -> Image:
-	var cv := PixelCanvas.new(64, 48)
+	var cv := PixelCanvas.new(64, 48, Color(0, 0, 0, 0), 2)
 	var kind: String = d.get("kind", "none")
 	var W := 64.0
 	var H := 48.0
-	var mouth_hole := func(x: int, y: int) -> bool:
-		var dx := (x + 0.5 - 32.0) / 10.5
-		var dy := (y + 0.5 - 17.5) / 4.5
+	var mouth_hole := func(p: Vector2) -> bool:
+		var dx := (p.x - 32.0) / 10.5
+		var dy := (p.y - 17.5) / 4.5
 		return dx * dx + dy * dy > 1.0
 	match kind:
 		"full":
@@ -81,9 +81,9 @@ static func beard(d: Dictionary) -> Image:
 			for i in range(16, -1, -1):
 				var u := -1.0 + 2.0 * i / 16.0
 				poly.append(Vector2(32.0 + u * 31.0, lerpf(top + 12.0, bottom, 1.0 - u * u)))
-			var mask := func(x: int, y: int) -> bool:
-				var jag := PixelCanvas.hash_f(x, y) > 0.25 or y < bottom - 3.0
-				return mouth_hole.call(x, y) and jag
+			var mask := func(p: Vector2) -> bool:
+				var jag := PixelCanvas.hash_f(int(p.x), int(p.y)) > 0.25 or p.y < bottom - 3.0
+				return mouth_hole.call(p) and jag
 			cv.polygon(poly, Color.WHITE, mask)
 		"goatee":
 			cv.ellipse(32, 31, 8, 11, Color.WHITE, mouth_hole)
@@ -102,8 +102,10 @@ static func beard(d: Dictionary) -> Image:
 			for i in range(16, -1, -1):
 				var u := -1.0 + 2.0 * i / 16.0
 				area.append(Vector2(32.0 + u * 30.0, lerpf(22.0, 46.0, 1.0 - u * u)))
-			var dither := func(x: int, y: int) -> bool:
-				return (x + y) % 2 == 0 and PixelCanvas.hash_f(x, y) > 0.3 and mouth_hole.call(x, y)
+			var dither := func(p: Vector2) -> bool:
+				var x := int(p.x)
+				var y := int(p.y)
+				return (x + y) % 2 == 0 and PixelCanvas.hash_f(x, y) > 0.3 and mouth_hole.call(p)
 			cv.polygon(area, Color(1, 1, 1, 0.75), dither)
 		"soul":
 			cv.rect(30, 23, 4, 4, Color.WHITE)
@@ -112,26 +114,25 @@ static func beard(d: Dictionary) -> Image:
 
 ## Cheek texture; cheeks are drawn mirrored on both sides.
 static func cheeks(d: Dictionary) -> Image:
-	var cv := PixelCanvas.new(24, 24)
+	var cv := PixelCanvas.new(24, 24, Color(0, 0, 0, 0), 3)
 	var kind: String = d.get("kind", "none")
 	var blush := Color(0.95, 0.45, 0.45)
 	if kind == "blush" or kind == "both":
 		var amt := float(d.get("amount", 0.45))
-		# ordered (Bayer) dither so the blush looks like an old handheld texture
-		var bayer := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-		for y in 24:
-			for x in 24:
-				var dd := Vector2((x + 0.5 - 12.0) / 11.0, (y + 0.5 - 12.0) / 8.0).length()
+		# soft radial gradient
+		for Y in cv.H:
+			for X in cv.W:
+				var p := Vector2((X + 0.5) / cv.s, (Y + 0.5) / cv.s)
+				var dd := Vector2((p.x - 12.0) / 11.0, (p.y - 12.0) / 8.0).length()
 				var a := clampf(1.0 - dd, 0.0, 1.0)
-				a = a * a * amt
-				var th: float = (bayer[(y % 4) * 4 + (x % 4)] + 0.5) / 16.0
-				if a > th * 0.5:
-					cv.px(x, y, Color(blush, minf(0.55, 0.25 + a)))
+				a = smoothstep(0.0, 1.0, a) * amt * 0.8
+				if a > 0.01:
+					cv.hpx(X, Y, Color(blush, a))
 	if kind == "freckles" or kind == "both":
 		for p in [Vector2(7, 10), Vector2(11, 8), Vector2(15, 10), Vector2(9, 13), Vector2(13, 12), Vector2(17, 13), Vector2(12, 15)]:
-			cv.rect(int(p.x), int(p.y), 1, 1, Color(0.55, 0.3, 0.18, 0.9))
+			cv.ellipse(p.x, p.y, 0.6, 0.6, Color(0.55, 0.3, 0.18, 0.85))
 	if kind == "lines":
 		for i in 3:
 			var x0 := 7.0 + i * 4.0
-			cv.stroke(PackedVector2Array([Vector2(x0 + 2.0, 9.0), Vector2(x0, 14.0)]), 1.2, Color(0.9, 0.35, 0.35, 0.9))
+			cv.stroke(PackedVector2Array([Vector2(x0 + 2.0, 9.0), Vector2(x0, 14.0)]), 1.1, Color(0.9, 0.35, 0.35, 0.9))
 	return cv.img

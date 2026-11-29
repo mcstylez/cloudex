@@ -40,6 +40,8 @@ static func get_texture(cat: String, id: String, color := Color.WHITE, state := 
 	var k := _key(cat, id, color.to_html() + state)
 	if _cache.has(k):
 		return _cache[k]
-	var t := ImageTexture.create_from_image(get_image(cat, id, color, state))
+	var img := get_image(cat, id, color, state).duplicate()
+	img.generate_mipmaps()  # smooth, anti-aliased feature edges when sampled
+	var t := ImageTexture.create_from_image(img)
 	_cache[k] = t
 	return t

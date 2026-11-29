@@ -33,6 +33,12 @@ func _init() -> void:
 	add_theme_constant_override("v_separation", 2)
 
 func set_colors(colors: PackedColorArray, cols := 12) -> void:
+	if colors.size() > 0 and _swatches.size() == colors.size():
+		var same := true
+		for i in colors.size():
+			same = same and _swatches[i].color.is_equal_approx(colors[i])
+		if same:
+			return
 	columns = cols
 	for s in _swatches:
 		remove_child(s)

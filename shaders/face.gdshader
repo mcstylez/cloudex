@@ -12,27 +12,27 @@ uniform vec3 nose_color : source_color = vec3(0.2, 0.12, 0.08);
 uniform vec3 facial_hair_color : source_color = vec3(0.35, 0.22, 0.12);
 uniform float face_px = 72.0; // pixel grid for the procedural mole
 
-uniform sampler2D eye_tex : source_color, filter_nearest, repeat_disable;
+uniform sampler2D eye_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 eye_xf = vec4(0.30, -0.02, 0.36, 0.36); // spacing, y, size x, size y
 uniform float eye_rot = 0.0;
 uniform vec2 eye_asym = vec2(0.0); // (dy, drot) for the mirrored eye
-uniform sampler2D brow_tex : source_color, filter_nearest, repeat_disable;
+uniform sampler2D brow_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 brow_xf = vec4(0.31, 0.28, 0.34, 0.17);
 uniform float brow_rot = 0.0;
 uniform vec2 brow_asym = vec2(0.0);
-uniform sampler2D nose_tex : source_color, filter_nearest, repeat_disable;
+uniform sampler2D nose_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 nose_xf = vec4(0.0, -0.24, 0.22, 0.22); // x, y, size
 uniform float nose_rot = 0.0;
-uniform sampler2D mouth_tex : source_color, filter_nearest, repeat_disable;
+uniform sampler2D mouth_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 mouth_xf = vec4(0.0, -0.5, 0.42, 0.25);
 uniform float mouth_rot = 0.0;
-uniform sampler2D glasses_tex : source_color, filter_nearest, repeat_disable;
+uniform sampler2D glasses_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 glasses_xf = vec4(0.0, -0.02, 1.28, 0.48);
-uniform sampler2D mustache_tex : source_color, filter_nearest, repeat_disable;
+uniform sampler2D mustache_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 mustache_xf = vec4(0.0, -0.38, 0.5, 0.2);
-uniform sampler2D beard_tex : source_color, filter_nearest, repeat_disable;
+uniform sampler2D beard_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 beard_xf = vec4(0.0, -0.66, 1.75, 1.3);
-uniform sampler2D cheek_tex : source_color, filter_nearest, repeat_disable;
+uniform sampler2D cheek_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 cheek_xf = vec4(0.44, -0.28, 0.30, 0.30);
 uniform vec4 mole_xf = vec4(0.3, -0.45, 0.025, 0.0); // x, y, radius, enabled
 
@@ -76,7 +76,7 @@ void fragment() {
 
 		// mole (pixel-snapped dot)
 		if (mole_xf.w > 0.5) {
-			vec2 q = floor(p * face_px) / face_px;
+			vec2 q = p;
 			if (distance(q, mole_xf.xy) < mole_xf.z) { col = mix(col, vec3(0.16, 0.1, 0.08), front); }
 		}
 

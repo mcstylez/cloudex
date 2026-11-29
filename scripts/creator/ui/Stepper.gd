@@ -1,58 +1,54 @@
 class_name Stepper
 extends HBoxContainer
-## Retro "- [|||||   ] +" value control (used for height / build).
+## Smooth retro slider: "LABEL [=====o-----]". Click or drag anywhere on the
+## track; values are continuous floats between min_value and max_value.
 
-signal step(delta: int)
-signal value_set(value: int)
+signal value_set(value: float)
 
 var label := Label.new()
 var _bar := Control.new()
-var value := 0
-var min_value := -5
-var max_value := 5
+var value := 0.0
+var min_value := -5.0
+var max_value := 5.0
 
 func _init(title := "") -> void:
+	add_theme_constant_override("separation", 4)
 	label.text = title
 	label.custom_minimum_size = Vector2(66, 0)
 	add_child(label)
-	var minus := Button.new()
-	minus.icon = Icons.adjust("smaller")
-	minus.custom_minimum_size = Vector2(22, 20)
-	minus.focus_mode = Control.FOCUS_NONE
-	minus.pressed.connect(func(): step.emit(-1))
-	add_child(minus)
-	_bar.custom_minimum_size = Vector2(110, 16)
+	_bar.custom_minimum_size = Vector2(90, 14)
 	_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_bar.draw.connect(_draw_bar)
 	_bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_bar.draw.connect(_draw_bar)
 	_bar.gui_input.connect(_on_bar_input)
 	add_child(_bar)
-	var plus := Button.new()
-	plus.icon = Icons.adjust("bigger")
-	plus.custom_minimum_size = Vector2(22, 20)
-	plus.focus_mode = Control.FOCUS_NONE
-	plus.pressed.connect(func(): step.emit(1))
-	add_child(plus)
 
-func set_value(v: int) -> void:
+func set_value(v: float) -> void:
 	value = v
 	_bar.queue_redraw()
 
-func _draw_bar() -> void:
-	var r := Rect2(Vector2(0, 3), Vector2(_bar.size.x, _bar.size.y - 6))
-	_bar.draw_rect(r, RetroTheme.BORDER)
-	_bar.draw_rect(r.grow(-1), RetroTheme.BEIGE_LIGHT)
-	var n := max_value - min_value + 1
-	var cw := (r.size.x - 2.0) / n
-	for i in n:
-		var x := r.position.x + 1 + i * cw
-		var on := (min_value + i) <= value
-		var col := RetroTheme.SELECT if on else RetroTheme.BEIGE_SHADE
-		if min_value + i == 0:
-			col = col.darkened(0.15)
-		_bar.draw_rect(Rect2(x + 1, r.position.y + 2, cw - 2, r.size.y - 4), col)
+func compact() -> void:
+	label.custom_minimum_size = Vector2(54, 0)
+	_bar.custom_minimum_size = Vector2(60, 12)
 
-## Click or drag on the bar to set the value directly (slider behaviour).
+func _t(v: float) -> float:
+	return clampf((v - min_value) / maxf(0.001, max_value - min_value), 0.0, 1.0)
+
+func _draw_bar() -> void:
+	var sz := _bar.size
+	var track := Rect2(Vector2(5, sz.y * 0.5 - 2.5), Vector2(sz.x - 10, 5))
+	_bar.draw_rect(track.grow(1), RetroTheme.BORDER)
+	_bar.draw_rect(track, RetroTheme.BEIGE_LIGHT)
+	var zero := track.position.x + track.size.x * _t(0.0)
+	var hx := track.position.x + track.size.x * _t(value)
+	_bar.draw_rect(Rect2(Vector2(minf(zero, hx), track.position.y), Vector2(absf(hx - zero), track.size.y)), RetroTheme.SELECT)
+	_bar.draw_line(Vector2(zero, track.position.y - 2), Vector2(zero, track.end.y + 2), RetroTheme.BORDER.lightened(0.3), 1.0)
+	# knob
+	var c := Vector2(hx, sz.y * 0.5)
+	_bar.draw_circle(c, 5.0, RetroTheme.BORDER)
+	_bar.draw_circle(c, 4.0, RetroTheme.GOLD_LIGHT)
+	_bar.draw_circle(c + Vector2(0.4, 0.6), 2.8, RetroTheme.GOLD)
+
 func _on_bar_input(e: InputEvent) -> void:
 	var x := -1.0
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
@@ -65,15 +61,9 @@ func _on_bar_input(e: InputEvent) -> void:
 		x = e.position.x
 	if x < 0.0:
 		return
-	var n := max_value - min_value + 1
-	var v := min_value + clampi(int(x / maxf(1.0, _bar.size.x) * n), 0, n - 1)
-	if v != value:
+	var t := clampf((x - 5.0) / maxf(1.0, _bar.size.x - 10.0), 0.0, 1.0)
+	var v := snappedf(lerpf(min_value, max_value, t), 0.01)
+	if absf(v) < (max_value - min_value) * 0.02:
+		v = 0.0  # gentle snap to the default
+	if not is_equal_approx(v, value):
 		value_set.emit(v)
-
-## Smaller variant used under the feature grids.
-func compact() -> void:
-	label.custom_minimum_size = Vector2(66, 0)
-	_bar.custom_minimum_size = Vector2(110, 12)
-	for c in get_children():
-		if c is Button:
-			c.custom_minimum_size = Vector2(18, 14)
