@@ -4,7 +4,7 @@ extends Control
 ## edits from the UI to the data and the live preview.
 
 const UNDO_LIMIT := 80
-const FACE_SLOTS := ["eyebrows", "eyes", "nose", "mouth", "glasses", "mustache", "beard", "mole", "cheeks", "head"]
+const FACE_SLOTS := ["eyebrows", "eyes", "nose", "mouth", "glasses", "mustache", "beard", "mole", "cheeks", "head", "tattoo", "markings"]
 const PAIRED_SLOTS := ["eyes", "eyebrows", "cheeks"]
 
 @onready var preview: CharacterPreview = $Split/Preview
@@ -157,6 +157,24 @@ func set_feature_value(slot: String, field: String, v: float) -> void:
 	_begin(slot + field)
 	f.set(field, v)
 	_changed(slot)
+
+## Put a trait into a slot ("" clears it). Enforces the TraitSystem rules.
+func set_trait(slot: int, id: String) -> void:
+	if id != "" and data.traits[slot] == id:
+		return
+	if id != "":
+		var why := TraitSystem.check(data.traits, id, slot)
+		if why != "":
+			panel.on_traits_changed(false, "Can't add: " + why)
+			return
+	_begin()
+	var t := data.traits.duplicate()
+	t[slot] = id
+	data.traits = t
+	preview.set_data(data)
+	_autosave_timer.start()
+	_update_undo_buttons()
+	panel.on_traits_changed(id != "")
 
 func _body_get(key: String) -> float:
 	match key:

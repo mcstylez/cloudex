@@ -56,8 +56,19 @@ static func apply(ch: Node3D, data: CharacterData, head: HeadShape) -> void:
 	var ds: float = d.ds
 	var top_def := FeatureDB.get_def("tops", data.f("top").id)
 	var bottom_def := FeatureDB.get_def("bottoms", data.f("bottom").id)
+	var bcol := data.f("bottom").color
+	var bcol2 := data.f("bottom").color2
+	match top_def.get("outfit", ""):
+		"dress":  # the dress continues as a skirt in the top's colours
+			bottom_def = {"id": top_def["id"] + "_skirt", "shape": "skirt", "bottom_ops": top_def.get("bottom_ops", [["fill", "main"]])}
+			bcol = data.f("top").color
+			bcol2 = data.f("top").color2
+		"match":  # matching trousers (suit, tracksuit, pyjamas...)
+			bottom_def = {"id": top_def["id"] + "_bottom", "bottom_ops": top_def.get("bottom_ops", [["fill", "main"]])}
+			bcol = data.f("top").color
+			bcol2 = data.f("top").color2
 	var shirt := MaterialLib.textured(ClothingArt.top(top_def, data.f("top").color, data.f("top").color2, data.skin_color))
-	var trousers := MaterialLib.textured(ClothingArt.bottom(bottom_def, data.f("bottom").color, data.f("bottom").color2))
+	var trousers := MaterialLib.textured(ClothingArt.bottom(bottom_def, bcol, bcol2))
 	var skirt: bool = bottom_def.get("shape", "") == "skirt"
 	var shoes := MaterialLib.matte(data.shoes_color)
 	var skin := MaterialLib.matte(data.skin_color)

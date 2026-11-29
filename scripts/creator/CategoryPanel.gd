@@ -42,16 +42,21 @@ const CATEGORIES := [
 		{"name": "Glasses", "color": C1, "grid": {"lib": "glasses", "slot": "glasses", "size": Vector2(70, 28)}, "palette": {"name": "glasses", "target": "glasses"}, "adjust": {"slot": "glasses", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
 		{"name": "Tache", "color": C2, "grid": {"lib": "mustaches", "slot": "mustache", "size": Vector2(46, 24)}, "palette": {"name": "hair", "target": "facial_hair"}, "adjust": {"slot": "mustache", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
 		{"name": "Beard", "color": C3, "grid": {"lib": "beards", "slot": "beard", "size": Vector2(40, 32)}, "palette": {"name": "hair", "target": "facial_hair"}, "adjust": {"slot": "beard", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
+		{"name": "Tattoo", "color": Color("6a8ad8"), "grid": {"lib": "tattoos", "slot": "tattoo", "size": Vector2(36, 36)}, "palette": {"name": "ink", "target": "tattoo"}, "adjust": {"slot": "tattoo", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
+		{"name": "Marks", "color": Color("d86a6a"), "grid": {"lib": "markings", "slot": "markings", "size": Vector2(36, 36)}, "palette": {"name": "ink", "target": "markings"}, "adjust": {"slot": "markings", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
 		{"name": "Mole", "color": C4, "grid": {"lib": "moles", "slot": "mole", "size": Vector2(34, 30)}, "adjust": {"slot": "mole", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
 		{"name": "Cheek", "color": C5, "grid": {"lib": "cheeks", "slot": "cheeks", "size": Vector2(34, 30)}, "adjust": {"slot": "cheeks", "actions": ["reset"]}, "sliders": CHEEK_SLIDERS}]},
 	{"id": "build", "name": "BUILD", "tab": "disk", "pages": [
 		{"name": "Build", "color": C1, "custom": "profile"}]},
+	{"id": "traits", "name": "TRAITS", "tab": "traits", "pages": [
+		{"name": "Traits", "color": C1, "custom": "traits"}]},
 ]
 
 const STEPS := [
 	{"name": "STEP 1: BODY", "cats": [0, 1, 2, 3, 4, 5, 6]},
 	{"name": "STEP 2: CLOTHES & EXTRAS", "cats": [7, 8]},
 	{"name": "STEP 3: BUILD", "cats": [9]},
+	{"name": "STEP 4: TRAITS", "cats": [10]},
 ]
 
 var ui: CreatorUI
@@ -66,6 +71,11 @@ var _feature_sliders := {}
 var _name_edit: LineEdit
 var _saved_box: GridContainer
 var _status: Label
+var trait_slot := 0
+var _trait_info: Label
+var _trait_stats: Label
+var _trait_total: Label
+var _trait_slot_btns: Array = []
 
 func _init(p_ui: CreatorUI, p_ctl, p_thumbs: ThumbnailRenderer) -> void:
 	ui = p_ui
@@ -109,6 +119,11 @@ func show_page(ci: int, pi := 0) -> void:
 	ui.strip.set_current(page_index)
 	ui.clear_custom()
 	_steppers.clear()
+	_trait_info = null
+	_trait_stats = null
+	_trait_total = null
+	_trait_slot_btns.clear()
+	_name_edit = null
 	if pg.has("grid"):
 		ui.show_grid(true)
 		_fill_grid(pg["grid"])
@@ -121,6 +136,8 @@ func show_page(ci: int, pi := 0) -> void:
 				_build_swatch_page(pg)
 			"profile":
 				_build_profile_page()
+			"traits":
+				_build_traits_page(pg)
 	ui.set_lower(pg.has("palette") and pg.get("custom", "") != "swatch_page", pg.has("adjust"))
 	if pg.has("palette"):
 		ui.palette.set_colors(FeatureDB.palette(pg["palette"]["name"]), 12)
@@ -184,6 +201,8 @@ func _fill_grid(g: Dictionary) -> void:
 				icon = Icons.cheeks(id, d.skin_color)
 			"moles":
 				icon = Icons.mole(id)
+			"tattoos", "markings":
+				icon = Icons.facemark(lib, id, d.f("tattoo" if lib == "tattoos" else "markings").color, d.skin_color)
 			"hats":
 				icon = Icons.hat(it, d.f("hat").color, d.f("hat").color2)
 			"tops":
@@ -259,7 +278,7 @@ func refresh_selection(scroll := false) -> void:
 		_feature_sliders[k].set_value(fs.get(k))
 	for k in _steppers:
 		_steppers[k].set_value(d.height if k == "height" else (d.body_width if k == "width" else d.body_depth))
-	if _name_edit and _name_edit.text != d.character_name:
+	if _name_edit != null and is_instance_valid(_name_edit) and _name_edit.text != d.character_name:
 		_name_edit.text = d.character_name
 
 ## Some icons depend on colours (eye colour, skin, hair) -> rebuild after colour edits.
@@ -267,7 +286,7 @@ func on_data_changed(what: String) -> void:
 	var lib: String = page().get("grid", {}).get("lib", "")
 	if lib in ["tops", "bottoms", "hats"]:
 		_update_palette2()
-	if (what == "eyes" and lib == "eyes") or (what == "head" and lib == "cheeks") or (what in ["top", "head"] and lib == "tops") or (what == "bottom" and lib == "bottoms") or (what == "hat" and lib == "hats"):
+	if (what == "eyes" and lib == "eyes") or (what == "head" and lib == "cheeks") or (what in ["top", "head"] and lib == "tops") or (what == "bottom" and lib == "bottoms") or (what == "hat" and lib == "hats") or (what == "tattoo" and lib == "tattoos") or (what == "markings" and lib == "markings") or (what == "head" and lib in ["tattoos", "markings"]):
 		_fill_grid(page()["grid"])
 	elif lib == "hairstyles" and what in ["hair", "head", "all"]:
 		_request_hair_thumbs(false)
@@ -415,3 +434,158 @@ func refresh_saved() -> void:
 		del.pressed.connect(func(): ctl.delete_character(uid))
 		row.add_child(del)
 		_saved_box.add_child(row)
+
+# ---------------------------------------------------------------- traits
+## Two views: four big trait boxes, or (after pressing + / a box) one long
+## column listing every trait with its description and stat changes.
+var trait_picker := -1  ## slot being chosen for, -1 = showing the four boxes
+
+func _card(style: StyleBox, on_click: Callable) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", style)
+	pc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	pc.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+			on_click.call())
+	return pc
+
+func _lbl(text: String, color := RetroTheme.TEXT, wrap := false) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if wrap:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(60, 0)
+	return l
+
+func _totals_text() -> String:
+	var tot := TraitSystem.totals(ctl.data.traits)
+	var parts := []
+	for st in ["social", "drive", "combat", "looks", "hunger", "health"]:
+		parts.append("%s%s%d" % [st.substr(0, 3).to_upper(), "+" if tot[st] > 0 else "", tot[st]])
+	parts.append("FER" + ("-MAX" if tot["fertility"] <= -999 else "%s%d" % ["+" if tot["fertility"] > 0 else "", tot["fertility"]]))
+	return " ".join(parts)
+
+func _build_traits_page(_pg: Dictionary) -> void:
+	var d: CharacterData = ctl.data
+	if trait_picker >= 0:
+		_build_trait_picker(trait_picker)
+		return
+	_section("PICK UP TO 4 TRAITS  (click a box)")
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	for i in TraitSystem.SLOTS:
+		var id: String = d.traits[i]
+		var idx := i
+		var card := _card(RetroTheme.bevel_box(RetroTheme.BEIGE_LIGHT, Color.WHITE, RetroTheme.BEIGE_SHADE, RetroTheme.BORDER, false, 5),
+			func():
+				trait_picker = idx
+				show_page(cat_index, page_index))
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var vb := VBoxContainer.new()
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_theme_constant_override("separation", 2)
+		if id == "":
+			vb.alignment = BoxContainer.ALIGNMENT_CENTER
+			var plus := _lbl("+", RetroTheme.SELECT_SHADE)
+			plus.add_theme_font_size_override("font_size", PixelFont.SIZE * 3)
+			plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			vb.add_child(plus)
+			var add := _lbl("ADD TRAIT", RetroTheme.TEXT.lightened(0.3))
+			add.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			vb.add_child(add)
+		else:
+			var t := TraitSystem.def(id)
+			var row := HBoxContainer.new()
+			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var ic := TextureRect.new()
+			ic.texture = TraitIcons.icon(id, 22)
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(ic)
+			var nm := _lbl(String(t["name"]).to_upper())
+			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			nm.clip_text = true
+			row.add_child(nm)
+			var x := Button.new()
+			x.text = "x"
+			x.tooltip_text = "Remove trait"
+			x.focus_mode = Control.FOCUS_NONE
+			x.custom_minimum_size = Vector2(14, 14)
+			x.pressed.connect(func(): ctl.set_trait(idx, ""))
+			row.add_child(x)
+			vb.add_child(row)
+			vb.add_child(_lbl(t["desc"], RetroTheme.TEXT, true))
+			vb.add_child(_lbl(TraitSystem.stat_text(t.get("stats", {})), Color("8a4a0a"), true))
+		card.add_child(vb)
+		grid.add_child(card)
+	ui.custom_area.add_child(grid)
+	_trait_total = _lbl(_totals_text())
+	ui.custom_area.add_child(_trait_total)
+
+func _build_trait_picker(slot: int) -> void:
+	var d: CharacterData = ctl.data
+	var head := HBoxContainer.new()
+	var title := _lbl("CHOOSE TRAIT %d" % (slot + 1))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var back := Button.new()
+	back.text = "DONE"
+	back.focus_mode = Control.FOCUS_NONE
+	back.pressed.connect(func():
+		trait_picker = -1
+		show_page(cat_index, page_index))
+	head.add_child(back)
+	ui.custom_area.add_child(head)
+	_trait_stats = _lbl("", Color("9a2828"))
+	ui.custom_area.add_child(_trait_stats)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 3)
+	for t in FeatureDB.items("traits"):
+		var tid: String = t["id"]
+		var why := TraitSystem.check(d.traits, tid, slot)
+		var chosen: bool = d.traits[slot] == tid
+		var style: StyleBox = RetroTheme.button_selected() if chosen else (RetroTheme.button_normal() if why == "" else RetroTheme.bevel_box(RetroTheme.BEIGE_SHADE, RetroTheme.BEIGE, RetroTheme.BEIGE_SHADE, RetroTheme.BORDER.lightened(0.3)))
+		var card := _card(style, func(): ctl.set_trait(slot, tid))
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override("separation", 6)
+		var ic := TextureRect.new()
+		ic.texture = TraitIcons.icon(tid, 26)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(ic)
+		var vb := VBoxContainer.new()
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_theme_constant_override("separation", 1)
+		vb.add_child(_lbl(String(t["name"]).to_upper() + ("" if why == "" or chosen else "   - " + why)))
+		vb.add_child(_lbl(t["desc"], RetroTheme.TEXT.lightened(0.15), true))
+		vb.add_child(_lbl(TraitSystem.stat_text(t.get("stats", {})), Color("8a4a0a"), true))
+		row.add_child(vb)
+		card.add_child(row)
+		col.add_child(card)
+	scroll.add_child(col)
+	ui.custom_area.add_child(scroll)
+
+func on_traits_changed(ok: bool, msg := "") -> void:
+	if ok:
+		trait_picker = -1  # back to the four boxes after picking
+		var d: CharacterData = ctl.data
+		for k in TraitSystem.SLOTS:
+			var i := (trait_slot + k) % TraitSystem.SLOTS
+			if d.traits[i] == "":
+				trait_slot = i
+				break
+	show_page(cat_index, page_index)
+	if msg != "" and _trait_stats != null and is_instance_valid(_trait_stats):
+		_trait_stats.text = msg

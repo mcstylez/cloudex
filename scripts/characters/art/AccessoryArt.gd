@@ -85,6 +85,26 @@ static func beard(d: Dictionary) -> Image:
 				var jag := PixelCanvas.hash_f(int(p.x), int(p.y)) > 0.25 or p.y < bottom - 3.0
 				return mouth_hole.call(p) and jag
 			cv.polygon(poly, Color.WHITE, mask)
+			if int(d.get("braid", 0)) == 1:
+				for i in 4:
+					cv.ellipse(32, 41.0 + i * 2.2, 3.2 - i * 0.4, 1.4, Color.WHITE)
+			if int(d.get("long", 0)) == 1:
+				cv.polygon(PackedVector2Array([Vector2(18, 38), Vector2(46, 38), Vector2(36, 47.9), Vector2(32, 48), Vector2(28, 47.9)]), Color.WHITE)
+		"mutton":
+			for sgn in [-1.0, 1.0]:
+				var sx: float = 32.0 + sgn * 26.0
+				cv.polygon(PackedVector2Array([Vector2(sx - sgn * 4.0, 0), Vector2(sx + sgn * 5.0, 0), Vector2(sx + sgn * 4.0, 24), Vector2(32.0 + sgn * 14.0, 26), Vector2(32.0 + sgn * 15.0, 18)]), Color.WHITE)
+		"anchor":
+			cv.polygon(PackedVector2Array([Vector2(24, 22), Vector2(40, 22), Vector2(35, 38), Vector2(32, 42), Vector2(29, 38)]), Color.WHITE, mouth_hole)
+			cv.stroke(PackedVector2Array([Vector2(21, 15), Vector2(26, 12), Vector2(38, 12), Vector2(43, 15)]), 2.2, Color.WHITE)
+		"circle":
+			cv.stroke(PackedVector2Array([Vector2(24, 13), Vector2(21, 19), Vector2(24, 26), Vector2(32, 29), Vector2(40, 26), Vector2(43, 19), Vector2(40, 13), Vector2(32, 11.5), Vector2(24, 13)]), 3.0, Color.WHITE)
+		"neck":
+			var pts2 := PackedVector2Array()
+			for i in 17:
+				var u := -1.0 + 2.0 * i / 16.0
+				pts2.append(Vector2(32.0 + u * 30.0, 40.0 + 7.0 * (1.0 - u * u)))
+			cv.stroke(pts2, 6.0, Color.WHITE, 1.4)
 		"goatee":
 			cv.ellipse(32, 31, 8, 11, Color.WHITE, mouth_hole)
 			cv.stroke(PackedVector2Array([Vector2(22, 17), Vector2(24, 12), Vector2(32, 11), Vector2(40, 12), Vector2(42, 17)]), 3.0, Color.WHITE)

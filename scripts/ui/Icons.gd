@@ -157,6 +157,16 @@ static func tab(name: String) -> ImageTexture:
 			var o2 := sh.duplicate()
 			o2.append(sh[0])
 			cv.stroke(o2, 1.0, ink)
+		"traits":
+			var st := PackedVector2Array()
+			for i in 10:
+				var a := -PI / 2 + PI * i / 5.0
+				var r := 6.6 if i % 2 == 0 else 2.8
+				st.append(Vector2(8 + cos(a) * r, 8.6 + sin(a) * r))
+			cv.polygon(st, Color("e6b52c"))
+			var so := st.duplicate()
+			so.append(st[0])
+			cv.stroke(so, 0.9, ink)
 		"disk":
 			var d := PackedVector2Array([Vector2(1.8, 1.8), Vector2(12, 1.8), Vector2(14.2, 4), Vector2(14.2, 14.2), Vector2(1.8, 14.2)])
 			cv.polygon(d, Color("3a5fb8"))
@@ -331,5 +341,36 @@ static func hat(def: Dictionary, col: Color, col2: Color) -> ImageTexture:
 			cv.ellipse(16, 3, 2.4, 2.4, trim)
 			cv.ellipse_ring(16, 3, 2.4, 2.4, 0.8, INK)
 	var t := ImageTexture.create_from_image(cv.fitted(Vector2i(34, 28), false))
+	_cache[key] = t
+	return t
+
+## Small face with the tattoo / marking painted on it.
+static func facemark(cat: String, id: String, color: Color, skin: Color) -> ImageTexture:
+	var key := "fm|%s|%s|%s|%s" % [cat, id, color.to_html(), skin.to_html()]
+	if _cache.has(key):
+		return _cache[key]
+	var d := FeatureDB.get_def(cat, id)
+	if d.get("ops", []).is_empty():
+		return null
+	var cv := PixelCanvas.new(64, 64, Color(0, 0, 0, 0), 2)
+	var face := PackedVector2Array()
+	var shape := HeadShape.get_shape("head_classic")
+	for i in 41:
+		var ny := cos(PI * i / 40.0)
+		face.append(Vector2(32 + shape.profile(ny) * shape.W * 40.0, (0.65 - ny * shape.H) / 1.6 * 64.0))
+	for i in range(40, -1, -1):
+		var ny := cos(PI * i / 40.0)
+		face.append(Vector2(32 - shape.profile(ny) * shape.W * 40.0, (0.65 - ny * shape.H) / 1.6 * 64.0))
+	cv.polygon(face, skin)
+	for e in [17.6, 46.4]:
+		cv.ellipse(e, 27, 4.5, 2.2, Color.WHITE)
+		cv.ellipse_ring(e, 27, 4.5, 2.2, 0.9, INK)
+		cv.ellipse(e, 27.4, 1.6, 1.6, INK)
+	cv.stroke(PackedVector2Array([Vector2(27, 51), Vector2(37, 51)]), 1.0, INK)
+	OpsPainter.paint(cv, d.get("ops", []), OpsPainter.palette(color, color, skin))
+	var o := face.duplicate()
+	o.append(face[0])
+	cv.stroke(o, 1.2, INK)
+	var t := ImageTexture.create_from_image(cv.fitted(Vector2i(34, 34), true))
 	_cache[key] = t
 	return t

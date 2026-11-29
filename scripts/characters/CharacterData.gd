@@ -10,14 +10,14 @@ const SLOTS := {
 	"head": "head_shapes", "hair": "hairstyles", "eyebrows": "eyebrows", "eyes": "eyes",
 	"nose": "noses", "mouth": "mouths", "glasses": "glasses", "mustache": "mustaches",
 	"beard": "beards", "mole": "moles", "cheeks": "cheeks",
-	"top": "tops", "bottom": "bottoms", "hat": "hats",
+	"top": "tops", "bottom": "bottoms", "hat": "hats", "tattoo": "tattoos", "markings": "markings",
 }
 
 const DEFAULT_COLORS := {
 	"head": "#ffe6cf", "hair": "#c47a1e", "eyebrows": "#8a5a2a", "eyes": "#2f74d8",
 	"nose": "#000000", "mouth": "#1a1412", "glasses": "#1b1512", "mustache": "#c47a1e",
 	"beard": "#c47a1e", "mole": "#000000", "cheeks": "#000000",
-	"top": "#f4f4ee", "bottom": "#2a2a30", "hat": "#e0302a",
+	"top": "#f4f4ee", "bottom": "#2a2a30", "hat": "#e0302a", "tattoo": "#1e2a4a", "markings": "#e0302a",
 }
 const DEFAULT_COLORS2 := {"top": "#2a50c0", "bottom": "#7a4a22", "hat": "#f4f4ee"}
 
@@ -38,6 +38,8 @@ var shirt_color: Color:
 var trousers_color: Color:
 	get: return f("bottom").color
 	set(v): f("bottom").color = v
+## personality traits: 4 slots of trait IDs ("" = empty). See TraitSystem.
+@export var traits: PackedStringArray = PackedStringArray(["", "", "", ""])
 @export var shoes_color: Color = Color.html("#26201c")
 
 func _init() -> void:
@@ -56,6 +58,7 @@ func reset_to_default() -> void:
 	body_width = 0
 	body_depth = 0
 	shoes_color = Color.html("#26201c")
+	traits = PackedStringArray(["", "", "", ""])
 	if uid == "":
 		uid = _new_uid()
 	if created == 0:
@@ -85,6 +88,7 @@ func to_dict() -> Dictionary:
 		"created": created,
 		"modified": modified,
 		"features": fd,
+		"traits": Array(traits),
 		"body": {
 			"height": height, "width": body_width, "depth": body_depth,
 			"shoes": "#" + shoes_color.to_html(false),
@@ -111,6 +115,7 @@ static func from_dict(d: Dictionary) -> CharacterData:
 			if typeof(bb) == TYPE_DICTIONARY:
 				sd = {"color": bb.get("shirt" if slot == "top" else "trousers", DEFAULT_COLORS[slot])}
 		c.f(slot).load_dict(sd, SLOTS[slot], Color.html(DEFAULT_COLORS[slot]))
+	c.traits = TraitSystem.sanitize(d.get("traits", []))
 	var b: Dictionary = d.get("body", {}) if typeof(d.get("body")) == TYPE_DICTIONARY else {}
 	c.height = snappedf(clampf(float(b.get("height", 0)), -5, 5), 0.01)
 	c.body_width = snappedf(clampf(float(b.get("width", 0)), -5, 5), 0.01)

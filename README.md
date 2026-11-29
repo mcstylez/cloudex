@@ -25,7 +25,9 @@ Open the folder in **Godot 4.3+** and press Play. The project opens straight int
 - **Steps** (gold arrows on the top bar): Step 1 Body (height / width / back-width sliders, face shape, hair, eyebrows, eyes, nose, mouth), Step 2 Clothes & Accessories, Step 3 Build (name, BUILD, load, new, random).
 - **Tabs**: the categories of the current step.
 - **Sliders** (smooth, click or drag): every face feature has size / width / up-down / left-right or spacing / rotate (and lopsided for eyes and brows). There are no movement buttons; each page has a reset button.
-- **Clothes**: 10 tops and 6 bottoms, each with a main colour, and a trim colour for styles that use one.
+- **Clothes**: 30 tops/outfits (T-shirts, polo, shirts, hoodies, jackets, jumper, uniforms, suit, tuxedo, dresses, maid outfit, overalls, pyjamas...) and 6 bottoms. Dresses continue as a skirt; suits, tracksuits, overalls, pyjamas and uniforms come with matching bottoms. Main colour + trim colour.
+- **Face extras**: 12 moustaches, 13 beards, 11 face tattoos and 12 face markings (scars, war paint, clown, skull, cat face...), each with colour, size and position.
+- **Step 4 Traits**: four trait boxes; press + (or a box) to open one long list of all 40 traits with descriptions and stat changes. Every trait is balanced (buffs cancel debuffs); rules stop impossible combos (one sexuality / old job / ideology, no clashing pairs).
 - The preview renders at full screen resolution with smooth, high-resolution facial features (drawn at 4x and mipmapped).
 - **Option grid**: click a design. **Swatches**: colour.
 - **Coloured strip** (bottom left): sub-pages, e.g. Glasses / Tache / Beard / Mole / Cheek.
@@ -38,6 +40,9 @@ Open the folder in **Godot 4.3+** and press Play. The project opens straight int
 
 | Library | Count |
 |---|---|
+| Tops / bottoms | 30 / 6 |
+| Traits | 40 |
+| Tattoos / markings | 11 / 12 (+ None) |
 | Head shapes | 14 |
 | Hairstyles (real 3D geometry) | 31 |
 | Eyes | 28 |
@@ -66,6 +71,8 @@ scripts/characters/
   BodyBuilder.gd            pixel-textured torso + trouser nub, floating head gap, low-poly mitten hands
   GlassesBuilder.gd         3D glasses on a plane in front of the face (no clipping), attached to the head joint
   HatBuilder.gd             3D hats fitted to the head shape; a hat replaces the hair
+  TraitSystem.gd            trait rules, totals and flags (e.g. charm_immune) for future gameplay
+  art/OpsPainter.gd         runs the vector drawing programs stored in the JSON (clothes, tattoos, markings)
   FaceRenderer.gd           feeds feature textures/transforms to the face shader; expression hooks
   FaceLayout.gd             step -> face-space conversion
   CharacterAnimator.gd      idle sway + blinking, layered on the rest pose
@@ -79,6 +86,7 @@ scripts/creator/
   ui/                       OptionGrid, ColorPalette, AdjustPad, SubPageStrip, Stepper, GoldCircleButton, ThumbnailRenderer
 scripts/ui/                 RetroTheme (generated nine-patches), PixelFont (bitmap font), Icons
 web/                        browser port (three.js) built from the same JSON: python3 tools/build_web.py
+tools/make_content.py       generates clothing + face-mark drawing programs; tools/make_traits.py generates and balance-checks the traits
 ```
 
 ### Rig (for future animation)

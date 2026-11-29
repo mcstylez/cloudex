@@ -40,7 +40,24 @@ func _ready() -> void:
 	env.environment.ambient_light_color = Color(1, 1, 1)
 	env.environment.ambient_light_energy = 0.5
 	add_child(env)
-	if _mode == "hatgrid":
+	if _mode == "topgrid":
+		var tops := FeatureDB.ids("tops")
+		var pal := FeatureDB.palette("clothing")
+		var tats := FeatureDB.ids("tattoos")
+		var marks := FeatureDB.ids("markings")
+		for i in tops.size():
+			var dd := CharacterData.new()
+			dd.f("top").id = tops[i]
+			dd.f("top").color = pal[(i * 5 + 1) % pal.size()]
+			dd.f("top").color2 = pal[(i * 3 + 7) % pal.size()]
+			dd.f("tattoo").id = tats[i % tats.size()]
+			dd.f("markings").id = marks[(i + 3) % marks.size()]
+			var cc := CharacterBuilder.build(dd, false)
+			cc.position = Vector3((i % 10) * 1.9 - 8.55, -(i / 10) * 3.6, 0)
+			add_child(cc)
+		cam.size = 11.5
+		cam.position = Vector3(0, -2.0, 10)
+	elif _mode == "hatgrid":
 		var hats := FeatureDB.ids("hats")
 		var hairs := ["hair_classic", "hair_afro", "hair_spiky", "hair_long", "hair_ponytail"]
 		for i in hats.size() - 1:

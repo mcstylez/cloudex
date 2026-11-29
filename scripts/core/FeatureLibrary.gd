@@ -10,6 +10,7 @@ const PALETTE_FILE := "res://data/palettes/palettes.json"
 ## category -> { "default": id, "canvas": [w,h], "items": Array, "index": {id: item} }
 static var _libs: Dictionary = {}
 static var palettes: Dictionary = {}
+static var traits_meta: Dictionary = {}
 static var _loaded := false
 
 static func _ensure() -> void:
@@ -26,6 +27,8 @@ static func _load_all() -> void:
 		for k in acc.keys():
 			_register(k, acc[k])
 	palettes = _read_json(PALETTE_FILE)
+	traits_meta = _read_json(DEF_DIR + "traits.json")
+	_register("traits", traits_meta)
 
 static func _register(cat: String, d: Dictionary) -> void:
 	var idx := {}
@@ -91,3 +94,7 @@ static func palette(name: String) -> PackedColorArray:
 static func palette_hex(name: String) -> PackedStringArray:
 	_ensure()
 	return PackedStringArray(palettes.get(name, []))
+
+static func traits() -> Dictionary:
+	_ensure()
+	return traits_meta

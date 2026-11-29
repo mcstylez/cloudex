@@ -5,7 +5,7 @@ import json, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 defs = root / "data" / "feature_definitions"
 data = {}
-for name in ["head_shapes", "eyes", "eyebrows", "noses", "mouths", "hairstyles"]:
+for name in ["head_shapes", "eyes", "eyebrows", "noses", "mouths", "hairstyles", "traits"]:
     data[name] = json.loads((defs / f"{name}.json").read_text())
 for multi in ["accessories.json", "clothing.json"]:
     for k, v in json.loads((defs / multi).read_text()).items():

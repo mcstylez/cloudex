@@ -61,6 +61,27 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 #sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
 #sliders .row { margin: 0; gap: 4px; flex-wrap: nowrap; }
 #sliders .lbl { width: 66px; flex: 0 0 66px; }
+.tboxes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+.tbox { background: var(--beige-light); border: 1px solid var(--border); border-radius: 2px; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 var(--beige-shade); padding: 6px; min-height: 96px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tbox:hover { background: #fff; } .tbox:focus-visible { outline: 2px solid #fff; }
+.tbox.empty { align-items: center; justify-content: center; }
+.tplus { font-size: 30px; color: var(--select-shade); line-height: 1; }
+.thead { display: flex; align-items: center; gap: 5px; } .thead img { width: 24px; height: 24px; } .thead .tname { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.tdesc { line-height: 1.4; }
+.tlist { display: flex; flex-direction: column; gap: 4px; }
+.trow { display: flex; gap: 8px; align-items: flex-start; text-align: left; font-family: var(--font); font-size: 10px; color: var(--ink); background: var(--beige); border: 1px solid var(--border); border-radius: 2px; box-shadow: inset 1px 1px 0 var(--beige-light), inset -1px -1px 0 var(--beige-shade); padding: 5px 7px; cursor: pointer; }
+.trow:hover { background: var(--beige-light); } .trow.on { background: var(--select); } .trow.off { opacity: .55; }
+.trow img { width: 28px; height: 28px; flex: 0 0 28px; } .tbody { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tslots { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 6px; margin-bottom: 5px; }
+.tcell { display: flex; gap: 2px; min-width: 0; }
+.tslot { flex: 1; min-width: 0; justify-content: flex-start; height: 28px; overflow: hidden; white-space: nowrap; }
+.tx { width: 18px; padding: 0; }
+.tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-bottom: 5px; }
+.tgrid .btn { justify-content: flex-start; height: 28px; white-space: nowrap; overflow: hidden; min-width: 0; }
+.tgrid img, .tslot img { width: 22px; height: 22px; }
+.tinfo { background: var(--beige-light); border: 1px solid var(--border); padding: 5px 7px; min-height: 44px; line-height: 1.4; margin-bottom: 4px; }
+.tstats { color: #6a3a0a; margin-top: 3px; }
+.ttot { font-size: 9px; }
 .trim { display: flex; gap: 6px; align-items: center; }
 .trim .pal { flex: 1; }
 .trim span { width: 66px; flex: 0 0 66px; }
@@ -234,6 +255,38 @@ const lighten = (c, a) => [c[0]+(1-c[0])*a, c[1]+(1-c[1])*a, c[2]+(1-c[2])*a, c[
 const withA = (c, a) => [c[0], c[1], c[2], a];
 
 // ======================================================================
+// OpsPainter (port of OpsPainter.gd): runs the drawing programs in the data
+// ======================================================================
+const Ops = {
+  palette: (main, trim, skin) => { const m = hex(main), t = hex(trim); return { main: m, trim: t, skin: hex(skin), white: hex("#f6f6f2"), black: hex("#161616"), dark: darken(m, .25), light: lighten(m, .22), trimdark: darken(t, .3) }; },
+  col: (v, cols) => cols[v] || (isHexStr(v) ? hex(v) : [1, 0, 1, 1]),
+  paint(cv, ops, cols, mw = -1) {
+    const mx = x => mw > 0 ? mw - x : x, pts = a => a.map(p => [mx(p[0]), p[1]]), C = v => Ops.col(v, cols);
+    for (const op of ops) {
+      const t = op[0];
+      if (t === "fill") cv.fillWhere(C(op[1]), () => true);
+      else if (t === "rect") { const a = mx(op[1]), b = mx(op[1] + op[3]), x0 = Math.min(a, b), x1 = Math.max(a, b); cv.polygon([[x0, op[2]], [x1, op[2]], [x1, op[2] + op[4]], [x0, op[2] + op[4]]], C(op[5])); }
+      else if (t === "poly") cv.polygon(pts(op[1]), C(op[2]));
+      else if (t === "line") cv.stroke(pts(op[1]), op[2], C(op[3]));
+      else if (t === "circle") cv.ellipse(mx(op[1]), op[2], op[3], op[3], C(op[4]));
+      else if (t === "ring") cv.ellipseRing(mx(op[1]), op[2], op[3], op[3], op[4], C(op[5]));
+      else if (t === "ellipse") { const cx = mx(op[1]), cy = op[2], rx = op[3], ry = op[4], rot = op[5] * Math.PI / 180 * (mw > 0 ? -1 : 1), th = op[6]; if (rx > 0 && ry > 0) cv.fillWhere(C(op[7]), (x, y) => { const q = rot2([x - cx, y - cy], -rot), e = Math.hypot(q[0] / rx, q[1] / ry); return th <= 0 ? e <= 1 : Math.abs(e - 1) <= th / Math.min(rx, ry) * .5; }); }
+      else if (t === "star") { const p = []; for (let i = 0; i < op[5] * 2; i++) { const a = -Math.PI/2 + Math.PI*i/op[5], r = i % 2 === 0 ? op[3] : op[4]; p.push([mx(op[1]) + Math.cos(a)*r, op[2] + Math.sin(a)*r]); } cv.polygon(p, C(op[6])); }
+      else if (t === "heart") { const s = op[3], c = C(op[4]), hx = mx(op[1]), hy = op[2]; cv.ellipse(hx - s*.27, hy - s*.12, s*.3, s*.3, c); cv.ellipse(hx + s*.27, hy - s*.12, s*.3, s*.3, c); cv.polygon([[hx - s*.56, hy - s*.02], [hx + s*.56, hy - s*.02], [hx, hy + s*.62]], c); }
+      else if (t === "mirror") { Ops.paint(cv, op[1], cols); Ops.paint(cv, op[1], cols, cv.w); }
+      else if (t === "hstripes") { const [, y0, y1, per, wd] = op; cv.fillWhere(C(op[5]), (x, y) => y >= y0 && y <= y1 && (y - y0) % per < wd); }
+      else if (t === "vstripes") { const [, x0, x1, per, wd] = op, ya = op.length > 6 ? op[6] : -1, yb = op.length > 7 ? op[7] : 999; cv.fillWhere(C(op[5]), (x, y) => x >= x0 && x <= x1 && y >= ya && y <= yb && (x - x0) % per < wd); }
+      else if (t === "dots") { const per = op[1], r = op[2], c = C(op[3]); let row = 0; for (let y = per * .5; y < cv.h; y += per, row++) for (let x = per * (row % 2 ? .75 : .25); x < cv.w; x += per) cv.ellipse(x, y, r, r, c); }
+      else if (t === "flowers") { const cf = C(op[1]), cc = C(op[2]); for (let i = 0; i < 14; i++) { const fx = (i * 7.3 + 2) % cv.w, fy = (i * 4.7 + 1.5) % cv.h; for (let k = 0; k < 5; k++) { const a = Math.PI * 2 * k / 5; cv.ellipse(fx + Math.cos(a) * .8, fy + Math.sin(a) * .8, .6, .6, cf); } cv.ellipse(fx, fy, .4, .4, cc); } }
+      else if (t === "camo") { const c1 = C(op[1]), c2 = C(op[2]); for (let i = 0; i < 22; i++) cv.ellipse((i * 5.9 + 1) % cv.w, (i * 3.7 + .5) % cv.h, 1.6 + (i * .7) % 1.2, .9 + (i * .3) % .6, i % 2 === 0 ? c1 : c2); }
+      else if (t === "knit") cv.fillWhere(C(op[1]), (x, y) => { const lx = x % 2, ly = y % 1.4; return Math.abs(lx - 1 - (ly - .7) * .6) < .18 || Math.abs(lx - 1 + (ly - .7) * .6) < .18; });
+      else if (t === "dashes") { const [, x0, x1, yd] = op; cv.fillWhere(C(op[4]), (x, y) => Math.abs(y - yd) < .15 && x >= x0 && x <= x1 && x % 1 < .55); }
+    }
+  },
+};
+const isHexStr = v => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
+
+// ======================================================================
 // Feature art (ports of EyeArt / BrowArt / NoseArt / MouthArt / AccessoryArt)
 // ======================================================================
 const Art = {};
@@ -331,7 +384,13 @@ Art.beard = d => {
     for (let i = 0; i <= 16; i++) { const u = -1 + 2*i/16; p.push([32 + u*31, top - 6*(1-Math.abs(u)) + 10*u*u]); }
     for (let i = 16; i >= 0; i--) { const u = -1 + 2*i/16; p.push([32 + u*31, lerp(top + 12, bottom, 1 - u*u)]); }
     cv.polygon(p, WHITE, (x, y) => hole(x, y) && (hashF(Math.floor(x), Math.floor(y)) > .25 || y < bottom - 3));
-  } else if (kind === "goatee") { cv.ellipse(32, 31, 8, 11, WHITE, hole); cv.stroke([[22,17],[24,12],[32,11],[40,12],[42,17]], 3, WHITE); }
+    if (d.braid === 1) for (let i = 0; i < 4; i++) cv.ellipse(32, 41 + i * 2.2, 3.2 - i * .4, 1.4, WHITE);
+    if (d.long === 1) cv.polygon([[18, 38], [46, 38], [36, 47.9], [32, 48], [28, 47.9]], WHITE);
+  } else if (kind === "mutton") { for (const sg of [-1, 1]) { const sx = 32 + sg * 26; cv.polygon([[sx - sg*4, 0], [sx + sg*5, 0], [sx + sg*4, 24], [32 + sg*14, 26], [32 + sg*15, 18]], WHITE); } }
+  else if (kind === "anchor") { cv.polygon([[24, 22], [40, 22], [35, 38], [32, 42], [29, 38]], WHITE, hole); cv.stroke([[21, 15], [26, 12], [38, 12], [43, 15]], 2.2, WHITE); }
+  else if (kind === "circle") cv.stroke([[24, 13], [21, 19], [24, 26], [32, 29], [40, 26], [43, 19], [40, 13], [32, 11.5], [24, 13]], 3, WHITE);
+  else if (kind === "neck") { const p = []; for (let i = 0; i <= 16; i++) { const u = -1 + 2*i/16; p.push([32 + u*30, 40 + 7*(1 - u*u)]); } cv.stroke(p, 6, WHITE, 1.4); }
+  else if (kind === "goatee") { cv.ellipse(32, 31, 8, 11, WHITE, hole); cv.stroke([[22,17],[24,12],[32,11],[40,12],[42,17]], 3, WHITE); }
   else if (kind === "strap") { const p = []; for (let i = 0; i <= 16; i++) { const u = -1 + 2*i/16; p.push([32 + u*30, 6 + 38*(1-u*u)*.9 + 4*u*u]); } cv.stroke(p, 4, WHITE); }
   else if (kind === "stubble") {
     const a = []; for (let i = 0; i <= 16; i++) { const u = -1 + 2*i/16; a.push([32 + u*30, 12 + 6*u*u]); }
@@ -347,7 +406,8 @@ Art.cheeks = d => {
   if (kind === "lines") for (let i = 0; i < 3; i++) { const x0 = 7 + i*4; cv.stroke([[x0+2, 9],[x0, 14]], 1.1, [.9,.35,.35,.9]); }
   return cv;
 };
-const ART_FN = { eyes: (d, c, s) => Art.eye(d, c, s), eyebrows: d => Art.brow(d), noses: d => Art.nose(d), mouths: (d, c) => Art.mouth(d, c),
+Art.facemark = (d, c) => { const cv = new PC(64, 64, null, 3); Ops.paint(cv, d.ops || [], Ops.palette(toHex(c), toHex(c), "#ffffff")); return cv; };
+const ART_FN = { tattoos: (d, c) => Art.facemark(d, c), markings: (d, c) => Art.facemark(d, c), eyes: (d, c, s) => Art.eye(d, c, s), eyebrows: d => Art.brow(d), noses: d => Art.nose(d), mouths: (d, c) => Art.mouth(d, c),
   glasses: (d, c) => Art.glasses(d, c), mustaches: d => Art.mustache(d), beards: d => Art.beard(d), cheeks: d => Art.cheeks(d) };
 const artCache = new Map();
 function featureArt(cat, id, color = WHITE, state = "open") {
@@ -356,12 +416,58 @@ function featureArt(cat, id, color = WHITE, state = "open") {
   return artCache.get(k);
 }
 // ======================================================================
+// Traits (port of TraitSystem.gd): 4 slots, balanced buffs/debuffs
+// ======================================================================
+const TM = DATA.traits;
+const Traits = {
+  STATS: ["social", "drive", "combat", "looks", "hunger", "health", "fertility"],
+  def: id => DB.traits.index[id] || null,
+  cat: cid => TM.categories.find(c => c.id === cid) || {},
+  inCat: cid => DB.traits.items.filter(t => t.category === cid),
+  clash: (a, b) => TM.conflicts.some(p => (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a)),
+  check(traits, id, slot) {
+    const d = Traits.def(id); if (!d) return "Unknown trait";
+    const cat = Traits.cat(d.category);
+    for (let i = 0; i < traits.length; i++) {
+      if (i === slot || !traits[i]) continue;
+      if (traits[i] === id) return "Already picked";
+      const o = Traits.def(traits[i]);
+      if (cat.exclusive && o.category === d.category) return "Only one " + cat.name.toLowerCase() + " trait";
+      if (Traits.clash(traits[i], id)) return "Clashes with " + o.name;
+    }
+    return "";
+  },
+  sanitize(raw) { const out = ["", "", "", ""]; if (!Array.isArray(raw)) return out; for (let i = 0; i < 4 && i < raw.length; i++) { const id = String(raw[i]); if (Traits.def(id) && !Traits.check(out, id, i)) out[i] = id; } return out; },
+  totals(traits) { const t = {}; for (const s of Traits.STATS) t[s] = 0; for (const id of traits) if (id) for (const [k, v] of Object.entries(Traits.def(id).stats || {})) t[k] += v; t.fertility = Math.max(t.fertility, -999); return t; },
+  statText(st) { const p = []; for (const s of Traits.STATS) { const v = st[s]; if (!v) continue; p.push(s === "fertility" && v <= -999 ? "NO FERTILITY" : (v > 0 ? "+" : "") + v + " " + s.toUpperCase()); } return p.length ? p.join("  ") : "NO STAT CHANGES"; },
+};
+function traitIcon(id, size = 36) {
+  const k = "trait" + id + size; if (iconURL.has(k)) return iconURL.get(k);
+  const d = Traits.def(id); if (!d) return null;
+  const catCol = hex(Traits.cat(d.category).color || "#cccccc"), col = v => v === "ink" ? ICON_INK : v === "cat" ? catCol : hex(v);
+  const cv = new PC(16, 16, null, 6);
+  cv.ellipse(8, 8, 7.6, 7.6, ICON_INK); cv.ellipse(8, 8, 7, 7, catCol); cv.ellipse(7.4, 7.2, 5.8, 5.6, lighten(catCol, .15));
+  for (const c of d.icon) {
+    const t = c[0];
+    if (t === "circle") cv.ellipse(c[1], c[2], c[3], c[3], col(c[4]));
+    else if (t === "ring") cv.ellipseRing(c[1], c[2], c[3], c[3], c[4], col(c[5]));
+    else if (t === "rect") cv.polygon([[c[1], c[2]], [c[1] + c[3], c[2]], [c[1] + c[3], c[2] + c[4]], [c[1], c[2] + c[4]]], col(c[5]));
+    else if (t === "poly") cv.polygon(c[1], col(c[2]));
+    else if (t === "line") cv.stroke(c[1], c[2], col(c[3]));
+    else if (t === "star") { const pts = []; for (let i = 0; i < c[5] * 2; i++) { const a = -Math.PI/2 + Math.PI*i/c[5], r = i % 2 === 0 ? c[3] : c[4]; pts.push([c[1] + Math.cos(a)*r, c[2] + Math.sin(a)*r]); } cv.polygon(pts, col(c[6])); }
+    else if (t === "heart") { let s = c[3]; const fl = s < 0 ? -1 : 1; s = Math.abs(s); const k2 = col(c[4]), cx = c[1], cy = c[2]; cv.ellipse(cx - s*.27, cy - s*.12*fl, s*.3, s*.3, k2); cv.ellipse(cx + s*.27, cy - s*.12*fl, s*.3, s*.3, k2); cv.polygon([[cx - s*.56, cy - s*.02*fl], [cx + s*.56, cy - s*.02*fl], [cx, cy + s*.62*fl]], k2); }
+    else if (t === "ellipse") { const rot = c[5] * Math.PI / 180, th = c[6], k2 = col(c[7]), cx = c[1], cy = c[2], rx = c[3], ry = c[4]; cv.fillWhere(k2, (x, y) => { const q = rot2([x - cx, y - cy], -rot), e = Math.hypot(q[0] / rx, q[1] / ry); return th <= 0 ? e <= 1 : Math.abs(e - 1) <= th / Math.min(rx, ry) * .5; }); }
+  }
+  iconURL.set(k, cv.fittedURL(size, size, false)); return iconURL.get(k);
+}
+
+// ======================================================================
 // Character data (same JSON save format as the Godot project)
 // ======================================================================
 const SLOTS = { head: "head_shapes", hair: "hairstyles", eyebrows: "eyebrows", eyes: "eyes", nose: "noses", mouth: "mouths",
-  glasses: "glasses", mustache: "mustaches", beard: "beards", mole: "moles", cheeks: "cheeks", top: "tops", bottom: "bottoms", hat: "hats" };
+  glasses: "glasses", mustache: "mustaches", beard: "beards", mole: "moles", cheeks: "cheeks", top: "tops", bottom: "bottoms", hat: "hats", tattoo: "tattoos", markings: "markings" };
 const DEF_COL = { head: "#ffe6cf", hair: "#c47a1e", eyebrows: "#8a5a2a", eyes: "#2f74d8", nose: "#000000", mouth: "#1a1412",
-  glasses: "#1b1512", mustache: "#c47a1e", beard: "#c47a1e", mole: "#000000", cheeks: "#000000", top: "#f4f4ee", bottom: "#2a2a30", hat: "#e0302a" };
+  glasses: "#1b1512", mustache: "#c47a1e", beard: "#c47a1e", mole: "#000000", cheeks: "#000000", top: "#f4f4ee", bottom: "#2a2a30", hat: "#e0302a", tattoo: "#1e2a4a", markings: "#e0302a" };
 const DEF_COL2 = { top: "#2a50c0", bottom: "#7a4a22", hat: "#f4f4ee" };
 const LIMITS = { x: [-10, 10], y: [-12, 12], spacing: [-8, 10], scale: [-6, 6], stretch: [-6, 6], rot: [-8, 8], asym: [-6, 6] };
 const uid = () => (Date.now() >>> 0).toString(16).padStart(8, "0") + Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, "0");
@@ -370,7 +476,7 @@ function defaultCharacter() {
   const f = {}; for (const s in SLOTS) f[s] = newFeature(s);
   f.eyebrows.asym = 2; f.eyes.asym = 1;
   return { format: "mii_style_character", version: 1, uid: uid(), name: "", created: Math.floor(Date.now()/1000), modified: 0, features: f,
-    body: { height: 0, width: 0, depth: 0, shoes: "#26201c" } };
+    body: { height: 0, width: 0, depth: 0, shoes: "#26201c" }, traits: ["", "", "", ""] };
 }
 const isHex = v => typeof v === "string" && /^#?[0-9a-fA-F]{6}$/.test(v);
 const normHex = v => "#" + v.replace("#", "").toLowerCase();
@@ -391,6 +497,7 @@ function validate(d) {
   const b = d.body && typeof d.body === "object" ? d.body : {};
   for (const k of ["height", "width", "depth"]) c.body[k] = Math.round(clamp(+b[k] || 0, -5, 5) * 100) / 100;
   if (isHex(b.shoes)) c.body.shoes = normHex(b.shoes);
+  c.traits = Traits.sanitize(d.traits);
   return c;
 }
 function randomCharacter() {
@@ -413,7 +520,7 @@ const FL = {
   EYE: { spacing: .36, y: -.02, size: [.50, .50] }, BROW: { spacing: .35, y: .19, size: [.48, .24] },
   NOSE: { y: -.24, size: [.40, .40] }, MOUTH: { y: -.62, size: [.62, .37] }, GLASSES: { y: -.02, size: [1.50, .56] },
   MUSTACHE: { y: -.48, size: [.56, .22] }, BEARD: { y: -.62, size: [1.8, 1.35] }, CHEEKS: { spacing: .47, y: -.30, size: [.34, .34] },
-  MOLE: { x: .34, y: -.46, r: .028 }, SY: .028, SX: .022, SSP: .018, SSC: .07, SST: .07, SROT: 5 * Math.PI / 180, SAY: .012, SAR: 2.5 * Math.PI / 180,
+  MOLE: { x: .34, y: -.46, r: .028 }, FACEMARK: { y: -.15, size: [1.6, 1.6] }, SY: .028, SX: .022, SSP: .018, SSC: .07, SST: .07, SROT: 5 * Math.PI / 180, SAY: .012, SAR: 2.5 * Math.PI / 180,
 };
 const fScale = f => 1 + FL.SSC * f.scale;
 const fSize = (b, f) => { const s = fScale(f); return [b[0] * s * (1 + FL.SST * f.stretch), b[1] * s]; };
@@ -637,24 +744,10 @@ function matte(hexc, useVC = false) {
 // clothing textures (port of ClothingArt.gd): tops/bottoms with main + trim colours
 const Cloth = { cache: new Map() };
 Cloth.tex = (k, pc) => { if (!Cloth.cache.has(k)) { const t = new THREE.CanvasTexture(pc.canvas()); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.flipY = false; t.wrapS = THREE.RepeatWrapping; Cloth.cache.set(k, t); } return Cloth.cache.get(k); };
-Cloth.topCanvas = (def, col, col2, skin) => {
-  const c = hex(col), c2 = hex(col2), sk = hex(skin), cv = new PC(32, 16, c, 4), deep = darken(c, .25), pat = def.pattern || "crew";
-  if (pat === "stripes") cv.fillWhere(c2, (x, y) => y > 3 && y % 3 < 1.2);
-  if (pat === "raglan") cv.fillWhere(c2, (x, y) => { const d = Math.min(Math.abs(x - 16), Math.min(x, 32 - x)); return y < 6 && d > 4 + y*.8 && d < 12; });
-  if (pat === "vest") { cv.fillWhere(c2, (x, y) => Math.abs(x - 16) < 4.5 - y*.18); for (const y of [5, 8, 11]) cv.ellipse(16, y, .55, .55, darken(c, .4)); }
-  if (pat === "jumper") { cv.fillWhere(c2, (x, y) => (y > 5 && y < 7.5) || y > 14.2); cv.fillWhere(lighten(c, .25), (x, y) => y > 5.6 && y < 6.9 && x % 2 < 1); }
-  if (pat === "star") { const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + Math.PI*2*i/10, r = i % 2 === 0 ? 3 : 1.3; pts.push([16 + Math.cos(a)*r, 8.5 + Math.sin(a)*r]); } cv.polygon(pts, c2); }
-  if (pat === "split") { cv.fillWhere(c2, (x, y) => y > 8); cv.fillWhere(darken(c2, .2), (x, y) => y > 8 && y < 8.5); }
-  if (pat === "hoodie") { const pk = [[12,10],[20,10],[21,14],[11,14]]; cv.polygon(pk, darken(c, .12)); cv.stroke([...pk, pk[0]], .4, deep); for (const sx of [14.5, 17.5]) { cv.stroke([[sx, 1.5], [sx, 6]], .5, c2); cv.ellipse(sx, 6.2, .45, .45, c2); } }
-  if (pat === "vneck" || pat === "vest") { const v = [[12.5,-.5],[19.5,-.5],[16,4.6]]; cv.polygon(v, sk); cv.stroke([v[0], v[2], v[1]], .6, deep); }
-  else if (pat === "collar") { cv.polygon([[13,-.5],[19,-.5],[16,3.2]], sk); cv.polygon([[12,-.3],[16,3.4],[13.2,4.2],[10.6,.8]], c2); cv.polygon([[20,-.3],[16,3.4],[18.8,4.2],[21.4,.8]], c2); for (const y of [6, 9, 12]) cv.ellipse(16, y, .5, .5, darken(c2, .3)); cv.stroke([[16, 3.5], [16, 15]], .3, deep); }
-  else if (pat === "hoodie") { cv.fillWhere(darken(c, .15), (x, y) => y < 1.4); cv.ellipse(16, -.3, 2.8, 1.6, sk); }
-  else { cv.fillWhere(sk, (x, y) => y < .7); cv.ellipse(16, 0, 2.6, 1.4, sk); cv.fillWhere(deep, (x, y) => { const e = Math.hypot((x - 16)/2.6, y/1.4); return e > 1 && e < 1.25 && y < 2; }); }
-  if (pat !== "jumper") cv.fillWhere(darken(c, .15), (x, y) => y > 15.2);
-  return cv;
-};
+Cloth.topCanvas = (def, col, col2, skin) => { const cv = new PC(32, 16, hex(col), 4); Ops.paint(cv, def.ops || [], Ops.palette(col, col2, skin)); return cv; };
 Cloth.bottomCanvas = (def, col, col2) => {
   const c = hex(col), c2 = hex(col2), cv = new PC(32, 8, c, 4), deep = darken(c, .25), pat = def.pattern || "plain";
+  if (def.bottom_ops) { Ops.paint(cv, def.bottom_ops, Ops.palette(col, col2, "#ffffff")); return cv; }
   if (pat === "jeans") { for (const x of [8, 24]) cv.stroke([[x, 0], [x, 8]], .35, c2); cv.stroke([[10.5,1.2],[12.5,3.5],[14.5,1.2]], .3, c2); cv.stroke([[17.5,1.2],[19.5,3.5],[21.5,1.2]], .3, c2); }
   if (pat === "belted") { cv.fillWhere(c2, (x, y) => y < 1.6); const b = [[14.8,.1],[17.2,.1],[17.2,1.5],[14.8,1.5]]; cv.stroke([...b, b[0]], .45, hex("#e6b52c")); }
   if (pat === "check") cv.fillWhere(withA(c2, .55), (x, y) => x % 4 < 1 || y % 4 < 1);
@@ -664,10 +757,10 @@ Cloth.bottomCanvas = (def, col, col2) => {
   return cv;
 };
 Cloth.top = (def, col, col2, skin) => { const k = ["t", def.id, col, col2, skin].join("|"); return Cloth.cache.get(k) || Cloth.tex(k, Cloth.topCanvas(def, col, col2, skin)); };
-Cloth.bottom = (def, col, col2) => { const k = ["b", def.id, col, col2].join("|"); return Cloth.cache.get(k) || Cloth.tex(k, Cloth.bottomCanvas(def, col, col2)); };
+Cloth.bottom = (def, col, col2) => { const k = ["b", def.id, col, col2, !!def.bottom_ops].join("|"); return Cloth.cache.get(k) || Cloth.tex(k, Cloth.bottomCanvas(def, col, col2)); };
 Cloth.iconURL = (def, isTop, col, col2, skin) => {
   const src = isTop ? Cloth.topCanvas(def, col, col2, skin) : Cloth.bottomCanvas(def, col, col2), cv = new PC(30, 26, null, 4);
-  const shape = isTop ? [[9,2],[12.5,1.5],[17.5,1.5],[21,2],[28,7],[25,11],[22,9],[22,24],[8,24],[8,9],[5,11],[2,7]]
+  const shape = isTop && def.outfit === "dress" ? [[10,2],[13,1.5],[17,1.5],[20,2],[21,11],[26,24],[4,24],[9,11]] : isTop ? [[9,2],[12.5,1.5],[17.5,1.5],[21,2],[28,7],[25,11],[22,9],[22,24],[8,24],[8,9],[5,11],[2,7]]
     : def.shape === "skirt" ? [[9,4],[21,4],[26,22],[4,22]] : [[8,4],[22,4],[23,23],[16.5,23],[15,11],[13.5,23],[7,23]];
   const xs = shape.map(p => p[0]), ys = shape.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   cv.each(0, 0, 30, 26, (X, Y, x, y) => { if (!PC.inPoly(x, y, shape)) return; const u = lerp(8, 24, (x - x0) / (x1 - x0)), v = (y - y0) / (y1 - y0) * src.h; const Xs = clamp(Math.floor(u * src.s), 0, src.W - 1), Ys = clamp(Math.floor(v * src.s), 0, src.H - 1), i = (Ys * src.W + Xs) * 4; cv.hpx(X, Y, [src.d[i], src.d[i+1], src.d[i+2], 1]); });
@@ -764,16 +857,17 @@ function featTex(cat, id, color = WHITE, state = "open") {
 }
 const FACE_FS = LIGHT + `
 uniform vec3 skin, browCol, noseCol, hairCol;
-uniform sampler2D eyeT, browT, noseT, mouthT, glassT, mustT, beardT, cheekT;
-uniform vec4 eyeXf, browXf, noseXf, mouthXf, glassXf, mustXf, beardXf, cheekXf, moleXf;
+uniform sampler2D eyeT, browT, noseT, mouthT, glassT, mustT, beardT, cheekT, tatT, markT;
+uniform vec4 eyeXf, browXf, noseXf, mouthXf, glassXf, mustXf, beardXf, cheekXf, moleXf, tatXf, markXf;
 uniform float eyeRot, browRot, noseRot, mouthRot; uniform vec2 eyeAsym, browAsym;
 varying vec3 lp; varying vec3 ln; varying vec3 vN;
 vec4 feat(sampler2D t, vec2 p, vec2 c, vec2 s, float r, bool m) {
   vec2 d = p - c; if (m) d.x = -d.x;
   float cs = cos(r), sn = sin(r); d = vec2(cs*d.x - sn*d.y, sn*d.x + cs*d.y);
   vec2 uv = d / s + 0.5; uv.y = 1.0 - uv.y;
-  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec4(0.0);
-  return texture2D(t, uv);
+  // mip level from the continuous uv: avoids faint boxes around features
+  float inside = step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
+  return textureGrad(t, clamp(uv, 0.0, 1.0), dFdx(uv), dFdy(uv)) * inside;
 }
 void main() {
   vec3 col = skin * mix(vec3(1.0), vec3(0.96, 0.93, 0.92), clamp(-lp.y * 0.12, 0.0, 0.12));
@@ -782,6 +876,8 @@ void main() {
     c = feat(cheekT, p, vec2(-cheekXf.x, cheekXf.y), cheekXf.zw, 0.0, false); col = mix(col, c.rgb, c.a*fr);
     c = feat(cheekT, p, vec2(cheekXf.x, cheekXf.y), cheekXf.zw, 0.0, true); col = mix(col, c.rgb, c.a*fr);
     if (moleXf.w > 0.5) { vec2 q = floor(p * 72.0) / 72.0; if (distance(q, moleXf.xy) < moleXf.z) col = mix(col, vec3(0.16, 0.1, 0.08), fr); }
+    c = feat(tatT, p, tatXf.xy, tatXf.zw, 0.0, false); col = mix(col, c.rgb, c.a*fr*.92);
+    c = feat(markT, p, markXf.xy, markXf.zw, 0.0, false); col = mix(col, c.rgb, c.a*fr);
     c = feat(beardT, p, beardXf.xy, beardXf.zw, 0.0, false); col = mix(col, hairCol, c.a * smoothstep(-0.2, 0.2, ln.z));
     c = feat(noseT, p, noseXf.xy, noseXf.zw, noseRot, false); col = mix(col, noseCol, c.a*fr);
     c = feat(mouthT, p, mouthXf.xy, mouthXf.zw, mouthRot, false); col = mix(col, c.rgb, c.a*fr);
@@ -799,8 +895,8 @@ void main() { lp = position; ln = normal; vN = normalize(mat3(modelMatrix) * nor
 function faceMaterial() {
   const u = { lightDir: { value: LIGHT_DIR } };
   for (const k of ["skin", "browCol", "noseCol", "hairCol"]) u[k] = { value: new THREE.Color() };
-  for (const k of ["eyeT", "browT", "noseT", "mouthT", "glassT", "mustT", "beardT", "cheekT"]) u[k] = { value: null };
-  for (const k of ["eyeXf", "browXf", "noseXf", "mouthXf", "glassXf", "mustXf", "beardXf", "cheekXf", "moleXf"]) u[k] = { value: new THREE.Vector4() };
+  for (const k of ["eyeT", "browT", "noseT", "mouthT", "glassT", "mustT", "beardT", "cheekT", "tatT", "markT"]) u[k] = { value: null };
+  for (const k of ["eyeXf", "browXf", "noseXf", "mouthXf", "glassXf", "mustXf", "beardXf", "cheekXf", "moleXf", "tatXf", "markXf"]) u[k] = { value: new THREE.Vector4() };
   for (const k of ["eyeRot", "browRot", "noseRot", "mouthRot"]) u[k] = { value: 0 };
   u.eyeAsym = { value: new THREE.Vector2() }; u.browAsym = { value: new THREE.Vector2() };
   return new THREE.ShaderMaterial({ uniforms: u, vertexShader: FACE_VS, fragmentShader: FACE_FS });
@@ -836,8 +932,11 @@ class Character {
       r["Elbow" + s].position.set(0, -upper, 0); r["Elbow" + s].rotation.set(-.12, 0, 0); r["Hand" + s].position.set(0, -fore, 0);
     }
     for (const k in r) { r[k].userData.rest = r[k].rotation.clone(); r[k].userData.restPos = r[k].position.clone(); }
-    const topD = getDef("tops", F.top.id), botD = getDef("bottoms", F.bottom.id), skirt = botD.shape === "skirt";
-    const shirt = texturedMat(Cloth.top(topD, F.top.color, F.top.color2, F.head.color)), trousers = texturedMat(Cloth.bottom(botD, F.bottom.color, F.bottom.color2)), hem = matte(c.body.shoes), skin = matte(F.head.color);
+    const topD = getDef("tops", F.top.id); let botD = getDef("bottoms", F.bottom.id), bc = F.bottom.color, bc2 = F.bottom.color2;
+    if (topD.outfit === "dress") { botD = { id: topD.id + "_skirt", shape: "skirt", bottom_ops: topD.bottom_ops || [["fill", "main"]] }; bc = F.top.color; bc2 = F.top.color2; }
+    else if (topD.outfit === "match") { botD = { id: topD.id + "_bottom", bottom_ops: topD.bottom_ops || [["fill", "main"]] }; bc = F.top.color; bc2 = F.top.color2; }
+    const skirt = botD.shape === "skirt";
+    const shirt = texturedMat(Cloth.top(topD, F.top.color, F.top.color2, F.head.color)), trousers = texturedMat(Cloth.bottom(botD, bc, bc2)), hem = matte(c.body.shoes), skin = matte(F.head.color);
     this.attach("Spine", cachedGeo("torso" + torso + ws + ds, () => { const t = torso; return MK.latheUV([[.001,-.06],[.27,-.05],[.285,.02],[.27,t*.45],[.255,t*.78],[.24,t*.90],[.19,t*.98],[.10,t*1.02],[.001,t*1.03]], 10, ws, .74 * ds); }), shirt);
     this.attach("Hips", cachedGeo("trousers" + leg + ws + ds + skirt, () => skirt
       ? MK.latheUV([[.001,-leg],[.30,-leg],[.315,-leg+.035],[.275,-leg*.45],[.245,-.02],[.24,.10],[.001,.12]], 12, ws, .72 * ds)
@@ -876,6 +975,8 @@ class Character {
     u.glassT.value = featTex("glasses", "glasses_none", hex(g.color)); const gx = single(FL.GLASSES, g); gx.y += FL.SY * e.y; u.glassXf.value = gx;
     u.mustT.value = featTex("mustaches", F.mustache.id); u.mustXf.value = single(FL.MUSTACHE, F.mustache);
     u.beardT.value = featTex("beards", F.beard.id); u.beardXf.value = single(FL.BEARD, F.beard);
+    u.tatT.value = featTex("tattoos", F.tattoo.id, hex(F.tattoo.color)); u.tatXf.value = single(FL.FACEMARK, F.tattoo);
+    u.markT.value = featTex("markings", F.markings.id, hex(F.markings.color)); u.markXf.value = single(FL.FACEMARK, F.markings);
     u.cheekT.value = featTex("cheeks", F.cheeks.id); u.cheekXf.value = paired(FL.CHEEKS, F.cheeks);
     const mo = F.mole; u.moleXf.value.set(FL.MOLE.x + FL.SX * mo.x, FL.MOLE.y + FL.SY * mo.y, FL.MOLE.r * fScale(mo), mo.id !== "mole_none" ? 1 : 0);
   }
@@ -940,6 +1041,7 @@ function tabIcon(name) {
   else if (name === "glasses") { for (const x of [4.4, 11.6]) { cv.ellipse(x, 8.5, 3.3, 3, [.6,.82,.95,.6]); cv.ellipseRing(x, 8.5, 3.3, 3, 1.1, ink); } cv.stroke([[7.6,8],[8,7.2],[8.4,8]], .9, ink); }
   else if (name === "body") { cv.ellipse(8, 4, 3.4, 3.4, skin); cv.ellipseRing(8, 4, 3.4, 3.4, .9, ink); const t = [[5,8.4],[11,8.4],[11.6,13.2],[4.4,13.2]]; cv.polygon(t, WHITE); cv.stroke(closed(t), .9, ink); for (const x of [2.6, 13.4]) { cv.ellipse(x, 11.6, 1.4, 1.4, skin); cv.ellipseRing(x, 11.6, 1.4, 1.4, .7, ink); } cv.rect(5, 13, 6, 2, ink); }
   else if (name === "shirt") { const sh = [[5.5,2],[7,2.6],[9,2.6],[10.5,2],[15,5.2],[13.2,8],[11.6,7],[11.6,14.4],[4.4,14.4],[4.4,7],[2.8,8],[1,5.2]]; cv.polygon(sh, WHITE); cv.fillWhere(blue, (x, y) => PC.inPoly(x, y, sh) && y % 3 < 1.2 && y > 6); cv.stroke(closed(sh), 1, ink); }
+  else if (name === "traits") { const st = []; for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + Math.PI*i/5, r = i % 2 === 0 ? 6.6 : 2.8; st.push([8 + Math.cos(a)*r, 8.6 + Math.sin(a)*r]); } cv.polygon(st, hex("#e6b52c")); cv.stroke(closed(st), .9, ink); }
   else if (name === "disk") { const d = [[1.8,1.8],[12,1.8],[14.2,4],[14.2,14.2],[1.8,14.2]]; cv.polygon(d, hex("#3a5fb8")); cv.polygon([[4.5,1.8],[11,1.8],[11,6],[4.5,6]], hex("#d8d8d8")); cv.rect(9, 2, 1, 3, hex("#3a5fb8")); cv.polygon([[3.8,8.6],[12.2,8.6],[12.2,14.2],[3.8,14.2]], WHITE); cv.stroke(closed(d), 1, ink); }
   iconURL.set(k, cv.fittedURL(36, 36, false)); return iconURL.get(k);
 }
@@ -957,6 +1059,17 @@ function faceShapeURL(id) {
   cv.polygon(poly, WHITE); cv.outline(ICON_INK); iconURL.set(k, cv.fittedURL(w, h, false)); return iconURL.get(k);
 }
 function cheekURL(id, skin) { const cv = new PC(24, 24, null, 3); cv.ellipse(12, 12, 11, 11, hex(skin)); const f = featureArt("cheeks", id); cv.each(0, 0, 24, 24, (X, Y) => { if (cv.d[(Y*cv.W+X)*4+3] <= 0) return; const Xs = Math.floor(X * f.W / cv.W), Ys = Math.floor(Y * f.H / cv.H), i = (Ys*f.W+Xs)*4; if (f.d[i+3] > 0) cv.hpx(X, Y, [f.d[i], f.d[i+1], f.d[i+2], f.d[i+3]]); }); cv.outline(ICON_INK); return cv.fittedURL(24, 24, false); }
+function faceMarkURL(cat, id, col, skin) {
+  const d = getDef(cat, id); if (!d.ops || !d.ops.length) return null;
+  const cv = new PC(64, 64, null, 2), sh = HeadShape.get("head_classic"), face = [];
+  for (let i = 0; i <= 40; i++) { const ny = Math.cos(Math.PI * i / 40); face.push([32 + sh.profile(ny) * sh.W * 40, (.65 - ny * sh.H) / 1.6 * 64]); }
+  for (let i = 40; i >= 0; i--) { const ny = Math.cos(Math.PI * i / 40); face.push([32 - sh.profile(ny) * sh.W * 40, (.65 - ny * sh.H) / 1.6 * 64]); }
+  cv.polygon(face, hex(skin));
+  for (const e of [17.6, 46.4]) { cv.ellipse(e, 27, 4.5, 2.2, WHITE); cv.ellipseRing(e, 27, 4.5, 2.2, .9, ICON_INK); cv.ellipse(e, 27.4, 1.6, 1.6, ICON_INK); }
+  cv.stroke([[27, 51], [37, 51]], 1, ICON_INK);
+  Ops.paint(cv, d.ops, Ops.palette(col, col, skin)); cv.stroke([...face, face[0]], 1.2, ICON_INK);
+  return cv.fittedURL(40, 40);
+}
 function hatURL(d, col, col2) {
   if (!d.kind || d.kind === "none") return null;
   const cv = new PC(32, 26, null, 4), c = hex(col), tr = d.secondary ? hex(col2) : darken(hex(col), .2), ink = ICON_INK;
@@ -986,6 +1099,8 @@ function optionIcon(lib, id) {
     case "beards": return inkedURL("beards", id, WHITE, true, 32, 26);
     case "cheeks": return cheekURL(id, F.head.color);
     case "moles": return moleURL(id);
+    case "tattoos": return faceMarkURL("tattoos", id, F.tattoo.color, F.head.color);
+    case "markings": return faceMarkURL("markings", id, F.markings.color, F.head.color);
     case "hats": return hatURL(getDef("hats", id), F.hat.color, F.hat.color2);
     case "tops": return Cloth.iconURL(getDef("tops", id), true, F.top.color, F.top.color2, F.head.color);
     case "bottoms": return Cloth.iconURL(getDef("bottoms", id), false, F.bottom.color, F.bottom.color2, F.head.color);
@@ -1019,13 +1134,16 @@ const CATS = [
     { name: "Glasses", grid: { lib: "glasses", slot: "glasses" }, palette: { name: "glasses", target: "glasses" }, adjust: { slot: "glasses", actions: RS }, sliders: BS },
     { name: "Tache", grid: { lib: "mustaches", slot: "mustache" }, palette: { name: "hair", target: "facial_hair" }, adjust: { slot: "mustache", actions: RS }, sliders: BS },
     { name: "Beard", grid: { lib: "beards", slot: "beard" }, palette: { name: "hair", target: "facial_hair" }, adjust: { slot: "beard", actions: RS }, sliders: BS },
+    { name: "Tattoo", grid: { lib: "tattoos", slot: "tattoo" }, palette: { name: "ink", target: "tattoo" }, adjust: { slot: "tattoo", actions: RS }, sliders: MS },
+    { name: "Marks", grid: { lib: "markings", slot: "markings" }, palette: { name: "ink", target: "markings" }, adjust: { slot: "markings", actions: RS }, sliders: MS },
     { name: "Mole", grid: { lib: "moles", slot: "mole" }, adjust: { slot: "mole", actions: RS }, sliders: MS },
     { name: "Cheek", grid: { lib: "cheeks", slot: "cheeks" }, adjust: { slot: "cheeks", actions: RS }, sliders: CS }] },
   { name: "BUILD", tab: "disk", pages: [{ name: "Build", custom: "profile" }] },
+  { name: "TRAITS", tab: "traits", pages: [{ name: "Traits", custom: "traits" }] },
 ];
-const STEPS = [{ name: "STEP 1: BODY", cats: [0,1,2,3,4,5,6] }, { name: "STEP 2: CLOTHES & EXTRAS", cats: [7,8] }, { name: "STEP 3: BUILD", cats: [9] }];
+const STEPS = [{ name: "STEP 1: BODY", cats: [0,1,2,3,4,5,6] }, { name: "STEP 2: CLOTHES & EXTRAS", cats: [7,8] }, { name: "STEP 3: BUILD", cats: [9] }, { name: "STEP 4: TRAITS", cats: [10] }];
 const stepOf = ci => STEPS.findIndex(st => st.cats.includes(ci));
-CATS.forEach(c => c.pages.forEach((p, i) => p.color = C[i % C.length])); //PAGECOLORS
+CATS.forEach(c => c.pages.forEach((p, i) => p.color = p.tcat ? Traits.cat(p.tcat).color : C[i % C.length])); //PAGECOLORS
 const TIPS = { up: "Move up", down: "Move down", left: "Move left / closer", right: "Move right / apart", bigger: "Bigger", smaller: "Smaller", wider: "Wider", narrower: "Narrower",
   rot_cw: "Rotate clockwise", rot_ccw: "Rotate anticlockwise", asym_up: "Lopsided: raise one side", asym_down: "Lopsided: lower one side", flip: "Flip parting", reset: "Reset this feature" };
 const PAIRED_SLOTS = ["eyes", "eyebrows", "cheeks"];
@@ -1056,7 +1174,7 @@ function setColor(t, c) {
   else if (t === "top2" || t === "bottom2" || t === "hat2") state.features[t.slice(0, -1)].color2 = c;
   else state.features[t].color = c;
   const lib = page().grid?.lib;
-  changed(t === "shoes" ? "body" : t, (t === "eyes" && lib === "eyes") || (t === "head" && (lib === "cheeks" || lib === "tops")) || (lib === "hairstyles" && t === "hair") || (lib === "tops" && t.startsWith("top")) || (lib === "bottoms" && t.startsWith("bottom")) || (lib === "hats" && t.startsWith("hat")));
+  changed(t === "shoes" ? "body" : t, (t === "eyes" && lib === "eyes") || (t === "head" && (lib === "cheeks" || lib === "tops")) || (lib === "hairstyles" && t === "hair") || (lib === "tops" && t.startsWith("top")) || (lib === "bottoms" && t.startsWith("bottom")) || (lib === "hats" && t.startsWith("hat")) || (lib === "tattoos" && t === "tattoo") || (lib === "markings" && t === "markings"));
 }
 function setFeature(slot, id) { if (state.features[slot].id === id) return; begin(); state.features[slot].id = id; if (slot !== "top" && slot !== "bottom") yawTarget = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2; changed(slot, slot === "top" || slot === "bottom" || slot === "hat"); }
 function adjust(slot, a) {
@@ -1129,6 +1247,7 @@ function showPage(ci, pi = 0) {
   } else if (p.custom === "build") buildBody(content);
   else if (p.custom === "swatch") buildSwatchPage(content, p);
   else if (p.custom === "profile") buildProfile(content);
+  else if (p.custom === "traits") buildTraits(content);
   const showPal = p.palette && p.custom !== "swatch";
   $("lower").hidden = !(showPal || p.adjust);
   $("pal").innerHTML = ""; $("adj").innerHTML = "";
@@ -1182,6 +1301,51 @@ function refresh(scroll = false) {
   $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
   const nm = $("nameInput"); if (nm && nm.value !== state.name) nm.value = state.name;
   $("plaque").textContent = state.name || "NO NAME";
+}
+// ----------------------------------------------------------------- traits page
+let traitSlot = 0, traitMsg = "", traitPicker = -1;
+function setTrait(slot, id) {
+  if (id && state.traits[slot] === id) { traitPicker = -1; showPage(catI, pageI); return; }
+  if (id) { const why = Traits.check(state.traits, id, slot); if (why) { traitMsg = "Can't add: " + why; showPage(catI, pageI); return; } }
+  begin(); state.traits = state.traits.slice(); state.traits[slot] = id; traitPicker = -1;
+  clearTimeout(autosaveT); autosaveT = setTimeout(() => store.set("cc_autosave", state), 400);
+  showPage(catI, pageI);
+}
+function traitTotals() { const T = Traits.totals(state.traits); return ["social", "drive", "combat", "looks", "hunger", "health"].map(s => s.slice(0, 3).toUpperCase() + (T[s] > 0 ? "+" : "") + T[s]).join(" ") + " FER" + (T.fertility <= -999 ? "-MAX" : (T.fertility > 0 ? "+" : "") + T.fertility); }
+// two views: four trait boxes, or one long column of every trait for the chosen box
+function buildTraits(content) {
+  if (traitPicker >= 0) {
+    const slot = traitPicker, head = el("div", "row"), title = el("span", null, "CHOOSE TRAIT " + (slot + 1)); title.style.flex = "1";
+    head.append(title, btn("", "DONE", "Back to your traits", () => { traitPicker = -1; showPage(catI, pageI); }));
+    content.append(head);
+    if (traitMsg) { content.append(el("div", "tstats", traitMsg)); traitMsg = ""; }
+    const list = el("div", "tlist");
+    for (const t of DB.traits.items) {
+      const why = Traits.check(state.traits, t.id, slot), chosen = state.traits[slot] === t.id;
+      const row = el("button", "trow" + (chosen ? " on" : "") + (why && !chosen ? " off" : "")); row.type = "button";
+      const ic = el("img"); ic.src = traitIcon(t.id, 28); ic.alt = "";
+      const body = el("div", "tbody"); body.append(el("div", "tname", t.name.toUpperCase() + (why && !chosen ? "  - " + why : "")), el("div", "tdesc", t.desc), el("div", "tstats", Traits.statText(t.stats || {})));
+      row.append(ic, body); row.onclick = () => setTrait(slot, t.id); list.append(row);
+    }
+    content.append(list); return;
+  }
+  content.append(el("div", "section", "PICK UP TO 4 TRAITS (click a box)"));
+  const grid = el("div", "tboxes");
+  for (let i = 0; i < 4; i++) {
+    const id = state.traits[i], d = id ? Traits.def(id) : null, box = el("div", "tbox" + (d ? "" : " empty"));
+    box.tabIndex = 0; box.setAttribute("role", "button"); box.setAttribute("aria-label", d ? "Trait " + (i + 1) + ": " + d.name : "Add trait " + (i + 1));
+    const open = () => { traitPicker = i; traitSlot = i; showPage(catI, pageI); };
+    box.onclick = open; box.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
+    if (!d) box.append(el("div", "tplus", "+"), el("div", "muted", "ADD TRAIT"));
+    else {
+      const hd = el("div", "thead"), ic = el("img"); ic.src = traitIcon(id, 24); ic.alt = "";
+      const x = btn("tx", "x", "Remove " + d.name, e => { e.stopPropagation(); setTrait(i, ""); });
+      hd.append(ic, el("span", "tname", d.name.toUpperCase()), x);
+      box.append(hd, el("div", "tdesc", d.desc), el("div", "tstats", Traits.statText(d.stats || {})));
+    }
+    grid.append(box);
+  }
+  content.append(grid, el("div", "ttot", traitTotals()));
 }
 function buildBody(content) {
   content.append(el("div", "section", "BODY SHAPE"));
