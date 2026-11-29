@@ -189,6 +189,14 @@ OBJECTS = {
     "fireplace": {"name": "Fireplace", "tab": "buildings", "size": [2, 1], "where": "inside", "parts": fireplace(), "light": {"y": .4, "color": "#ff9a40", "energy": 1.6, "range": 5}},
 }
 
+# Furniture gets the "toy" finish: every box is bevelled (rounded edges, radius
+# "b" in tiles) and the parts are drawn with a soft satin material ("satin").
+for _o in OBJECTS.values():
+    _o["satin"] = 1
+    for _p in _o["parts"]:
+        if _p["t"] == "box" and "b" not in _p:
+            _p["b"] = round(min(.045, min(_p["s"]) * .32), 3)
+
 # ------------------------------------------------------------ the cabin
 CAB_W, CAB_D = 3, 5            # outside footprint (tiles)
 LOG, LOG_D, ROOF, ROOF_D = "#8b5a2b", "#6a4220", "#5a3a2a", "#47301f"

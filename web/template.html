@@ -2209,12 +2209,54 @@ const Game = { on: false, scenes: {}, where: "outside", player: null, keys: {}, 
 const GSET_KEY = "cc_game_settings", GAUTO_KEY = "cc_game_auto", GSLOT = n => "cc_game_slot" + n;
 
 // ---- parts -> meshes (same format as WorldBuilder.gd)
-const PartGeo = { box: new THREE.BoxGeometry(1, 1, 1), ell: new THREE.SphereGeometry(1, 14, 10), rod: new THREE.CylinderGeometry(1, 1, 1, 10), cone: new THREE.ConeGeometry(1, 1, 12) };
+const PartGeo = { box: new THREE.BoxGeometry(1, 1, 1), ell: new THREE.SphereGeometry(1, 22, 16), rod: new THREE.CylinderGeometry(1, 1, 1, 18), cone: new THREE.ConeGeometry(1, 1, 18) };
+// Rounded (bevelled) box: a subdivided cube whose vertices are pulled onto a box
+// shrunk by r and pushed out again by r along the offset, so edges and corners
+// are smooth quarter-rounds. Normals are the offset directions (exactly smooth).
+const rboxCache = new Map();
+function roundedBoxGeo(sx, sy, sz, r) {
+  const k = [sx, sy, sz, r].map(v => v.toFixed(3)).join(","); if (rboxCache.has(k)) return rboxCache.get(k);
+  r = Math.min(r, sx / 2 - 1e-4, sy / 2 - 1e-4, sz / 2 - 1e-4);
+  const g = new THREE.BoxGeometry(sx, sy, sz, 6, 6, 6), pos = g.attributes.position, nrm = g.attributes.normal, hx = sx / 2 - r, hy = sy / 2 - r, hz = sz / 2 - r, v = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    // squeeze the grid lines towards the edges so the rounds get most of the vertices
+    const sq = (a, h) => { const t = a / (h + r); return Math.sign(t) * Math.pow(Math.abs(t), .55) * (h + r); };
+    v.set(sq(v.x, hx), sq(v.y, hy), sq(v.z, hz));
+    c.set(clamp(v.x, -hx, hx), clamp(v.y, -hy, hy), clamp(v.z, -hz, hz));
+    const d = v.clone().sub(c); if (d.lengthSq() < 1e-12) d.fromBufferAttribute(nrm, i); d.normalize();
+    pos.setXYZ(i, c.x + d.x * r, c.y + d.y * r, c.z + d.z * r); nrm.setXYZ(i, d.x, d.y, d.z);
+  }
+  rboxCache.set(k, g); return g;
+}
+// soft satin finish for furniture: wrap lighting plus a gentle highlight and a rim
+const satinCache = new Map();
+function satin(hexc) {
+  if (satinCache.has(hexc)) return satinCache.get(hexc);
+  const m = new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(hexc) }, lightDir: { value: LIGHT_DIR } },
+    vertexShader: `varying vec3 vN; varying vec3 vV; void main() { vN = normalize(mat3(modelMatrix) * normal); vec4 wp = modelMatrix * vec4(position, 1.0); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: LIGHT + `uniform vec3 col; varying vec3 vN; varying vec3 vV;
+      void main() { vec3 n = normalize(gl_FrontFacing ? vN : -vN), l = normalize(lightDir), h = normalize(l + vV);
+        vec3 c = shade(col, n);
+        float sky = n.y * .5 + .5; c *= mix(vec3(.92, .9, .95), vec3(1.06, 1.04, 1.0), sky);         // soft sky / ground bounce
+        c += vec3(1.0, .97, .9) * pow(max(dot(n, h), 0.0), 28.0) * .22;                               // satin highlight
+        c += vec3(.9, .95, 1.0) * pow(1.0 - max(dot(n, vV), 0.0), 3.0) * .12;                         // rim
+        gl_FragColor = vec4(c, 1.0); }`, side: THREE.DoubleSide });
+  satinCache.set(hexc, m); return m;
+}
+let shadowTex = null;
+function contactShadow(w, h) {
+  if (!shadowTex) { const cv = new PC(64, 64, null, 1); cv.each(0, 0, 64, 64, (X, Y, x, y) => { const d = Math.hypot((x - 32) / 32, (y - 32) / 32); const a = clamp(1 - d, 0, 1); if (a > 0) cv.hpx(X, Y, [.08, .05, .04, smoothstep(0, .75, a) * .5]); });
+    shadowTex = new THREE.CanvasTexture(cv.canvas()); }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w * TILE * 1.15, h * TILE * 1.15), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = .012; m.renderOrder = -1; return m;
+}
 const glowCache = new Map();
 const glowMat = c => { if (!glowCache.has(c)) glowCache.set(c, new THREE.MeshBasicMaterial({ color: c })); return glowCache.get(c); };
-function partMesh(p, mat) {
-  const m = new THREE.Mesh(PartGeo[p.t], mat || (p.e ? glowMat(p.col) : matte(p.col)));
-  if (p.t === "box") { m.position.set(p.c[0] * TILE, p.c[1] * TILE, p.c[2] * TILE); m.scale.set(p.s[0] * TILE, p.s[1] * TILE, p.s[2] * TILE); if (p.rot) m.rotation.set(...p.rot.map(d => d * Math.PI / 180)); }
+function partMesh(p, mat, fine) {
+  const geo = p.t === "box" && p.b ? roundedBoxGeo(p.s[0] * TILE, p.s[1] * TILE, p.s[2] * TILE, p.b * TILE) : PartGeo[p.t];
+  const m = new THREE.Mesh(geo, mat || (p.e ? glowMat(p.col) : fine ? satin(p.col) : matte(p.col)));
+  if (p.t === "box") { m.position.set(p.c[0] * TILE, p.c[1] * TILE, p.c[2] * TILE); if (!p.b) m.scale.set(p.s[0] * TILE, p.s[1] * TILE, p.s[2] * TILE); if (p.rot) m.rotation.set(...p.rot.map(d => d * Math.PI / 180)); }
   else if (p.t === "ell") { m.position.set(p.c[0] * TILE, p.c[1] * TILE, p.c[2] * TILE); m.scale.set(p.r[0] * TILE, p.r[1] * TILE, p.r[2] * TILE); }
   else if (p.t === "cone") { m.position.set(p.c[0] * TILE, (p.c[1] + p.h / 2) * TILE, p.c[2] * TILE); m.scale.set(p.r * TILE, p.h * TILE, p.r * TILE); }
   else { const a = new THREE.Vector3(...p.a).multiplyScalar(TILE), b = new THREE.Vector3(...p.b).multiplyScalar(TILE), d = b.clone().sub(a), L = d.length();
@@ -2222,13 +2264,14 @@ function partMesh(p, mat) {
   if (p.e) m.userData.glow = true;
   return m;
 }
-function buildParts(parts, mat) { const g = new THREE.Group(); for (const p of parts) g.add(partMesh(p, mat)); return g; }
+function buildParts(parts, mat, fine) { const g = new THREE.Group(); for (const p of parts) g.add(partMesh(p, mat, fine)); return g; }
 // a placed grid object: footprint w x h tiles at (x, z), rot quarter-turns
 const objSize = (id, rot) => { const s = HS.objects[id].size; return rot % 2 ? [s[1], s[0]] : [s[0], s[1]]; };
 function objectNode(o, mat) {
   const def = HS.objects[o.id], [w, h] = def.size, [ew, eh] = objSize(o.id, o.rot);
-  const outer = new THREE.Group(), inner = buildParts(def.parts, mat);
+  const outer = new THREE.Group(), inner = buildParts(def.parts, mat, !!def.satin);
   inner.position.set(-w / 2 * TILE, 0, -h / 2 * TILE); outer.add(inner);
+  if (!mat && !def.mount) outer.add(contactShadow(w, h)); // soft shadow on the floor
   outer.position.set((o.x + ew / 2) * TILE, 0, (o.z + eh / 2) * TILE); outer.rotation.y = -o.rot * Math.PI / 2;
   outer.userData.obj = o; return outer;
 }
