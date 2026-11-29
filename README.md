@@ -170,10 +170,11 @@ The whole UI (creator, traits, field, cards, cinematic) uses a Frutiger Aero sty
 ## The game: your cabin in the woods
 PLAY AS ... (after choosing your character) or START GAME on the field opens the homestead (`scenes/game/Homestead.tscn`; web: the `Game` module).
 - **Opening** (new game): the camera drifts over the forest to a small log cabin and your character steps out of the door. Press Enter to skip.
-- **Walking**: WASD / arrow keys or the on-screen stick, anywhere inside the 50 x 70 tile area bounded by a low cobblestone wall. The cabin takes up 3 x 5 tiles.
+- **Walking and running**: WASD / arrow keys or the on-screen stick, anywhere inside the 50 x 70 tile area bounded by a low cobblestone wall (with flower patches dotted about). Hold Shift, or push the stick to its edge, to run. The cabin takes up 3 x 5 tiles.
+- **Sitting**: walk up to a log seat or a chair and press SIT (or E). You hop up onto logs and sit down normally on chairs; while seated you idle (look around, swing your hands, stretch, sway, tap your knees). Move or press STAND to get up.
 - **Door**: walk into the cabin door and it swings open, the screen fades and you are inside the 5 x 7 cabin. Walk out of the doorway to go back outside.
 - **Hammer (build mode)**: shows the grid. Tap something you've placed to MOVE, ROTATE or STORE it (inside it goes to the house storage, outside to the settlement storage). Place things from either storage; the ghost turns green where it fits. Arrow keys move it, R rotates and Enter places it. Wall items (the deer head) hang on walls. Works both inside and outside.
-- **Starting items**: inside you have 2 beds, a 2 x 1 stone fireplace (movable), a deer head, a table, 2 chairs and a radio; outside you have a campfire, a lantern and 2 log seats.
+- **Starting items**: inside you have 2 beds, a 2 x 1 stone fireplace (movable), a 3 x 2 rug (a floor item: furniture can stand on it), a deer head, a table, 2 chairs and a radio; outside you have a campfire, a lantern and 2 log seats.
 - **TouchAble phone** (clock always reads 12:00): the Inventory app shows what's in storage (house or settlement) under three tabs: Buildings, Food and Items. The Settings app picks one of three wallpapers (CC0 photos from the WordPress.org Photo Directory; see `assets/wallpapers/CREDITS.md`).
 - **Menu (three lines)**: SETTINGS (autosave on/off, on a fixed schedule of every 1/2/5/10/15 minutes), SAVES (autosave plus 3 manual slots: save, load, delete) and RETURN TO MENU (autosaves first).
 - Models and layout are data: `tools/make_game.py` writes `data/game/homestead.json`, which both builds read. `scripts/game/WorldBuilder.gd` turns the parts into meshes; saves live in `user://game/` (web: localStorage).

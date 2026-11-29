@@ -28,7 +28,13 @@ func _process(_d: float) -> void:
 	match _f:
 		100: _shot("1_opening")
 		130: hs._opening["skip"] = true
+		140:
+			hs.ppos = Vector2(22.4, 37.0) * hs.T
+			hs._toggle_sit()
 		150: _shot("2_outside")
+		159:
+			print("SEATED ", hs.sit.get("phase", "none"))
+			hs._leave_seat()
 		160:
 			hs.ppos = Vector2(float(hs.CAB["x"]) + float(hs.CAB["door_x"]), float(hs.CAB["z"]) + float(hs.CAB["d"]) + 0.6) * hs.T
 			hs._use_door("inside")

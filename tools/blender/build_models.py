@@ -470,46 +470,90 @@ def campfire():
     return M
 
 def log_seat():
+    """A fallen log resting on the ground: gentle taper and bend, deep bark
+    grooves running along its length, moss on top, ringed and cracked cut ends."""
     M = Model()
-    x0, x1, cy, cz, r0 = .1, 1.9, .5, .27, .25
-    segs, steps = 24, 28
+    x0, x1, cy, r0 = .08, 1.92, .5, .26
+    segs, steps = 32, 36
     bm = bmesh.new()
     rings = []
-    radius = lambda t, a: r0 * (1 + .06 * vnoise(t * 6, a * 2.2) - .03 + .05 * math.sin(t * 2.5))
+    def rad(t, a):
+        groove = .045 * (vnoise(a * 5.5, t * 2.0) - .5) + .02 * (vnoise(a * 14, t * 6) - .5)
+        return r0 * (1.04 - .1 * t) * (1 + groove)
     for j in range(steps + 1):
         t = j / steps
         x = x0 + (x1 - x0) * t
-        bend = .03 * math.sin(t * math.pi)
+        cz = r0 * (1.04 - .1 * t) + .025 * math.sin(t * math.pi)       # rests on the ground, slight bow
         ring = []
         for k in range(segs):
             a = math.tau * k / segs
-            rr = radius(t, a)
-            ring.append(bm.verts.new((x, cy + math.cos(a) * rr, cz + bend + math.sin(a) * rr)))
-        rings.append(ring)
+            rr = rad(t, a)
+            ring.append(bm.verts.new((x, cy + math.cos(a) * rr, cz + math.sin(a) * rr)))
+        rings.append((ring, x, cz))
     for j in range(steps):
         for k in range(segs):
-            bm.faces.new((rings[j][k], rings[j][(k + 1) % segs], rings[j + 1][(k + 1) % segs], rings[j + 1][k]))
-    for ring, x in ((rings[0], x0), (rings[-1], x1)):
-        cen = bm.verts.new((x, cy, cz + .0))
+            bm.faces.new((rings[j][0][k], rings[j][0][(k + 1) % segs], rings[j + 1][0][(k + 1) % segs], rings[j + 1][0][k]))
+    for ring, x, cz in (rings[0], rings[-1]):
+        cen = bm.verts.new((x + (-.012 if x == x0 else .012), cy, cz))
         for k in range(segs):
             bm.faces.new((cen, ring[k], ring[(k + 1) % segs]) if x == x1 else (cen, ring[(k + 1) % segs], ring[k]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     def bark(c, n):
-        if abs(n.x) > .7:   # cut ends: growth rings
+        if abs(n.x) > .6:   # cut ends: bark rim, growth rings, a dark crack
+            cz = r0
             d = math.hypot(c.y - cy, c.z - cz) / r0
-            return "#7a5030" if d > .92 else ("#c49a64" if int(d * 7) % 2 else "#d8b07a")
-        a = math.atan2(c.z - cz, c.y - cy)
-        g = vnoise(c.x * 3, a * 3.5) + .5 * vnoise(c.x * 9, a * 8)
-        return "#5e3a1c" if g > 1.05 else ("#7a4c28" if g > .7 else "#8a5a32")
-    M.add_bm(bm, "#7a4c28", colorfn=bark)
-    for x, a in ((.45, 1.2), (1.1, 3.6), (1.55, .4)):   # knots
-        ell(M, (x, cy + math.cos(a) * r0 * .98, cz + math.sin(a) * r0 * .98), (.045, .045, .045), "#4a2e16", 12, 8)
-    tube(M, [(1.25, cy - .18, cz + .12), (1.32, cy - .3, cz + .22), (1.36, cy - .36, cz + .3)], .045, "#6a4224", r_end=.03)   # branch stub
-    ell(M, (1.36, cy - .36, cz + .3), (.032, .032, .02), "#d8b07a", 10, 6)
-    rbox(M, (1, cy, cz + r0 - .01), (1.5, .28, .03), "#a8784a", .012)   # flattened seat
-    for x in (.35, 1.65):
-        for y in (.3, .7):
-            cyl(M, (x, y, 0), (x, y, .08), .045, "#5e3a1c", 12)
+            ang = math.atan2(c.z - cz, c.y - cy)
+            if d > .9:
+                return "#5e3a1c"
+            if abs(ang - .9) < .06 and d > .2:
+                return "#7a5030"
+            return "#c9975f" if int(d * 8) % 2 else "#ddb37a"
+        a = math.atan2(c.z - r0, c.y - cy)
+        if n.z > .55 and vnoise(c.x * 4, 3.3) > .55:      # moss on the top
+            return "#6a9a3a" if vnoise(c.x * 11, c.y * 11) > .45 else "#7fb04a"
+        g = vnoise(a * 5.5, c.x * 1.1) + .45 * vnoise(a * 14, c.x * 3.3)
+        return "#4e3018" if g > 1.0 else ("#6e4424" if g > .72 else "#845530")
+    M.add_bm(bm, "#6e4424", colorfn=bark)
+    tube(M, [(1.28, cy - .2, .4), (1.34, cy - .33, .5), (1.37, cy - .4, .6)], .05, "#5e3a1c", r_end=.032)   # branch stub
+    ell(M, (1.37, cy - .4, .6), (.034, .034, .02), "#ddb37a", 10, 6)
+    for x, a in ((.5, 2.1), (1.62, 1.0)):   # knots
+        rr = r0 * .98
+        ell(M, (x, cy + math.cos(a) * rr, r0 + math.sin(a) * rr), (.05, .05, .05), "#3e2410", 12, 8)
+    return M
+
+def rug():
+    """Oval braided rug, 3 x 2 tiles: coloured rings with a soft rolled edge."""
+    M = Model()
+    rings = [(1.36, .9, "#7a2e2a"), (1.2, .78, "#c8a050"), (1.02, .64, "#a8453a"), (.82, .5, "#2a5a8a"), (.6, .34, "#c8a050"), (.38, .18, "#a8453a")]
+    for i, (rx, ry, col) in enumerate(rings):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=56, radius1=1, radius2=.97, depth=.014 + i * .003)
+        bevel_edges(bm, .004, 1, math.radians(40))
+        bmesh.ops.transform(bm, matrix=Matrix.Translation((1.5, 1, .007 + i * .0015)) @ Matrix.Diagonal((rx, ry, 1, 1)), verts=bm.verts)
+        M.add_bm(bm, col)
+    return M
+
+FLOWER_COLS = [("#f06a9a", "#ffd84a"), ("#ffd84a", "#c8701a"), ("#ffffff", "#ffd84a"), ("#8a6ae0", "#fff2a0")]
+def flowers(variant):
+    """A tile-wide patch of little flowers with leaves and a few grass blades (kept light:
+    the patches are instanced all over the meadow)."""
+    M = Model()
+    rr = random.Random(100 + variant)
+    pet, mid = FLOWER_COLS[variant % len(FLOWER_COLS)]
+    alt = FLOWER_COLS[(variant + 2) % len(FLOWER_COLS)]
+    for f in range(6):
+        x, y = .5 + (rr.random() - .5) * .8, .5 + (rr.random() - .5) * .8
+        h = .26 + rr.random() * .2
+        p_col, m_col = (pet, mid) if f < 4 else alt
+        cyl(M, (x, y, 0), (x + .01, y, h), .013, "#4a8a2a", 4, bev=0)
+        ell(M, (x + .05, y, h * .35), (.065, .025, .018), "#5aa03a", 5, 3)
+        for k in range(5):
+            a = math.tau * k / 5 + f
+            ell(M, (x + math.cos(a) * .052 + .01, y + math.sin(a) * .052, h + .008), (.05, .05, .016), p_col, 5, 3)
+        ell(M, (x + .01, y, h + .02), (.026, .026, .018), m_col, 5, 3)
+    for g in range(9):
+        x, y = .5 + (rr.random() - .5) * .9, .5 + (rr.random() - .5) * .9
+        cyl(M, (x, y, 0), (x + (rr.random() - .5) * .05, y + (rr.random() - .5) * .05, .1 + rr.random() * .08), .012, "#5aa83a", 4, bev=0, r2=.001)
     return M
 
 _stones = stonework(sw=.34, sh=.19, mortar=.011, cols=["#9a9790", "#a6a39c", "#928f88", "#aeaba4", "#a09d96"])
@@ -685,12 +729,6 @@ def cabin_inside():
         cyl(M, (x + sx * .1, 4.0, 1.72), (x + sx * .1, 5.2, 1.72), .015, WOOD_D, 10)
         for dy in (-.5, .5):
             blobs(M, [('ELLIPSOID', (x + sx * .12, 4.6 + dy + k * .05 * (1 if dy > 0 else -1), 1.32), .06, (.6, 1, 7)) for k in (-1, 0, 1)], "#b8433a", res=.02)
-    # braided rug
-    for i, (rx, ry, col) in enumerate([(1.25, .85, "#7a2e2a"), (1.1, .72, "#c8a050"), (.92, .58, "#a8453a"), (.72, .42, "#2a5a8a"), (.5, .26, "#a8453a")]):
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=40, radius1=1, radius2=1, depth=.008)
-        bmesh.ops.transform(bm, matrix=Matrix.Translation((2.5, 3.5, .004 + i * .002)) @ Matrix.Diagonal((rx, ry, 1, 1)), verts=bm.verts)
-        M.add_bm(bm, col, smooth=False)
     # wall shelf: brackets, jars with lids, books, a potted plant
     sx = w - .12
     rbox(M, (sx - .12, 3.2, 1.42), (.3, 1.1, .05), WOOD_L, .015)
@@ -733,7 +771,8 @@ def tree_birch():
 
 BUILD = {"bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
-         "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "tree0": tree_pine, "tree1": tree_round, "tree2": tree_birch}
+         "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "rug": rug,
+         "flowers0": lambda: flowers(0), "flowers1": lambda: flowers(1), "flowers2": lambda: flowers(2), "flowers3": lambda: flowers(3), "tree0": tree_pine, "tree1": tree_round, "tree2": tree_birch}
 
 if __name__ == "__main__":
     import sys

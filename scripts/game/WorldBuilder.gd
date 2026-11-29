@@ -444,6 +444,26 @@ static func build_outside(root: Node3D) -> Dictionary:
 			mmi.multimesh = mm
 			mmi.material_override = mat(p["col"])
 			root.add_child(mmi)
+	# flower patches (one tile each), one MultiMesh per variant and model part
+	if has_model("flowers0"):
+		for v in 4:
+			var list := (D["flowers"] as Array).filter(func(f): return int(f[2]) == v)
+			if list.is_empty():
+				continue
+			for part in model("flowers%d" % v):
+				var fm := MultiMesh.new()
+				fm.transform_format = MultiMesh.TRANSFORM_3D
+				fm.mesh = part["mesh"]
+				fm.instance_count = list.size()
+				for i in list.size():
+					var f: Array = list[i]
+					var r := int(f[3])
+					var off := Vector3(1.0 if r == 1 or r == 2 else 0.0, 0, 1.0 if r >= 2 else 0.0)
+					fm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, -r * PI / 2.0), (Vector3(float(f[0]), 0, float(f[1])) + off) * T))
+				var fmi := MultiMeshInstance3D.new()
+				fmi.multimesh = fm
+				fmi.material_override = vc_mat("matte")
+				root.add_child(fmi)
 	# low cobblestone wall round the area
 	var stones := []
 	var W := float(OUT["w"])

@@ -40,6 +40,9 @@ var _last_auto := 0.0
 var _play_start := 0.0
 var _opening := {}
 var joy_vec := Vector2.ZERO
+var sit := {}          # seat state (see _run_sit)
+var sit_btn: Button
+var prun := 0.0
 var _env: Environment
 
 # build mode
@@ -158,6 +161,7 @@ func start(s: Dictionary, opening: bool) -> void:
 	add_child(player)
 	player.scale = Vector3.ONE * float(D.get("character_scale", 0.42))
 	ppos = Vector2(float(state["pos"][0]), float(state["pos"][1])) * T
+	sit = {}
 	pdir = float(state.get("dir", 0.0))
 	_set_area(String(state.get("where", "outside")))
 	_close_build()
@@ -172,7 +176,7 @@ func _set_area(w: String) -> void:
 	where = w
 	areas["outside"]["root"].visible = w == "outside"
 	areas["inside"]["root"].visible = w == "inside"
-	where_label.text = "SETTLEMENT" if w == "outside" else "CABIN"
+	where_label.visible = false
 	_env.fog_enabled = w == "outside"  # distant trees fade into the haze; no fog indoors
 	_env.background_color = Color("bfe9ff") if w == "outside" else Color("241a14")
 	_cam_init = false
@@ -194,7 +198,7 @@ func _blocked(w: String, ignore: Dictionary = {}) -> Dictionary:
 		for i in int(D["inner_trees"]):
 			b[Vector2i(int(trees[i][0]), int(trees[i][1]))] = true
 	for o in state["placed"][w]:
-		if o == ignore or WorldBuilder.obj_def(o["id"]).has("mount"):
+		if o == ignore or WorldBuilder.obj_def(o["id"]).has("mount") or WorldBuilder.obj_def(o["id"]).has("floor"):
 			continue
 		var s := WorldBuilder.obj_size(o["id"], o["rot"])
 		for x in range(o["x"], o["x"] + s.x):
@@ -235,6 +239,13 @@ func _place_error(o: Dictionary, ignore: Dictionary = {}) -> String:
 			if p != ignore and WorldBuilder.obj_def(p["id"]).has("mount") and p["x"] == o["x"] and p["z"] == o["z"]:
 				return "Something is already hanging there."
 		return ""
+	if def.has("floor"):   # rugs go anywhere, just not on another rug
+		for p in state["placed"][where]:
+			if p != ignore and WorldBuilder.obj_def(p["id"]).has("floor"):
+				var ps := WorldBuilder.obj_size(p["id"], p["rot"])
+				if o["x"] < p["x"] + ps.x and p["x"] < o["x"] + s.x and o["z"] < p["z"] + ps.y and p["z"] < o["z"] + s.y:
+					return "There's already a rug there."
+		return ""
 	var blocked := _blocked(where, ignore)
 	var res := _reserved(where)
 	var pt := _player_tile()
@@ -274,8 +285,16 @@ func _process(delta: float) -> void:
 		if mv.length() > 1.0:
 			mv = mv.normalized()
 	var moving := mv.length() > 0.08
+	if not sit.is_empty() and sit["phase"] == "seated" and moving:
+		sit["phase"] = "stand"   # moving stands you up
+		sit["t"] = 0.0
+	var sitting := _run_sit(delta)
+	if sitting:
+		moving = false
+	# run with Shift, or by pushing the stick to its edge
+	var running := moving and (Input.is_key_pressed(KEY_SHIFT) or joy_vec.length() > 0.92)
 	if moving:
-		var np := ppos + mv * 3.0 * delta
+		var np := ppos + mv * (5.6 if running else 3.0) * delta
 		if where == "outside":
 			var dx := (float(CAB["x"]) + float(CAB["door_x"])) * T
 			var front := (float(CAB["z"]) + float(CAB["d"])) * T
@@ -293,8 +312,9 @@ func _process(delta: float) -> void:
 			elif _walkable(Vector2(ppos.x, np.y), blocked):
 				ppos.y = np.y
 			pdir = lerp_angle(pdir, atan2(mv.x, mv.y), 1.0 - exp(-delta * 12.0))
-	_animate_player(delta, moving or bool(_opening.get("walking", false)))
-	_flicker()
+	if not sitting:
+		_animate_player(delta, moving or bool(_opening.get("walking", false)), running)
+	_update_sit_button()
 	if not _opening.is_empty():
 		_run_opening(delta)
 	else:
@@ -302,20 +322,22 @@ func _process(delta: float) -> void:
 	if settings.get("enabled", true) and _now() - _last_auto > int(settings["minutes"]) * 60.0 and not busy:
 		_autosave()
 
-func _animate_player(delta: float, moving: bool) -> void:
+func _animate_player(delta: float, moving: bool, running := false) -> void:
 	var r := player.rig
 	player.position = _area_origin() + Vector3(ppos.x, 0, ppos.y)
 	player.rotation.y = pdir
 	pwalk = clampf(pwalk + (1.0 if moving else -1.0) * delta * 5.0, 0.0, 1.0)
-	pphase += delta * (9.0 if moving else 1.4)
+	prun = clampf(prun + (1.0 if running and moving else -1.0) * delta * 4.0, 0.0, 1.0)
+	pphase += delta * (lerpf(9.0, 14.0, prun) if moving else 1.4)
 	var amt := pwalk
+	var swing := lerpf(0.8, 1.3, prun) * amt
 	var hip: Vector3 = r.Hips.get_meta("rest_position", Vector3.ZERO)
-	r.Hips.position = hip + Vector3(0, absf(sin(pphase)) * 0.07 * amt, 0)
-	var lean := 0.06 * amt
+	r.Hips.position = hip + Vector3(0, absf(sin(pphase)) * lerpf(0.07, 0.14, prun) * amt, 0)
+	var lean := 0.06 * amt + 0.3 * prun   # the field's running lean
 	r.Chest.rotation = r.Chest.get_meta("rest_rotation", Vector3.ZERO) + Vector3(lean, sin(pphase) * 0.06 * amt, 0)
-	r.Head.rotation = r.Head.get_meta("rest_rotation", Vector3.ZERO) + Vector3(-lean - 0.06, sin(_t * 0.7) * 0.1 * (1.0 - amt), 0)
-	r.ShoulderL.rotation = r.ShoulderL.get_meta("rest_rotation", Vector3.ZERO) + Vector3(sin(pphase) * 0.8 * amt, 0, 0)
-	r.ShoulderR.rotation = r.ShoulderR.get_meta("rest_rotation", Vector3.ZERO) + Vector3(-sin(pphase) * 0.8 * amt, 0, 0)
+	r.Head.rotation = r.Head.get_meta("rest_rotation", Vector3.ZERO) + Vector3(-lean - 0.06, sin(_t * 0.7) * 0.1 * (1.0 - amt), sin(pphase) * 0.04 * prun)
+	r.ShoulderL.rotation = r.ShoulderL.get_meta("rest_rotation", Vector3.ZERO) + Vector3(sin(pphase) * swing, 0, 0.25 * prun)
+	r.ShoulderR.rotation = r.ShoulderR.get_meta("rest_rotation", Vector3.ZERO) + Vector3(-sin(pphase) * swing, 0, -0.25 * prun)
 
 func _flicker() -> void:
 	for n in areas[where]["objects"].find_children("*", "MeshInstance3D", true, false):
@@ -431,6 +453,8 @@ func _run_opening(delta: float) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_E and ghost.is_empty() and _opening.is_empty():
+			_toggle_sit()
 		if not _opening.is_empty() and (e.keycode == KEY_ENTER or e.keycode == KEY_SPACE):
 			_opening["skip"] = true
 		if not ghost.is_empty():
@@ -455,6 +479,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _open_build() -> void:
 	if busy:
 		return
+	_leave_seat()
 	build_on = true
 	build_btn.add_theme_stylebox_override("normal", RetroTheme.gold_box())
 	build_bar.visible = true
@@ -660,16 +685,21 @@ func _build_tap(pos: Vector2) -> void:
 		ghost["o"]["z"] = int(round(hit.z / T - s.y / 2.0))
 		_update_ghost()
 		return
+	var rug := {}
 	for o in state["placed"][where]:
 		var s := WorldBuilder.obj_size(o["id"], o["rot"])
 		if tx >= o["x"] and tx < o["x"] + s.x and tz >= o["z"] and tz < o["z"] + s.y:
+			if WorldBuilder.obj_def(o["id"]).has("floor"):
+				rug = o
+				continue
 			_select(o)
 			return
-	_select({})
+	_select(rug)
 
 # ---------------------------------------------------------------- saves
 func snapshot() -> Dictionary:
-	state["pos"] = [ppos.x / T, ppos.y / T]
+	var sp: Vector2 = sit["seat"]["front"] if not sit.is_empty() else ppos
+	state["pos"] = [sp.x / T, sp.y / T]
 	state["dir"] = pdir
 	state["where"] = where
 	state["playTime"] = float(state.get("playTime", 0.0)) + _now() - _play_start
@@ -714,7 +744,7 @@ func _round_button(icon: String, tip: String, cb: Callable) -> Button:
 	return b
 
 func _set_hud_visible(v: bool) -> void:
-	for n in [where_label, build_btn, joystick]:
+	for n in [build_btn, joystick]:
 		n.visible = v
 	for n in root_ui.get_node("Hud").get_children():
 		n.visible = v
@@ -733,8 +763,8 @@ func _build_ui() -> void:
 	hud.offset_top = 8
 	hud.add_theme_constant_override("separation", 6)
 	root_ui.add_child(hud)
-	where_label = AeroUI.plaque("SETTLEMENT")
-	hud.add_child(where_label)
+	where_label = AeroUI.plaque("")   # (area name no longer shown)
+	where_label.visible = false   # kept for compatibility, not added to the HUD
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -765,6 +795,15 @@ func _build_ui() -> void:
 	joystick.offset_bottom = -12
 	joystick.moved.connect(func(v: Vector2): joy_vec = v)
 	root_ui.add_child(joystick)
+	sit_btn = AeroUI.button("SIT", "green", _toggle_sit)
+	sit_btn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	sit_btn.offset_left = -96
+	sit_btn.offset_top = -56
+	sit_btn.offset_right = -12
+	sit_btn.offset_bottom = -14
+	sit_btn.add_theme_font_size_override("font_size", 15)
+	sit_btn.visible = false
+	root_ui.add_child(sit_btn)
 	# caption + letterbox bars for the opening
 	for top in [true, false]:
 		var b := ColorRect.new()
@@ -1122,3 +1161,164 @@ func _open_menu(tab: String) -> void:
 	vb.add_child(AeroUI.button("RETURN TO MENU", "red", func():
 		save_to("auto", true)
 		get_tree().change_scene_to_file(FIELD_SCENE)))
+
+# ---------------------------------------------------------------- seats
+## World seat spots for an area: position, seat height, facing, and the spot
+## you step on/off from (in front if free, else beside it, else behind).
+func _seat_spots(w: String) -> Array:
+	var out := []
+	var blocked := _blocked(w)
+	for o in state["placed"][w]:
+		var def := WorldBuilder.obj_def(o["id"])
+		if not def.has("seats"):
+			continue
+		var s: Array = def["size"]
+		var es := WorldBuilder.obj_size(o["id"], o["rot"])
+		var th := -int(o["rot"]) * PI / 2.0
+		for st in def["seats"]:
+			var lx := float(st["x"]) - float(s[0]) / 2.0
+			var lz := float(st["z"]) - float(s[1]) / 2.0
+			var x := lx * cos(th) + lz * sin(th)
+			var z := -lx * sin(th) + lz * cos(th)
+			var dir := float(st["dir"]) + th
+			var wp := Vector2(float(o["x"]) + es.x / 2.0 + x, float(o["z"]) + es.y / 2.0 + z) * T
+			for off in [0.0, PI / 2.0, -PI / 2.0, PI]:
+				var a: Vector2 = wp + Vector2(sin(dir + off), cos(dir + off)) * 0.78 * T
+				if _walkable(a, blocked):
+					out.append({"pos": wp, "y": float(st["y"]) * T, "dir": dir, "kind": st["kind"], "front": a})
+					break
+	return out
+
+func _nearest_seat() -> Dictionary:
+	var best := {}
+	var bd := 1.8 * T
+	for s in _seat_spots(where):
+		var d := ppos.distance_to(s["front"])
+		if d < bd:
+			bd = d
+			best = s
+	return best
+
+func _update_sit_button() -> void:
+	var can := sit.is_empty() and not busy and not build_on and not phone.visible and not menu.visible and not _nearest_seat().is_empty()
+	sit_btn.visible = can or (not sit.is_empty() and sit["phase"] == "seated")
+	sit_btn.text = "STAND" if not sit.is_empty() else "SIT"
+
+func _toggle_sit() -> void:
+	if not sit.is_empty():
+		if sit["phase"] == "seated":
+			sit["phase"] = "stand"
+			sit["t"] = 0.0
+		return
+	var s := _nearest_seat()
+	if not s.is_empty():
+		sit = {"seat": s, "phase": "approach", "t": 0.0, "idle": 0.0, "next": 2.5, "anim": "", "at": 0.0}
+
+func _sit_pose(lap: float, lean: float) -> void:
+	var r := player.rig
+	r.ShoulderL.rotation = r.ShoulderL.get_meta("rest_rotation", Vector3.ZERO) + Vector3(-0.55 * lap, 0, -0.18 * lap)
+	r.ShoulderR.rotation = r.ShoulderR.get_meta("rest_rotation", Vector3.ZERO) + Vector3(-0.55 * lap, 0, 0.18 * lap)
+	r.Chest.rotation = r.Chest.get_meta("rest_rotation", Vector3.ZERO) + Vector3(lean, 0, 0)
+	r.Head.rotation = r.Head.get_meta("rest_rotation", Vector3.ZERO) + Vector3(-lean, 0, 0)
+	r.Hips.position = r.Hips.get_meta("rest_position", Vector3.ZERO)
+
+## Runs the sit state machine; returns true while it owns the player.
+func _run_sit(delta: float) -> bool:
+	if sit.is_empty():
+		return false
+	var S := sit
+	var s: Dictionary = S["seat"]
+	var r := player.rig
+	S["t"] = float(S["t"]) + delta
+	var t: float = S["t"]
+	var seated_y: float = float(s["y"]) - 0.04 * T
+	var org := _area_origin()
+	match String(S["phase"]):
+		"approach":
+			var to: Vector2 = s["front"] - ppos
+			if to.length() > 0.05:
+				ppos += to.normalized() * minf(to.length(), 3.2 * delta)
+				pdir = lerp_angle(pdir, atan2(to.x, to.y), 1.0 - exp(-delta * 14.0))
+				_animate_player(delta, true)
+			else:
+				S["phase"] = "jump" if s["kind"] == "jump" else "lower"
+				S["t"] = 0.0
+				S["p0"] = ppos
+				S["d0"] = pdir
+		"jump", "lower":
+			var jumping: bool = S["phase"] == "jump"
+			var u := minf(1.0, t / (0.55 if jumping else 0.5))
+			var e := u * u * (3.0 - 2.0 * u)
+			ppos = (S["p0"] as Vector2).lerp(s["pos"], e)
+			pdir = lerp_angle(float(S["d0"]), float(s["dir"]), minf(1.0, u * 1.6))
+			var y := seated_y * e
+			if jumping:   # spring up with the arms swinging, land on the log
+				y += sin(u * PI) * 0.32 * T
+				r.ShoulderL.rotation = r.ShoulderL.get_meta("rest_rotation", Vector3.ZERO) + Vector3(-2.2 * sin(u * PI), 0, 0)
+				r.ShoulderR.rotation = r.ShoulderR.get_meta("rest_rotation", Vector3.ZERO) + Vector3(-2.2 * sin(u * PI), 0, 0)
+			else:
+				_sit_pose(e, -0.08 * e)
+			player.position = org + Vector3(ppos.x, y, ppos.y)
+			player.rotation.y = pdir
+			if u >= 1.0:
+				S["phase"] = "seated"
+				S["t"] = 0.0
+		"seated":
+			player.position = org + Vector3(ppos.x, seated_y, ppos.y)
+			player.rotation.y = pdir
+			_sit_pose(1.0, -0.06)
+			# idle animations: look around, swing hands, stretch, sway, tap the knees
+			S["idle"] = float(S["idle"]) + delta
+			if S["anim"] == "" and float(S["idle"]) > float(S["next"]):
+				S["anim"] = ["look", "swing", "stretch", "sway", "tap", "look"][randi() % 6]
+				S["at"] = 0.0
+			if S["anim"] != "":
+				S["at"] = float(S["at"]) + delta
+				var at: float = S["at"]
+				var lens := {"look": 3.0, "swing": 2.6, "stretch": 2.2, "sway": 3.0, "tap": 2.0}
+				var u2 := at / float(lens[S["anim"]])
+				var env := sin(minf(1.0, u2) * PI)
+				match String(S["anim"]):
+					"look":
+						r.Head.rotation.y += sin(u2 * TAU) * 0.7 * env
+					"swing":
+						r.ShoulderL.rotation.x += sin(at * 7.0) * 0.35 * env
+						r.ShoulderR.rotation.x -= sin(at * 7.0) * 0.35 * env
+					"stretch":
+						r.ShoulderL.rotation.x -= 2.0 * env
+						r.ShoulderR.rotation.x -= 2.0 * env
+						r.ShoulderL.rotation.z += 0.3 * env
+						r.ShoulderR.rotation.z -= 0.3 * env
+						r.Chest.rotation.x -= 0.15 * env
+						r.Head.rotation.x += 0.2 * env
+					"sway":
+						r.Chest.rotation.z += sin(at * 3.0) * 0.08 * env
+						r.Head.rotation.z += sin(at * 3.0 + 0.6) * 0.1 * env
+					"tap":
+						var b := absf(sin(at * 9.0)) * 0.2 * env
+						r.ShoulderL.rotation.x += b
+						r.ShoulderR.rotation.x += b
+				if u2 >= 1.0:
+					S["anim"] = ""
+					S["idle"] = 0.0
+					S["next"] = randf_range(2.0, 5.5)
+			else:
+				r.Chest.rotation.x += sin(_t * 2.2) * 0.015   # breathing
+		"stand":
+			var jump: bool = s["kind"] == "jump"
+			var u := minf(1.0, t / (0.45 if jump else 0.4))
+			var e := u * u * (3.0 - 2.0 * u)
+			ppos = (s["pos"] as Vector2).lerp(s["front"], e)
+			var y := seated_y * (1.0 - e) + (sin(u * PI) * 0.18 * T if jump else 0.0)
+			_sit_pose(1.0 - e, -0.06 * (1.0 - e))
+			player.position = org + Vector3(ppos.x, y, ppos.y)
+			player.rotation.y = pdir
+			if u >= 1.0:
+				sit = {}
+	return true
+
+func _leave_seat() -> void:
+	if sit.is_empty():
+		return
+	ppos = sit["seat"]["front"]
+	sit = {}

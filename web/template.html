@@ -106,6 +106,10 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .gsp { flex: 1; }
 .gbtn { width: 46px; height: 46px; border-radius: 50%; border: 1px solid #0a72b8; cursor: pointer; display: grid; place-items: center; padding: 0;
   background: radial-gradient(circle at 50% 28%, rgba(255,255,255,.9) 0 22%, rgba(255,255,255,0) 48%), radial-gradient(circle at 50% 75%, #5ec4ff, #0b8ad6 72%); box-shadow: 0 3px 10px rgba(0,60,120,.4); }
+.gsit { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); min-width: 92px; height: 56px; border-radius: 28px; font-family: var(--font); font-weight: 800; font-size: 15px; color: #fff; cursor: pointer;
+  border: 1px solid #1c8a3c; background: linear-gradient(#aef3be, #55d675 47%, #2db552 53%, #5bd97b); box-shadow: 0 4px 12px rgba(20,100,50,.4), inset 0 1px 0 rgba(255,255,255,.9); text-shadow: 0 1px 1px rgba(0,80,30,.55); }
+.gsit[hidden] { display: none !important; }
+#game.cine .gsit { display: none; }
 .gbtn.on { background: radial-gradient(circle at 50% 28%, rgba(255,255,255,.9) 0 22%, rgba(255,255,255,0) 48%), radial-gradient(circle at 50% 75%, #8fe6a2, #2db552 72%); border-color: #1c8a3c; }
 .gbtn:active { transform: translateY(1px); }
 .joy { position: absolute; left: max(18px, env(safe-area-inset-left, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 116px; height: 116px; border-radius: 50%; touch-action: none;
@@ -339,11 +343,12 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
 </section>
 <section id="game" hidden aria-label="Your cabin">
   <canvas id="gameView" aria-label="Your cabin in the woods"></canvas>
-  <div class="ghud"><span class="plaque" id="gwhere" style="position:static">SETTLEMENT</span><span class="gsp"></span>
+  <div class="ghud"><span class="gsp"></span>
     <button class="gbtn" id="gBuild" type="button" title="Build (hammer)" aria-label="Build"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M13.5 3.5l3 0 4 4-2.2 2.2-2.4-2.4-1.3 1.3 1.6 1.6-9.5 9.5a1.6 1.6 0 0 1-2.3-2.3l9.5-9.5-1.6-1.6z" fill="#fff" stroke="#0a5a96" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
     <button class="gbtn" id="gPhone" type="button" title="TouchAble phone" aria-label="TouchAble phone"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="#fff" stroke="#0a5a96" stroke-width="1.3"/><rect x="8.3" y="5" width="7.4" height="12" rx="1" fill="#7cc8f4"/><circle cx="12" cy="19.2" r=".9" fill="#0a5a96"/></svg></button>
     <button class="gbtn" id="gMenu" type="button" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
   <div class="joy" id="joy" aria-label="Move"><div class="joyknob" id="joyKnob"></div></div>
+  <button class="gsit" id="gSit" type="button" hidden>SIT</button>
   <div class="buildbar" id="buildBar" hidden></div>
   <div class="gcaption" id="gcaption"></div>
   <div class="gtoast" id="gtoast" role="status"></div>
@@ -2397,6 +2402,11 @@ function buildOutside() {
     const list = kinds[k], im = new THREE.InstancedMesh(PartGeo[p.t], instMat(p.col), list.length), proto = partMesh(p), M = new THREE.Matrix4();
     list.forEach((tr, i) => { const o = new THREE.Object3D(); o.position.set(tr.x * TILE, 0, tr.z * TILE); o.scale.setScalar(tr.s); o.updateMatrix(); proto.updateMatrix(); M.multiplyMatrices(o.matrix, proto.matrix); im.setMatrixAt(i, M); });
     im.frustumCulled = false; A.root.add(im); }));
+  // flower patches (one tile each), instanced per variant
+  if (hasMesh("flowers0")) for (let v = 0; v < 4; v++) { const list = HS.flowers.filter(f => f[2] === v); if (!list.length) continue;
+    for (const part of meshGeos("flowers" + v)) { const im = new THREE.InstancedMesh(part.geo, vcMat("matte"), list.length), o = new THREE.Object3D();
+      list.forEach((f, i) => { o.position.set(f[0] * TILE + (f[3] === 1 || f[3] === 2 ? TILE : 0), 0, f[1] * TILE + (f[3] >= 2 ? TILE : 0)); o.rotation.y = -f[3] * Math.PI / 2; o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+      im.frustumCulled = false; A.root.add(im); } }
   // low cobblestone wall round the 50 x 70 area
   const stones = [];
   const edge = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / .42); for (let i = 0; i < n; i++) for (let row = 0; row < 2; row++) {
@@ -2421,7 +2431,7 @@ function areaBlocked(where, ignore) {
     for (let x = CAB.x; x < CAB.x + CAB.w; x++) for (let z = CAB.z; z < CAB.z + CAB.d; z++) b.add(x + "," + z);
     for (let i = 0; i < HS.inner_trees; i++) b.add(HS.trees[i][0] + "," + HS.trees[i][1]);
   }
-  for (const o of Game.state.placed[where]) { if (o === ignore || HS.objects[o.id].mount) continue; const [w, h] = objSize(o.id, o.rot); for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) b.add(x + "," + z); }
+  for (const o of Game.state.placed[where]) { if (o === ignore || HS.objects[o.id].mount || HS.objects[o.id].floor) continue; const [w, h] = objSize(o.id, o.rot); for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) b.add(x + "," + z); }
   return b;
 }
 const reservedTiles = where => where === "outside" ? [[CAB.x + Math.floor(CAB.door_x), CAB.z + CAB.d]] : [[Math.floor(INS.door_x), INS.d - 1]];
@@ -2432,6 +2442,10 @@ function placeError(o, ignore) {
   if (def.mount === "wall") {
     if (!(o.z === 0 || o.x === 0 || o.x + w === A.w)) return "Hang it on a wall.";
     for (const p of Game.state.placed[Game.where]) if (p !== ignore && HS.objects[p.id].mount && p.x === o.x && p.z === o.z) return "Something is already hanging there.";
+    return "";
+  }
+  if (def.floor) { // rugs: anywhere in bounds, just not on top of another rug
+    for (const p of Game.state.placed[Game.where]) if (p !== ignore && HS.objects[p.id].floor) { const [pw, ph] = objSize(p.id, p.rot); if (o.x < p.x + pw && p.x < o.x + w && o.z < p.z + ph && p.z < o.z + h) return "There's already a rug there."; }
     return "";
   }
   const blocked = areaBlocked(Game.where, ignore), res = reservedTiles(Game.where), pt = playerTile();
@@ -2456,7 +2470,7 @@ function newGameState(uid) {
 }
 function gameSettings() { const d = HS.autosave_defaults, s = store.get(GSET_KEY) || {}; return Object.assign({}, d, s); }
 function snapshot() {
-  const s = Game.state, p = Game.player; if (p) { s.pos = [p.x / TILE, p.z / TILE]; s.dir = p.dir; }
+  const s = Game.state, p = Game.player; if (p) { const st = Game.sit && Game.sit.seat; s.pos = st ? [st.fx / TILE, st.fz / TILE] : [p.x / TILE, p.z / TILE]; s.dir = p.dir; }
   s.where = Game.where; s.playTime = (s.playTime || 0) + (performance.now() - Game.playStart) / 1000; Game.playStart = performance.now();
   s.savedAt = Date.now(); return JSON.parse(JSON.stringify(s));
 }
@@ -2480,7 +2494,7 @@ function enterGame(state, opening) {
   const e = library()[state.player], d = validate(e.data);
   if (Game.player) Game.player.ch.root.parent && Game.player.ch.root.parent.remove(Game.player.ch.root);
   const ch = new Character(); ch.apply(d); ch.root.scale.setScalar(HS.character_scale);
-  Game.player = { ch, data: d, x: state.pos[0] * TILE, z: state.pos[1] * TILE, dir: state.dir || 0, t: 0, walk: 0 };
+  Game.player = { ch, data: d, x: state.pos[0] * TILE, z: state.pos[1] * TILE, dir: state.dir || 0, t: 0, walk: 0, run: 0 }; Game.sit = null;
   setArea(state.where);
   closeBuild(); $("phone").hidden = true; $("gmenu").hidden = true;
   Game.playStart = performance.now(); Game.lastAuto = performance.now(); Game.fit();
@@ -2491,7 +2505,7 @@ function setArea(where) {
   Game.where = where; const A = Game.scenes[where];
   A.scene.add(Game.player.ch.root); Game.scene = A.scene;
   if (Game.build.grid) { Game.build.grid.parent && Game.build.grid.parent.remove(Game.build.grid); Game.build.grid = null; }
-  $("gwhere").textContent = where === "outside" ? "SETTLEMENT" : "CABIN";
+
 }
 function leaveGame() {
   saveGame(GAUTO_KEY, true); Game.on = false; cancelAnimationFrame(Game.raf); $("game").hidden = true; openField();
@@ -2519,6 +2533,8 @@ function initGameRenderer() {
   joy.addEventListener("pointerup", jend); joy.addEventListener("pointercancel", jend);
   $("gameView").addEventListener("pointerdown", gameTap);
   $("gBuild").onclick = () => Game.build.on ? closeBuild() : openBuild();
+  $("gSit").onclick = () => startSit();
+  addEventListener("keydown", e => { if (Game.on && e.key.toLowerCase() === "e" && !Game.build.ghost) startSit(); });
   $("gPhone").onclick = () => openPhone();
   $("gMenu").onclick = () => openMenu("settings");
 }
@@ -2529,6 +2545,97 @@ function walkable(x, z, blocked) {
   for (const [dx, dz] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (blocked.has(Math.floor((x + dx) / TILE) + "," + Math.floor((z + dz) / TILE))) return false;
   return true;
 }
+// ---- seats: hop up onto logs, sit down on chairs, idle while seated
+// Seats come from def.seats (object footprint tiles); this turns them into world spots.
+function seatSpots(where) {
+  const out = [];
+  for (const o of Game.state.placed[where]) {
+    const def = HS.objects[o.id]; if (!def.seats) continue;
+    const [w, h] = def.size, [ew, eh] = objSize(o.id, o.rot), th = -o.rot * Math.PI / 2;
+    def.seats.forEach((st, k) => {
+      const lx = st.x - w / 2, lz = st.z - h / 2, x = lx * Math.cos(th) + lz * Math.sin(th), z = -lx * Math.sin(th) + lz * Math.cos(th);
+      const dir = st.dir + th, wx = (o.x + ew / 2 + x) * TILE, wz = (o.z + eh / 2 + z) * TILE;
+      // where you step on/off: in front if there's room, else beside it, else behind (chairs tucked under tables)
+      const blocked = areaBlocked(where); let fx = null, fz = null;
+      for (const off of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) { const ax = wx + Math.sin(dir + off) * .78 * TILE, az = wz + Math.cos(dir + off) * .78 * TILE;
+        if (Game.where === where ? walkable(ax, az, blocked) : true) { fx = ax; fz = az; break; } }
+      if (fx !== null) out.push({ o, k, x: wx, z: wz, y: st.y * TILE, dir, kind: st.kind, fx, fz });
+    });
+  }
+  return out;
+}
+function nearestSeat() {
+  const P = Game.player; let best = null, bd = 1.8 * TILE;
+  for (const s of seatSpots(Game.where)) { const d = Math.hypot(P.x - s.fx, P.z - s.fz); if (d < bd) { bd = d; best = s; } }
+  return best;
+}
+function updateSitButton() {
+  const S = Game.sit, can = !S && !Game.busy && !Game.build.on && $("phone").hidden && $("gmenu").hidden && nearestSeat();
+  const b = $("gSit"); b.hidden = !(can || (S && S.phase === "seated")); b.textContent = S ? "STAND" : "SIT";
+}
+function startSit() {
+  if (Game.sit) { if (Game.sit.phase === "seated") Game.sit = { ...Game.sit, phase: "stand", t: 0 }; return; }
+  const s = nearestSeat(); if (!s) return;
+  Game.sit = { seat: s, phase: "approach", t: 0, idle: 0, next: 2.5, anim: null, at: 0 };
+}
+const easeInOut = u => u * u * (3 - 2 * u);
+// returns true while the sit state machine owns the player
+function runSit(dt) {
+  const S = Game.sit; if (!S) return false;
+  const P = Game.player, s = S.seat, r = P.ch.rig, rest = n => r[n].userData.rest, hip = r.Hips.userData.restPos.y;
+  S.t += dt; P.ch.root.position.set(P.x, 0, P.z);
+  const pose = (lap, lean) => { // sitting pose: body settled, hands resting on the lap
+    r.ShoulderL.rotation.set(rest("ShoulderL").x - .55 * lap, 0, rest("ShoulderL").z - .18 * lap);
+    r.ShoulderR.rotation.set(rest("ShoulderR").x - .55 * lap, 0, rest("ShoulderR").z + .18 * lap);
+    r.Chest.rotation.set(rest("Chest").x + lean, rest("Chest").y, rest("Chest").z); r.Head.rotation.set(rest("Head").x - lean, rest("Head").y, rest("Head").z);
+    r.Hips.position.y = hip;
+  };
+  if (S.phase === "approach") {           // walk to the front of the seat, then turn round
+    const dx = s.fx - P.x, dz = s.fz - P.z, d = Math.hypot(dx, dz);
+    if (d > .05) { const st = Math.min(d, 3.2 * dt); P.x += dx / d * st; P.z += dz / d * st; P.dir = angTo(P.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * 14)); animatePlayer(P, dt, true); }
+    else { S.phase = s.kind === "jump" ? "jump" : "lower"; S.t = 0; S.x0 = P.x; S.z0 = P.z; S.d0 = P.dir; }
+    return true;
+  }
+  const seatedY = s.y - .04 * TILE;
+  if (S.phase === "jump" || S.phase === "lower") {
+    const dur = S.phase === "jump" ? .55 : .5, u = Math.min(1, S.t / dur), e = easeInOut(u);
+    P.x = lerp(S.x0, s.x, e); P.z = lerp(S.z0, s.z, e); P.dir = S.d0 + Math.atan2(Math.sin(s.dir - S.d0), Math.cos(s.dir - S.d0)) * Math.min(1, u * 1.6);
+    let y = seatedY * e;
+    if (S.phase === "jump") { y += Math.sin(u * Math.PI) * .32 * TILE; const crouch = u < .2 ? u / .2 : 0; r.Hips.position.y = hip - .05 * crouch; // spring up, arms swing up
+      r.ShoulderL.rotation.set(rest("ShoulderL").x - 2.2 * Math.sin(u * Math.PI), 0, rest("ShoulderL").z); r.ShoulderR.rotation.set(rest("ShoulderR").x - 2.2 * Math.sin(u * Math.PI), 0, rest("ShoulderR").z); }
+    else pose(e, -.08 * e);
+    P.ch.root.position.set(P.x, y, P.z); P.ch.root.rotation.y = P.dir;
+    if (u >= 1) { S.phase = "seated"; S.t = 0; }
+    return true;
+  }
+  if (S.phase === "seated") {
+    P.ch.root.position.set(P.x, seatedY, P.z); P.ch.root.rotation.y = P.dir; pose(1, -.06);
+    // idle animations while sitting: look around, swing hands, stretch, sway, tap the knees
+    S.idle += dt;
+    if (!S.anim && S.idle > S.next) { S.anim = ["look", "swing", "stretch", "sway", "tap", "look"][Math.floor(Math.random() * 6)]; S.at = 0; }
+    if (S.anim) {
+      S.at += dt; const len = { look: 3, swing: 2.6, stretch: 2.2, sway: 3, tap: 2 }[S.anim], u = S.at / len, env = Math.sin(Math.min(1, u) * Math.PI);
+      if (S.anim === "look") r.Head.rotation.y = rest("Head").y + Math.sin(u * Math.PI * 2) * .7 * env;
+      if (S.anim === "swing") { r.ShoulderL.rotation.x += Math.sin(S.at * 7) * .35 * env; r.ShoulderR.rotation.x -= Math.sin(S.at * 7) * .35 * env; }
+      if (S.anim === "stretch") { r.ShoulderL.rotation.x -= 2.0 * env; r.ShoulderR.rotation.x -= 2.0 * env; r.ShoulderL.rotation.z += .3 * env; r.ShoulderR.rotation.z -= .3 * env; r.Chest.rotation.x -= .15 * env; r.Head.rotation.x += .2 * env; }
+      if (S.anim === "sway") { r.Chest.rotation.z = rest("Chest").z + Math.sin(S.at * 3) * .08 * env; r.Head.rotation.z = rest("Head").z + Math.sin(S.at * 3 + .6) * .1 * env; }
+      if (S.anim === "tap") { const b = Math.abs(Math.sin(S.at * 9)) * .2 * env; r.ShoulderL.rotation.x += b; r.ShoulderR.rotation.x += b; r.Head.rotation.x = rest("Head").x + Math.sin(S.at * 9) * .04 * env; }
+      if (u >= 1) { S.anim = null; S.idle = 0; S.next = 2 + Math.random() * 3.5; }
+    } else { r.Chest.rotation.x += Math.sin(Game.t * 2.2) * .015; } // breathing
+    P.ch.animate(Game.t, dt, Game.scene);
+    if (Math.random() < dt * .35) { P.ch.setEyes("blink"); setTimeout(() => P.ch.setEyes("open"), 110); }
+    return true;
+  }
+  if (S.phase === "stand") {                // hop down (logs) or stand up (chairs) to the front of the seat
+    const dur = s.kind === "jump" ? .45 : .4, u = Math.min(1, S.t / dur), e = easeInOut(u);
+    P.x = lerp(s.x, s.fx, e); P.z = lerp(s.z, s.fz, e);
+    const y = seatedY * (1 - e) + (s.kind === "jump" ? Math.sin(u * Math.PI) * .18 * TILE : 0);
+    pose(1 - e, -.06 * (1 - e)); P.ch.root.position.set(P.x, y, P.z); P.ch.root.rotation.y = P.dir;
+    if (u >= 1) { Game.sit = null; P.ch.root.position.y = 0; }
+    return true;
+  }
+  return false;
+}
 function gameFrame(now) {
   if (!Game.on) return;
   const dt = Math.min(.1, (now - Game.last) / 1000); Game.last = now; Game.t += dt;
@@ -2538,9 +2645,14 @@ function gameFrame(now) {
     const k = Game.keys; mx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0) + Game.joy.x; mz = (k.s || k.arrowdown ? 1 : 0) - (k.w || k.arrowup ? 1 : 0) + Game.joy.y;
     const L = Math.hypot(mx, mz); if (L > 1) { mx /= L; mz /= L; }
   }
-  const moving = Math.hypot(mx, mz) > .08;
+  let moving = Math.hypot(mx, mz) > .08;
+  // seated: any movement input stands you up first
+  if (Game.sit && Game.sit.phase === "seated" && moving) { Game.sit = { ...Game.sit, phase: "stand", t: 0 }; }
+  const sitting = runSit(dt); if (sitting) moving = false;
+  // run with Shift, or by pushing the stick right to its edge
+  const running = moving && (Game.keys.shift || Math.hypot(Game.joy.x, Game.joy.y) > .92);
   if (moving) {
-    const sp = 3.0 * dt, nx = P.x + mx * sp, nz = P.z + mz * sp, blocked = areaBlocked(Game.where);
+    const sp = (running ? 5.6 : 3.0) * dt, nx = P.x + mx * sp, nz = P.z + mz * sp, blocked = areaBlocked(Game.where);
     // doors: walking into the cabin's door (outside) or out of the doorway (inside)
     if (Game.where === "outside") { const dX = (CAB.x + CAB.door_x) * TILE, front = (CAB.z + CAB.d) * TILE; if (mz < -.3 && Math.abs(P.x - dX) < .45 * TILE && nz < front + .3) { useDoor("inside"); } }
     else { const dX = INS.door_x * TILE; if (mz > .3 && Math.abs(P.x - dX) < .45 * TILE && nz > (INS.d - .25) * TILE) { useDoor("outside"); } }
@@ -2549,7 +2661,8 @@ function gameFrame(now) {
       P.dir = angTo(P.dir, Math.atan2(mx, mz), 1 - Math.exp(-dt * 12));
     }
   }
-  animatePlayer(P, dt, moving || !!(Game.opening && Game.opening.walking));
+  if (!sitting) animatePlayer(P, dt, moving || !!(Game.opening && Game.opening.walking), running);
+  updateSitButton();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
   if (Game.opening) runOpening(dt); else followCamera(dt);
   // timed autosave
@@ -2557,15 +2670,16 @@ function gameFrame(now) {
   Game.renderer.render(Game.scene, Game.camera);
   Game.raf = requestAnimationFrame(gameFrame);
 }
-function animatePlayer(P, dt, moving) {
+function animatePlayer(P, dt, moving, running) {
   const ch = P.ch, r = ch.rig, root = ch.root; root.position.set(P.x, 0, P.z); root.rotation.y = P.dir;
-  P.walk += (moving ? 1 : -1) * dt * 5; P.walk = clamp(P.walk, 0, 1); P.t += dt * (moving ? 9 : 1.4);
-  const ph = P.t, amt = P.walk, rest = n => r[n].userData.rest, hip = r.Hips.userData.restPos.y, lean = .06 * amt;
-  r.Hips.position.y = hip + Math.abs(Math.sin(ph)) * .07 * amt;
+  P.walk += (moving ? 1 : -1) * dt * 5; P.walk = clamp(P.walk, 0, 1);
+  P.run = clamp((P.run || 0) + ((running && moving) ? 1 : -1) * dt * 4, 0, 1); P.t += dt * (moving ? lerp(9, 14, P.run) : 1.4);
+  const ph = P.t, amt = P.walk, rn = P.run, rest = n => r[n].userData.rest, hip = r.Hips.userData.restPos.y, lean = .06 * amt + .3 * rn, swing = lerp(.8, 1.3, rn) * amt;
+  r.Hips.position.y = hip + Math.abs(Math.sin(ph)) * lerp(.07, .14, rn) * amt;
   r.Chest.rotation.set(rest("Chest").x + lean, rest("Chest").y + Math.sin(ph) * .06 * amt, rest("Chest").z);
-  r.Head.rotation.set(rest("Head").x - lean - .06, rest("Head").y + Math.sin(Game.t * .7) * .1 * (1 - amt), rest("Head").z);
-  r.ShoulderL.rotation.set(rest("ShoulderL").x + Math.sin(ph) * .8 * amt, 0, rest("ShoulderL").z);
-  r.ShoulderR.rotation.set(rest("ShoulderR").x - Math.sin(ph) * .8 * amt, 0, rest("ShoulderR").z);
+  r.Head.rotation.set(rest("Head").x - lean - .06, rest("Head").y + Math.sin(Game.t * .7) * .1 * (1 - amt), rest("Head").z + Math.sin(ph) * .04 * rn);
+  r.ShoulderL.rotation.set(rest("ShoulderL").x + Math.sin(ph) * swing, 0, rest("ShoulderL").z + .25 * rn);
+  r.ShoulderR.rotation.set(rest("ShoulderR").x - Math.sin(ph) * swing, 0, rest("ShoulderR").z - .25 * rn);
   ch.animate(Game.t, dt, Game.scene);
   if (Math.random() < dt * .35) { ch.setEyes("blink"); setTimeout(() => ch.setEyes("open"), 110); }
 }
@@ -2618,6 +2732,7 @@ function runOpening(dt) {
 
 // ---- build mode (hammer)
 function openBuild() {
+  if (Game.sit) { const st = Game.sit.seat; Game.player.x = st.fx; Game.player.z = st.fz; Game.player.ch.root.position.y = 0; Game.sit = null; }
   if (Game.busy) return; Game.build.on = true; $("gBuild").classList.add("on"); $("buildBar").hidden = false;
   const A = Game.scenes[Game.where], pts = [];
   for (let x = 0; x <= A.w; x++) pts.push(x * TILE, .02, 0, x * TILE, .02, A.d * TILE);
@@ -2697,7 +2812,8 @@ function gameTap(e) {
   const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, Game.camera); const A = Game.scenes[Game.where];
   if (Game.build.ghost) { const p = new THREE.Vector3(); if (rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) { const g = Game.build.ghost.o, [w, h] = objSize(g.id, g.rot);
     g.x = Math.round(p.x / TILE - w / 2); g.z = Math.round(p.z / TILE - h / 2); updateGhost(); } return; }
-  const hit = rc.intersectObjects(A.nodes, true).find(h => !h.object.isPoints);
+  const hits = rc.intersectObjects(A.nodes, true).filter(h => !h.object.isPoints), owner = h => { let n = h.object; while (n && !n.userData.obj) n = n.parent; return n; };
+  const hit = hits.find(h => { const n = owner(h); return n && !HS.objects[n.userData.obj.id].floor; }) || hits[0];
   if (hit) { let n = hit.object; while (n && !n.userData.obj) n = n.parent; selectObj(n || null); } else selectObj(null);
 }
 
