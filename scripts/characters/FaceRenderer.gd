@@ -82,7 +82,8 @@ func _refresh() -> void:
 	var be := data.f("beard")
 	m.set_shader_parameter("beard_tex", FeatureTextures.get_texture("beards", be.id))
 	m.set_shader_parameter("beard_xf", FaceLayout.single(FaceLayout.BEARD, be))
-	m.set_shader_parameter("facial_hair_color", mu.color)
+	m.set_shader_parameter("facial_hair_color", mu.color)  # moustache
+	m.set_shader_parameter("beard_color", be.color)
 
 	var wr := data.f("wrinkles")
 	m.set_shader_parameter("wrinkle_tex", FeatureTextures.get_texture("wrinkles", wr.id, skin.darkened(0.38)))

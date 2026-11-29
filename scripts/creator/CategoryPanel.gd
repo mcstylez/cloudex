@@ -34,8 +34,8 @@ const CATEGORIES := [
 	{"id": "mouth", "name": "MOUTH", "tab": "mouth", "pages": [
 		{"name": "Type", "color": C1, "grid": {"lib": "mouths", "slot": "mouth", "size": Vector2(40, 26)}, "palette": {"name": "lips", "target": "mouth"}, "adjust": {"slot": "mouth", "actions": ["reset"]}, "sliders": SINGLE_SLIDERS}]},
 	{"id": "details", "name": "FACE DETAILS", "tab": "beard", "pages": [
-		{"name": "Beard", "color": C3, "grid": {"lib": "beards", "slot": "beard", "size": Vector2(40, 32)}, "palette": {"name": "hair", "target": "facial_hair"}, "adjust": {"slot": "beard", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
-		{"name": "Tache", "color": C2, "grid": {"lib": "mustaches", "slot": "mustache", "size": Vector2(46, 24)}, "palette": {"name": "hair", "target": "facial_hair"}, "adjust": {"slot": "mustache", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
+		{"name": "Beard", "color": C3, "grid": {"lib": "beards", "slot": "beard", "size": Vector2(40, 32)}, "palette": {"name": "hair", "target": "beard"}, "adjust": {"slot": "beard", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
+		{"name": "Tache", "color": C2, "grid": {"lib": "mustaches", "slot": "mustache", "size": Vector2(46, 24)}, "palette": {"name": "hair", "target": "mustache"}, "adjust": {"slot": "mustache", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
 		{"name": "Wrinkle", "color": Color("b89a80"), "grid": {"lib": "wrinkles", "slot": "wrinkles", "size": Vector2(36, 36)}, "adjust": {"slot": "wrinkles", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
 		{"name": "Tattoo", "color": Color("6a8ad8"), "grid": {"lib": "tattoos", "slot": "tattoo", "size": Vector2(36, 36)}, "palette": {"name": "ink", "target": "tattoo"}, "adjust": {"slot": "tattoo", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
 		{"name": "Marks", "color": Color("d86a6a"), "grid": {"lib": "markings", "slot": "markings", "size": Vector2(36, 36)}, "palette": {"name": "ink", "target": "markings"}, "adjust": {"slot": "markings", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
@@ -59,7 +59,7 @@ const CATEGORIES := [
 
 const STEPS := [
 	{"name": "STEP 1: BODY", "cats": [0, 1, 2, 3, 4, 5, 6, 7]},
-	{"name": "STEP 2: CLOTHES & GEAR", "cats": [8, 9, 10]},
+	{"name": "STEP 2: CLOTHES & EXTRAS", "cats": [8, 9]},  # 10 = gear (weapons/pets), hidden for now
 	{"name": "STEP 3: TRAITS", "cats": [11]},
 	{"name": "STEP 4: NAME", "cats": [12]},
 ]

@@ -3,6 +3,12 @@
   "default": "head_classic",
   "items": [
     {"id": "head_classic", "name": "Classic", "fw": 1.0, "cw": 1.0, "jw": 0.93, "chw": 0.67, "chin": 1.6, "W": 0.74, "H": 1.0, "depth": 0.86},
+    {"id": "head_gentle", "name": "Gentle", "fw": 1.0, "cw": 1.0, "jw": 0.9, "chw": 0.68, "chin": 1.2, "W": 0.74, "H": 1.0, "depth": 0.86},
+    {"id": "head_softoval", "name": "Soft Oval", "fw": 0.97, "cw": 1.0, "jw": 0.9, "chw": 0.66, "chin": 1.0, "W": 0.72, "H": 1.02, "depth": 0.86},
+    {"id": "head_mildsquare", "name": "Mild Square", "fw": 1.0, "cw": 1.0, "jw": 0.95, "chw": 0.75, "chin": 0.8, "W": 0.75, "H": 0.99, "depth": 0.86},
+    {"id": "head_slim", "name": "Slim", "fw": 0.98, "cw": 0.98, "jw": 0.9, "chw": 0.64, "chin": 1.4, "W": 0.69, "H": 1.02, "depth": 0.85},
+    {"id": "head_broad", "name": "Broad", "fw": 1.0, "cw": 1.0, "jw": 0.92, "chw": 0.7, "chin": 1.2, "W": 0.8, "H": 0.98, "depth": 0.86},
+    {"id": "head_roundchin", "name": "Round Chin", "fw": 0.98, "cw": 1.0, "jw": 0.94, "chw": 0.74, "chin": 0.7, "W": 0.74, "H": 1.0, "depth": 0.87},
     {"id": "head_round", "name": "Round", "fw": 0.94, "cw": 0.98, "jw": 0.9, "chw": 0.7, "chin": 0.5, "W": 0.761, "H": 0.97, "depth": 0.911},
     {"id": "head_oval", "name": "Oval", "fw": 0.88, "cw": 0.9, "jw": 0.78, "chw": 0.56, "chin": 0.55, "W": 0.705, "H": 1.05, "depth": 0.882},
     {"id": "head_pointed", "name": "Pointed Chin", "fw": 0.98, "cw": 0.9, "jw": 0.64, "chw": 0.36, "chin": 1.05, "W": 0.761, "H": 1.02, "depth": 0.863},

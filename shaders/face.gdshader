@@ -9,7 +9,8 @@ uniform vec3 skin_color : source_color = vec3(0.98, 0.84, 0.72);
 uniform vec3 shade_color : source_color = vec3(0.85, 0.62, 0.55);
 uniform vec3 brow_color : source_color = vec3(0.2, 0.13, 0.08);
 uniform vec3 nose_color : source_color = vec3(0.2, 0.12, 0.08);
-uniform vec3 facial_hair_color : source_color = vec3(0.35, 0.22, 0.12);
+uniform vec3 facial_hair_color : source_color = vec3(0.35, 0.22, 0.12); // moustache
+uniform vec3 beard_color : source_color = vec3(0.35, 0.22, 0.12);
 uniform float face_px = 72.0; // pixel grid for the procedural mole
 
 uniform sampler2D eye_tex : source_color, filter_linear_mipmap, repeat_disable;
@@ -100,7 +101,7 @@ void fragment() {
 		col = over(col, c * vec4(1.0, 1.0, 1.0, front));
 
 		c = feat(beard_tex, p, beard_xf.xy, beard_xf.zw, 0.0, false);
-		col = over_tint(col, c * vec4(1.0, 1.0, 1.0, smoothstep(-0.2, 0.2, ln.z)), facial_hair_color);
+		col = over_tint(col, c * vec4(1.0, 1.0, 1.0, smoothstep(-0.2, 0.2, ln.z)), beard_color);
 
 		c = feat(nose_tex, p, nose_xf.xy, nose_xf.zw, nose_rot, false);
 		col = over_tint(col, c * vec4(1.0, 1.0, 1.0, front), nose_color);

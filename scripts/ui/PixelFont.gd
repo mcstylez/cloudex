@@ -6,7 +6,7 @@ extends RefCounted
 const CELL_W := 5
 const CELL_H := 10   # 1 row top padding + 7 glyph rows + 2 descender rows
 const ASCENT := 8
-const SIZE := 10
+const SIZE := 11
 
 const GLYPHS := {
 	" ": ".....|.....|.....|.....|.....|.....|.....",
@@ -100,20 +100,39 @@ const GLYPHS := {
 
 static var _font: FontFile
 
+## UI font: Fredoka (rounded, OFL licensed, assets/fonts). Falls back to the
+## built-in bitmap font if the file can't be read.
+const UI_FONT := "res://assets/fonts/Fredoka-Medium.woff2"
+
 static func get_font() -> FontFile:
 	if _font:
 		return _font
+	if FileAccess.file_exists(UI_FONT):
+		var ff := FontFile.new()
+		if ff.load_dynamic_font(UI_FONT) == OK:
+			ff.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+			ff.hinting = TextServer.HINTING_LIGHT
+			ff.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
+			ff.generate_mipmaps = true
+			_font = ff
+			return _font
+	return bitmap_font()
+
+static var _bitmap: FontFile
+static func bitmap_font() -> FontFile:
+	if _bitmap:
+		return _bitmap
 	var chars := GLYPHS.keys()
 	var cols := 16
 	var rows := int(ceil(chars.size() / float(cols)))
 	var img := Image.create(cols * (CELL_W + 1), rows * CELL_H, false, Image.FORMAT_RGBA8)
 	img.fill(Color(1, 1, 1, 0))
 	var f := FontFile.new()
-	f.fixed_size = SIZE
+	f.fixed_size = 10
 	f.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
 	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	f.generate_mipmaps = false
-	var sz := Vector2i(SIZE, 0)
+	var sz := Vector2i(10, 0)
 	for i in chars.size():
 		var ch: String = chars[i]
 		var gx: int = (i % cols) * (CELL_W + 1)
@@ -125,13 +144,13 @@ static func get_font() -> FontFile:
 					img.set_pixel(gx + x, gy + 1 + y, Color.WHITE)
 		var code := ch.unicode_at(0)
 		var adv := CELL_W + 1
-		f.set_glyph_advance(0, SIZE, code, Vector2(adv, 0))
+		f.set_glyph_advance(0, 10, code, Vector2(adv, 0))
 		f.set_glyph_offset(0, sz, code, Vector2(0, -ASCENT))
 		f.set_glyph_size(0, sz, code, Vector2(CELL_W, CELL_H))
 		f.set_glyph_uv_rect(0, sz, code, Rect2(gx, gy, CELL_W, CELL_H))
 		f.set_glyph_texture_idx(0, sz, code, 0)
-	f.set_cache_ascent(0, SIZE, ASCENT)
-	f.set_cache_descent(0, SIZE, CELL_H - ASCENT)
+	f.set_cache_ascent(0, 10, ASCENT)
+	f.set_cache_descent(0, 10, CELL_H - ASCENT)
 	f.set_texture_image(0, sz, 0, img)
-	_font = f
+	_bitmap = f
 	return f

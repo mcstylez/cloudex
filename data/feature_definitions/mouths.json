@@ -29,6 +29,7 @@
     {"id": "mouth_bigfrown", "name": "Big Frown", "type": "line", "w": 0.6, "curve": -0.22, "th": 2.4},
     {"id": "mouth_d", "name": "Beam", "type": "open", "w": 0.48, "upper": 0.0, "lower": 0.4, "tongue": 1},
     {"id": "mouth_thin", "name": "Thin Line", "type": "line", "w": 0.52, "curve": 0.03, "th": 2.4},
-    {"id": "mouth_triangle", "name": "Gasp", "type": "open", "w": 0.3, "upper": 0.3, "lower": 0.2}
+    {"id": "mouth_triangle", "name": "Gasp", "type": "open", "w": 0.3, "upper": 0.3, "lower": 0.2},
+    {"id": "mouth_troll", "name": "Troll Grin", "type": "troll", "w": 0.84}
   ]
 }

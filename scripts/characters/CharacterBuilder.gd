@@ -8,6 +8,8 @@ extends RefCounted
 
 const SCENE_PATH := "res://scenes/characters/MiiCharacter.tscn"
 const BACKPACKS_ENABLED := false
+## Weapons and pets are switched off for now (models, data and animations are kept).
+const GEAR_ENABLED := false
 
 static func build(data: CharacterData, idle := true) -> MiiCharacter:
 	var ch: MiiCharacter = (load(SCENE_PATH) as PackedScene).instantiate()
@@ -88,14 +90,14 @@ static func _attach_gear(ch: MiiCharacter, data: CharacterData) -> void:
 				w.mesh = g[wn]
 	var wp := data.f("weapon")
 	var wdef := FeatureDB.get_def("weapons", wp.id)
-	if wdef.get("kind", "none") != "none":
+	if GEAR_ENABLED and wdef.get("kind", "none") != "none":
 		var gw := GearBuilder.weapon(wdef, wp.color, wp.color2)
 		var wm := BodyBuilder.attach(ch.rig["HandR"], gw["main"], MaterialLib.vcol(), "Weapon", Vector3(0, -0.04, 0.02))
 		wm.set_meta("muzzle", gw["muzzle"])
 		wm.set_meta("def", wdef)
 	var pt := data.f("pet")
 	var pdef := FeatureDB.get_def("pets", pt.id)
-	if pdef.get("kind", "none") != "none":
+	if GEAR_ENABLED and pdef.get("kind", "none") != "none":
 		var gp := GearBuilder.pet(pdef, pt.color)
 		var pet := Node3D.new()
 		pet.name = "Pet"

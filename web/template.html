@@ -1,7 +1,7 @@
 <title>Pocket Character Creator</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap">
 <style>
 /* Layout: one handheld "screen" split 48% preview / 52% beige menu; stacks on phones. */
 :root {
@@ -12,12 +12,12 @@
   --select: #f8bf3c; --select-light: #ffe39a; --select-shade: #cf8a1c;
   --gold: #e6b52c; --gold-light: #fde68a; --gold-dark: #8c5a0c;
   --page: #241509;
-  --font: "Silkscreen", "Courier New", ui-monospace, monospace;
+  --font: "Fredoka", "Nunito", "Trebuchet MS", system-ui, sans-serif;
   color-scheme: dark;
 }
 html, body { height: 100%; }
 [hidden] { display: none !important; }
-body { background: var(--page); color: var(--ink); font-family: var(--font); font-size: 10px; }
+body { background: var(--page); color: var(--ink); font-family: var(--font); font-size: 12px; }
 .wrap { min-height: 100%; box-sizing: border-box; padding-block: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; align-items: center; justify-content: center; }
 #app { width: min(100%, 1180px); aspect-ratio: 16 / 9; max-height: calc(100vh - 32px); display: flex; border: 3px solid var(--brown-dark); box-shadow: 0 0 0 2px #120a04, 0 10px 30px rgba(0,0,0,.5); overflow: hidden; }
 #preview { position: relative; flex: 0 0 48%; background: linear-gradient(var(--sky-top), color-mix(in srgb, var(--sky-top) 45%, var(--sky-bottom)) 55%, var(--sky-bottom)); touch-action: none; cursor: grab; min-width: 0; }
@@ -28,7 +28,7 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 #back { position: absolute; left: 8px; bottom: 8px; }
 #panel { flex: 1 1 52%; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px 6px 6px 8px; border-left: 3px solid var(--brown-dark); background-color: var(--brown); background-image: var(--pattern); background-size: 32px 32px; }
 .tabs { display: flex; gap: 2px; justify-content: center; flex-wrap: nowrap; }
-.btn { font-family: var(--font); font-size: 10px; color: var(--ink); background: var(--beige); border: 1px solid var(--border); border-radius: 2px; box-shadow: inset 1px 1px 0 var(--beige-light), inset -1px -1px 0 var(--beige-shade), inset -2px -2px 0 color-mix(in srgb, var(--beige-shade) 50%, var(--beige)); padding: 3px 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; line-height: 1; }
+.btn { font-family: var(--font); font-size: 12px; color: var(--ink); background: var(--beige); border: 1px solid var(--border); border-radius: 2px; box-shadow: inset 1px 1px 0 var(--beige-light), inset -1px -1px 0 var(--beige-shade), inset -2px -2px 0 color-mix(in srgb, var(--beige-shade) 50%, var(--beige)); padding: 3px 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; line-height: 1; }
 .btn:hover { background: var(--beige-light); }
 .btn:active { background: var(--beige-inset); box-shadow: inset 1px 1px 0 var(--beige-shade), inset -1px -1px 0 var(--beige-light); }
 .btn.on { background: var(--select); border-color: #7a3a0c; box-shadow: inset 1px 1px 0 var(--select-shade), inset -1px -1px 0 var(--select-light); }
@@ -81,7 +81,7 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .thead { display: flex; align-items: center; gap: 5px; } .thead img { width: 24px; height: 24px; } .thead .tname { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
 .tdesc { line-height: 1.4; }
 .tlist { display: flex; flex-direction: column; gap: 4px; }
-.trow { display: flex; gap: 8px; align-items: flex-start; text-align: left; font-family: var(--font); font-size: 10px; color: var(--ink); background: var(--beige); border: 1px solid var(--border); border-radius: 2px; box-shadow: inset 1px 1px 0 var(--beige-light), inset -1px -1px 0 var(--beige-shade); padding: 5px 7px; cursor: pointer; }
+.trow { display: flex; gap: 8px; align-items: flex-start; text-align: left; font-family: var(--font); font-size: 12px; color: var(--ink); background: var(--beige); border: 1px solid var(--border); border-radius: 2px; box-shadow: inset 1px 1px 0 var(--beige-light), inset -1px -1px 0 var(--beige-shade); padding: 5px 7px; cursor: pointer; }
 .trow:hover { background: var(--beige-light); } .trow.on { background: var(--select); } .trow.off { opacity: .55; }
 .trow img { width: 28px; height: 28px; flex: 0 0 28px; } .tbody { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tslots { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 6px; margin-bottom: 5px; }
@@ -93,7 +93,7 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .tgrid img, .tslot img { width: 22px; height: 22px; }
 .tinfo { background: var(--beige-light); border: 1px solid var(--border); padding: 5px 7px; min-height: 44px; line-height: 1.4; margin-bottom: 4px; }
 .tstats { color: #6a3a0a; margin-top: 3px; }
-.ttot { font-size: 9px; }
+.ttot { font-size: 11px; }
 .trim { display: flex; gap: 6px; align-items: center; }
 .trim .pal { flex: 1; }
 .trim span { width: 66px; flex: 0 0 66px; }
@@ -109,7 +109,7 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .adj img { width: 11px; height: 11px; }
 .bottom { display: flex; align-items: center; gap: 3px; }
 .strip { display: flex; gap: 1px; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
-.chip { font-family: var(--font); font-size: 9px; color: var(--ink); border: 1px solid var(--border); padding: 3px 5px; cursor: pointer; filter: saturate(.45) brightness(1.05); }
+.chip { font-family: var(--font); font-size: 11px; color: var(--ink); border: 1px solid var(--border); padding: 3px 5px; cursor: pointer; filter: saturate(.45) brightness(1.05); }
 .chip.on { filter: none; text-decoration: underline; }
 .icon-btn { width: 28px; height: 24px; padding: 0; }
 .icon-btn img { width: 11px; height: 11px; }
@@ -122,8 +122,8 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .stepper .bar i { flex: 1; background: var(--beige-shade); }
 .stepper .bar i.on { background: var(--select); }
 .stepper .lbl { width: 78px; flex: 0 0 78px; }
-input[type=text], textarea { font-family: var(--font); font-size: 10px; color: var(--ink); background: var(--beige-light); border: 1px solid var(--border); padding: 3px 5px; box-shadow: inset 1px 1px 0 var(--beige-shade); min-width: 0; }
-textarea { width: 100%; box-sizing: border-box; height: 54px; resize: vertical; font-size: 9px; }
+input[type=text], textarea { font-family: var(--font); font-size: 12px; color: var(--ink); background: var(--beige-light); border: 1px solid var(--border); padding: 3px 5px; box-shadow: inset 1px 1px 0 var(--beige-shade); min-width: 0; }
+textarea { width: 100%; box-sizing: border-box; height: 54px; resize: vertical; font-size: 11px; }
 .saved { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 3px; }
 .saved .item { display: flex; gap: 2px; }
 .saved .item .btn:first-child { flex: 1; justify-content: flex-start; min-width: 0; overflow: hidden; white-space: nowrap; height: 34px; }
@@ -163,7 +163,7 @@ textarea { width: 100%; box-sizing: border-box; height: 54px; resize: vertical; 
 </div>
 <section id="field" hidden aria-label="The field">
   <canvas id="fieldView" aria-label="Your characters wandering around. Tap one."></canvas>
-  <div class="fbar"><span class="plaque" style="position:static">THE FIELD</span><span class="fhint">tap someone!</span><button class="btn gold" id="newChar" type="button">NEW CHARACTER</button></div>
+  <div class="fbar"><span class="plaque" style="position:static">THE FIELD</span><span class="fhint">tap someone!</span><button class="btn gold" id="startGame" type="button" title="Coming soon!">START GAME</button><button class="btn" id="newChar" type="button">NEW CHARACTER</button></div>
   <div class="card" id="card" hidden></div>
   <div class="card" id="fieldEmpty" hidden>Nobody here yet! Press NEW CHARACTER to make someone.</div>
 </section>
@@ -357,7 +357,8 @@ Art.brow = d => { const cv = new PC(32, 16, null, 4); cv.stroke(d.pts.map(p => [
 Art.nose = d => { const cv = new PC(24, 24, null, 4); for (const s of d.strokes || []) cv.stroke(s.pts.map(p => [p[0]*24, p[1]*24]), s.th ?? 1.6, WHITE); for (const e of d.ellipses || []) cv.ellipse(e[0]*24, e[1]*24, Math.max(.6, e[2]*24), Math.max(.6, e[3]*24), WHITE); return cv; };
 Art.mouth = (d, lip) => {
   const W = 40, H = 24, cv = new PC(W, H, null, 4), cx = W*.5, cy = H*.42, hw = (d.w ?? .4) * W * .5, th = d.th ?? 1.6, skew = (d.skew ?? 0) * H, t = d.type || "line";
-  const INSIDE = [.42,.08,.08,1], TONGUE = [.92,.42,.42,1];
+  const INSIDE = [.42,.08,.08,1], TONGUE = [.95,.45,.5,1], TDARK = [.78,.26,.34,1];
+  const tongue = (tx, ty, rx, ry, mask) => { cv.ellipse(tx, ty, rx, ry, TDARK, mask); cv.ellipse(tx, ty - ry*.12, rx*.86, ry*.82, TONGUE, mask); cv.stroke([[tx, ty - ry*.75], [tx, ty + ry*.35]], Math.max(.5, rx*.12), TDARK, 0, mask); cv.ellipse(tx - rx*.4, ty - ry*.25, rx*.2, ry*.16, [1,.8,.82,.8], mask); };
   if (t === "line" || t === "wave") {
     const curve = (d.curve ?? .1) * H, pts = [];
     for (let i = 0; i < 11; i++) { const u = -1 + 2*i/10; let y = cy + curve*(1-u*u) - curve*.5 - skew*u; if (t === "wave") y += Math.sin(u*Math.PI*2)*1.2; pts.push([cx + u*hw, y]); }
@@ -365,11 +366,22 @@ Art.mouth = (d, lip) => {
     const ends = (d.ends ?? 0) * H;
     if (ends > 0) for (const s of [-1, 1]) { const e = s < 0 ? pts[0] : pts[pts.length-1]; cv.stroke([[e[0]+s*.5, e[1]-ends*.5], [e[0]+s*1.5, e[1]+ends*.6]], th*.9, lip); }
     if (d.tooth === 1) { const tp = [[cx-2.5, cy+curve*.5], [cx+2.5, cy+curve*.5], [cx+2.5, cy+curve*.5+4], [cx-2.5, cy+curve*.5+4]]; cv.polygon(tp, WHITE); cv.stroke([...tp, tp[0]], 1, lip); }
-    if (d.tongue_out === 1) { cv.ellipse(cx+hw*.35, cy+curve*.5+3.2, 3.2, 3.4, TONGUE); cv.stroke([[cx+hw*.35, cy+curve*.5+1.5], [cx+hw*.35, cy+curve*.5+4.5]], 1, INSIDE); }
+    if (d.tongue_out === 1) { const tx = cx + hw*.32, ty = cy + curve*.5 - .2, u = []; for (let i = 0; i <= 12; i++) { const a = Math.PI*i/12; u.push([tx + Math.cos(a)*3.4, ty + Math.sin(a)*4.6]); } cv.polygon(u, TONGUE); cv.ellipse(tx - 1.2, ty + 1.6, .8, .7, [1,.8,.82,.8]); cv.stroke([[tx, ty + .6], [tx, ty + 3.2]], .6, TDARK); cv.stroke(u, .9, lerpC(lip, TDARK, .5)); cv.stroke(pts, th, lip); }
   } else if (t === "cat") { const c = (d.curve ?? .14) * H, pts = []; for (let i = 0; i < 13; i++) { const u = -1 + 2*i/12; pts.push([cx + u*hw, cy + c*Math.abs(Math.sin(u*Math.PI))*.9 - c*.3]); } cv.stroke(pts, th, lip); }
   else if (t === "oval") { const rx = (d.w ?? .2)*W*.5, ry = (d.h ?? .3)*H*.5; cv.ellipse(cx, cy+1, rx+1.2, ry+1.2, lip); cv.ellipse(cx, cy+1, rx, ry, INSIDE); }
   else if (t === "lips") { const rx = (d.w ?? .3)*W*.5, ry = (d.h ?? .2)*H*.5, smile = (d.smile ?? 0)*H, fill = lum(lip) > .2 ? lip : [.78,.3,.3,1]; cv.ellipse(cx, cy+1, rx, ry, fill); const mid = []; for (let i = 0; i < 9; i++) { const u = -1 + 2*i/8; mid.push([cx + u*rx*.95, cy + 1 + smile*(1-u*u) - smile*.5]); } cv.stroke(mid, 1.2, INSIDE); cv.ellipseRing(cx, cy+1, rx, ry, 1, darken(fill, .45)); }
   else if (t === "zigzag") { const z = []; for (let i = 0; i < 9; i++) { const u = -1 + 2*i/8; z.push([cx + u*hw, cy + (i % 2 === 0 ? 1.5 : -1.5)]); } cv.stroke(z, th, lip); }
+  else if (t === "troll") {
+    // huge toothy grin: corners pulled up, two rows of teeth, cheek creases
+    const hw2 = (d.w ?? .84) * W * .5, upper = u => cy + 1 - 6*u*u, lower = u => cy + 1 + 9*(1 - u*u) - 6*u*u, poly = [], mid = [];
+    for (let i = 0; i <= 16; i++) { const u = -1 + 2*i/16; poly.push([cx + u*hw2, upper(u)]); mid.push([cx + u*hw2, lerp(upper(u), lower(u), .45)]); }
+    for (let i = 16; i >= 0; i--) { const u = -1 + 2*i/16; poly.push([cx + u*hw2, lower(u)]); }
+    cv.polygon(poly, WHITE); const ins = (x, y) => PC.inPoly(x, y, poly);
+    cv.stroke(mid, .8, [.25,.22,.22,1], 0, ins);
+    for (let k = -4; k <= 4; k++) { const u = k / 5; cv.stroke([[cx + u*hw2, upper(u) - 1], [cx + u*hw2*1.04, lower(u) + 1]], .6, [.3,.27,.27,1], 0, ins); }
+    cv.stroke([...poly, poly[0]], 1.4, lip);
+    for (const sg of [-1, 1]) { const x = cx + sg*hw2; cv.stroke([[x, cy - 5], [x + sg*1.4, cy - 7.5], [x + sg*1.2, cy - 10]], 1, lip); cv.stroke([[x - sg*3, cy + 7], [x - sg*1, cy + 9.5]], .8, lip); }
+  }
   else if (t === "open") {
     const up = (d.upper ?? 0)*H, lo = (d.lower ?? .3)*H, poly = [], n = 12;
     for (let i = 0; i <= n; i++) { const u = -1 + 2*i/n; poly.push([cx + u*hw, cy - up*(1-u*u) - skew*u]); }
@@ -378,7 +390,7 @@ Art.mouth = (d, lip) => {
     const ins = (x, y) => PC.inPoly(x, y, poly), teeth = d.teeth || "none";
     if (teeth === "top" || teeth === "both") { const ty = cy - up; cv.fillWhere(WHITE, (x, y) => ins(x, y) && y < ty + 3); }
     if (teeth === "both") cv.fillWhere(WHITE, (x, y) => ins(x, y) && y > cy + lo*.25);
-    if (d.tongue === 1) cv.ellipse(cx, cy + lo*.85, hw*.55, Math.max(2, lo*.5), TONGUE, ins);
+    if (d.tongue === 1) tongue(cx, cy + lo*.8, hw*.5, Math.max(2.2, lo*.55), ins);
     cv.stroke([...poly, poly[0]], 1.3, lip);
   }
   return cv;
@@ -529,8 +541,6 @@ function randomCharacter() {
   F.eyes.asym = Math.floor(Math.random()*5) - 2; F.eyebrows.asym = Math.floor(Math.random()*7) - 3; F.mouth.rot = Math.floor(Math.random()*3) - 1;
   if (Math.random() < .2) { F.glasses.id = pick(DB.glasses.items.slice(1)).id; F.glasses.color = pick(PAL.glasses); }
   c.gender = Math.random() < .5 ? "male" : "female";
-  if (Math.random() < .3) { F.pet.id = pick(DB.pets.items.slice(1)).id; F.pet.color = pick(PAL.pets); }
-  if (Math.random() < .3) F.weapon.id = pick(DB.weapons.items.slice(1)).id;
   F.top.id = pick(DB.tops.items).id; F.top.color = pick(PAL.clothing); F.top.color2 = pick(PAL.clothing);
   F.bottom.id = pick(DB.bottoms.items).id; F.bottom.color = pick(PAL.trousers); c.body.height = Math.floor(Math.random()*7) - 3; c.body.width = Math.floor(Math.random()*7) - 3;
   return c;
@@ -955,7 +965,7 @@ Gear.pet = (d, col) => {
   }
   const out = { body: MK.build(p), tail: MK.build(t), tailPos }; Gear.cache.set(k, out); return out;
 };
-const BACKPACKS_ENABLED = false;
+const BACKPACKS_ENABLED = false, GEAR_ENABLED = false; // weapons + pets switched off for now (models kept)
 const vcolMat = () => matte("#ffffff", true);
 function wingMat() { if (!matCache.has("wing")) { const m = matte("#ffffff", true).clone(); m.transparent = true; m.uniforms = THREE.UniformsUtils.clone(m.uniforms); m.fragmentShader = m.fragmentShader.replace("gl_FragColor = vec4(shade(a, n), 1.0);", "gl_FragColor = vec4(shade(a, n), 0.75);"); m.depthWrite = false; matCache.set("wing", m); } return matCache.get("wing"); }
 // projectiles fired by blasters, water pistols and wands
@@ -984,7 +994,7 @@ function featTex(cat, id, color = WHITE, state = "open") {
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; texCache.set(k, t); return t;
 }
 const FACE_FS = LIGHT + `
-uniform vec3 skin, browCol, noseCol, hairCol;
+uniform vec3 skin, browCol, noseCol, hairCol, beardCol;
 uniform sampler2D eyeT, browT, noseT, mouthT, glassT, mustT, beardT, cheekT, tatT, markT, wrinT;
 uniform vec4 eyeXf, browXf, noseXf, mouthXf, glassXf, mustXf, beardXf, cheekXf, moleXf, tatXf, markXf, wrinXf;
 uniform float eyeRot, browRot, noseRot, mouthRot; uniform vec2 eyeAsym, browAsym;
@@ -1007,7 +1017,7 @@ void main() {
     c = feat(wrinT, p, wrinXf.xy, wrinXf.zw, 0.0, false); col = mix(col, c.rgb, c.a*fr*.8);
     c = feat(tatT, p, tatXf.xy, tatXf.zw, 0.0, false); col = mix(col, c.rgb, c.a*fr*.92);
     c = feat(markT, p, markXf.xy, markXf.zw, 0.0, false); col = mix(col, c.rgb, c.a*fr);
-    c = feat(beardT, p, beardXf.xy, beardXf.zw, 0.0, false); col = mix(col, hairCol, c.a * smoothstep(-0.2, 0.2, ln.z));
+    c = feat(beardT, p, beardXf.xy, beardXf.zw, 0.0, false); col = mix(col, beardCol, c.a * smoothstep(-0.2, 0.2, ln.z));
     c = feat(noseT, p, noseXf.xy, noseXf.zw, noseRot, false); col = mix(col, noseCol, c.a*fr);
     c = feat(mouthT, p, mouthXf.xy, mouthXf.zw, mouthRot, false); col = mix(col, c.rgb, c.a*fr);
     c = feat(mustT, p, mustXf.xy, mustXf.zw, 0.0, false); col = mix(col, hairCol, c.a*fr);
@@ -1023,7 +1033,7 @@ const FACE_VS = `varying vec3 lp; varying vec3 ln; varying vec3 vN;
 void main() { lp = position; ln = normal; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 function faceMaterial() {
   const u = { lightDir: { value: LIGHT_DIR } };
-  for (const k of ["skin", "browCol", "noseCol", "hairCol"]) u[k] = { value: new THREE.Color() };
+  for (const k of ["skin", "browCol", "noseCol", "hairCol", "beardCol"]) u[k] = { value: new THREE.Color() };
   for (const k of ["eyeT", "browT", "noseT", "mouthT", "glassT", "mustT", "beardT", "cheekT", "tatT", "markT", "wrinT"]) u[k] = { value: null };
   for (const k of ["eyeXf", "browXf", "noseXf", "mouthXf", "glassXf", "mustXf", "beardXf", "cheekXf", "moleXf", "tatXf", "markXf", "wrinXf"]) u[k] = { value: new THREE.Vector4() };
   for (const k of ["eyeRot", "browRot", "noseRot", "mouthRot"]) u[k] = { value: 0 };
@@ -1103,9 +1113,9 @@ class Character {
       if (g.wingL) this.wings = [this.attach("Chest", g.wingL, wingMat(), [0, .05, -.27]), this.attach("Chest", g.wingR, wingMat(), [0, .05, -.27])];
     }
     const wd = getDef("weapons", F.weapon.id);
-    if (wd.kind !== "none") { const g = Gear.weapon(wd, F.weapon.color, F.weapon.color2); this.weapon = this.attach("HandR", g.main, vcolMat(), [0, -.04, .02]); this.weapon.userData = { muzzle: g.muzzle, def: wd }; }
+    if (GEAR_ENABLED && wd.kind !== "none") { const g = Gear.weapon(wd, F.weapon.color, F.weapon.color2); this.weapon = this.attach("HandR", g.main, vcolMat(), [0, -.04, .02]); this.weapon.userData = { muzzle: g.muzzle, def: wd }; }
     const pd = getDef("pets", F.pet.id);
-    if (pd.kind !== "none") {
+    if (GEAR_ENABLED && pd.kind !== "none") {
       const g = Gear.pet(pd, F.pet.color), pet = new THREE.Group(), body = new THREE.Mesh(g.body, vcolMat()), tail = new THREE.Mesh(g.tail, vcolMat());
       tail.position.set(...g.tailPos); body.add(tail); pet.add(body); pet.position.set(1.15, 0, .35); pet.rotation.y = -.35; pet.scale.setScalar(1.5);
       pet.userData = { body, tail }; this.root.add(pet); this.pet = pet;
@@ -1133,7 +1143,7 @@ class Character {
   updateFace() {
     const F = this.data.features, u = this.face.uniforms, skin = hex(F.head.color);
     u.skin.value.setRGB(...skin); u.noseCol.value.setRGB(...lerpC(darken(skin, .72), [.12,.07,.05,1], .4));
-    u.browCol.value.set(F.eyebrows.color); u.hairCol.value.set(F.mustache.color);
+    u.browCol.value.set(F.eyebrows.color); u.hairCol.value.set(F.mustache.color); u.beardCol.value.set(F.beard.color);
     const e = F.eyes, b = F.eyebrows, n = F.nose, m = F.mouth, g = F.glasses;
     u.eyeT.value = featTex("eyes", e.id, hex(e.color), this.eyeState); u.eyeXf.value = paired(FL.EYE, e); u.eyeRot.value = FL.SROT * e.rot; u.eyeAsym.value.set(FL.SAY * e.asym, FL.SAR * e.asym);
     u.browT.value = featTex("eyebrows", b.id); u.browXf.value = paired(FL.BROW, b); u.browRot.value = FL.SROT * b.rot; u.browAsym.value.set(FL.SAY * b.asym, FL.SAR * b.asym);
@@ -1321,8 +1331,8 @@ const CATS = [
   { name: "NOSE", tab: "nose", pages: [{ name: "Type", grid: { lib: "noses", slot: "nose" }, adjust: { slot: "nose", actions: RS }, sliders: SS }] },
   { name: "MOUTH", tab: "mouth", pages: [{ name: "Type", grid: { lib: "mouths", slot: "mouth" }, palette: { name: "lips", target: "mouth" }, adjust: { slot: "mouth", actions: RS }, sliders: SS }] },
   { name: "FACE DETAILS", tab: "beard", pages: [
-    { name: "Beard", grid: { lib: "beards", slot: "beard" }, palette: { name: "hair", target: "facial_hair" }, adjust: { slot: "beard", actions: RS }, sliders: BS },
-    { name: "Tache", grid: { lib: "mustaches", slot: "mustache" }, palette: { name: "hair", target: "facial_hair" }, adjust: { slot: "mustache", actions: RS }, sliders: BS },
+    { name: "Beard", grid: { lib: "beards", slot: "beard" }, palette: { name: "hair", target: "beard" }, adjust: { slot: "beard", actions: RS }, sliders: BS },
+    { name: "Tache", grid: { lib: "mustaches", slot: "mustache" }, palette: { name: "hair", target: "mustache" }, adjust: { slot: "mustache", actions: RS }, sliders: BS },
     { name: "Wrinkle", grid: { lib: "wrinkles", slot: "wrinkles" }, adjust: { slot: "wrinkles", actions: RS }, sliders: MS },
     { name: "Tattoo", grid: { lib: "tattoos", slot: "tattoo" }, palette: { name: "ink", target: "tattoo" }, adjust: { slot: "tattoo", actions: RS }, sliders: MS },
     { name: "Marks", grid: { lib: "markings", slot: "markings" }, palette: { name: "ink", target: "markings" }, adjust: { slot: "markings", actions: RS }, sliders: MS },
@@ -1341,7 +1351,7 @@ const CATS = [
   { name: "TRAITS", tab: "traits", pages: [{ name: "Traits", custom: "traits" }] },
   { name: "NAME", tab: "name", pages: [{ name: "Name", custom: "name" }] },
 ];
-const STEPS = [{ name: "STEP 1: BODY", cats: [0,1,2,3,4,5,6,7] }, { name: "STEP 2: CLOTHES & GEAR", cats: [8,9,10] }, { name: "STEP 3: TRAITS", cats: [11] }, { name: "STEP 4: NAME", cats: [12] }];
+const STEPS = [{ name: "STEP 1: BODY", cats: [0,1,2,3,4,5,6,7] }, { name: "STEP 2: CLOTHES & EXTRAS", cats: [8,9] }, { name: "STEP 3: TRAITS", cats: [11] }, { name: "STEP 4: NAME", cats: [12] }];
 const stepOf = ci => STEPS.findIndex(st => st.cats.includes(ci));
 CATS.forEach(c => c.pages.forEach((p, i) => p.color = p.tcat ? Traits.cat(p.tcat).color : C[i % C.length])); //PAGECOLORS
 const TIPS = { up: "Move up", down: "Move down", left: "Move left / closer", right: "Move right / apart", bigger: "Bigger", smaller: "Smaller", wider: "Wider", narrower: "Narrower",
@@ -1689,7 +1699,7 @@ function fieldTap(e) {
 function openCard(w) {
   const d = w.data, card = $("card"); card.innerHTML = "";
   const hat = getDef("hats", d.features.hat.id);
-  const gearLines = [["pet", "pets", "Pet"], ["weapon", "weapons", "Carries"], ["backpack", "backpacks", "Backpack"]].filter(([sl, lib]) => getDef(lib, d.features[sl].id).kind !== "none").map(([sl, lib, lb]) => el("div", null, lb + ": " + getDef(lib, d.features[sl].id).name));
+  const gearLines = (GEAR_ENABLED ? [["pet", "pets", "Pet"], ["weapon", "weapons", "Carries"]] : []).filter(([sl, lib]) => getDef(lib, d.features[sl].id).kind !== "none").map(([sl, lib, lb]) => el("div", null, lb + ": " + getDef(lib, d.features[sl].id).name));
   card.append(el("div", "cname", d.name || "NO NAME"), el("div", null, (d.gender === "female" ? "Female" : "Male") + ", wearing: " + getDef("tops", d.features.top.id).name), ...gearLines, el("div", null, (hat.kind !== "none" ? "Hat: " + hat.name : "Hair: " + getDef("hairstyles", d.features.hair.id).name)));
   const tl = el("div", "ctraits"); let any = false;
   for (const id of d.traits) { if (!id) continue; any = true; const t = Traits.def(id), row = el("div", "crow"), ic = el("img"); ic.src = traitIcon(id, 22); ic.alt = ""; const tx = el("div"); tx.append(el("div", "tname", t.name), el("div", "tdesc", t.desc)); row.append(ic, tx); tl.append(row); }

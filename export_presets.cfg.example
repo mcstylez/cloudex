@@ -1,0 +1,3 @@
+; Copy to export_presets.cfg (ignored by git) and add your platform presets.
+; The UI font is loaded at runtime, so include it as a non-resource file:
+; include_filter="assets/fonts/*, data/*"

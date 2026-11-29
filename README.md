@@ -4,8 +4,9 @@ A retro, handheld-era 3D character creator. It is the foundation for a larger
 game: characters are pure data (`CharacterData`) and can be built anywhere with
 `CharacterBuilder`, without the creator UI.
 
-Everything is generated procedurally (meshes, face pixel art, icons, UI
-textures, bitmap font). There are no imported images or third-party assets.
+Everything is generated procedurally (meshes, face art, icons, UI textures).
+The only third-party asset is the UI font, Fredoka (SIL Open Font License, `assets/fonts/OFL.txt`),
+loaded at runtime; the old bitmap font remains as a fallback.
 
 ## Run
 
@@ -25,9 +26,9 @@ Open the folder in **Godot 4.3+** and press Play. The project opens straight int
 - **Drag** the left preview to spin the character. It turns back to face you when you edit the face.
 - **Steps** (gold arrows on the top bar): Step 1 Body (gender + sliders, face shape, hair, eyebrows, eyes, nose, mouth, face details: beard, moustache, wrinkles, tattoos, marks, mole, cheeks), Step 2 Clothes & Accessories, Step 3 Traits, Step 4 Name. NEXT on the Name step adds the character and opens **the field**.
 - **Gender**: male or female (always one of the two), chosen on the Body page.
-- **Gear** (Step 2, not used by gameplay yet): 5 weapons with attack animations (sword and frying pan swing; toy blaster, water pistol and magic wand shoot projectiles; press TRY IT!), and 4 pets (cat, dog, bunny, duckling) that stand beside the character and follow them in the field.
+- **Gear** (hidden for now; flip `GEAR_ENABLED` in CharacterBuilder.gd / template.html to bring it back): 5 weapons with attack animations (sword and frying pan swing; toy blaster, water pistol and magic wand shoot projectiles; press TRY IT!), and 4 pets (cat, dog, bunny, duckling) that stand beside the character and follow them in the field.
 - **Custom colour**: every colour row has a CUSTOM COLOUR mixer (hue / saturation / brightness).
-- **The field** (`scenes/field/CharacterField.tscn`): every saved character walks, runs, sits down and stops to look at the camera; pets follow their owners and armed characters try out their weapons. Tap/click one and it falls over and an overview card opens (outfit, traits, stat totals) with **EDIT** to reopen them in the creator. **NEW CHARACTER** starts a fresh one.
+- **The field** (`scenes/field/CharacterField.tscn`): every saved character walks, runs, sits down and stops to look at the camera; pets follow their owners and armed characters try out their weapons. Tap/click one and it falls over and an overview card opens (outfit, traits, stat totals) with **EDIT** to reopen them in the creator. **NEW CHARACTER** starts a fresh one. **START GAME** is a placeholder that does nothing yet.
 - **Tabs**: the categories of the current step.
 - **Sliders** (smooth, click or drag): every face feature has size / width / up-down / left-right or spacing / rotate (and lopsided for eyes and brows). There are no movement buttons; each page has a reset button.
 - **Clothes**: 30 tops/outfits (T-shirts, polo, shirts, hoodies, jackets, jumper, uniforms, suit, tuxedo, dresses, maid outfit, overalls, pyjamas...) and 6 bottoms. Dresses continue as a skirt; suits, tracksuits, overalls, pyjamas and uniforms come with matching bottoms. Main colour + trim colour.
@@ -49,12 +50,12 @@ Open the folder in **Godot 4.3+** and press Play. The project opens straight int
 | Gear: backpacks / weapons / pets | 5 / 5 / 4 |
 | Traits | 60 (incl. 20 quirks with interaction flags) |
 | Wrinkles / tattoos / markings | 9 / 11 / 12 (+ None) |
-| Head shapes | 14 |
+| Head shapes | 20 |
 | Hairstyles (real 3D geometry) | 39 |
 | Eyes | 38 (10 classic Mii-style + 28) |
 | Eyebrows | 22 |
 | Noses | 19 |
-| Mouths | 26 |
+| Mouths | 27 (incl. Troll Grin) |
 | Hats (3D, replace the hair) / glasses (3D frames) / moustaches / beards / cheeks / mole | 9 / 5 / 7 / 7 / 6 / 2 |
 
 All definitions live in `data/feature_definitions/*.json`. Palettes are in `data/palettes/palettes.json`.

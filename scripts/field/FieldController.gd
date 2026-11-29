@@ -139,12 +139,21 @@ func _build_ui() -> void:
 	hint.add_theme_color_override("font_color", Color("4a6a2a"))
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(hint)
+	var start := Button.new()
+	start.text = "START GAME"
+	start.tooltip_text = "Coming soon!"
+	start.focus_mode = Control.FOCUS_NONE
+	start.add_theme_stylebox_override("normal", RetroTheme.gold_box())
+	start.add_theme_stylebox_override("hover", RetroTheme.gold_box())
+	start.add_theme_stylebox_override("pressed", RetroTheme.gold_box_pressed())
+	# The game itself isn't built yet, so this button intentionally does nothing.
+	bar.add_child(start)
 	var new_btn := Button.new()
 	new_btn.text = "NEW CHARACTER"
 	new_btn.focus_mode = Control.FOCUS_NONE
-	new_btn.add_theme_stylebox_override("normal", RetroTheme.gold_box())
-	new_btn.add_theme_stylebox_override("hover", RetroTheme.gold_box())
-	new_btn.add_theme_stylebox_override("pressed", RetroTheme.gold_box_pressed())
+	new_btn.add_theme_stylebox_override("normal", RetroTheme.button_normal())
+	new_btn.add_theme_stylebox_override("hover", RetroTheme.button_hover())
+	new_btn.add_theme_stylebox_override("pressed", RetroTheme.button_pressed())
 	new_btn.pressed.connect(func(): _edit(CharacterData.new()))
 	bar.add_child(new_btn)
 	card = PanelContainer.new()
@@ -186,7 +195,7 @@ func _open_card(w: FieldWalker) -> void:
 	var lines := ["%s, wearing: %s" % [d.gender.capitalize(), top.get("name", "?")]]
 	var hat := FeatureDB.get_def("hats", d.f("hat").id)
 	lines.append(("Hat: " + String(hat.get("name", ""))) if hat.get("kind", "none") != "none" else "Hair: " + String(FeatureDB.get_def("hairstyles", d.f("hair").id).get("name", "?")))
-	for spec in [["pet", "pets", "Pet"], ["weapon", "weapons", "Carries"], ["backpack", "backpacks", "Backpack"]]:
+	for spec in ([["pet", "pets", "Pet"], ["weapon", "weapons", "Carries"]] if CharacterBuilder.GEAR_ENABLED else []):
 		var gd := FeatureDB.get_def(spec[1], d.f(spec[0]).id)
 		if gd.get("kind", "none") != "none":
 			lines.append("%s: %s" % [spec[2], gd.get("name", "")])

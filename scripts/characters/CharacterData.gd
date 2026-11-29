@@ -154,13 +154,7 @@ static func random(rng: RandomNumberGenerator) -> CharacterData:
 	c.f("eyes").color = pick.call("eyes")
 	c.f("hair").flip = rng.randf() < 0.5
 	c.gender = GENDERS[rng.randi() % 2]
-	if rng.randf() < 0.3:
-		var pets := FeatureDB.ids("pets")
-		c.f("pet").id = pets[1 + rng.randi() % (pets.size() - 1)]
-		c.f("pet").color = pick.call("pets")
-	if rng.randf() < 0.3:
-		var ws := FeatureDB.ids("weapons")
-		c.f("weapon").id = ws[1 + rng.randi() % (ws.size() - 1)]
+
 
 	c.f("eyes").asym = rng.randi_range(-2, 2)
 	c.f("eyebrows").asym = rng.randi_range(-3, 3)
