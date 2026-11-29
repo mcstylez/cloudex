@@ -7,6 +7,7 @@ extends RefCounted
 ##   add_child(npc)
 
 const SCENE_PATH := "res://scenes/characters/MiiCharacter.tscn"
+const BACKPACKS_ENABLED := false
 
 static func build(data: CharacterData, idle := true) -> MiiCharacter:
 	var ch: MiiCharacter = (load(SCENE_PATH) as PackedScene).instantiate()
@@ -71,9 +72,11 @@ static func _attach_gear(ch: MiiCharacter, data: CharacterData) -> void:
 	if old_pet:
 		ch.remove_child(old_pet)
 		old_pet.queue_free()
+	# Backpacks are switched off for now (models and data are kept in
+	# GearBuilder.backpack / accessories.json). Set BACKPACKS_ENABLED to bring them back.
 	var bp := data.f("backpack")
 	var bdef := FeatureDB.get_def("backpacks", bp.id)
-	if bdef.get("kind", "none") != "none":
+	if BACKPACKS_ENABLED and bdef.get("kind", "none") != "none":
 		var g := GearBuilder.backpack(bdef, bp.color, bp.color2)
 		BodyBuilder.attach(ch.rig["Chest"], g["main"], MaterialLib.vcol(), "Backpack")
 		if g.has("flame"):

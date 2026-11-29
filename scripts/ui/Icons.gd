@@ -157,6 +157,17 @@ static func tab(name: String) -> ImageTexture:
 			var o2 := sh.duplicate()
 			o2.append(sh[0])
 			cv.stroke(o2, 1.0, ink)
+		"beard":
+			cv.ellipse(8, 6.5, 5, 5.6, Color("f6d3b3"))
+			var bd := PackedVector2Array([Vector2(2.8, 6), Vector2(4, 11), Vector2(8, 15), Vector2(12, 11), Vector2(13.2, 6), Vector2(11, 9), Vector2(5, 9)])
+			cv.polygon(bd, Color("8a4f1c"))
+			cv.stroke(PackedVector2Array([Vector2(5.4, 9.2), Vector2(8, 8.4), Vector2(10.6, 9.2)]), 1.0, Color("6a3a10"))
+			cv.ellipse(6, 5.5, 0.7, 0.8, ink)
+			cv.ellipse(10, 5.5, 0.7, 0.8, ink)
+			var bo := bd.duplicate()
+			bo.append(bd[0])
+			cv.stroke(bo, 0.8, ink)
+			cv.ellipse_ring(8, 6.5, 5, 5.6, 0.8, ink)
 		"gear":
 			cv.polygon(PackedVector2Array([Vector2(3.5, 5), Vector2(12.5, 5), Vector2(13, 14.5), Vector2(3, 14.5)]), Color("e0302a"))
 			cv.polygon(PackedVector2Array([Vector2(3.5, 5), Vector2(12.5, 5), Vector2(12.5, 8.5), Vector2(3.5, 8.5)]), Color("f2d02c"))

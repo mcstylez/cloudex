@@ -34,7 +34,7 @@ func set_items(items: Array, btn_size := Vector2(38, 32)) -> void:
 		b.icon = it.get("icon")
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-		b.expand_icon = false
+		b.expand_icon = true  # icons shrink (keeping aspect) so big grids always fit
 		b.tooltip_text = it.get("tooltip", "")
 		b.focus_mode = Control.FOCUS_NONE
 		# tight padding so 5 rows always fit without scrolling
@@ -73,7 +73,7 @@ func _relayout() -> void:
 	grid.columns = cols
 	var w := floorf((size.x - 6.0 - (cols - 1) * 2.0) / cols)
 	var h := floorf((size.y - 2.0 - (ROWS - 1) * 2.0) / ROWS)
-	w = maxf(w, minf(_btn_size.x, 28.0))
+	w = maxf(w, 20.0)
 	h = clampf(h, 14.0, _btn_size.y * 1.6)
 	for b in grid.get_children():
 		b.custom_minimum_size = Vector2(w, h)

@@ -84,6 +84,9 @@ func _refresh() -> void:
 	m.set_shader_parameter("beard_xf", FaceLayout.single(FaceLayout.BEARD, be))
 	m.set_shader_parameter("facial_hair_color", mu.color)
 
+	var wr := data.f("wrinkles")
+	m.set_shader_parameter("wrinkle_tex", FeatureTextures.get_texture("wrinkles", wr.id, skin.darkened(0.38)))
+	m.set_shader_parameter("wrinkle_xf", FaceLayout.single(FaceLayout.FACEMARK, wr))
 	for spec in [["tattoo", "tattoos", "tattoo"], ["markings", "markings", "marks"]]:
 		var fs := data.f(spec[0])
 		m.set_shader_parameter(spec[2] + "_tex", FeatureTextures.get_texture(spec[1], fs.id, fs.color))

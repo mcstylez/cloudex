@@ -31,7 +31,7 @@ static func get_image(cat: String, id: String, color := Color.WHITE, state := "o
 			img = AccessoryArt.beard(d)
 		"cheeks":
 			img = AccessoryArt.cheeks(d)
-		"tattoos", "markings":
+		"tattoos", "markings", "wrinkles":
 			var cv := PixelCanvas.new(64, 64, Color(0, 0, 0, 0), 3)
 			OpsPainter.paint(cv, d.get("ops", []), OpsPainter.palette(color, color, Color.WHITE))
 			img = cv.img

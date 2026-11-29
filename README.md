@@ -23,9 +23,9 @@ Open the folder in **Godot 4.3+** and press Play. The project opens straight int
 ## Controls
 
 - **Drag** the left preview to spin the character. It turns back to face you when you edit the face.
-- **Steps** (gold arrows on the top bar): Step 1 Body (sliders, face shape, hair, eyebrows, eyes, nose, mouth), Step 2 Clothes & Accessories, Step 3 Traits, Step 4 Name. NEXT on the Name step adds the character and opens **the field**.
+- **Steps** (gold arrows on the top bar): Step 1 Body (gender + sliders, face shape, hair, eyebrows, eyes, nose, mouth, face details: beard, moustache, wrinkles, tattoos, marks, mole, cheeks), Step 2 Clothes & Accessories, Step 3 Traits, Step 4 Name. NEXT on the Name step adds the character and opens **the field**.
 - **Gender**: male or female (always one of the two), chosen on the Body page.
-- **Gear** (Step 2, not used by gameplay yet): 5 backpacks (school bag, hiking pack, jetpack with flickering flames, teddy pack, flapping fairy wings), 5 weapons with attack animations (sword and frying pan swing; toy blaster, water pistol and magic wand shoot projectiles; press TRY IT!), and 4 pets (cat, dog, bunny, duckling) that stand beside the character and follow them in the field.
+- **Gear** (Step 2, not used by gameplay yet): 5 weapons with attack animations (sword and frying pan swing; toy blaster, water pistol and magic wand shoot projectiles; press TRY IT!), and 4 pets (cat, dog, bunny, duckling) that stand beside the character and follow them in the field.
 - **Custom colour**: every colour row has a CUSTOM COLOUR mixer (hue / saturation / brightness).
 - **The field** (`scenes/field/CharacterField.tscn`): every saved character walks, runs, sits down and stops to look at the camera; pets follow their owners and armed characters try out their weapons. Tap/click one and it falls over and an overview card opens (outfit, traits, stat totals) with **EDIT** to reopen them in the creator. **NEW CHARACTER** starts a fresh one.
 - **Tabs**: the categories of the current step.
@@ -48,10 +48,10 @@ Open the folder in **Godot 4.3+** and press Play. The project opens straight int
 | Tops / bottoms | 30 / 6 |
 | Gear: backpacks / weapons / pets | 5 / 5 / 4 |
 | Traits | 60 (incl. 20 quirks with interaction flags) |
-| Tattoos / markings | 11 / 12 (+ None) |
+| Wrinkles / tattoos / markings | 9 / 11 / 12 (+ None) |
 | Head shapes | 14 |
 | Hairstyles (real 3D geometry) | 39 |
-| Eyes | 28 |
+| Eyes | 38 (10 classic Mii-style + 28) |
 | Eyebrows | 22 |
 | Noses | 19 |
 | Mouths | 26 |
@@ -77,7 +77,7 @@ scripts/characters/
   BodyBuilder.gd            pixel-textured torso + trouser nub, floating head gap, low-poly mitten hands
   GlassesBuilder.gd         3D glasses on a plane in front of the face (no clipping), attached to the head joint
   HatBuilder.gd             3D hats fitted to the head shape; a hat replaces the hair
-  GearBuilder.gd            backpacks, weapons and pets (rounded primitives, vertex colours)
+  GearBuilder.gd            weapons and pets (rounded primitives, vertex colours); backpack models kept but switched off (CharacterBuilder.BACKPACKS_ENABLED)
   Projectile.gd             shots fired by blasters, water pistols and wands
   TraitSystem.gd            trait rules, totals and flags (e.g. charm_immune) for future gameplay
   art/OpsPainter.gd         runs the vector drawing programs stored in the JSON (clothes, tattoos, markings)

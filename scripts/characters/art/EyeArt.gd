@@ -41,8 +41,9 @@ static func draw(d: Dictionary, iris_col: Color, state := "open") -> Image:
 	var bot := _g(d, "bot", 6)
 	var tilt := deg_to_rad(_g(d, "tilt", 0))
 	var pu := _g(d, "pu", 0.6)
-	var uth := _g(d, "uth", 3.2)
-	var lth := _g(d, "lth", 1.9)
+	var mii: bool = d.get("style", "") == "mii"  # classic Mii-style: thin, even outline
+	var uth := _g(d, "uth", 1.9 if mii else 3.2)
+	var lth := _g(d, "lth", 1.4 if mii else 1.9)
 
 	if state == "blink" and kind in ["open", "dot"]:
 		var pts := _curve(cx, cy + bot * 0.35, w * 0.95, -2.0, tilt, 13, 0.8)
@@ -102,9 +103,9 @@ static func draw(d: Dictionary, iris_col: Color, state := "open") -> Image:
 		return inside.call(p) and below_lid.call(p)
 	var box := Rect2(cx - w - 3, cy - top - 4, w * 2 + 6, top + bot + 8)
 
-	# sclera + soft shadow under the lid
+	# sclera + soft shadow under the lid (not on the cleaner Mii-style eyes)
 	cv.fill_where(WHITE, inside, box)
-	cv.fill_where(Color(0.78, 0.8, 0.88, 0.7), func(p: Vector2) -> bool:
+	cv.fill_where(Color(0.78, 0.8, 0.88, 0.0 if mii else 0.7), func(p: Vector2) -> bool:
 		if not vis.call(p):
 			return false
 		var q: Vector2 = inv.call(p)
@@ -113,8 +114,10 @@ static func draw(d: Dictionary, iris_col: Color, state := "open") -> Image:
 	# iris: dark rim, vertical gradient, pupil, highlights
 	var ic: Vector2 = rot.call(Vector2(icx, icy))
 	cv.ellipse(ic.x, ic.y, ir, ir, iris_col.darkened(0.55), vis)
-	var bands := 6
-	for i in bands:
+	var bands := 1 if mii else 6
+	if mii:
+		cv.ellipse(ic.x, ic.y, ir - 0.6, ir - 0.6, iris_col, vis)
+	for i in (0 if mii else bands):
 		var t := float(i) / (bands - 1)
 		var col := iris_col.darkened(0.3).lerp(iris_col.lightened(0.25), t)
 		cv.ellipse(ic.x, ic.y, ir - 0.8, ir - 0.8, col, func(p: Vector2) -> bool:
@@ -123,7 +126,7 @@ static func draw(d: Dictionary, iris_col: Color, state := "open") -> Image:
 	var lid_y: float = lidline.call((ic.x - cx) / w) if lid > 0.0 else upper.call((ic.x - cx) / w)
 	var hy := maxf(lid_y + 1.8, ic.y - ir * 0.5)
 	var hl := int(_g(d, "hl", 1))
-	cv.ellipse(ic.x - ir * 0.38, hy, 1.4, 1.2, WHITE, vis)
+	cv.ellipse(ic.x - ir * 0.38, hy, 1.9 if mii else 1.4, 1.7 if mii else 1.2, WHITE, vis)
 	if hl >= 1:
 		cv.ellipse(ic.x + ir * 0.42, ic.y + ir * 0.38, 0.75, 0.75, Color(1, 1, 1, 0.9), vis)
 	if hl >= 3:
@@ -140,8 +143,8 @@ static func draw(d: Dictionary, iris_col: Color, state := "open") -> Image:
 		var u := -1.0 + 2.0 * i / 16.0
 		up_pts.append(rot.call(Vector2(cx + u * w, upper.call(u))))
 		lo_pts.append(rot.call(Vector2(cx + u * w, lower.call(u))))
-		uths.append(lerpf(uth * 0.6, uth, pow(1.0 - absf(u), 0.5)))
-		lths.append(lerpf(lth * 0.5, lth, pow(1.0 - absf(u), 0.6)))
+		uths.append(lerpf(uth * (0.85 if mii else 0.6), uth, pow(1.0 - absf(u), 0.5)))
+		lths.append(lerpf(lth * (0.8 if mii else 0.5), lth, pow(1.0 - absf(u), 0.6)))
 	cv.stroke(up_pts, uths, INK)
 	if int(_g(d, "lower", 1)) == 1:
 		cv.stroke(lo_pts, lths, INK)

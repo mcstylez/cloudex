@@ -317,7 +317,8 @@ Art.lashes = (cv, d, cx, cy, w, tilt, top = 0) => {
 };
 Art.eye = (d, iris, state = "open") => {
   const cv = new PC(32, 32, null, 4), kind = d.kind || "open", cx = 16, cy = 16, g = (k, v) => d[k] ?? v;
-  const w = g("w", 12), top = g("top", 8), bot = g("bot", 6), tilt = g("tilt", 0) * Math.PI / 180, pu = g("pu", .6), uth = g("uth", 3.2), lth = g("lth", 1.9);
+  const mii = d.style === "mii"; // classic Mii-style: thin, even outline
+  const w = g("w", 12), top = g("top", 8), bot = g("bot", 6), tilt = g("tilt", 0) * Math.PI / 180, pu = g("pu", .6), uth = g("uth", mii ? 1.9 : 3.2), lth = g("lth", mii ? 1.4 : 1.9);
   if (state === "blink" && (kind === "open" || kind === "dot")) { cv.stroke(Art.curve(cx, cy + bot*.35, w*.95, -2, tilt, 13, .8), uth, INK); Art.lashes(cv, d, cx, cy + bot*.35, w*.95, tilt); return cv; }
   if (kind === "dot") { cv.ellipse(cx, cy, w, top, INK); cv.ellipse(cx - w*.35, cy - top*.45, w*.28, w*.28, WHITE); return cv; }
   if (kind === "arc_up") { cv.stroke(Art.curve(cx, cy + 3, w, top*.8, tilt, 15, .7), uth, INK); return cv; }
@@ -333,18 +334,19 @@ Art.eye = (d, iris, state = "open") => {
   const belowLid = (x, y) => { const p = inv(x, y); return p[1] > lidline((p[0]-cx)/w); };
   const vis = (x, y) => inside(x, y) && belowLid(x, y), box = [cx - w - 3, cy - top - 4, w*2 + 6, top + bot + 8];
   cv.fillWhere(WHITE, inside, box);
-  cv.fillWhere([.78,.8,.88,.7], (x, y) => { if (!vis(x, y)) return false; const q = inv(x, y), u = (q[0]-cx)/w; return q[1] < (lid > 0 ? lidline(u) : upper(u)) + 1.6; }, box);
+  if (!mii) cv.fillWhere([.78,.8,.88,.7], (x, y) => { if (!vis(x, y)) return false; const q = inv(x, y), u = (q[0]-cx)/w; return q[1] < (lid > 0 ? lidline(u) : upper(u)) + 1.6; }, box);
   const ic = rot([icx, icy]);
   cv.ellipse(ic[0], ic[1], ir, ir, darken(iris, .55), vis);
-  for (let i = 0; i < 6; i++) { const t = i / 5, col = lerpC(darken(iris, .3), lighten(iris, .25), t); cv.ellipse(ic[0], ic[1], ir - .8, ir - .8, col, (x, y) => vis(x, y) && y >= ic[1] - ir + 2*ir*t*.85); }
+  if (mii) cv.ellipse(ic[0], ic[1], ir - .6, ir - .6, iris, vis);
+  for (let i = 0; i < (mii ? 0 : 6); i++) { const t = i / 5, col = lerpC(darken(iris, .3), lighten(iris, .25), t); cv.ellipse(ic[0], ic[1], ir - .8, ir - .8, col, (x, y) => vis(x, y) && y >= ic[1] - ir + 2*ir*t*.85); }
   cv.ellipse(ic[0], ic[1], pr, pr, INK, vis);
   const lidY = lid > 0 ? lidline((ic[0]-cx)/w) : upper((ic[0]-cx)/w), hy = Math.max(lidY + 1.8, ic[1] - ir*.5), hl = g("hl", 1);
-  cv.ellipse(ic[0] - ir*.38, hy, 1.4, 1.2, WHITE, vis);
+  cv.ellipse(ic[0] - ir*.38, hy, mii ? 1.9 : 1.4, mii ? 1.7 : 1.2, WHITE, vis);
   if (hl >= 1) cv.ellipse(ic[0] + ir*.42, ic[1] + ir*.38, .75, .75, [1,1,1,.9], vis);
   if (hl >= 3) cv.ellipse(ic[0] - ir*.05, hy + 1.2, .6, .6, WHITE, vis);
   if (lid > 0) cv.fillWhere(INK, (x, y) => inside(x, y) && !belowLid(x, y), box);
   const up = [], lo = [], uths = [], lths = [];
-  for (let i = 0; i < 17; i++) { const u = -1 + 2*i/16; up.push(rot([cx + u*w, upper(u)])); lo.push(rot([cx + u*w, lower(u)])); uths.push(lerp(uth*.6, uth, Math.pow(1 - Math.abs(u), .5))); lths.push(lerp(lth*.5, lth, Math.pow(1 - Math.abs(u), .6))); }
+  for (let i = 0; i < 17; i++) { const u = -1 + 2*i/16; up.push(rot([cx + u*w, upper(u)])); lo.push(rot([cx + u*w, lower(u)])); uths.push(lerp(uth*(mii ? .85 : .6), uth, Math.pow(1 - Math.abs(u), .5))); lths.push(lerp(lth*(mii ? .8 : .5), lth, Math.pow(1 - Math.abs(u), .6))); }
   cv.stroke(up, uths, INK); if (g("lower", 1) === 1) cv.stroke(lo, lths, INK);
   cv.stroke([up[0], rot([cx - w - 1.8, cy - .6])], [uth*.7, .6], INK);
   Art.lashes(cv, d, cx, cy, w, tilt, top);
@@ -425,7 +427,7 @@ Art.cheeks = d => {
   return cv;
 };
 Art.facemark = (d, c) => { const cv = new PC(64, 64, null, 3); Ops.paint(cv, d.ops || [], Ops.palette(toHex(c), toHex(c), "#ffffff")); return cv; };
-const ART_FN = { tattoos: (d, c) => Art.facemark(d, c), markings: (d, c) => Art.facemark(d, c), eyes: (d, c, s) => Art.eye(d, c, s), eyebrows: d => Art.brow(d), noses: d => Art.nose(d), mouths: (d, c) => Art.mouth(d, c),
+const ART_FN = { wrinkles: (d, c) => Art.facemark(d, c), tattoos: (d, c) => Art.facemark(d, c), markings: (d, c) => Art.facemark(d, c), eyes: (d, c, s) => Art.eye(d, c, s), eyebrows: d => Art.brow(d), noses: d => Art.nose(d), mouths: (d, c) => Art.mouth(d, c),
   glasses: (d, c) => Art.glasses(d, c), mustaches: d => Art.mustache(d), beards: d => Art.beard(d), cheeks: d => Art.cheeks(d) };
 const artCache = new Map();
 function featureArt(cat, id, color = WHITE, state = "open") {
@@ -483,9 +485,9 @@ function traitIcon(id, size = 36) {
 // Character data (same JSON save format as the Godot project)
 // ======================================================================
 const SLOTS = { head: "head_shapes", hair: "hairstyles", eyebrows: "eyebrows", eyes: "eyes", nose: "noses", mouth: "mouths",
-  glasses: "glasses", mustache: "mustaches", beard: "beards", mole: "moles", cheeks: "cheeks", top: "tops", bottom: "bottoms", hat: "hats", tattoo: "tattoos", markings: "markings", backpack: "backpacks", weapon: "weapons", pet: "pets" };
+  glasses: "glasses", mustache: "mustaches", beard: "beards", mole: "moles", cheeks: "cheeks", top: "tops", bottom: "bottoms", hat: "hats", tattoo: "tattoos", markings: "markings", backpack: "backpacks", weapon: "weapons", pet: "pets", wrinkles: "wrinkles" };
 const DEF_COL = { head: "#ffe6cf", hair: "#c47a1e", eyebrows: "#8a5a2a", eyes: "#2f74d8", nose: "#000000", mouth: "#1a1412",
-  glasses: "#1b1512", mustache: "#c47a1e", beard: "#c47a1e", mole: "#000000", cheeks: "#000000", top: "#f4f4ee", bottom: "#2a2a30", hat: "#e0302a", tattoo: "#1e2a4a", markings: "#e0302a", backpack: "#e0302a", weapon: "#2a50c0", pet: "#f28a1c" };
+  glasses: "#1b1512", mustache: "#c47a1e", beard: "#c47a1e", mole: "#000000", cheeks: "#000000", top: "#f4f4ee", bottom: "#2a2a30", hat: "#e0302a", tattoo: "#1e2a4a", markings: "#e0302a", backpack: "#e0302a", weapon: "#2a50c0", pet: "#f28a1c", wrinkles: "#000000" };
 const DEF_COL2 = { top: "#2a50c0", bottom: "#7a4a22", hat: "#f4f4ee", backpack: "#f2d02c", weapon: "#f2d02c" };
 const LIMITS = { x: [-10, 10], y: [-12, 12], spacing: [-8, 10], scale: [-6, 6], stretch: [-6, 6], rot: [-8, 8], asym: [-6, 6] };
 const uid = () => (Date.now() >>> 0).toString(16).padStart(8, "0") + Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, "0");
@@ -529,7 +531,6 @@ function randomCharacter() {
   c.gender = Math.random() < .5 ? "male" : "female";
   if (Math.random() < .3) { F.pet.id = pick(DB.pets.items.slice(1)).id; F.pet.color = pick(PAL.pets); }
   if (Math.random() < .3) F.weapon.id = pick(DB.weapons.items.slice(1)).id;
-  if (Math.random() < .3) F.backpack.id = pick(DB.backpacks.items.slice(1)).id;
   F.top.id = pick(DB.tops.items).id; F.top.color = pick(PAL.clothing); F.top.color2 = pick(PAL.clothing);
   F.bottom.id = pick(DB.bottoms.items).id; F.bottom.color = pick(PAL.trousers); c.body.height = Math.floor(Math.random()*7) - 3; c.body.width = Math.floor(Math.random()*7) - 3;
   return c;
@@ -954,6 +955,7 @@ Gear.pet = (d, col) => {
   }
   const out = { body: MK.build(p), tail: MK.build(t), tailPos }; Gear.cache.set(k, out); return out;
 };
+const BACKPACKS_ENABLED = false;
 const vcolMat = () => matte("#ffffff", true);
 function wingMat() { if (!matCache.has("wing")) { const m = matte("#ffffff", true).clone(); m.transparent = true; m.uniforms = THREE.UniformsUtils.clone(m.uniforms); m.fragmentShader = m.fragmentShader.replace("gl_FragColor = vec4(shade(a, n), 1.0);", "gl_FragColor = vec4(shade(a, n), 0.75);"); m.depthWrite = false; matCache.set("wing", m); } return matCache.get("wing"); }
 // projectiles fired by blasters, water pistols and wands
@@ -983,8 +985,8 @@ function featTex(cat, id, color = WHITE, state = "open") {
 }
 const FACE_FS = LIGHT + `
 uniform vec3 skin, browCol, noseCol, hairCol;
-uniform sampler2D eyeT, browT, noseT, mouthT, glassT, mustT, beardT, cheekT, tatT, markT;
-uniform vec4 eyeXf, browXf, noseXf, mouthXf, glassXf, mustXf, beardXf, cheekXf, moleXf, tatXf, markXf;
+uniform sampler2D eyeT, browT, noseT, mouthT, glassT, mustT, beardT, cheekT, tatT, markT, wrinT;
+uniform vec4 eyeXf, browXf, noseXf, mouthXf, glassXf, mustXf, beardXf, cheekXf, moleXf, tatXf, markXf, wrinXf;
 uniform float eyeRot, browRot, noseRot, mouthRot; uniform vec2 eyeAsym, browAsym;
 varying vec3 lp; varying vec3 ln; varying vec3 vN;
 vec4 feat(sampler2D t, vec2 p, vec2 c, vec2 s, float r, bool m) {
@@ -1002,6 +1004,7 @@ void main() {
     c = feat(cheekT, p, vec2(-cheekXf.x, cheekXf.y), cheekXf.zw, 0.0, false); col = mix(col, c.rgb, c.a*fr);
     c = feat(cheekT, p, vec2(cheekXf.x, cheekXf.y), cheekXf.zw, 0.0, true); col = mix(col, c.rgb, c.a*fr);
     if (moleXf.w > 0.5) { vec2 q = floor(p * 72.0) / 72.0; if (distance(q, moleXf.xy) < moleXf.z) col = mix(col, vec3(0.16, 0.1, 0.08), fr); }
+    c = feat(wrinT, p, wrinXf.xy, wrinXf.zw, 0.0, false); col = mix(col, c.rgb, c.a*fr*.8);
     c = feat(tatT, p, tatXf.xy, tatXf.zw, 0.0, false); col = mix(col, c.rgb, c.a*fr*.92);
     c = feat(markT, p, markXf.xy, markXf.zw, 0.0, false); col = mix(col, c.rgb, c.a*fr);
     c = feat(beardT, p, beardXf.xy, beardXf.zw, 0.0, false); col = mix(col, hairCol, c.a * smoothstep(-0.2, 0.2, ln.z));
@@ -1021,8 +1024,8 @@ void main() { lp = position; ln = normal; vN = normalize(mat3(modelMatrix) * nor
 function faceMaterial() {
   const u = { lightDir: { value: LIGHT_DIR } };
   for (const k of ["skin", "browCol", "noseCol", "hairCol"]) u[k] = { value: new THREE.Color() };
-  for (const k of ["eyeT", "browT", "noseT", "mouthT", "glassT", "mustT", "beardT", "cheekT", "tatT", "markT"]) u[k] = { value: null };
-  for (const k of ["eyeXf", "browXf", "noseXf", "mouthXf", "glassXf", "mustXf", "beardXf", "cheekXf", "moleXf", "tatXf", "markXf"]) u[k] = { value: new THREE.Vector4() };
+  for (const k of ["eyeT", "browT", "noseT", "mouthT", "glassT", "mustT", "beardT", "cheekT", "tatT", "markT", "wrinT"]) u[k] = { value: null };
+  for (const k of ["eyeXf", "browXf", "noseXf", "mouthXf", "glassXf", "mustXf", "beardXf", "cheekXf", "moleXf", "tatXf", "markXf", "wrinXf"]) u[k] = { value: new THREE.Vector4() };
   for (const k of ["eyeRot", "browRot", "noseRot", "mouthRot"]) u[k] = { value: 0 };
   u.eyeAsym = { value: new THREE.Vector2() }; u.browAsym = { value: new THREE.Vector2() };
   return new THREE.ShaderMaterial({ uniforms: u, vertexShader: FACE_VS, fragmentShader: FACE_FS });
@@ -1094,7 +1097,7 @@ class Character {
     const F = c.features; this.flame = this.wings = null; this.weapon = null;
     if (this.pet) { this.root.remove(this.pet); this.pet = null; }
     const bd = getDef("backpacks", F.backpack.id);
-    if (bd.kind !== "none") {
+    if (BACKPACKS_ENABLED && bd.kind !== "none") { // backpacks are switched off for now; models kept in Gear.backpack
       const g = Gear.backpack(bd, F.backpack.color, F.backpack.color2); this.attach("Chest", g.main, vcolMat());
       if (g.flame) this.flame = this.attach("Chest", g.flame, vcolMat());
       if (g.wingL) this.wings = [this.attach("Chest", g.wingL, wingMat(), [0, .05, -.27]), this.attach("Chest", g.wingR, wingMat(), [0, .05, -.27])];
@@ -1139,6 +1142,7 @@ class Character {
     u.glassT.value = featTex("glasses", "glasses_none", hex(g.color)); const gx = single(FL.GLASSES, g); gx.y += FL.SY * e.y; u.glassXf.value = gx;
     u.mustT.value = featTex("mustaches", F.mustache.id); u.mustXf.value = single(FL.MUSTACHE, F.mustache);
     u.beardT.value = featTex("beards", F.beard.id); u.beardXf.value = single(FL.BEARD, F.beard);
+    u.wrinT.value = featTex("wrinkles", F.wrinkles.id, darken(skin, .38)); u.wrinXf.value = single(FL.FACEMARK, F.wrinkles);
     u.tatT.value = featTex("tattoos", F.tattoo.id, hex(F.tattoo.color)); u.tatXf.value = single(FL.FACEMARK, F.tattoo);
     u.markT.value = featTex("markings", F.markings.id, hex(F.markings.color)); u.markXf.value = single(FL.FACEMARK, F.markings);
     u.cheekT.value = featTex("cheeks", F.cheeks.id); u.cheekXf.value = paired(FL.CHEEKS, F.cheeks);
@@ -1206,6 +1210,7 @@ function tabIcon(name) {
   else if (name === "glasses") { for (const x of [4.4, 11.6]) { cv.ellipse(x, 8.5, 3.3, 3, [.6,.82,.95,.6]); cv.ellipseRing(x, 8.5, 3.3, 3, 1.1, ink); } cv.stroke([[7.6,8],[8,7.2],[8.4,8]], .9, ink); }
   else if (name === "body") { cv.ellipse(8, 4, 3.4, 3.4, skin); cv.ellipseRing(8, 4, 3.4, 3.4, .9, ink); const t = [[5,8.4],[11,8.4],[11.6,13.2],[4.4,13.2]]; cv.polygon(t, WHITE); cv.stroke(closed(t), .9, ink); for (const x of [2.6, 13.4]) { cv.ellipse(x, 11.6, 1.4, 1.4, skin); cv.ellipseRing(x, 11.6, 1.4, 1.4, .7, ink); } cv.rect(5, 13, 6, 2, ink); }
   else if (name === "shirt") { const sh = [[5.5,2],[7,2.6],[9,2.6],[10.5,2],[15,5.2],[13.2,8],[11.6,7],[11.6,14.4],[4.4,14.4],[4.4,7],[2.8,8],[1,5.2]]; cv.polygon(sh, WHITE); cv.fillWhere(blue, (x, y) => PC.inPoly(x, y, sh) && y % 3 < 1.2 && y > 6); cv.stroke(closed(sh), 1, ink); }
+  else if (name === "beard") { cv.ellipse(8, 6.5, 5, 5.6, skin); const bd = [[2.8,6],[4,11],[8,15],[12,11],[13.2,6],[11,9],[5,9]]; cv.polygon(bd, hex("#8a4f1c")); cv.stroke([[5.4,9.2],[8,8.4],[10.6,9.2]], 1, hex("#6a3a10")); cv.ellipse(6, 5.5, .7, .8, ink); cv.ellipse(10, 5.5, .7, .8, ink); cv.stroke(closed(bd), .8, ink); cv.ellipseRing(8, 6.5, 5, 5.6, .8, ink); }
   else if (name === "gear") { const b = [[3.5,5],[12.5,5],[13,14.5],[3,14.5]]; cv.polygon(b, hex("#e0302a")); cv.polygon([[3.5,5],[12.5,5],[12.5,8.5],[3.5,8.5]], hex("#f2d02c")); cv.stroke([[5.5,5],[6,2],[10,2],[10.5,5]], 1, ink); cv.stroke(closed(b), 1, ink); }
   else if (name === "name") { const r = [[1.5,4],[14.5,4],[14.5,12],[1.5,12]]; cv.polygon(r, WHITE); cv.stroke(closed(r), 1, ink); cv.stroke([[4,9.6],[5.4,6.4],[6.8,9.6]], .9, ink); cv.stroke([[4.6,8.4],[6.2,8.4]], .7, ink); cv.stroke([[8.4,6.4],[8.4,9.6],[10.4,9.6]], .9, ink); cv.stroke([[12,6],[12,10]], .8, blue); }
   else if (name === "traits") { const st = []; for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + Math.PI*i/5, r = i % 2 === 0 ? 6.6 : 2.8; st.push([8 + Math.cos(a)*r, 8.6 + Math.sin(a)*r]); } cv.polygon(st, hex("#e6b52c")); cv.stroke(closed(st), .9, ink); }
@@ -1289,6 +1294,7 @@ function optionIcon(lib, id) {
     case "moles": return moleURL(id);
     case "tattoos": return faceMarkURL("tattoos", id, F.tattoo.color, F.head.color);
     case "markings": return faceMarkURL("markings", id, F.markings.color, F.head.color);
+    case "wrinkles": return faceMarkURL("wrinkles", id, toHex(darken(hex(F.head.color), .45)), F.head.color);
     case "backpacks": case "weapons": case "pets": return gearURL(lib, id);
     case "hats": return hatURL(getDef("hats", id), F.hat.color, F.hat.color2);
     case "tops": return Cloth.iconURL(getDef("tops", id), true, F.top.color, F.top.color2, F.head.color);
@@ -1314,27 +1320,28 @@ const CATS = [
   { name: "EYES", tab: "eye", pages: [{ name: "Type", grid: { lib: "eyes", slot: "eyes" }, palette: { name: "eyes", target: "eyes" }, adjust: { slot: "eyes", actions: RS }, sliders: PS }] },
   { name: "NOSE", tab: "nose", pages: [{ name: "Type", grid: { lib: "noses", slot: "nose" }, adjust: { slot: "nose", actions: RS }, sliders: SS }] },
   { name: "MOUTH", tab: "mouth", pages: [{ name: "Type", grid: { lib: "mouths", slot: "mouth" }, palette: { name: "lips", target: "mouth" }, adjust: { slot: "mouth", actions: RS }, sliders: SS }] },
+  { name: "FACE DETAILS", tab: "beard", pages: [
+    { name: "Beard", grid: { lib: "beards", slot: "beard" }, palette: { name: "hair", target: "facial_hair" }, adjust: { slot: "beard", actions: RS }, sliders: BS },
+    { name: "Tache", grid: { lib: "mustaches", slot: "mustache" }, palette: { name: "hair", target: "facial_hair" }, adjust: { slot: "mustache", actions: RS }, sliders: BS },
+    { name: "Wrinkle", grid: { lib: "wrinkles", slot: "wrinkles" }, adjust: { slot: "wrinkles", actions: RS }, sliders: MS },
+    { name: "Tattoo", grid: { lib: "tattoos", slot: "tattoo" }, palette: { name: "ink", target: "tattoo" }, adjust: { slot: "tattoo", actions: RS }, sliders: MS },
+    { name: "Marks", grid: { lib: "markings", slot: "markings" }, palette: { name: "ink", target: "markings" }, adjust: { slot: "markings", actions: RS }, sliders: MS },
+    { name: "Mole", grid: { lib: "moles", slot: "mole" }, adjust: { slot: "mole", actions: RS }, sliders: MS },
+    { name: "Cheek", grid: { lib: "cheeks", slot: "cheeks" }, adjust: { slot: "cheeks", actions: RS }, sliders: CS }] },
   { name: "CLOTHES", tab: "shirt", pages: [
     { name: "Top", grid: { lib: "tops", slot: "top" }, palette: { name: "clothing", target: "top" }, palette2: { name: "clothing", target: "top2" } },
     { name: "Bottom", grid: { lib: "bottoms", slot: "bottom" }, palette: { name: "trousers", target: "bottom" }, palette2: { name: "clothing", target: "bottom2" } },
     { name: "Hem", custom: "swatch", palette: { name: "shoes", target: "shoes" } }] },
   { name: "ACCESSORIES", tab: "glasses", pages: [
     { name: "Hat", grid: { lib: "hats", slot: "hat" }, palette: { name: "hats", target: "hat" }, palette2: { name: "hats", target: "hat2" }, adjust: { slot: "hat", actions: RS }, sliders: [["SIZE", "scale"], ["UP/DOWN", "y"]] },
-    { name: "Glasses", grid: { lib: "glasses", slot: "glasses" }, palette: { name: "glasses", target: "glasses" }, adjust: { slot: "glasses", actions: RS }, sliders: BS },
-    { name: "Tache", grid: { lib: "mustaches", slot: "mustache" }, palette: { name: "hair", target: "facial_hair" }, adjust: { slot: "mustache", actions: RS }, sliders: BS },
-    { name: "Beard", grid: { lib: "beards", slot: "beard" }, palette: { name: "hair", target: "facial_hair" }, adjust: { slot: "beard", actions: RS }, sliders: BS },
-    { name: "Tattoo", grid: { lib: "tattoos", slot: "tattoo" }, palette: { name: "ink", target: "tattoo" }, adjust: { slot: "tattoo", actions: RS }, sliders: MS },
-    { name: "Marks", grid: { lib: "markings", slot: "markings" }, palette: { name: "ink", target: "markings" }, adjust: { slot: "markings", actions: RS }, sliders: MS },
-    { name: "Mole", grid: { lib: "moles", slot: "mole" }, adjust: { slot: "mole", actions: RS }, sliders: MS },
-    { name: "Cheek", grid: { lib: "cheeks", slot: "cheeks" }, adjust: { slot: "cheeks", actions: RS }, sliders: CS }] },
+    { name: "Glasses", grid: { lib: "glasses", slot: "glasses" }, palette: { name: "glasses", target: "glasses" }, adjust: { slot: "glasses", actions: RS }, sliders: BS }] },
   { name: "GEAR", tab: "gear", pages: [
-    { name: "Backpack", grid: { lib: "backpacks", slot: "backpack" }, palette: { name: "gear", target: "backpack" }, palette2: { name: "gear", target: "backpack2" } },
     { name: "Weapon", grid: { lib: "weapons", slot: "weapon" }, palette: { name: "gear", target: "weapon" }, palette2: { name: "gear", target: "weapon2" }, tryIt: true },
     { name: "Pet", grid: { lib: "pets", slot: "pet" }, palette: { name: "pets", target: "pet" } }] },
   { name: "TRAITS", tab: "traits", pages: [{ name: "Traits", custom: "traits" }] },
   { name: "NAME", tab: "name", pages: [{ name: "Name", custom: "name" }] },
 ];
-const STEPS = [{ name: "STEP 1: BODY", cats: [0,1,2,3,4,5,6] }, { name: "STEP 2: CLOTHES & GEAR", cats: [7,8,9] }, { name: "STEP 3: TRAITS", cats: [10] }, { name: "STEP 4: NAME", cats: [11] }];
+const STEPS = [{ name: "STEP 1: BODY", cats: [0,1,2,3,4,5,6,7] }, { name: "STEP 2: CLOTHES & GEAR", cats: [8,9,10] }, { name: "STEP 3: TRAITS", cats: [11] }, { name: "STEP 4: NAME", cats: [12] }];
 const stepOf = ci => STEPS.findIndex(st => st.cats.includes(ci));
 CATS.forEach(c => c.pages.forEach((p, i) => p.color = p.tcat ? Traits.cat(p.tcat).color : C[i % C.length])); //PAGECOLORS
 const TIPS = { up: "Move up", down: "Move down", left: "Move left / closer", right: "Move right / apart", bigger: "Bigger", smaller: "Smaller", wider: "Wider", narrower: "Narrower",

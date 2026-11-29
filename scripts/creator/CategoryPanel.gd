@@ -33,21 +33,22 @@ const CATEGORIES := [
 		{"name": "Type", "color": C1, "grid": {"lib": "noses", "slot": "nose", "size": Vector2(34, 30)}, "adjust": {"slot": "nose", "actions": ["reset"]}, "sliders": SINGLE_SLIDERS}]},
 	{"id": "mouth", "name": "MOUTH", "tab": "mouth", "pages": [
 		{"name": "Type", "color": C1, "grid": {"lib": "mouths", "slot": "mouth", "size": Vector2(40, 26)}, "palette": {"name": "lips", "target": "mouth"}, "adjust": {"slot": "mouth", "actions": ["reset"]}, "sliders": SINGLE_SLIDERS}]},
+	{"id": "details", "name": "FACE DETAILS", "tab": "beard", "pages": [
+		{"name": "Beard", "color": C3, "grid": {"lib": "beards", "slot": "beard", "size": Vector2(40, 32)}, "palette": {"name": "hair", "target": "facial_hair"}, "adjust": {"slot": "beard", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
+		{"name": "Tache", "color": C2, "grid": {"lib": "mustaches", "slot": "mustache", "size": Vector2(46, 24)}, "palette": {"name": "hair", "target": "facial_hair"}, "adjust": {"slot": "mustache", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
+		{"name": "Wrinkle", "color": Color("b89a80"), "grid": {"lib": "wrinkles", "slot": "wrinkles", "size": Vector2(36, 36)}, "adjust": {"slot": "wrinkles", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
+		{"name": "Tattoo", "color": Color("6a8ad8"), "grid": {"lib": "tattoos", "slot": "tattoo", "size": Vector2(36, 36)}, "palette": {"name": "ink", "target": "tattoo"}, "adjust": {"slot": "tattoo", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
+		{"name": "Marks", "color": Color("d86a6a"), "grid": {"lib": "markings", "slot": "markings", "size": Vector2(36, 36)}, "palette": {"name": "ink", "target": "markings"}, "adjust": {"slot": "markings", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
+		{"name": "Mole", "color": C4, "grid": {"lib": "moles", "slot": "mole", "size": Vector2(34, 30)}, "adjust": {"slot": "mole", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
+		{"name": "Cheek", "color": C5, "grid": {"lib": "cheeks", "slot": "cheeks", "size": Vector2(34, 30)}, "adjust": {"slot": "cheeks", "actions": ["reset"]}, "sliders": CHEEK_SLIDERS}]},
 	{"id": "clothes", "name": "CLOTHES", "tab": "shirt", "pages": [
 		{"name": "Top", "color": C1, "grid": {"lib": "tops", "slot": "top", "size": Vector2(40, 34)}, "palette": {"name": "clothing", "target": "top"}, "palette2": {"name": "clothing", "target": "top2"}},
 		{"name": "Bottom", "color": C2, "grid": {"lib": "bottoms", "slot": "bottom", "size": Vector2(40, 34)}, "palette": {"name": "trousers", "target": "bottom"}, "palette2": {"name": "clothing", "target": "bottom2"}},
 		{"name": "Hem", "color": C3, "custom": "swatch_page", "palette": {"name": "shoes", "target": "shoes"}}]},
 	{"id": "extras", "name": "ACCESSORIES", "tab": "glasses", "pages": [
 		{"name": "Hat", "color": C5, "grid": {"lib": "hats", "slot": "hat", "size": Vector2(44, 34)}, "palette": {"name": "hats", "target": "hat"}, "palette2": {"name": "hats", "target": "hat2"}, "adjust": {"slot": "hat", "actions": ["reset"]}, "sliders": [["SIZE", "scale"], ["UP/DOWN", "y"]]},
-		{"name": "Glasses", "color": C1, "grid": {"lib": "glasses", "slot": "glasses", "size": Vector2(70, 28)}, "palette": {"name": "glasses", "target": "glasses"}, "adjust": {"slot": "glasses", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
-		{"name": "Tache", "color": C2, "grid": {"lib": "mustaches", "slot": "mustache", "size": Vector2(46, 24)}, "palette": {"name": "hair", "target": "facial_hair"}, "adjust": {"slot": "mustache", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
-		{"name": "Beard", "color": C3, "grid": {"lib": "beards", "slot": "beard", "size": Vector2(40, 32)}, "palette": {"name": "hair", "target": "facial_hair"}, "adjust": {"slot": "beard", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
-		{"name": "Tattoo", "color": Color("6a8ad8"), "grid": {"lib": "tattoos", "slot": "tattoo", "size": Vector2(36, 36)}, "palette": {"name": "ink", "target": "tattoo"}, "adjust": {"slot": "tattoo", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
-		{"name": "Marks", "color": Color("d86a6a"), "grid": {"lib": "markings", "slot": "markings", "size": Vector2(36, 36)}, "palette": {"name": "ink", "target": "markings"}, "adjust": {"slot": "markings", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
-		{"name": "Mole", "color": C4, "grid": {"lib": "moles", "slot": "mole", "size": Vector2(34, 30)}, "adjust": {"slot": "mole", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
-		{"name": "Cheek", "color": C5, "grid": {"lib": "cheeks", "slot": "cheeks", "size": Vector2(34, 30)}, "adjust": {"slot": "cheeks", "actions": ["reset"]}, "sliders": CHEEK_SLIDERS}]},
+		{"name": "Glasses", "color": C1, "grid": {"lib": "glasses", "slot": "glasses", "size": Vector2(70, 28)}, "palette": {"name": "glasses", "target": "glasses"}, "adjust": {"slot": "glasses", "actions": ["reset"]}, "sliders": BASIC_SLIDERS}]},
 	{"id": "gear", "name": "GEAR", "tab": "gear", "pages": [
-		{"name": "Backpack", "color": C1, "grid": {"lib": "backpacks", "slot": "backpack", "size": Vector2(40, 36)}, "palette": {"name": "gear", "target": "backpack"}, "palette2": {"name": "gear", "target": "backpack2"}},
 		{"name": "Weapon", "color": C2, "grid": {"lib": "weapons", "slot": "weapon", "size": Vector2(40, 36)}, "palette": {"name": "gear", "target": "weapon"}, "palette2": {"name": "gear", "target": "weapon2"}, "try": true},
 		{"name": "Pet", "color": C3, "grid": {"lib": "pets", "slot": "pet", "size": Vector2(40, 36)}, "palette": {"name": "pets", "target": "pet"}}]},
 	{"id": "traits", "name": "TRAITS", "tab": "traits", "pages": [
@@ -57,10 +58,10 @@ const CATEGORIES := [
 ]
 
 const STEPS := [
-	{"name": "STEP 1: BODY", "cats": [0, 1, 2, 3, 4, 5, 6]},
-	{"name": "STEP 2: CLOTHES & GEAR", "cats": [7, 8, 9]},
-	{"name": "STEP 3: TRAITS", "cats": [10]},
-	{"name": "STEP 4: NAME", "cats": [11]},
+	{"name": "STEP 1: BODY", "cats": [0, 1, 2, 3, 4, 5, 6, 7]},
+	{"name": "STEP 2: CLOTHES & GEAR", "cats": [8, 9, 10]},
+	{"name": "STEP 3: TRAITS", "cats": [11]},
+	{"name": "STEP 4: NAME", "cats": [12]},
 ]
 
 var ui: CreatorUI
@@ -214,6 +215,8 @@ func _fill_grid(g: Dictionary) -> void:
 				icon = Icons.gear(lib, id, d)
 			"tattoos", "markings":
 				icon = Icons.facemark(lib, id, d.f("tattoo" if lib == "tattoos" else "markings").color, d.skin_color)
+			"wrinkles":
+				icon = Icons.facemark(lib, id, d.skin_color.darkened(0.45), d.skin_color)
 			"hats":
 				icon = Icons.hat(it, d.f("hat").color, d.f("hat").color2)
 			"tops":
@@ -297,7 +300,7 @@ func on_data_changed(what: String) -> void:
 	var lib: String = page().get("grid", {}).get("lib", "")
 	if lib in ["tops", "bottoms", "hats", "backpacks", "weapons"]:
 		_update_palette2()
-	if (what == "eyes" and lib == "eyes") or (what == "head" and lib == "cheeks") or (what in ["top", "head"] and lib == "tops") or (what == "bottom" and lib == "bottoms") or (what == "hat" and lib == "hats") or (what in ["backpack", "weapon", "pet"] and lib in ["backpacks", "weapons", "pets"]) or (what == "tattoo" and lib == "tattoos") or (what == "markings" and lib == "markings") or (what == "head" and lib in ["tattoos", "markings"]):
+	if (what == "eyes" and lib == "eyes") or (what == "head" and lib == "cheeks") or (what in ["top", "head"] and lib == "tops") or (what == "bottom" and lib == "bottoms") or (what == "hat" and lib == "hats") or (what in ["backpack", "weapon", "pet"] and lib in ["backpacks", "weapons", "pets"]) or (what == "tattoo" and lib == "tattoos") or (what == "markings" and lib == "markings") or (what == "head" and lib in ["tattoos", "markings", "wrinkles"]):
 		_fill_grid(page()["grid"])
 	elif lib == "hairstyles" and what in ["hair", "head", "all"]:
 		_request_hair_thumbs(false)

@@ -137,7 +137,24 @@ MARKS = [
     {"id": "mark_bindi", "name": "Forehead Dot", "ops": [circ(32, 16, 1.6, "main")]},
     {"id": "mark_stripe", "name": "Nose Stripe", "ops": [rect(1, 33, 62, 2.4, "main")]},
 ]
+# wrinkles: drawn in "main", which the renderer sets to a darker shade of the skin
+W = "main"
+WRINKLES = [
+    {"id": "wrinkle_none", "name": "None", "ops": []},
+    {"id": "wrinkle_forehead", "name": "Forehead Lines", "ops": [line([[22, 9 + i * 2.6], [27, 8.2 + i * 2.6], [37, 8.2 + i * 2.6], [42, 9 + i * 2.6]], .6, W) for i in range(3)]},
+    {"id": "wrinkle_crowsfeet", "name": "Crow's Feet", "ops": [mirror(line([[8.6, 25], [5.6, 23.6]], .5, W), line([[8.6, 27.5], [5.2, 27.5]], .5, W), line([[8.6, 30], [5.6, 31.4]], .5, W))]},
+    {"id": "wrinkle_smile", "name": "Smile Lines", "ops": [mirror(line([[24, 39], [21.5, 44], [22, 49], [23.5, 52]], .7, W))]},
+    {"id": "wrinkle_bags", "name": "Eye Bags", "ops": [mirror(line([[12, 32.5], [15, 34], [20, 34], [23, 32.5]], .6, W), line([[13.5, 34.6], [17.6, 35.8], [21.5, 34.6]], .45, W))]},
+    {"id": "wrinkle_frown", "name": "Frown Lines", "ops": [line([[30.4, 17], [30.8, 21.5]], .6, W), line([[33.6, 17], [33.2, 21.5]], .6, W)]},
+    {"id": "wrinkle_cheek", "name": "Cheek Folds", "ops": [mirror(line([[11, 40], [13, 46], [16, 50]], .55, W))]},
+    {"id": "wrinkle_dimples", "name": "Dimples", "ops": [mirror(line([[21, 50], [21.6, 52.6]], .7, W))]},
+    {"id": "wrinkle_chin", "name": "Chin Crease", "ops": [line([[28, 57.5], [32, 58.6], [36, 57.5]], .6, W)]},
+    {"id": "wrinkle_aged", "name": "Well Aged", "ops": [line([[22, 9 + i * 2.6], [27, 8.2 + i * 2.6], [37, 8.2 + i * 2.6], [42, 9 + i * 2.6]], .55, W) for i in range(3)]
+        + [mirror(line([[8.6, 25], [5.6, 23.6]], .5, W), line([[8.6, 28], [5.2, 28]], .5, W), line([[24, 39], [21.5, 44], [22, 49], [23.5, 52]], .65, W), line([[12, 32.5], [15, 34], [20, 34], [23, 32.5]], .55, W))]},
+]
+
 acc = json.loads((defs / "accessories.json").read_text())
+acc["wrinkles"] = {"default": "wrinkle_none", "canvas": [64, 64], "note": "Face canvas like tattoos; drawn in a darker shade of the skin.", "items": WRINKLES}
 acc["tattoos"] = {"default": "tattoo_none", "canvas": [64, 64], "note": "Face canvas 64x64 over face x -0.8..0.8, y 0.65..-0.95. Tinted with the chosen colour (main).", "items": TATTOOS}
 acc["markings"] = {"default": "mark_none", "canvas": [64, 64], "note": "Like tattoos; some use fixed colours.", "items": MARKS}
 # extra facial hair (keeps existing ids)

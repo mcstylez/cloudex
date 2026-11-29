@@ -34,6 +34,8 @@ uniform sampler2D beard_tex : source_color, filter_linear_mipmap, repeat_disable
 uniform vec4 beard_xf = vec4(0.0, -0.66, 1.75, 1.3);
 uniform sampler2D cheek_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 cheek_xf = vec4(0.44, -0.28, 0.30, 0.30);
+uniform sampler2D wrinkle_tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec4 wrinkle_xf = vec4(0.0, -0.15, 1.6, 1.6);
 uniform sampler2D tattoo_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 tattoo_xf = vec4(0.0, -0.15, 1.6, 1.6);
 uniform sampler2D marks_tex : source_color, filter_linear_mipmap, repeat_disable;
@@ -89,7 +91,9 @@ void fragment() {
 			if (distance(q, mole_xf.xy) < mole_xf.z) { col = mix(col, vec3(0.16, 0.1, 0.08), front); }
 		}
 
-		// face tattoos and markings (full-face layers)
+		// wrinkles, face tattoos and markings (full-face layers)
+		c = feat(wrinkle_tex, p, wrinkle_xf.xy, wrinkle_xf.zw, 0.0, false);
+		col = over(col, c * vec4(1.0, 1.0, 1.0, front * 0.8));
 		c = feat(tattoo_tex, p, tattoo_xf.xy, tattoo_xf.zw, 0.0, false);
 		col = over(col, c * vec4(1.0, 1.0, 1.0, front * 0.92));
 		c = feat(marks_tex, p, marks_xf.xy, marks_xf.zw, 0.0, false);
