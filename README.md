@@ -175,7 +175,7 @@ PLAY AS ... (after choosing your character) or START GAME on the field opens the
 - **Door**: walk into the cabin door and it swings open, the screen fades and you are inside the 5 x 7 cabin. Walk out of the doorway to go back outside.
 - **Hammer (build mode)**: shows the grid. Tap something you've placed to MOVE, ROTATE or STORE it (inside it goes to the house storage, outside to the settlement storage). Place things from either storage; the ghost turns green where it fits. Arrow keys move it, R rotates and Enter places it. Wall items (the deer head) hang on walls. Works both inside and outside.
 - **Starting items**: inside you have 2 beds, a 2 x 1 stone fireplace (movable), a 3 x 2 rug (a floor item: furniture can stand on it), a deer head, a table, 2 chairs and a radio; outside you have a campfire, a lantern and 2 log seats.
-- **TouchAble phone** (clock always reads 12:00): the Inventory app shows what's in storage (house or settlement) under three tabs: Buildings, Food and Items. The Settings app picks one of three wallpapers (CC0 photos from the WordPress.org Photo Directory; see `assets/wallpapers/CREDITS.md`).
+- **TouchAble phone** (styled like an early iPhone: glossy black bezel, chrome rim, round home button, glossy icons on a glass dock; the clock always reads 12:00). **Oral** turns the phone sideways and shows who lives in your settlement: a Home page (residents, what each is doing and where, settlement news) and a profile tab per resident (about, traits with what they do, stats, trait notes, Friend Space, missions, and Find, which points them out). The rest: the Inventory app shows what's in storage (house or settlement) under three tabs: Buildings, Food and Items. The Settings app picks one of three wallpapers (CC0 photos from the WordPress.org Photo Directory; see `assets/wallpapers/CREDITS.md`).
 - **Menu (three lines)**: SETTINGS (autosave on/off, on a fixed schedule of every 1/2/5/10/15 minutes), SAVES (autosave plus 3 manual slots: save, load, delete) and RETURN TO MENU (autosaves first).
 - Models and layout are data: `tools/make_game.py` writes `data/game/homestead.json`, which both builds read. `scripts/game/WorldBuilder.gd` turns the parts into meshes; saves live in `user://game/` (web: localStorage).
 
@@ -188,3 +188,10 @@ Every homestead model (furniture, the cabin inside and out, the door and the thr
     bvenv/bin/python tools/blender/build_models.py fireplace  # just one
 
 It writes `data/game/meshes.json` (compact base64 meshes with vertex colours), which both the Godot game (`WorldBuilder.model()`) and the web build read. Fires (campfire, fireplace) are particle systems (`def.fire` in homestead.json), not models.
+
+
+## The settlement register (residents)
+Who lives in your settlement is stored with the game (`state.settlement`): residents with role, day joined, relations and missions, a dated news log, and unseen arrivals (shown as a badge on Oral). To add people later:
+- Godot: `homestead.join_resident(uid, "Settler")` (or `Settlement.join(state, uid, role)`), `Settlement.leave`, `Settlement.relate(state, a, b, 10)`, `Settlement.add_mission(state, uid, {"id": "wood", "title": "Gather wood"})`, `Settlement.finish_mission(...)`; listen with `Settlement.listeners`.
+- Web: `Settlement.join(uid, role)`, `Settlement.leave`, `Settlement.relate`, `Settlement.addMission`, `Settlement.finishMission`, `Settlement.listeners`.
+A newcomer pops up in Oral straight away with a NEW tag, a badge on the app icon and an alert.

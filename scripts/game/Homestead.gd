@@ -69,6 +69,9 @@ var phone_app := ""
 var phone_store := "house"
 var phone_tab := "items"
 var phone_wall := TextureRect.new()
+var phone_body: PanelContainer
+var phone_style: StyleBoxFlat
+var phone_home_btn: Button
 var _walls := {}
 var menu: PanelContainer
 var _thumbs := {}
@@ -162,6 +165,9 @@ func start(s: Dictionary, opening: bool) -> void:
 	player.scale = Vector3.ONE * float(D.get("character_scale", 0.42))
 	ppos = Vector2(float(state["pos"][0]), float(state["pos"][1])) * T
 	sit = {}
+	Settlement.ensure(state)
+	OralApp.tabs = []
+	OralApp.active = "home"
 	pdir = float(state.get("dir", 0.0))
 	_set_area(String(state.get("where", "outside")))
 	_close_build()
@@ -859,18 +865,17 @@ func _build_phone() -> void:
 	phone.visible = false
 	root_ui.add_child(phone)
 	var body := PanelContainer.new()
+	# early-iPhone body: glossy black glass with a chrome rim
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("9fdcff")
-	sb.border_color = Color("1e2a36")
-	sb.set_border_width_all(7)
-	sb.set_corner_radius_all(26)
-	sb.shadow_color = Color(0, 0, 0, 0.4)
-	sb.shadow_size = 12
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
+	sb.bg_color = Color("0a0a0c")
+	sb.border_color = Color("b8bcc4")
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(34)
+	sb.shadow_color = Color(0, 0, 0, 0.55)
+	sb.shadow_size = 16
 	body.add_theme_stylebox_override("panel", sb)
+	phone_body = body
+	phone_style = sb
 	body.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	body.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	body.offset_left = -120
@@ -883,15 +888,31 @@ func _build_phone() -> void:
 	phone_wall.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	phone_wall.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	phone_wall.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	phone_wall.offset_left = -12
-	phone_wall.offset_right = 12
-	phone_wall.offset_top = -10
-	phone_wall.offset_bottom = 10
 	stack.add_child(phone_wall)
 	phone_screen = VBoxContainer.new()
 	phone_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	phone_screen.add_theme_constant_override("separation", 5)
+	phone_screen.add_theme_constant_override("separation", 0)
 	stack.add_child(phone_screen)
+	# the round home button with its rounded-square mark
+	phone_home_btn = Button.new()
+	phone_home_btn.text = "▢"
+	phone_home_btn.focus_mode = Control.FOCUS_NONE
+	var hb := StyleBoxFlat.new()
+	hb.bg_color = Color("16161a")
+	hb.border_color = Color("2e2e34")
+	hb.set_border_width_all(2)
+	hb.set_corner_radius_all(20)
+	phone_home_btn.add_theme_stylebox_override("normal", hb)
+	phone_home_btn.add_theme_stylebox_override("hover", hb)
+	phone_home_btn.add_theme_stylebox_override("pressed", hb)
+	phone_home_btn.add_theme_color_override("font_color", Color("8a8a90"))
+	phone_home_btn.pressed.connect(func():
+		if phone_app != "":
+			phone_app = ""
+			_draw_phone()
+		else:
+			phone.visible = false)
+	phone.add_child(phone_home_btn)
 
 func _open_phone() -> void:
 	if busy:
@@ -906,41 +927,80 @@ func _draw_phone() -> void:
 		phone_screen.remove_child(c)
 		c.queue_free()
 	phone_wall.texture = _wallpaper(String(settings.get("wallpaper", "meadow")))
+	_layout_phone(phone_app == "oral")   # Oral turns the phone sideways
+	phone_wall.visible = phone_app == ""
+	# black glossy status bar: carrier, 12:00, battery
+	var sbar := PanelContainer.new()
+	var sbs := StyleBoxFlat.new()
+	sbs.bg_color = Color("101010")
+	sbs.content_margin_left = 5
+	sbs.content_margin_right = 5
+	sbar.add_theme_stylebox_override("panel", sbs)
 	var top := HBoxContainer.new()
-	var clock := _label("12:00", true)
-	clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(clock)
-	top.add_child(_label("TouchAble", true))
-	phone_screen.add_child(top)
+	sbar.add_child(top)
+	for spec in [["▮▮▮▮ TouchAble", HORIZONTAL_ALIGNMENT_LEFT], ["12:00", HORIZONTAL_ALIGNMENT_CENTER], ["▬", HORIZONTAL_ALIGNMENT_RIGHT]]:
+		var l := _label(spec[0], true)
+		l.add_theme_color_override("font_color", Color.WHITE if spec[0] != "▬" else Color("6ad04a"))
+		l.add_theme_font_size_override("font_size", 10)
+		l.horizontal_alignment = spec[1]
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(l)
+	phone_screen.add_child(sbar)
+	if phone_app == "oral":
+		OralApp.build(self, phone_screen)
+		return
 	if phone_app == "":
-		var big := Label.new()
-		big.text = "12:00"
-		big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		big.add_theme_font_size_override("font_size", 34)
-		big.add_theme_color_override("font_color", Color.WHITE)
-		big.add_theme_color_override("font_shadow_color", Color(0, 0.15, 0.3, 0.7))
-		big.add_theme_constant_override("shadow_offset_y", 2)
-		phone_screen.add_child(big)
-		var grid := GridContainer.new()
-		grid.columns = 3
-		for spec in [["inventory", "Inventory", _thumb("table")], ["settings", "Settings", null]]:
-			var key: String = spec[0]
-			var app := AeroUI.button(spec[1], "white", func():
-				phone_app = key
-				_draw_phone())
-			app.custom_minimum_size = Vector2(70, 60)
-			if spec[2]:
-				app.icon = spec[2]
-				app.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				app.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-				app.expand_icon = true
-			else:
-				app.text = "\u2699\n" + spec[1]
-			grid.add_child(app)
-		phone_screen.add_child(grid)
-		var fill := Control.new()
-		fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		phone_screen.add_child(fill)
+		var unseen: int = Settlement.ensure(state)["unseen"].size()
+		var apps := [["oral", "Oral", Color("ff8a1e")], ["inventory", "Inventory", Color("4aa83a")], ["settings", "Settings", Color("7a848e")]]
+		for dock in [false, true]:
+			if dock:
+				var fill := Control.new()
+				fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				phone_screen.add_child(fill)
+			var shelf := PanelContainer.new()
+			var ss := StyleBoxFlat.new()
+			ss.bg_color = Color(1, 1, 1, 0.28) if dock else Color(0, 0, 0, 0)
+			ss.border_color = Color(1, 1, 1, 0.6)
+			ss.border_width_top = 1 if dock else 0
+			ss.content_margin_top = 8
+			ss.content_margin_bottom = 6
+			ss.content_margin_left = 6
+			ss.content_margin_right = 6
+			shelf.add_theme_stylebox_override("panel", ss)
+			var grid := HBoxContainer.new()
+			grid.alignment = BoxContainer.ALIGNMENT_CENTER if dock else BoxContainer.ALIGNMENT_BEGIN
+			grid.add_theme_constant_override("separation", 14)
+			shelf.add_child(grid)
+			for a in apps:
+				var key: String = a[0]
+				var v := VBoxContainer.new()
+				var ic := Button.new()
+				ic.custom_minimum_size = Vector2(46, 46)
+				ic.focus_mode = Control.FOCUS_NONE
+				ic.text = {"oral": "☺", "inventory": "▦", "settings": "⚙"}[key]
+				ic.add_theme_font_size_override("font_size", 22)
+				ic.add_theme_stylebox_override("normal", RetroTheme.bevel_box(a[2], a[2].lightened(0.55), a[2].darkened(0.25), a[2].darkened(0.45), false, 2))
+				ic.add_theme_stylebox_override("hover", RetroTheme.bevel_box(a[2].lightened(0.1), a[2].lightened(0.6), a[2].darkened(0.2), a[2].darkened(0.45), false, 2))
+				ic.add_theme_color_override("font_color", Color.WHITE)
+				ic.pressed.connect(func():
+					phone_app = key
+					_draw_phone())
+				v.add_child(ic)
+				if key == "oral" and unseen > 0:
+					var badge := AeroUI.button(str(unseen), "red")
+					badge.custom_minimum_size = Vector2(18, 18)
+					badge.add_theme_font_size_override("font_size", 9)
+					badge.position = Vector2(34, -6)
+					ic.add_child(badge)
+				var lab := _label(a[1], true)
+				lab.add_theme_color_override("font_color", Color.WHITE)
+				lab.add_theme_color_override("font_shadow_color", Color.BLACK)
+				lab.add_theme_constant_override("shadow_offset_y", 1)
+				lab.add_theme_font_size_override("font_size", 9)
+				lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				v.add_child(lab)
+				grid.add_child(v)
+			phone_screen.add_child(shelf)
 	elif phone_app == "settings":
 		var head := HBoxContainer.new()
 		head.add_child(AeroUI.button("<", "white", func():
@@ -1022,14 +1082,64 @@ func _draw_phone() -> void:
 			var l := _label("Nothing in the %s storage here yet." % ("house" if phone_store == "house" else "settlement"))
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			list.add_child(l)
-	var home := AeroUI.button("●", "white", func():
-		if phone_app != "":
-			phone_app = ""
+
+
+## Portrait (apps) or landscape (Oral) phone body, with the home button beside the screen.
+func _layout_phone(land: bool) -> void:
+	var vs := get_viewport().get_visible_rect().size
+	var h := minf(150.0, vs.y / 2.0 - 10.0) if land else minf(260.0, vs.y / 2.0 - 8.0)
+	var w := minf(300.0, vs.x / 2.0 - 10.0) if land else h * 0.54
+	phone_body.offset_left = -w
+	phone_body.offset_right = w
+	phone_body.offset_top = -h
+	phone_body.offset_bottom = h
+	phone_style.content_margin_left = 40.0 if land else 10.0
+	phone_style.content_margin_right = 56.0 if land else 10.0
+	phone_style.content_margin_top = 10.0 if land else 30.0
+	phone_style.content_margin_bottom = 10.0 if land else 46.0
+	phone_body.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	phone_body.grow_vertical = Control.GROW_DIRECTION_BOTH
+	phone_body.clip_contents = true
+	phone_home_btn.size = Vector2(38, 38)
+	_place_home_btn.call_deferred(land)
+
+func _place_home_btn(land: bool) -> void:
+	var r := phone_body.get_global_rect()
+	phone_home_btn.global_position = (Vector2(r.end.x - 47, r.get_center().y - 19) if land else Vector2(r.get_center().x - 19, r.end.y - 47))
+
+## Find: close the phone and point the resident out with a bouncing marker.
+func find_resident(p: Dictionary) -> void:
+	phone.visible = false
+	if p["uid"] != state["player"]:
+		_toast("%s is %s" % [(p["data"] as CharacterData).character_name, OralApp.status(self, p)[0].to_lower()])
+		return
+	var m := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.16
+	cm.bottom_radius = 0.0
+	cm.height = 0.32
+	m.mesh = cm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("ff3a3a")
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material_override = mat
+	add_child(m)
+	var tw := create_tween()
+	tw.tween_method(func(u: float):
+		m.position = player.position + Vector3(0, 2.0 + absf(sin(u * 5.0)) * 0.25, 0)
+		m.rotation.y = u * 3.0, 0.0, 3.2, 3.2)
+	tw.tween_callback(m.queue_free)
+	_toast("There you are!")
+
+## Someone new moves in (for later content): register them and tell the player.
+func join_resident(uid: String, role := "Settler") -> bool:
+	if Settlement.join(state, uid, role):
+		var d := CharacterSaveManager.load_file(CharacterSaveManager.DIR + uid + ".json")
+		_toast("%s moved into your settlement!" % (d.character_name if d else "Someone"))
+		if phone.visible:
 			_draw_phone()
-		else:
-			phone.visible = false)
-	home.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	phone_screen.add_child(home)
+		return true
+	return false
 
 ## CC0 phone wallpapers (assets/wallpapers, see CREDITS.md), loaded once.
 func _wallpaper(id: String) -> Texture2D:

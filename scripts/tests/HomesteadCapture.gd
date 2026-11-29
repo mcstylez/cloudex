@@ -5,6 +5,7 @@ var _out := "user://hs"
 var hs: Homestead
 var _f := 0
 var _uid := ""
+var _uid2 := ""
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -55,17 +56,27 @@ func _process(_d: float) -> void:
 		290:
 			hs._place_ghost()
 			hs._close_build()
+			var d2 := CharacterData.new()
+			d2.character_name = "Danny"
+			d2.traits = PackedStringArray(["trait_ace", "trait_soldier", "", ""])
+			CharacterSaveManager.save_character(d2)
+			_uid2 = d2.uid
+			hs.join_resident(d2.uid)
 			hs._open_phone()
-			hs.phone_app = "settings"
-			hs._draw_phone()
 		300: _shot("6_phone")
-		310:
-			hs.phone.visible = false
-			hs._open_menu("saves")
-		320: _shot("7_menu")
+		305:
+			hs.phone_app = "oral"
+			hs._draw_phone()
+		310: _shot("7_oral")
+		312:
+			OralApp.active = _uid2
+			OralApp.tabs = [_uid2]
+			hs._draw_phone()
+		320: _shot("8_profile")
 		330:
 			print("PLACED ", hs.state["placed"]["inside"].size(), " STORAGE ", hs.state["storage"], " AUTO ", not GameState.load_slot("auto").is_empty())
 			CharacterSaveManager.delete_character(_uid)
+			CharacterSaveManager.delete_character(_uid2)
 			CharacterPool.forget(_uid)
 			GameState.delete_slot("auto")
 			get_tree().quit()

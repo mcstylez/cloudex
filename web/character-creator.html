@@ -127,29 +127,90 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .gtoast { position: absolute; left: 50%; top: 70px; transform: translateX(-50%) translateY(-8px); padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.92); border: 1px solid #8fcbeb; color: #0b5a8e; font-weight: 700; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; box-shadow: var(--aero-shadow); }
 .gtoast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .gfade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 5; }
-.phone { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,30,60,.35); z-index: 4; }
+/* ---- the TouchAble: early iPhone styling */
+.phone { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,10,25,.5); z-index: 4; }
 .phone[hidden] { display: none !important; }
-.pclock { grid-column: 1 / -1; text-align: center; font-size: 46px; font-weight: 300; color: #fff; text-shadow: 0 2px 8px rgba(0,40,80,.55); margin: 4px 0 10px; }
-.papp span:last-child { color: #fff; text-shadow: 0 1px 3px rgba(0,30,60,.8); }
-.psub { font-weight: 800; font-size: 11px; color: #0b5a8e; padding: 2px 4px; }
-.pwalls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.pwall { aspect-ratio: 9 / 16; border-radius: 10px; border: 2px solid #fff; background-size: cover; background-position: center; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 4px; box-shadow: 0 2px 6px rgba(0,60,120,.3); }
-.pwall span { font-family: var(--font); font-size: 10px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
-.pwall.on { border-color: #0b8ad6; box-shadow: 0 0 0 2px #0b8ad6, 0 2px 6px rgba(0,60,120,.3); }
-.phonescreen { background-size: cover !important; background-position: center !important; }
-.phonescreen { width: min(330px, calc(100% - 32px)); height: min(600px, calc(100% - 40px)); border-radius: 34px; border: 9px solid #1e2a36; box-shadow: 0 0 0 2px #6a7c8c, 0 20px 50px rgba(0,0,0,.5); overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box;
-  background: radial-gradient(circle at 20% 15%, rgba(255,255,255,.8) 0 20px, transparent 22px), linear-gradient(170deg, #c9f0ff, #6ec6f5 60%, #59c27a); }
-.pstatus { display: flex; justify-content: space-between; padding: 8px 14px 4px; font-size: 11px; font-weight: 700; color: #0f2a44; }
-.phome { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; gap: 12px; padding: 16px 12px; }
-.papp { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; cursor: pointer; font-family: var(--font); font-size: 11px; font-weight: 700; color: #0f2a44; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
-.pico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(#fff, #e3f4ff 48%, #c8e9fb 52%, #e8f7ff); border: 1px solid #fff; box-shadow: 0 3px 8px rgba(0,60,120,.3); }
-.phead { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-weight: 800; font-size: 15px; color: #0f2a44; } .phead .btn { width: 30px; height: 30px; border-radius: 50%; font-size: 18px; padding: 0; }
-.pseg { display: flex; gap: 4px; padding: 3px 10px; } .pseg .btn { flex: 1; padding: 6px 4px; font-size: 11px; }
-.plist { flex: 1; overflow-y: auto; margin: 6px 10px; padding: 6px; border-radius: 14px; background: rgba(255,255,255,.6); border: 1px solid #fff; display: flex; flex-direction: column; gap: 5px; }
-.prow { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 10px; background: var(--gloss-white); border: 1px solid #8fcbeb; }
-.prow img { width: 44px; height: 44px; } .prow .pname { flex: 1; font-weight: 700; } .prow .pcount { font-weight: 800; color: #0b6aa8; }
-.pempty { color: #4a6a80; text-align: center; padding: 20px 8px; }
-.pbar { display: flex; justify-content: center; padding: 10px; } .phomebtn { width: 60px; height: 8px; border-radius: 4px; border: 0; background: #0f2a44; opacity: .55; cursor: pointer; padding: 0; }
+.iphone { position: relative; box-sizing: border-box; width: min(318px, calc(100vw - 24px)); height: min(610px, calc(100vh - 24px)); padding: 62px 13px 72px; border-radius: 46px;
+  background: linear-gradient(135deg, #3a3a3e 0%, #0c0c0e 30%, #000 60%, #1a1a1e 100%); box-shadow: 0 0 0 3px #b8bcc4, 0 0 0 5px #6a6e76, 0 0 0 6px #d8dce2, 0 24px 60px rgba(0,0,0,.6);
+  transition: width .45s ease, height .45s ease, padding .45s ease; }
+.iphone::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(160deg, rgba(255,255,255,.18), rgba(255,255,255,0) 38%); }
+.ispk { position: absolute; left: 50%; top: 28px; width: 46px; height: 7px; margin-left: -23px; border-radius: 4px; background: linear-gradient(#1a1a1a, #3a3a3a); box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255,255,255,.12); }
+.ihomebtn { position: absolute; left: 50%; bottom: 13px; width: 48px; height: 48px; margin-left: -24px; border-radius: 50%; border: 0; cursor: pointer; background: radial-gradient(circle at 50% 35%, #2e2e32, #0a0a0c 70%); box-shadow: inset 0 1px 1px rgba(255,255,255,.25), inset 0 -2px 4px rgba(0,0,0,.8), 0 0 0 1px #222; }
+.ihomebtn::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -8px 0 0 -8px; border: 1.5px solid #8a8a90; border-radius: 3px; }
+.iscreen { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; display: flex; flex-direction: column; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; box-shadow: 0 0 0 2px #000; }
+.iphone.land { width: min(640px, calc(100vw - 16px)); height: min(330px, calc(100vh - 16px)); padding: 13px 70px 13px 54px; }
+.iphone.land .ispk { left: 24px; top: 50%; width: 7px; height: 46px; margin: -23px 0 0 0; }
+.iphone.land .ihomebtn { left: auto; right: 12px; top: 50%; bottom: auto; margin: -24px 0 0 0; }
+.istatus { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; height: 18px; padding: 0 5px; font-size: 11px; font-weight: bold; color: #fff; background: linear-gradient(#3a3a3a, #000 55%, #111); text-shadow: 0 -1px 0 #000; }
+.icarrier { font-size: 10px; letter-spacing: -.2px; } .itime { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; }
+.ibatt { width: 22px; height: 9px; border: 1px solid #ddd; border-radius: 2px; position: relative; background: linear-gradient(90deg, #6ad04a 85%, transparent 85%); }
+.ibatt::after { content: ""; position: absolute; right: -3px; top: 2px; width: 2px; height: 4px; background: #ddd; }
+.ihomescreen { flex: 1; display: flex; flex-direction: column; background-size: cover; background-position: center; }
+.igrid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; gap: 14px 4px; padding: 14px 6px; }
+.iapp { display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; padding: 0; cursor: pointer; }
+.iicon { position: relative; width: 57px; height: 57px; border-radius: 11px; display: grid; place-items: center; overflow: visible; box-shadow: 0 2px 4px rgba(0,0,0,.55); }
+.iicon::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 50%; border-radius: 11px 11px 40% 40% / 11px 11px 14px 14px; background: linear-gradient(rgba(255,255,255,.75), rgba(255,255,255,.18)); pointer-events: none; }
+.iicon svg { position: relative; z-index: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.ilabel { font-size: 11px; font-weight: bold; color: #fff; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
+.ibadge { position: absolute; top: -7px; right: -7px; z-index: 2; min-width: 14px; height: 20px; padding: 0 4px; border-radius: 10px; border: 2px solid #fff; background: linear-gradient(#ff6a5a, #d01a10); color: #fff; font-size: 12px; font-weight: bold; line-height: 20px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.idock { flex: 0 0 auto; display: flex; justify-content: space-evenly; padding: 9px 4px 6px; background: linear-gradient(rgba(255,255,255,.42), rgba(255,255,255,.18) 50%, rgba(0,0,0,.25) 50%, rgba(0,0,0,.45)); border-top: 1px solid rgba(255,255,255,.6); }
+.inav { flex: 0 0 auto; display: flex; align-items: center; height: 40px; padding: 0 6px; background: linear-gradient(#b0bccd, #6d84a2 50%, #5f789a 51%, #6c84a4); border-bottom: 1px solid #2d3642; }
+.ititle { flex: 1; text-align: center; color: #fff; font-weight: bold; font-size: 18px; text-shadow: 0 -1px 0 #4a5e78; } .inavsp { width: 54px; }
+.iback { width: 54px; height: 28px; border: 1px solid #3b4d65; border-radius: 4px; color: #fff; font-weight: bold; font-size: 12px; cursor: pointer; background: linear-gradient(#97aac4, #5d7699 50%, #4d6a90 51%, #5a7699); text-shadow: 0 -1px 0 #34465e;
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%); padding-left: 10px; }
+.ipane { flex: 1; overflow-y: auto; padding: 8px 9px 14px; background: repeating-linear-gradient(90deg, #c5ccd4 0 5px, #cbd2d8 5px 9px); }
+.igrouphd { color: #4c566c; font-size: 15px; font-weight: bold; text-shadow: 0 1px 0 #fff; margin: 10px 8px 6px; }
+.igroup { background: #fff; border: 1px solid #a0a6ae; border-radius: 9px; overflow: hidden; }
+.irow { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 2px 10px; border-top: 1px solid #d9d9d9; font-size: 15px; font-weight: bold; color: #000; } .irow:first-child { border-top: 0; }
+.irow img { width: 38px; height: 38px; } .irowname { flex: 1; } .irowv { margin-left: auto; color: #385487; font-weight: normal; } .iempty { color: #7a7a7a; font-weight: normal; font-size: 13px; justify-content: center; text-align: center; }
+.iseg { display: flex; margin: 4px 2px 8px; border: 1px solid #5a6e8e; border-radius: 6px; overflow: hidden; }
+.iseg button { flex: 1; height: 30px; border: 0; border-left: 1px solid #5a6e8e; font-weight: bold; font-size: 13px; cursor: pointer; color: #4b5c78; background: linear-gradient(#fff, #e8ecf0 50%, #d8dee4 51%, #eef1f4); } .iseg button:first-child { border-left: 0; }
+.iseg button.on { color: #fff; background: linear-gradient(#8aa3cc, #4a6fb0 50%, #3a62a8 51%, #4c74b8); text-shadow: 0 -1px 0 #2a4478; }
+.iwalls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.iwall { aspect-ratio: 9 / 16; border-radius: 6px; border: 2px solid #fff; background-size: cover; background-position: center; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.iwall span { font-size: 10px; font-weight: bold; color: #fff; text-shadow: 0 1px 2px #000; } .iwall.on { border-color: #3a62a8; box-shadow: 0 0 0 2px #3a62a8; }
+/* ---- Oral: glossy mid-2000s social page */
+.oral { flex: 1; min-height: 0; display: flex; gap: 6px; padding: 6px; font-family: Verdana, Tahoma, "Trebuchet MS", sans-serif; font-size: 10px; color: #12305a;
+  background: radial-gradient(circle at 15% 10%, rgba(255,255,255,.9), transparent 40%), linear-gradient(#cdeeff, #9fd6f6); }
+.oleft { flex: 0 0 31%; display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 5px; border-radius: 6px; background: linear-gradient(#f4fbff, #dcf1fd); border: 1px solid #8cc8ec; box-shadow: inset 0 1px 0 #fff; overflow-y: auto; }
+.oright { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ologo { position: relative; height: 34px; display: flex; align-items: center; justify-content: center; }
+.obubble { position: absolute; left: 6px; top: 2px; width: 34px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fff6a0, #ffc81a 60%, #e09a00); box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.obubble::after { content: ""; position: absolute; left: 6px; bottom: -6px; border: 6px solid transparent; border-top-color: #f0b000; border-left-width: 3px; }
+.otext { position: relative; font-family: "Arial Black", "Trebuchet MS", sans-serif; font-style: italic; font-weight: 900; font-size: 25px; letter-spacing: -1px; color: #1a5ad8;
+  text-shadow: -1.5px -1.5px 0 #fff, 1.5px -1.5px 0 #fff, -1.5px 1.5px 0 #fff, 1.5px 1.5px 0 #fff, 0 3px 3px rgba(0,30,90,.5); background: none; }
+.oname { padding: 4px; border-radius: 6px; text-align: center; font-weight: bold; font-size: 11px; color: #fff; text-shadow: 0 1px 1px #0a3a7a; border: 1px solid #1a6ab8; background: linear-gradient(#8fd6ff, #3aa0ea 50%, #1a84d8 51%, #48aef0); }
+.opic { background: #fff; border: 1px solid #9ccdec; border-radius: 4px; display: grid; place-items: center; padding: 2px; } .opic img { width: 100%; max-width: 110px; aspect-ratio: 1; }
+.obox { display: flex; flex-direction: column; gap: 3px; }
+.odark { background: #0a2a6a; color: #fff; font-weight: bold; text-align: center; padding: 5px 3px; font-size: 10px; }
+.ocan { text-align: center; font-weight: bold; }
+.ofind { display: flex; align-items: center; justify-content: center; gap: 6px; height: 22px; border-radius: 4px; border: 1px solid #1a6ab8; cursor: pointer; font-family: inherit; font-weight: bold; font-size: 11px; color: #0a2a6a;
+  background: linear-gradient(#ffffff, #e2f3fd 50%, #c4e6fa 51%, #e6f6ff); box-shadow: inset 0 1px 0 #fff; }
+.ostat { display: flex; justify-content: space-between; gap: 4px; padding: 2px 2px; border-bottom: 1px dotted #9ccdec; } .ostat.col { flex-direction: column; } .ostat b { color: #0a2a6a; }
+.otabrow { display: flex; gap: 4px; align-items: flex-end; } .otabs { flex: 1; min-width: 0; display: flex; gap: 3px; align-items: center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.otab span:not(.oclose) { max-width: 70px; overflow: hidden; text-overflow: ellipsis; }
+.otab { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 7px; border-radius: 5px 5px 0 0; border: 1px solid #7cbde6; border-bottom: 0; cursor: pointer; font-family: inherit; font-size: 10px; color: #12305a;
+  background: linear-gradient(#ffffff, #dff1fc); white-space: nowrap; } .otab.on { background: linear-gradient(#fff, #fff); font-weight: bold; } .otab img { width: 16px; height: 16px; }
+.oclose { margin-left: 2px; width: 13px; height: 13px; line-height: 12px; text-align: center; border-radius: 2px; color: #fff; font-weight: bold; background: linear-gradient(#ff6aa8, #d81a6a); }
+.oexit { margin-left: auto; height: 20px; padding: 0 8px; border-radius: 10px; border: 1px solid #b02a2a; color: #fff; font-family: inherit; font-weight: bold; font-size: 10px; cursor: pointer; background: linear-gradient(#ff9a8a, #e0402a 50%, #c82a18 51%, #e6503a); }
+.opage { flex: 1; min-height: 0; overflow-y: auto; padding: 5px; background: #fff; border: 1px solid #8cc8ec; border-radius: 0 6px 6px 6px; display: flex; flex-direction: column; gap: 4px; }
+.osec { padding: 4px 8px; border-radius: 5px; font-weight: bold; font-size: 11px; color: #fff; text-shadow: 0 1px 1px #0a3a7a; border: 1px solid #1a6ab8; margin-top: 3px;
+  background: linear-gradient(#a6e0ff, #4ab0f0 48%, #1c8ce0 52%, #50b6f2); box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+.otable { display: flex; flex-direction: column; gap: 2px; }
+.otr { display: flex; gap: 2px; } .otk { flex: 0 0 32%; padding: 4px 6px; font-weight: bold; color: #1a2a9a; border: 1px solid #9ccdec; border-radius: 3px; background: linear-gradient(#f4fbff, #d6eefc); }
+.otv { flex: 1; padding: 4px 6px; border: 1px solid #c4e2f4; border-radius: 3px; background: #fff; color: #2a2a5a; }
+.otraits { display: flex; flex-direction: column; gap: 3px; } .otrait { display: flex; gap: 6px; align-items: flex-start; padding: 3px 4px; border: 1px solid #c4e2f4; border-radius: 3px; } .otrait img { width: 22px; height: 22px; flex: 0 0 22px; }
+.otrait b { color: #1a2a9a; } .otdesc { color: #3a4a6a; } .otstat { color: #c03a2a; font-size: 9px; margin-top: 1px; }
+.obars { display: flex; flex-direction: column; gap: 3px; padding: 2px 4px; } .obar { display: flex; align-items: center; gap: 6px; } .obar span { width: 52px; font-weight: bold; color: #1a2a9a; } .obar b { width: 22px; text-align: right; }
+.otrack { position: relative; flex: 1; height: 9px; border-radius: 5px; background: linear-gradient(#e0eef8, #fff); border: 1px solid #9ccdec; overflow: hidden; } .otrack::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #9ccdec; }
+.ofill { position: absolute; top: 0; bottom: 0; background: linear-gradient(#8ef08a, #2ab040); } .ofill.neg { background: linear-gradient(#ff9a8a, #d8402a); }
+.onotes { padding: 3px 6px; color: #2a3a6a; font-weight: bold; } .onone, .omnone { text-align: center; color: #5a6a8a; padding: 3px; }
+.ofriends { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 3px 4px; } .ofriends > b { width: 100%; } .ofriend { display: flex; align-items: center; gap: 3px; border: 1px solid #9ccdec; border-radius: 4px; background: #fff; cursor: pointer; font-family: inherit; font-size: 10px; } .ofriend img { width: 18px; height: 18px; }
+.omissions { padding: 2px 4px; } .omh { font-weight: bold; font-size: 11px; margin-top: 3px; } .omh.ok { color: #1aa02a; } .omh.done { color: #5a6a8a; } .omh.bad { color: #d0202a; } .omitem { padding: 2px 8px; }
+.ocard { display: flex; align-items: center; gap: 7px; padding: 4px; border: 1px solid #9ccdec; border-radius: 5px; cursor: pointer; text-align: left; font-family: inherit; font-size: 10px; color: #12305a; background: linear-gradient(#fff, #eef8fe); position: relative; }
+.ocard img { width: 40px; height: 40px; border: 1px solid #9ccdec; border-radius: 3px; background: #fff; } .ocardname { font-weight: bold; font-size: 11px; color: #1a2a9a; } .ocardsub { color: #3a4a6a; }
+.onew { position: absolute; right: 6px; top: 6px; padding: 1px 5px; border-radius: 8px; background: linear-gradient(#ff8a5a, #e0401a); color: #fff; font-weight: bold; font-size: 9px; }
+.olog { display: flex; flex-direction: column; gap: 2px; } .ologrow { display: flex; gap: 6px; padding: 2px 4px; border-bottom: 1px dotted #c4e2f4; } .oday { flex: 0 0 auto; font-weight: bold; color: #1a84d8; }
 .gmenu { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 24px)); max-height: calc(100% - 40px); display: flex; flex-direction: column; gap: 8px; padding: 14px; box-sizing: border-box; z-index: 4;
   background: linear-gradient(rgba(255,255,255,.92), rgba(225,245,255,.88)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid #fff; border-radius: 20px; box-shadow: 0 14px 40px rgba(0,50,100,.4); }
 .gmenu[hidden] { display: none !important; }
@@ -352,7 +413,7 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
   <div class="buildbar" id="buildBar" hidden></div>
   <div class="gcaption" id="gcaption"></div>
   <div class="gtoast" id="gtoast" role="status"></div>
-  <div class="phone" id="phone" hidden><div class="phonescreen" id="phoneScreen"></div></div>
+  <div class="phone" id="phone" hidden><div class="iphone" id="iphone"><span class="ispk"></span><div class="iscreen" id="phoneScreen"></div><button class="ihomebtn" id="phoneHome" type="button" aria-label="Home button"></button></div></div>
   <div class="gmenu" id="gmenu" hidden></div>
   <div class="gfade" id="gfade"></div>
 </section>
@@ -2486,7 +2547,7 @@ function startGame(uid) {
 }
 function enterGame(state, opening) {
   $("app").hidden = true; $("field").hidden = true; $("select").hidden = true; Field.on = false;
-  $("game").hidden = false; Game.on = true; Game.state = state; Game.settings = gameSettings();
+  $("game").hidden = false; Game.on = true; Game.state = state; Game.settings = gameSettings(); Settlement.ensure(state); Oral.tabs = []; Oral.active = "home";
   if (!Game.renderer) initGameRenderer();
   if (!Game.scenes.outside) { Game.scenes.outside = buildOutside(); Game.scenes.inside = buildInside(); }
   for (const w of ["outside", "inside"]) rebuildObjects(w);
@@ -2534,6 +2595,8 @@ function initGameRenderer() {
   $("gameView").addEventListener("pointerdown", gameTap);
   $("gBuild").onclick = () => Game.build.on ? closeBuild() : openBuild();
   $("gSit").onclick = () => startSit();
+  $("phoneHome").onclick = () => phoneHome();
+  $("phone").addEventListener("click", e => { if (e.target.id === "phone") closePhone(); });
   addEventListener("keydown", e => { if (Game.on && e.key.toLowerCase() === "e" && !Game.build.ghost) startSit(); });
   $("gPhone").onclick = () => openPhone();
   $("gMenu").onclick = () => openMenu("settings");
@@ -2818,38 +2881,209 @@ function gameTap(e) {
 }
 
 // ---- the TouchAble phone and its Inventory app
-const Phone = { app: null, store: "house", tab: "items" };
-function openPhone() { if (Game.busy) return; closeBuild(); $("phone").hidden = false; Phone.app = null; drawPhone(); }
-function drawPhone() {
-  const scr = $("phoneScreen"); scr.innerHTML = "";
-  scr.style.backgroundImage = "url(" + DATA.wallpapers[Game.settings.wallpaper || "meadow"] + ")";
-  const top = el("div", "pstatus"); top.append(el("span", null, "12:00"), el("span", null, "TouchAble"), el("span", null, "\u25AE\u25AE\u25AE 100%")); scr.append(top);
-  if (!Phone.app) {
-    const home = el("div", "phome");
-    if (Phone.app === null) home.append(el("div", "pclock", "12:00"));
-    for (const [id, label, icon] of [["inventory", "Inventory", ICON_SVG.box], ["settings", "Settings", ICON_SVG.gear]]) {
-      const app = el("button", "papp"); app.type = "button"; app.innerHTML = '<span class="pico">' + icon + "</span><span>" + label + "</span>"; app.onclick = () => { Phone.app = id; drawPhone(); }; home.append(app); }
-    scr.append(home);
-  } else if (Phone.app === "settings") {
-    const head = el("div", "phead"); head.append(btn("", "\u2039", "Home", () => { Phone.app = null; drawPhone(); }), el("span", null, "Settings")); scr.append(head);
-    const list = el("div", "plist"); list.append(el("div", "psub", "WALLPAPER"));
-    const grid = el("div", "pwalls");
-    for (const [id, name] of HS.wallpapers) {
-      const b = el("button", "pwall" + ((Game.settings.wallpaper || "meadow") === id ? " on" : "")); b.type = "button"; b.style.backgroundImage = "url(" + DATA.wallpapers[id] + ")"; b.setAttribute("aria-label", name);
-      b.append(el("span", null, name)); b.onclick = () => { Game.settings.wallpaper = id; store.set(GSET_KEY, Game.settings); drawPhone(); }; grid.append(b); }
-    list.append(grid); scr.append(list);
-  } else {
-    const head = el("div", "phead"); head.append(btn("", "\u2039", "Home", () => { Phone.app = null; drawPhone(); }), el("span", null, "Inventory")); scr.append(head);
-    const seg = el("div", "pseg"); for (const [k, lab] of [["house", "HOUSE"], ["settlement", "SETTLEMENT"]]) seg.append(btn(Phone.store === k ? "on" : "", lab, lab + " storage", () => { Phone.store = k; drawPhone(); })); scr.append(seg);
-    const tabs = el("div", "pseg"); for (const [k, lab] of HS.tabs) tabs.append(btn(Phone.tab === k ? "on" : "", lab, lab, () => { Phone.tab = k; drawPhone(); })); scr.append(tabs);
-    const list = el("div", "plist"), st = Game.state.storage[Phone.store];
-    const rows = Object.entries(st).filter(([id, n]) => n > 0 && HS.objects[id] && HS.objects[id].tab === Phone.tab);
-    if (!rows.length) list.append(el("div", "pempty", "Nothing in " + (Phone.store === "house" ? "the house" : "the settlement") + " storage here yet."));
-    for (const [id, n] of rows) { const row = el("div", "prow"), im = el("img"); im.src = objectThumb(id); im.alt = ""; row.append(im, el("span", "pname", HS.objects[id].name), el("span", "pcount", "x" + n)); list.append(row); }
-    scr.append(list);
-  }
-  const bar = el("div", "pbar"), hb = el("button", "phomebtn"); hb.type = "button"; hb.setAttribute("aria-label", "Home"); hb.onclick = () => { if (Phone.app) { Phone.app = null; drawPhone(); } else $("phone").hidden = true; }; bar.append(hb); scr.append(bar);
+// ======================================================================
+// Settlement register: who lives in your settlement. A framework for later
+// content: Settlement.join(uid, role, note) adds someone (they pop up in Oral
+// with a badge and an alert), Settlement.leave(uid, note) removes them;
+// relations and missions are kept per resident. Saved with the game state.
+// ======================================================================
+const Settlement = {
+  listeners: [],
+  day() { return 1 + Math.floor(((Game.state && Game.state.playTime) || 0) / 1200); },  // a day is 20 minutes of play
+  ensure(state) {
+    if (state.settlement) return state.settlement;
+    const e = library()[state.player], nm = e ? e.data.name || "Someone" : "Someone";
+    state.settlement = { residents: [Settlement.record(state.player, "Founder", 1)], log: [{ day: 1, text: nm + " founded the settlement." }], unseen: [] };
+    return state.settlement;
+  },
+  record(uid, role, day) { return { uid, role, joined: day, relations: {}, missions: { active: [], completed: [], failed: [] }, where: "outside", activity: "" }; },
+  get() { return Settlement.ensure(Game.state); },
+  residents() { return Settlement.get().residents.filter(r => library()[r.uid]).map(r => ({ ...r, data: validate(library()[r.uid].data), thumb: library()[r.uid].thumb })); },
+  find(uid) { return Settlement.get().residents.find(r => r.uid === uid); },
+  join(uid, role = "Settler", note) {
+    const S = Settlement.get(); if (Settlement.find(uid) || !library()[uid]) return false;
+    const day = Settlement.day(), nm = library()[uid].data.name || "Someone";
+    S.residents.push(Settlement.record(uid, role, day)); S.log.push({ day, text: note || nm + " moved into the settlement." }); S.unseen.push(uid);
+    toast(nm + " moved into your settlement!"); Settlement.listeners.forEach(f => f("join", uid)); if (!$("phone").hidden) drawPhone(); return true;
+  },
+  leave(uid, note) {
+    const S = Settlement.get(), r = Settlement.find(uid); if (!r || r.role === "Founder") return false;
+    S.residents = S.residents.filter(x => x !== r); S.unseen = S.unseen.filter(u => u !== uid);
+    S.log.push({ day: Settlement.day(), text: note || (library()[uid] ? library()[uid].data.name : "Someone") + " left the settlement." }); Settlement.listeners.forEach(f => f("leave", uid)); return true;
+  },
+  relate(a, b, delta) { for (const [x, y] of [[a, b], [b, a]]) { const r = Settlement.find(x); if (r) r.relations[y] = clamp((r.relations[y] || 0) + delta, -100, 100); } },
+  addMission(uid, mission) { const r = Settlement.find(uid); if (r) r.missions.active.push({ ...mission, day: Settlement.day() }); },
+  finishMission(uid, id, ok) { const r = Settlement.find(uid); if (!r) return; const i = r.missions.active.findIndex(m => m.id === id); if (i < 0) return; const [m] = r.missions.active.splice(i, 1); (ok ? r.missions.completed : r.missions.failed).push({ ...m, ended: Settlement.day() }); },
+  // what the player is doing right now (other residents keep where/activity in their record)
+  status(r) {
+    if (r.uid === Game.state.player) {
+      const place = Game.where === "inside" ? "In the cabin" : "Out in the settlement", S = Game.sit;
+      let act = "Standing around";
+      if (S) act = S.phase === "seated" ? (S.seat.kind === "jump" ? "Sitting on a log seat" : "Sitting on a chair") : "Sitting down";
+      else if (Game.player.run > .5) act = "Running"; else if (Game.player.walk > .5) act = "Walking";
+      if (Game.build.on) act = "Building";
+      return { place, act };
+    }
+    return { place: r.where === "inside" ? "In the cabin" : "Out in the settlement", act: r.activity || "Getting on with things" };
+  },
+};
+window.Settlement = Settlement;
+
+// big portrait of a character's head, rendered once with the 3D character
+const portraitCache = {};
+function characterPortrait(uid) {
+  const e = library()[uid]; if (!e) return "";
+  const key = uid + (e.data.modified || 0); if (portraitCache[key]) return portraitCache[key];
+  if (!Game.portR) { Game.portR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); Game.portR.setSize(160, 160); }
+  const ch = new Character(); ch.apply(validate(e.data)); const sc = new THREE.Scene(); sc.add(ch.root); ch.root.updateMatrixWorld(true);
+  const hp = new THREE.Vector3(); ch.rig.Head.getWorldPosition(hp);
+  const cam = new THREE.PerspectiveCamera(30, 1, .01, 50); cam.position.set(hp.x + .25, hp.y + .1, hp.z + 5.2); cam.lookAt(hp.x, hp.y - .12, hp.z);
+  Game.portR.render(sc, cam); return (portraitCache[key] = Game.portR.domElement.toDataURL());
 }
+
+// ======================================================================
+// The TouchAble: an early-iPhone style phone (glossy black bezel, chrome
+// rim, round home button, black status bar, glossy icons on a glass dock).
+// Apps: Oral (who lives in your settlement), Inventory, Settings.
+// ======================================================================
+const Phone = { app: null, store: "house", tab: "items" };
+const Oral = { tabs: [], active: "home" };
+function openPhone() { if (Game.busy) return; closeBuild(); $("phone").hidden = false; Phone.app = null; drawPhone(); }
+function closePhone() { $("phone").hidden = true; }
+function phoneHome() { if (Phone.app) { Phone.app = null; drawPhone(); } else closePhone(); }
+const APPS = [
+  { id: "oral", name: "Oral", icon: () => ICON_SVG.oral, bg: "linear-gradient(#ffb44a, #ff7a14)" },
+  { id: "inventory", name: "Inventory", icon: () => ICON_SVG.box, bg: "linear-gradient(#8ed06a, #3a9a2a)" },
+  { id: "settings", name: "Settings", icon: () => ICON_SVG.gear, bg: "linear-gradient(#b8c0c8, #6a7480)" },
+];
+function appIcon(a, small) {
+  const b = el("button", "iapp" + (small ? " small" : "")); b.type = "button"; b.setAttribute("aria-label", a.name);
+  const ic = el("span", "iicon"); ic.style.background = a.bg; ic.innerHTML = a.icon(); b.append(ic, el("span", "ilabel", a.name));
+  if (a.id === "oral" && Settlement.get().unseen.length) { const bd = el("span", "ibadge", String(Settlement.get().unseen.length)); ic.append(bd); }
+  b.onclick = () => { Phone.app = a.id; if (a.id === "oral") Oral.active = Oral.active || "home"; drawPhone(); }; return b;
+}
+function drawPhone() {
+  const scr = $("phoneScreen"), body = $("iphone"); scr.innerHTML = "";
+  body.classList.toggle("land", Phone.app === "oral"); // Oral turns the phone sideways, like early iPhone apps did
+  const sb = el("div", "istatus"); sb.append(el("span", "icarrier", "\u25AE\u25AE\u25AE\u25AE TouchAble"), el("span", "itime", "12:00"), el("span", "ibatt", "")); scr.append(sb);
+  if (!Phone.app) {
+    const home = el("div", "ihomescreen"); home.style.backgroundImage = "url(" + DATA.wallpapers[Game.settings.wallpaper || "meadow"] + ")";
+    const grid = el("div", "igrid"); APPS.forEach(a => grid.append(appIcon(a)));
+    const dock = el("div", "idock"); APPS.forEach(a => dock.append(appIcon(a, true)));
+    home.append(grid, dock); scr.append(home); return;
+  }
+  if (Phone.app === "oral") { drawOral(scr); return; }
+  const nav = el("div", "inav"), back = el("button", "iback", "Home"); back.type = "button"; back.onclick = phoneHome;
+  nav.append(back, el("span", "ititle", Phone.app === "settings" ? "Settings" : "Inventory"), el("span", "inavsp")); scr.append(nav);
+  const pane = el("div", "ipane"); scr.append(pane);
+  if (Phone.app === "settings") {
+    pane.append(el("div", "igrouphd", "Wallpaper"));
+    const grid = el("div", "iwalls");
+    for (const [id, name] of HS.wallpapers) {
+      const b = el("button", "iwall" + ((Game.settings.wallpaper || "meadow") === id ? " on" : "")); b.type = "button"; b.style.backgroundImage = "url(" + DATA.wallpapers[id] + ")"; b.setAttribute("aria-label", name);
+      b.append(el("span", null, name)); b.onclick = () => { Game.settings.wallpaper = id; store.set(GSET_KEY, Game.settings); drawPhone(); }; grid.append(b); }
+    pane.append(grid);
+    pane.append(el("div", "igrouphd", "About"));
+    const g = el("div", "igroup"); for (const [k, v] of [["Name", "TouchAble"], ["Carrier", "TouchAble"], ["Time", "12:00"]]) { const r = el("div", "irow"); r.append(el("span", null, k), el("span", "irowv", v)); g.append(r); } pane.append(g);
+    return;
+  }
+  const seg = el("div", "iseg"); for (const [k, lab] of [["house", "House"], ["settlement", "Settlement"]]) { const b = el("button", Phone.store === k ? "on" : "", lab); b.type = "button"; b.onclick = () => { Phone.store = k; drawPhone(); }; seg.append(b); } pane.append(seg);
+  const seg2 = el("div", "iseg"); for (const [k, lab] of HS.tabs) { const b = el("button", Phone.tab === k ? "on" : "", lab.charAt(0) + lab.slice(1).toLowerCase()); b.type = "button"; b.onclick = () => { Phone.tab = k; drawPhone(); }; seg2.append(b); } pane.append(seg2);
+  const st = Game.state.storage[Phone.store], rows = Object.entries(st).filter(([id, n]) => n > 0 && HS.objects[id] && HS.objects[id].tab === Phone.tab);
+  const g = el("div", "igroup");
+  if (!rows.length) g.append(el("div", "irow iempty", "Nothing in " + (Phone.store === "house" ? "the house" : "the settlement") + " storage here yet."));
+  for (const [id, n] of rows) { const r = el("div", "irow"), im = el("img"); im.src = objectThumb(id); im.alt = ""; r.append(im, el("span", "irowname", HS.objects[id].name), el("span", "irowv", "\u00D7" + n)); g.append(r); }
+  pane.append(g);
+}
+
+// ---- Oral: the settlement social page (mid-2000s glossy web style)
+function drawOral(scr) {
+  const S = Settlement.get(), people = Settlement.residents();
+  if (Oral.active !== "home" && !people.some(p => p.uid === Oral.active)) Oral.active = "home";
+  Oral.tabs = Oral.tabs.filter(u => people.some(p => p.uid === u));
+  const app = el("div", "oral"); scr.append(app);
+  const left = el("div", "oleft"), right = el("div", "oright"); app.append(left, right);
+  const logo = el("div", "ologo"); logo.innerHTML = '<span class="obubble"></span><span class="otext">Oral</span>'; left.append(logo);
+  const tabrow = el("div", "otabrow"), tabs = el("div", "otabs"); tabrow.append(tabs); right.append(tabrow);
+  const mkTab = (id, label, img, closable) => { const t = el("button", "otab" + (Oral.active === id ? " on" : "")); t.type = "button";
+    if (img) { const i = el("img"); i.src = img; i.alt = ""; t.append(i); } else t.insertAdjacentHTML("beforeend", ICON_SVG.house);
+    t.append(el("span", null, label)); t.onclick = () => { Oral.active = id; drawPhone(); };
+    if (closable) { const x = el("span", "oclose", "\u00D7"); x.onclick = e => { e.stopPropagation(); Oral.tabs = Oral.tabs.filter(u => u !== id); if (Oral.active === id) Oral.active = "home"; drawPhone(); }; t.append(x); }
+    tabs.append(t); };
+  mkTab("home", "Home");
+  for (const u of Oral.tabs) { const p = people.find(q => q.uid === u); mkTab(u, p.data.name || "No name", characterPortrait(u), true); }
+  const exit = el("button", "oexit", "Exit"); exit.type = "button"; exit.onclick = phoneHome; tabrow.append(exit);
+  const page = el("div", "opage"); right.append(page);
+  const open = uid => { if (!Oral.tabs.includes(uid)) Oral.tabs.push(uid); Oral.active = uid; S.unseen = S.unseen.filter(u => u !== uid); drawPhone(); };
+  if (Oral.active === "home") {
+    // left: your settlement at a glance
+    left.append(el("div", "oname", "Your settlement"));
+    const box = el("div", "obox"); box.append(el("div", "odark", people.length + (people.length === 1 ? " resident" : " residents")));
+    for (const [k, v] of [["Day", String(Settlement.day())], ["Founded", "Day 1"], ["Buildings", String(Game.state.placed.outside.length)], ["In the cabin", String(Game.state.placed.inside.length) + " items"]]) { const r = el("div", "ostat"); r.append(el("span", null, k), el("b", null, v)); box.append(r); }
+    left.append(box);
+    page.append(el("div", "osec", "Who lives here"));
+    for (const p of people) {
+      const st = Settlement.status(p), card = el("button", "ocard" + (S.unseen.includes(p.uid) ? " new" : "")); card.type = "button";
+      const im = el("img"); im.src = characterPortrait(p.uid); im.alt = "";
+      const info = el("div", "ocardinfo"); info.append(el("div", "ocardname", (p.data.name || "No name") + (p.uid === Game.state.player ? "  (You)" : "")), el("div", "ocardsub", p.role + "  \u00B7  " + st.place), el("div", "ocardsub", st.act));
+      card.append(im, info); if (S.unseen.includes(p.uid)) card.append(el("span", "onew", "NEW")); card.onclick = () => open(p.uid); page.append(card);
+    }
+    page.append(el("div", "osec", "Settlement news"));
+    const log = el("div", "olog"); for (const e of S.log.slice().reverse().slice(0, 12)) { const r = el("div", "ologrow"); r.append(el("span", "oday", "Day " + e.day), el("span", null, e.text)); log.append(r); } page.append(log);
+    return;
+  }
+  // a resident's profile
+  const p = people.find(q => q.uid === Oral.active), d = p.data, F = d.features, st = Settlement.status(p), me = p.uid === Game.state.player;
+  left.append(el("div", "oname", d.name || "No name"));
+  const pic = el("div", "opic"), im = el("img"); im.src = characterPortrait(p.uid); im.alt = d.name || ""; pic.append(im); left.append(pic);
+  const box = el("div", "obox"); box.append(el("div", "odark", (me ? "That's you, " : "Contacting ") + (d.name || "them")), el("div", "ocan", "You can"));
+  const find = el("button", "ofind"); find.type = "button"; find.innerHTML = ICON_SVG.pin + "<span>Find</span>"; find.onclick = () => findResident(p); box.append(find);
+  for (const [k, v] of [["Where", st.place], ["Doing", st.act]]) { const r = el("div", "ostat col"); r.append(el("span", null, k), el("b", null, v)); box.append(r); }
+  left.append(box);
+  const table = (title, rows) => { page.append(el("div", "osec", title)); const t = el("div", "otable"); for (const [k, v] of rows) { const r = el("div", "otr"), kc = el("div", "otk", k), vc = el("div", "otv"); if (typeof v === "string") vc.textContent = v; else vc.append(v); r.append(kc, vc); t.append(r); } page.append(t); };
+  const hat = getDef("hats", F.hat.id), glasses = getDef("glasses", F.glasses.id), mask = getDef("masks", F.mask.id);
+  const h = d.body.height || 0;
+  table("About", [["Gender", d.gender === "female" ? "Female" : "Male"], ["Role", p.role + (me ? " (you)" : "")], ["Joined", "Day " + p.joined],
+    ["Wearing", getDef("tops", F.top.id).name + (getDef("tops", F.top.id).outfit ? "" : ", " + getDef("bottoms", F.bottom.id).name)],
+    [hat.kind !== "none" ? "Hat" : "Hair", hat.kind !== "none" ? hat.name : getDef("hairstyles", F.hair.id).name],
+    ...(glasses.kind && glasses.kind !== "none" ? [["Glasses", glasses.name]] : []), ...((mask.ops || []).length ? [["Mask", mask.name]] : []),
+    ["Build", (h > 1.5 ? "Tall" : h < -1.5 ? "Short" : "Average height") + ((d.body.width || 0) > 1.5 ? ", broad" : (d.body.width || 0) < -1.5 ? ", slim" : "")]]);
+  // traits with their icons and what they do
+  const tr = el("div", "otraits"); let any = false;
+  for (const id of d.traits) { if (!id) continue; any = true; const t = Traits.def(id), row = el("div", "otrait"), ic = el("img"); ic.src = traitIcon(id, 22); ic.alt = "";
+    const tx = el("div"); tx.append(el("b", null, t.name), el("div", "otdesc", t.desc), el("div", "otstat", Traits.statText(t.stats || {}))); row.append(ic, tx); tr.append(row); }
+  if (!any) tr.append(el("div", "onone", "no traits"));
+  page.append(el("div", "osec", "Traits")); page.append(tr);
+  const T = Traits.totals(d.traits), bars = el("div", "obars");
+  for (const s2 of ["social", "drive", "combat", "looks", "hunger", "health"]) { const v = T[s2], r = el("div", "obar"); r.append(el("span", null, s2.charAt(0).toUpperCase() + s2.slice(1)));
+    const track = el("div", "otrack"), fill = el("div", "ofill" + (v < 0 ? " neg" : "")); fill.style.width = Math.min(50, Math.abs(v) * 10) + "%"; fill.style[v < 0 ? "right" : "left"] = "50%"; track.append(fill); r.append(track, el("b", null, (v > 0 ? "+" : "") + v)); bars.append(r); }
+  page.append(el("div", "osec", "Stats")); page.append(bars);
+  const notes = Traits.notes(d.traits);
+  if (notes.length) { page.append(el("div", "osec", "Good to know")); const n = el("div", "onotes"); notes.forEach(x => n.append(el("div", null, "\u2022 " + x))); page.append(n); }
+  const friends = Object.entries(p.relations).filter(([u, v]) => v > 0 && library()[u]);
+  page.append(el("div", "osec", "Friend Space")); const fs = el("div", "ofriends"); fs.append(el("b", null, (d.name || "They") + " has " + friends.length + (friends.length === 1 ? " friend" : " friends")));
+  for (const [u] of friends) { const f = el("button", "ofriend"); f.type = "button"; const fi = el("img"); fi.src = characterPortrait(u); fi.alt = ""; f.append(fi, el("span", null, library()[u].data.name)); f.onclick = () => open(u); fs.append(f); }
+  page.append(fs);
+  page.append(el("div", "osec", "Missions"));
+  const ms = el("div", "omissions");
+  for (const [k, label, empty, cls] of [["active", "Active", "no active missions", "ok"], ["completed", "Completed", "none yet", "done"], ["failed", "Failed", "none yet", "bad"]]) {
+    ms.append(el("div", "omh " + cls, label)); const list = p.missions[k] || [];
+    if (!list.length) ms.append(el("div", "omnone", empty)); else list.forEach(m => ms.append(el("div", "omitem", m.title + (m.day ? "  (Day " + m.day + ")" : "")))); }
+  page.append(ms);
+  S.unseen = S.unseen.filter(u => u !== p.uid);
+}
+// Find: close the phone and point them out with a bouncing marker
+function findResident(p) {
+  closePhone();
+  if (p.uid !== Game.state.player) { toast((p.data.name || "They") + " is " + Settlement.status(p).place.toLowerCase()); return; }
+  const P = Game.player, m = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xff3a3a });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(.16, .32, 16), mat); cone.rotation.x = Math.PI; const ball = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), mat); ball.position.y = .26; m.add(cone, ball);
+  Game.scene.add(m); const t0 = performance.now();
+  const step = () => { const u = (performance.now() - t0) / 1000; m.position.set(P.ch.root.position.x, P.ch.root.position.y + 2.0 + Math.abs(Math.sin(u * 5)) * .25, P.ch.root.position.z); m.rotation.y = u * 3;
+    if (u < 3.2 && Game.on) requestAnimationFrame(step); else m.parent && m.parent.remove(m); };
+  step(); toast("There you are!");
+}
+
 const thumbCache = {};
 function objectThumb(id) {
   if (thumbCache[id]) return thumbCache[id];
@@ -2859,6 +3093,9 @@ function objectThumb(id) {
   Game.thumbR.render(sc, cam); return (thumbCache[id] = Game.thumbR.domElement.toDataURL());
 }
 const ICON_SVG = {
+  oral: '<svg viewBox="0 0 32 32" width="36" height="36"><ellipse cx="17" cy="14" rx="12" ry="9.5" fill="#fff"/><path d="M9 20l-3 7 8-5z" fill="#fff"/><circle cx="12.5" cy="12.5" r="2.4" fill="#ff8a1a"/><circle cx="20.5" cy="12.5" r="2.4" fill="#ff8a1a"/><path d="M9.5 18c1.2-2.4 4.8-2.4 6 0M17.5 18c1.2-2.4 4.8-2.4 6 0" stroke="#ff8a1a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  house: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="#f2c27a" stroke="#8a4a1c" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 11.5L12 3.5l10 8" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 22s7-7.5 7-12.5A7 7 0 0 0 5 9.5C5 14.5 12 22 12 22z" fill="#e0302a" stroke="#8a1010" stroke-width="1.2"/><circle cx="12" cy="9.5" r="2.6" fill="#fff"/></svg>',
   gear: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 2.8l1.6 2.3 2.7-.6.6 2.7 2.4 1.4-1 2.5 1 2.5-2.4 1.4-.6 2.7-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.6-2.7-2.4-1.4 1-2.5-1-2.5 2.4-1.4.6-2.7 2.7.6z" fill="#b8c8d8" stroke="#4a5a6a" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.3" fill="#fff" stroke="#4a5a6a" stroke-width="1.2"/></svg>',
   box: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 7l9-4 9 4v10l-9 4-9-4z" fill="#f2c27a" stroke="#7a4a1c" stroke-width="1.3"/><path d="M3 7l9 4 9-4M12 11v10" fill="none" stroke="#7a4a1c" stroke-width="1.3"/></svg>',
 };
