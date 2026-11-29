@@ -36,7 +36,7 @@ uniform vec4 beard_xf = vec4(0.0, -0.66, 1.75, 1.3);
 uniform sampler2D cheek_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 cheek_xf = vec4(0.44, -0.28, 0.30, 0.30);
 uniform sampler2D mask_tex : source_color, filter_linear_mipmap, repeat_disable;
-uniform vec4 mask_xf = vec4(0.0, -0.12, 1.66, 1.66);
+uniform vec4 mask_xf = vec4(0.0, -0.12, 2.3, 2.3);
 uniform sampler2D wrinkle_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 wrinkle_xf = vec4(0.0, -0.15, 1.6, 1.6);
 uniform sampler2D tattoo_tex : source_color, filter_linear_mipmap, repeat_disable;
@@ -81,7 +81,7 @@ void fragment() {
 	float front = smoothstep(0.08, 0.35, ln.z);
 	vec2 p = lp.xy;
 
-	if (front > 0.0) {
+	if (ln.z > -0.2) {
 		vec4 c;
 		c = feat(cheek_tex, p, vec2(-cheek_xf.x, cheek_xf.y), cheek_xf.zw, 0.0, false);
 		col = over(col, c * vec4(1.0, 1.0, 1.0, front));
@@ -105,14 +105,19 @@ void fragment() {
 		c = feat(beard_tex, p, beard_xf.xy, beard_xf.zw, 0.0, false);
 		col = over_tint(col, c * vec4(1.0, 1.0, 1.0, smoothstep(-0.2, 0.2, ln.z)), beard_color);
 
-		c = feat(nose_tex, p, nose_xf.xy, nose_xf.zw, nose_rot, false);
-		col = over_tint(col, c * vec4(1.0, 1.0, 1.0, front), nose_color);
-
 		c = feat(mouth_tex, p, mouth_xf.xy, mouth_xf.zw, mouth_rot, false);
 		col = over(col, c * vec4(1.0, 1.0, 1.0, front));
 
 		c = feat(mustache_tex, p, mustache_xf.xy, mustache_xf.zw, 0.0, false);
 		col = over_tint(col, c * vec4(1.0, 1.0, 1.0, front), facial_hair_color);
+
+		// a mask hides skin, mouth and facial hair; the character's own eyes,
+		// brows and nose are drawn on top of it
+		c = feat(mask_tex, p, mask_xf.xy, mask_xf.zw, 0.0, false);
+		col = over(col, c * vec4(1.0, 1.0, 1.0, smoothstep(-0.12, 0.1, ln.z)));
+
+		c = feat(nose_tex, p, nose_xf.xy, nose_xf.zw, nose_rot, false);
+		col = over_tint(col, c * vec4(1.0, 1.0, 1.0, front), nose_color);
 
 		// eyes: viewer-left eye at -x (canvas as drawn), the other one mirrored
 		c = feat(eye_tex, p, vec2(-eye_xf.x, eye_xf.y), eye_xf.zw, eye_rot, false);
@@ -128,9 +133,6 @@ void fragment() {
 		c = feat(glasses_tex, p, glasses_xf.xy, glasses_xf.zw, 0.0, false);
 		col = over(col, c * vec4(1.0, 1.0, 1.0, front));
 
-		// a mask covers the whole face
-		c = feat(mask_tex, p, mask_xf.xy, mask_xf.zw, 0.0, false);
-		col = over(col, c * vec4(1.0, 1.0, 1.0, smoothstep(0.0, 0.25, ln.z)));
 	}
 	ALBEDO = col;
 	ROUGHNESS = 1.0;

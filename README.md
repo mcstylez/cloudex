@@ -33,7 +33,7 @@ Open the folder in **Godot 4.3+** and press Play. The project opens straight int
 - **Sliders** (smooth, click or drag): every face feature has size / width / up-down / left-right or spacing / rotate (and lopsided for eyes and brows). There are no movement buttons; each page has a reset button.
 - **Clothes**: 30 tops/outfits (T-shirts, polo, shirts, hoodies, jackets, jumper, uniforms, suit, tuxedo, dresses, maid outfit, overalls, pyjamas...) and 6 bottoms. Dresses continue as a skirt; suits, tracksuits, overalls, pyjamas and uniforms come with matching bottoms. Main colour + trim colour.
 - **Face extras**: 12 moustaches, 16 beards (incl. full stubble, gradient and an extra-long 3D beard), 11 face tattoos and 12 face markings (scars, war paint, clown, skull, cat face...), each with colour, size and position.
-- **Masks** (Clothes & Extras > Accessories > Mask): full-face masks drawn over every face feature, in any colour. The Grin Mask is an original design.
+- **Masks** (Clothes & Extras > Accessories > Mask): opaque full-face masks in any colour that hide skin, mouth and facial hair; the character's own eyes, brows and nose show on top. The Grin Mask carries the big toothy grin (same drawing as the Troll Grin mouth).
 - **Step 4 Traits**: four trait boxes; press + (or a box) to open one long list of all 40 traits with descriptions and stat changes. Every trait is balanced (buffs cancel debuffs); rules stop impossible combos (one sexuality / old job / ideology, no clashing pairs).
 - The preview renders at full screen resolution with smooth, high-resolution facial features (drawn at 4x and mipmapped).
 - **Option grid**: click a design. **Swatches**: colour.

@@ -155,37 +155,73 @@ WRINKLES = [
 
 # masks: full-face layer drawn over everything. Original design (not a copy of
 # any meme face): a smug grinning mask with its own eyes and brows.
+def grin_ops(ink="main", T=lambda x, y: (x, y), k=1.0):
+    """Big crescent grin in mouth-canvas units (40x24): two rows of teeth that
+    shade from grey on the left to white on the right, a black gap between the
+    rows, heavy lips and a curled right corner. T maps points, k scales widths."""
+    P = lambda pts: [list(map(lambda v: round(v, 2), T(x, y))) for x, y in pts]
+    X = lambda u: 20 + u * 18.5
+    up = lambda u: 9.0 - 5.0 * u * u - 1.6 * u
+    gap = lambda u: 12.5 * max(0.0, 1 - u * u) ** 0.75
+    lo = lambda u: up(u) + gap(u)
+    mid = lambda u: up(u) + gap(u) * 0.47
+    band = lambda u: gap(u) * (0.07 + 0.06 * (u + 1))
+    us = [-1 + 2 * i / 24 for i in range(25)]
+    outline = [(X(u), up(u)) for u in us] + [(X(u), lo(u)) for u in reversed(us)]
+    ops = [poly(P(outline), "black")]
+    def grey(s):
+        v = int(118 + 130 * min(1.0, s / 0.7) ** 1.3)
+        return "#%02x%02x%02x" % (v, v, v)
+    def row(n, top, bot, off):
+        for i in range(n):
+            s0, s1 = (i + off) / n, (i + 1 + off) / n
+            if s1 > 1.0: s1 = 1.0
+            if s0 >= s1: continue
+            u0, u1 = -1 + 2 * s0 ** 0.85, -1 + 2 * s1 ** 0.85
+            u0, u1 = u0 + 0.025, u1 - 0.025
+            m = [u0 + (u1 - u0) * j / 4 for j in range(5)]
+            pts = [(X(u), top(u)) for u in m] + [(X(u), bot(u)) for u in reversed(m)]
+            ops.append(poly(P(pts), grey((s0 + s1) / 2)))
+    row(10, lambda u: up(u) + 0.35, mid, 0.0)
+    row(9, lambda u: mid(u) + band(u), lambda u: lo(u) - 0.35, 0.45)
+    ops.append(line(P([(X(u), up(u)) for u in us]), 1.5 * k, ink))
+    ops.append(line(P([(X(u), lo(u)) for u in us]), 2.0 * k, ink))
+    # corners: a curl on the right, a crease on the left
+    ops.append(line(P([(X(1), up(1)), (X(1) + 1.2, up(1) - 1.6), (X(1) + 0.6, up(1) - 3.6)]), 1.4 * k, ink))
+    ops.append(line(P([(X(-1) - 0.2, up(-1) - 0.2), (X(-1) - 1.4, up(-1) - 2.6)]), 1.1 * k, ink))
+    return ops
+
+def troll_mouth_ops():
+    return grin_ops("main")
+
 def mask_grin():
-    face = [[32 + 25 * math.sin(a), 30 - 26 * math.cos(a) * (1 if math.cos(a) > 0 else 1.18)] for a in [i * math.pi / 20 for i in range(40)]]
-    ops = [poly(face, "main"), line(face + [face[0]], 1.4, "black")]
-    ops += [ell(33, 22, 20, 10, 0, 0, "light")]  # soft highlight
-    # brows: one raised high, one low and angled (lopsided, smug)
-    ops += [line([[12, 15], [18, 11.5], [26, 13]], 1.6, "black"), line([[38, 15.5], [45, 14], [52, 17]], 1.6, "black")]
-    # eyes: narrow sly crescents glancing to the side
-    ops += [line([[13, 23], [18, 20.5], [25, 22.5]], 1.3, "black"), line([[14, 23], [19, 24.5], [24.5, 23]], .9, "black"), circ(21.5, 22.6, 1.3, "black"),
-            line([[39, 23], [45, 20.8], [51, 23.2]], 1.3, "black"), line([[39.5, 23.4], [45, 24.8], [50.5, 23.6]], .9, "black"), circ(47.5, 22.8, 1.3, "black")]
-    # small nose
-    ops += [line([[31, 27], [29.6, 32], [32.5, 33.4]], 1, "black")]
-    # wide toothy grin (same style as the Troll Grin mouth)
-    up = lambda u: 39.5 - 7 * u * u
-    lo = lambda u: 39.5 + 11 * (1 - u * u) - 7 * u * u
-    top = [[32 + u * 20, up(u)] for u in [-1 + 2 * i / 16 for i in range(17)]]
-    bot = [[32 + u * 20, lo(u)] for u in [1 - 2 * i / 16 for i in range(17)]]
-    ops += [poly(top + bot, "white")]
-    ops += [line([[32 + u * 20, up(u) + (lo(u) - up(u)) * .45] for u in [-1 + 2 * i / 16 for i in range(17)]], .7, "#555555")]
-    ops += [line([[32 + u * 20, up(u) + .3], [32 + u * 20.6, lo(u) - .3]], .55, "#666666") for u in [k / 5 for k in range(-4, 5)]]
-    ops += [line(top + bot + [top[0]], 1.4, "black")]
-    ops += [line([[11.5, 32], [10, 28.5]], 1, "black"), line([[52.5, 32], [54, 28.5]], 1, "black"), line([[24, 51], [26, 53]], .8, "black"), line([[40, 51], [38, 53]], .8, "black")]
-    # strap stubs at the sides
-    ops += [rect(4, 24, 4, 2, "#5a3a20"), rect(56, 24, 4, 2, "#5a3a20")]
+    """Plain full-face mask: no skin shows. Only the grin is drawn on it; the
+    character's own eyes, brows and nose show through on top. Canvas 64x64
+    covers the face at FaceLayout.MASK (size 2.3, centre y -0.12)."""
+    S, CY = 2.3, -0.12
+    def T(mx, my):  # mouth canvas -> face -> mask canvas, grin enlarged x1.55
+        fx = (mx / 40 - 0.5) * 0.62 * 1.5
+        fy = -0.5 - (my / 24 - 0.42) * 0.37 * 1.5
+        return 32 + fx / S * 64, 32 - (fy - CY) / S * 64
+    k = 0.62 * 1.5 / S * 64 / 40
+    ops = [["fill", "main"]]
+    ops += grin_ops("black", T, k)
+    # soft chin folds under the grin
+    for i, (w, y) in enumerate([(9, 51.5), (6.5, 53.6)]):
+        ops.append(line([[32 - w, y - 1.2], [32, y], [32 + w, y - 1.6]], 0.6, "#8a8a8a" if i else "#666666"))
     return ops
 MASKS = [
     {"id": "mask_none", "name": "None", "ops": []},
     {"id": "mask_grin", "name": "Grin Mask", "ops": mask_grin()},
 ]
 
+mo = json.loads((defs / "mouths.json").read_text())
+for m in mo["items"]:
+    if m["id"] == "mouth_troll":
+        m.clear(); m.update({"id": "mouth_troll", "name": "Troll Grin", "type": "ops", "ops": troll_mouth_ops()})
+(defs / "mouths.json").write_text(json.dumps(mo, indent=1))
 acc = json.loads((defs / "accessories.json").read_text())
-acc["masks"] = {"default": "mask_none", "canvas": [64, 64], "note": "Full-face masks drawn over every face feature. main = mask colour.", "items": MASKS}
+acc["masks"] = {"default": "mask_none", "canvas": [64, 64], "note": "Full-face masks: cover skin, mouth and facial hair; the character's eyes, brows and nose are drawn on top. main = mask colour.", "items": MASKS}
 acc["wrinkles"] = {"default": "wrinkle_none", "canvas": [64, 64], "note": "Face canvas like tattoos; drawn in a darker shade of the skin.", "items": WRINKLES}
 acc["tattoos"] = {"default": "tattoo_none", "canvas": [64, 64], "note": "Face canvas 64x64 over face x -0.8..0.8, y 0.65..-0.95. Tinted with the chosen colour (main).", "items": TATTOOS}
 acc["markings"] = {"default": "mark_none", "canvas": [64, 64], "note": "Like tattoos; some use fixed colours.", "items": MARKS}

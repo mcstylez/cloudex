@@ -92,6 +92,8 @@ static func draw(d: Dictionary, lip: Color, size := Vector2i(40, 24)) -> Image:
 				var u := -1.0 + 2.0 * i / 8.0
 				z.append(Vector2(cx + u * hw, cy + (1.5 if i % 2 == 0 else -1.5)))
 			cv.stroke(z, th, line_col)
+		"ops":
+			OpsPainter.paint(cv, d.get("ops", []), OpsPainter.palette(lip, lip, Color.WHITE))
 		"troll":
 			# huge toothy grin: corners pulled up, two rows of teeth, cheek creases
 			var hw2 := float(d.get("w", 0.84)) * W * 0.5
