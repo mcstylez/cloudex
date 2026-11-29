@@ -1,8 +1,10 @@
 class_name FieldController
 extends Node3D
-## The field: every saved character wanders about. Tap/click one and it falls
-## over, and an overview card (name, traits, stats) opens with an EDIT button
-## that takes that character back into the creator.
+## The field: every character on the field wanders about (they make up the
+## game's character pool, see CharacterPool). Tap/click one and it falls over,
+## and an overview card opens (EDIT, TO SAVES). CHARACTERS opens the manager:
+## every saved character (unlimited), searchable, each can be put on the field,
+## returned to the saves, edited or deleted.
 
 const CREATOR_SCENE := "res://scenes/creator/CharacterCreator.tscn"
 const AREA := Rect2(-6.5, -4.5, 13, 9)
@@ -12,20 +14,36 @@ var walkers: Array = []
 var ui := CanvasLayer.new()
 var card: PanelContainer
 var _selected: FieldWalker
+var pool_label: Label
+var manager: PanelContainer
+var _mgr_list := VBoxContainer.new()
+var _mgr_search := AeroUI.search_box()
+var _confirm_delete := ""
 
 func _ready() -> void:
 	_build_world()
 	_build_ui()
-	var saved := CharacterSaveManager.list_saved()
+	respawn()
+
+## (Re)spawns everyone who is on the field.
+func respawn() -> void:
+	for w in walkers:
+		if is_instance_valid(w.pet):
+			w.pet.queue_free()
+		w.character.queue_free()
+	walkers.clear()
+	card.visible = false
 	var i := 0
-	for e in saved:
+	for e in CharacterPool.field_entries():
 		var d := CharacterSaveManager.load_file(e["path"])
 		if d == null:
 			continue
 		_spawn(d, i)
 		i += 1
+	if pool_label:
+		pool_label.text = "POOL: %d" % walkers.size()
 	if walkers.is_empty():
-		_show_message("Nobody here yet! Press NEW CHARACTER to make someone.")
+		_show_message("Nobody on the field. Press CHARACTERS to put someone here, or NEW CHARACTER to make someone.")
 
 func _build_world() -> void:
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
@@ -151,6 +169,11 @@ func _build_ui() -> void:
 	start.add_theme_stylebox_override("pressed", RetroTheme.gold_box_pressed())
 	# The game itself isn't built yet, so this button intentionally does nothing.
 	bar.add_child(start)
+	pool_label = Label.new()
+	pool_label.tooltip_text = "Everyone on the field is in the game's character pool"
+	pool_label.add_theme_color_override("font_color", Color("0b5a8e"))
+	bar.add_child(pool_label)
+	bar.add_child(AeroUI.button("CHARACTERS", "blue", func(): _open_manager()))
 	var new_btn := Button.new()
 	new_btn.text = "NEW CHARACTER"
 	new_btn.focus_mode = Control.FOCUS_NONE
@@ -168,6 +191,95 @@ func _build_ui() -> void:
 	card.offset_bottom = 140
 	card.visible = false
 	root.add_child(card)
+	_build_manager(root)
+
+# ---------------------------------------------------------------- manager
+func _build_manager(root: Control) -> void:
+	manager = AeroUI.glass_panel(10)
+	manager.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	manager.offset_left = 40
+	manager.offset_right = -40
+	manager.offset_top = 40
+	manager.offset_bottom = -16
+	manager.visible = false
+	root.add_child(manager)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	manager.add_child(vb)
+	var head := HBoxContainer.new()
+	var t := AeroUI.plaque("YOUR CHARACTERS")
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	head.add_child(AeroUI.button("DONE", "green", func(): manager.visible = false; respawn()))
+	vb.add_child(head)
+	_mgr_search.text_changed.connect(func(_t): _fill_manager())
+	vb.add_child(_mgr_search)
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_mgr_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mgr_list.add_theme_constant_override("separation", 4)
+	sc.add_child(_mgr_list)
+	vb.add_child(sc)
+
+func _open_manager() -> void:
+	card.visible = false
+	_confirm_delete = ""
+	manager.visible = true
+	_fill_manager()
+
+func _fill_manager() -> void:
+	for c in _mgr_list.get_children():
+		_mgr_list.remove_child(c)
+		c.queue_free()
+	var all := CharacterSaveManager.list_saved()
+	var shown := CharacterPool.search(all, _mgr_search.text)
+	var n_field := 0
+	for e in all:
+		if CharacterPool.on_field(e["uid"]):
+			n_field += 1
+	var sum := Label.new()
+	sum.text = "%d saved  -  %d on the field (the game's character pool)  -  %d in saves" % [all.size(), n_field, all.size() - n_field]
+	sum.add_theme_font_size_override("font_size", 10)
+	_mgr_list.add_child(sum)
+	if shown.is_empty():
+		var l := Label.new()
+		l.text = "No characters match." if not all.is_empty() else "No saved characters yet."
+		_mgr_list.add_child(l)
+	for e in shown:
+		var uid: String = e["uid"]
+		var on := CharacterPool.on_field(uid)
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel", RetroTheme.button_normal())
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 6)
+		row.add_child(hb)
+		hb.add_child(AeroUI.thumb(e["thumb"], 30))
+		var name_l := Label.new()
+		var nm := String(e["name"]) if String(e["name"]) != "" else "NO NAME"
+		name_l.text = nm + ("   (YOU)" if CharacterPool.player_uid() == uid else "")
+		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_l.clip_text = true
+		hb.add_child(name_l)
+		var st := Label.new()
+		st.text = "ON FIELD" if on else "IN SAVES"
+		st.add_theme_color_override("font_color", Color("1e9440") if on else Color("5a7a90"))
+		st.custom_minimum_size = Vector2(64, 0)
+		hb.add_child(st)
+		hb.add_child(AeroUI.button("TO SAVES" if on else "PUT ON FIELD", "white" if on else "blue", func():
+			CharacterPool.set_on_field(uid, not on)
+			_fill_manager()))
+		hb.add_child(AeroUI.button("EDIT", "white", func(): _edit(CharacterSaveManager.load_file(e["path"]))))
+		var del := AeroUI.button("SURE?" if _confirm_delete == uid else "DELETE", "red", func():
+			if _confirm_delete == uid:
+				CharacterSaveManager.delete_character(uid)
+				CharacterPool.forget(uid)
+				_confirm_delete = ""
+			else:
+				_confirm_delete = uid
+			_fill_manager())
+		hb.add_child(del)
+		_mgr_list.add_child(row)
 
 func _show_message(text: String) -> void:
 	for c in card.get_children():
@@ -188,7 +300,7 @@ func _open_card(w: FieldWalker) -> void:
 	vb.add_theme_constant_override("separation", 4)
 	card.add_child(vb)
 	var name_l := Label.new()
-	name_l.text = d.character_name if d.character_name != "" else "NO NAME"
+	name_l.text = (d.character_name if d.character_name != "" else "NO NAME") + ("  (YOU)" if CharacterPool.player_uid() == d.uid else "")
 	name_l.add_theme_stylebox_override("normal", RetroTheme.plaque())
 	name_l.add_theme_color_override("font_color", RetroTheme.BEIGE_LIGHT)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -253,6 +365,9 @@ func _open_card(w: FieldWalker) -> void:
 		edit.add_theme_color_override(_k, RetroTheme.ON_COLOR)
 	edit.pressed.connect(func(): _edit(d))
 	row2.add_child(edit)
+	row2.add_child(AeroUI.button("TO SAVES", "white", func():
+		CharacterPool.set_on_field(d.uid, false)
+		respawn()))
 	var close := Button.new()
 	close.text = "CLOSE"
 	close.focus_mode = Control.FOCUS_NONE

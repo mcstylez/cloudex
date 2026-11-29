@@ -41,7 +41,12 @@ func _ready() -> void:
 	ui.redo_pressed.connect(redo)
 	ui.tab_selected.connect(func(i): panel.show_page(i, 0))
 	ui.step_prev.connect(func(): panel.show_step(panel.step_index - 1))
-	ui.step_next.connect(func(): panel.show_step(panel.step_index + 1))
+	# NEXT on the last (Name) step finishes: save, cutscene, choose your character
+	ui.step_next.connect(func():
+		if panel.step_index >= CategoryPanel.STEPS.size() - 1:
+			finish()
+		else:
+			panel.show_step(panel.step_index + 1))
 	panel.show_page(0)
 	_update_undo_buttons()
 	resized.connect(_layout)
@@ -305,6 +310,7 @@ const INTRO_SCENE := "res://scenes/cinematic/IntroCinematic.tscn"
 func finish() -> void:
 	CharacterSaveManager.save_character(data, preview.capture())
 	CharacterSaveManager.autosave(data)
+	CharacterPool.set_on_field(data.uid, true)  # new characters start on the field
 	get_tree().change_scene_to_file(INTRO_SCENE)  # the intro cinematic, then the field
 
 # ---------------------------------------------------------------- navigation

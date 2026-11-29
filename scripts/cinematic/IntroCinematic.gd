@@ -6,7 +6,7 @@ extends Control
 ## When it ends it opens NEXT_SCENE.
 
 const DATA := "res://data/cinematics/intro.json"
-const NEXT_SCENE := "res://scenes/field/CharacterField.tscn"
+const NEXT_SCENE := "res://scenes/game/CharacterSelect.tscn"  # choose your character next
 const CHARS_PER_SEC := 38.0
 const SLIDE_ZOOM := 1.08
 

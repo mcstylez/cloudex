@@ -46,6 +46,13 @@ func _process(_d: float) -> void:
 		var hp2: Vector3 = wf.character.rig["Head"].global_position
 		field.camera.look_at_from_position(hp2 + Vector3(2.6, 2.2, 2.6), hp2)
 		field.card.visible = false
+	if _f == 150 and OS.get_cmdline_user_args().has("mgr"):
+		CharacterPool.set_on_field(field.walkers[1].data.uid, false)
+		field._open_manager()
+		field._mgr_search.text = ""
+	if _f == 155 and OS.get_cmdline_user_args().has("select"):
+		var sel := CharacterSelect.new()
+		add_child(sel)
 	if _f == 160:
 		get_viewport().get_texture().get_image().save_png(_out)
 		for e in CharacterSaveManager.list_saved():

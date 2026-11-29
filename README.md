@@ -158,3 +158,10 @@ After the Name step, NEXT plays a six-slide intro (stem-cell breakthrough, the l
 
 ## Look: Frutiger Aero
 The whole UI (creator, traits, field, cards, cinematic) uses a Frutiger Aero style: glossy rounded buttons with a highlight on top, aqua-blue selection, green action buttons, frosted-glass panels, a sky-and-bubbles background and the Inter font (OFL, `assets/fonts/Inter-SemiBold.woff2`). In Godot it is generated in `scripts/ui/RetroTheme.gd`; on the web it is the "Frutiger Aero theme" CSS block.
+
+
+## Characters, the field and the game's character pool
+- **NEXT** on the Name step (the step-bar arrow, the bottom arrow or the Name page button) saves the character, plays the intro cinematic, then opens **Choose your character** (`scenes/game/CharacterSelect.tscn`): search your saved characters and press PLAY AS ... to pick who you play as.
+- Saved characters are unlimited. Each one is either **on the field** or **in the saves**. On the field, **CHARACTERS** opens the manager: search by name or trait, PUT ON FIELD / TO SAVES, EDIT, DELETE (press twice to confirm). The character card also has TO SAVES.
+- Everyone on the field is in the game's **character pool**: `CharacterPool.pool()` returns their `CharacterData` (web: `Pool.pool()`). The chosen character is `CharacterPool.player_uid()` and always stays in the pool. State lives in `user://pool.json` (web: `localStorage` key `cc_pool`).
+- On the web, characters are stored in the browser (`localStorage`) with small jpeg thumbnails; if the browser's storage ever fills up you are told so and can delete some.

@@ -112,7 +112,7 @@ func show_page(ci: int, pi := 0) -> void:
 		for ci2 in STEPS[si]["cats"]:
 			defs.append(CATEGORIES[ci2])
 		ui.build_tabs(defs, STEPS[si]["cats"])
-		ui.set_step(STEPS[si]["name"], si > 0, si < STEPS.size() - 1)
+		ui.set_step(STEPS[si]["name"], si > 0, true)  # on the last step NEXT finishes
 	ui.select_tab(cat_index)
 	ui.header.text = cat["name"]
 	ui.page_label.text = pg["name"].to_upper() if cat["pages"].size() > 1 else ""
