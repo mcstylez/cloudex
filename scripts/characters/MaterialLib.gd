@@ -28,6 +28,15 @@ static func hair(c: Color) -> StandardMaterial3D:
 	_cache[k] = m
 	return m
 
+static func hat(c: Color) -> StandardMaterial3D:
+	var k := "hat" + c.to_html()
+	if _cache.has(k):
+		return _cache[k]
+	var m := matte(c).duplicate()
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED  # brims are thin sheets
+	_cache[k] = m
+	return m
+
 static func textured(tex: Texture2D) -> StandardMaterial3D:
 	var k := "t" + str(tex.get_instance_id())
 	if _cache.has(k):

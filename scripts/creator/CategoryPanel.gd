@@ -38,6 +38,7 @@ const CATEGORIES := [
 		{"name": "Bottom", "color": C2, "grid": {"lib": "bottoms", "slot": "bottom", "size": Vector2(40, 34)}, "palette": {"name": "trousers", "target": "bottom"}, "palette2": {"name": "clothing", "target": "bottom2"}},
 		{"name": "Hem", "color": C3, "custom": "swatch_page", "palette": {"name": "shoes", "target": "shoes"}}]},
 	{"id": "extras", "name": "ACCESSORIES", "tab": "glasses", "pages": [
+		{"name": "Hat", "color": C5, "grid": {"lib": "hats", "slot": "hat", "size": Vector2(44, 34)}, "palette": {"name": "hats", "target": "hat"}, "palette2": {"name": "hats", "target": "hat2"}, "adjust": {"slot": "hat", "actions": ["reset"]}, "sliders": [["SIZE", "scale"], ["UP/DOWN", "y"]]},
 		{"name": "Glasses", "color": C1, "grid": {"lib": "glasses", "slot": "glasses", "size": Vector2(70, 28)}, "palette": {"name": "glasses", "target": "glasses"}, "adjust": {"slot": "glasses", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
 		{"name": "Tache", "color": C2, "grid": {"lib": "mustaches", "slot": "mustache", "size": Vector2(46, 24)}, "palette": {"name": "hair", "target": "facial_hair"}, "adjust": {"slot": "mustache", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
 		{"name": "Beard", "color": C3, "grid": {"lib": "beards", "slot": "beard", "size": Vector2(40, 32)}, "palette": {"name": "hair", "target": "facial_hair"}, "adjust": {"slot": "beard", "actions": ["reset"]}, "sliders": BASIC_SLIDERS},
@@ -183,6 +184,8 @@ func _fill_grid(g: Dictionary) -> void:
 				icon = Icons.cheeks(id, d.skin_color)
 			"moles":
 				icon = Icons.mole(id)
+			"hats":
+				icon = Icons.hat(it, d.f("hat").color, d.f("hat").color2)
 			"tops":
 				icon = ClothingArt.icon(it, true, d.f("top").color, d.f("top").color2, d.skin_color)
 			"bottoms":
@@ -262,9 +265,9 @@ func refresh_selection(scroll := false) -> void:
 ## Some icons depend on colours (eye colour, skin, hair) -> rebuild after colour edits.
 func on_data_changed(what: String) -> void:
 	var lib: String = page().get("grid", {}).get("lib", "")
-	if lib in ["tops", "bottoms"]:
+	if lib in ["tops", "bottoms", "hats"]:
 		_update_palette2()
-	if (what == "eyes" and lib == "eyes") or (what == "head" and lib == "cheeks") or (what in ["top", "head"] and lib == "tops") or (what == "bottom" and lib == "bottoms"):
+	if (what == "eyes" and lib == "eyes") or (what == "head" and lib == "cheeks") or (what in ["top", "head"] and lib == "tops") or (what == "bottom" and lib == "bottoms") or (what == "hat" and lib == "hats"):
 		_fill_grid(page()["grid"])
 	elif lib == "hairstyles" and what in ["hair", "head", "all"]:
 		_request_hair_thumbs(false)

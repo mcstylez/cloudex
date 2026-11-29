@@ -40,7 +40,21 @@ func _ready() -> void:
 	env.environment.ambient_light_color = Color(1, 1, 1)
 	env.environment.ambient_light_energy = 0.5
 	add_child(env)
-	if _mode == "hairgrid":
+	if _mode == "hatgrid":
+		var hats := FeatureDB.ids("hats")
+		var hairs := ["hair_classic", "hair_afro", "hair_spiky", "hair_long", "hair_ponytail"]
+		for i in hats.size() - 1:
+			for k in hairs.size():
+				var dd := CharacterData.new()
+				dd.f("hat").id = hats[i + 1]
+				dd.f("hair").id = hairs[k]
+				var cc := CharacterBuilder.build(dd, false)
+				cc.position = Vector3(i * 2.4 - 8.4, -k * 2.9, 0)
+				cc.rotation_degrees.y = _yaw
+				add_child(cc)
+		cam.size = 15.0
+		cam.position = Vector3(0, -3.6, 10)
+	elif _mode == "hairgrid":
 		var hs := FeatureDB.ids("hairstyles")
 		for i in hs.size():
 			var d0 := CharacterData.new()
@@ -80,6 +94,11 @@ func _ready() -> void:
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("glasses="):
 				cd.f("glasses").id = a.substr(8)
+			if a.begins_with("hat="):
+				cd.f("hat").id = a.substr(4)
+			if a.begins_with("gscale="):
+				cd.f("glasses").scale = float(a.substr(7))
+				cd.f("glasses").stretch = float(a.substr(7))
 		var ch := CharacterBuilder.build(cd, false)
 		ch.rotation_degrees = Vector3(_pitch, _yaw, 0)
 		add_child(ch)

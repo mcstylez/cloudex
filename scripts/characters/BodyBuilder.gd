@@ -63,6 +63,11 @@ static func apply(ch: Node3D, data: CharacterData, head: HeadShape) -> void:
 	var skin := MaterialLib.matte(data.skin_color)
 
 	# --- joints (rest pose) ---
+	# Reset every joint first: the idle animation may have rotated them, and the
+	# rest pose stored below must never include animation offsets (that caused
+	# the head to drift / tilt a little more on every rebuild).
+	for k in r.keys():
+		r[k].rotation = Vector3.ZERO
 	r.Hips.position = Vector3(0, d.hips_y, 0)
 	r.Spine.position = Vector3.ZERO
 	r.Chest.position = Vector3(0, d.torso * 0.55, 0)

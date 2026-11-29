@@ -12,14 +12,40 @@ const ROWS := 5
 
 static var _cache := {}
 
-static func build(style_id: String, head: HeadShape, flip: bool) -> ArrayMesh:
-	var key := "%s|%s|%s" % [style_id, head.def.get("id", ""), flip]
+## Outer extent of a hairstyle above the scalp at (theta, t): used to fit hats.
+static func outer_offset(d: Dictionary, theta: float, t: float, flip := false) -> float:
+	var vol := float(d.get("vol", 0.1))
+	var crown := float(d.get("crown", 0.05))
+	var bulge := float(d.get("side_bulge", 0.0))
+	var off := vol + crown * (1.0 - smoothstep(0.0, 0.42, t))
+	off += bulge * smoothstep(0.25, 0.7, t) * pow(absf(sin(theta)), 0.5)
+	off *= 1.0 + float(d.get("ridge", 0.2)) * 0.28
+	off += float(d.get("mess", 0.0)) * 0.5 + absf(float(d.get("curl", 0.0)))
+	for ex in d.get("extras", []):
+		if ex.get("type", "") == "curls" and t <= float(ex.get("t_max", 0.55)) + 0.05:
+			off = maxf(off, vol + float(ex.get("lift", 0.05)) + float(ex.get("r", 0.17)) * 1.1)
+	if int(d.get("bald", 0)) == 1 and t < 0.4:
+		off = 0.0
+	return off
+
+## tuck_t >= 0: extras anchored above this line (spikes, buns, top curls) are
+## left out because a hat covers them.
+static func build(style_id: String, head: HeadShape, flip: bool, tuck_t := -1.0) -> ArrayMesh:
+	var key := "%s|%s|%s|%.2f" % [style_id, head.def.get("id", ""), flip, tuck_t]
 	if _cache.has(key):
 		return _cache[key]
 	var d := FeatureDB.get_def("hairstyles", style_id)
 	var parts := []
 	parts.append(_shell(d, head, flip))
 	for ex in d.get("extras", []):
+		if tuck_t >= 0.0:
+			var typ: String = ex.get("type", "")
+			if typ in ["spikes", "mohawk"]:
+				continue
+			if typ == "bun" and float(ex.get("t", 0.2)) < tuck_t:
+				continue
+			if typ == "curls":
+				continue  # covered by the hat (the hat is sized to them)
 		parts.append_array(_extra(ex, d, head, flip))
 	var mesh := MeshKit.parts_to_mesh(parts)
 	_cache[key] = mesh

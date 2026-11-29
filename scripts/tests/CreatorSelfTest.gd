@@ -51,6 +51,18 @@ func _ready() -> void:
 				ctl.adjust_feature(slot2, "reset")
 				var f: FeatureSettings = ctl.data.f(slot2)
 				ok(f.x == 0 and f.y == 0 and f.scale == 0 and f.rot == 0 and f.asym == 0, "reset %s" % slot2)
+	# rebuilding (every slider move) must never bake idle-animation rotation into the rest pose
+	for i in 20:
+		await get_tree().process_frame
+		ctl.set_feature_value("eyes", "scale", float(i % 6))
+	var head_rest: Vector3 = ctl.preview.character.rig["Head"].get_meta("rest_rotation")
+	ok(head_rest.is_zero_approx(), "head rest pose stays level after rebuilds (%s)" % head_rest)
+	# hats on every hairstyle build without errors
+	for hid in FeatureDB.ids("hairstyles"):
+		ctl.set_feature_id("hair", hid)
+		for hat in FeatureDB.ids("hats"):
+			ctl.set_feature_id("hat", hat)
+			ok(ctl.data.f("hat").id == hat, "hat %s on %s" % [hat, hid])
 	# body
 	ctl.set_body("height", 2)
 	ctl.set_body("width", -1)

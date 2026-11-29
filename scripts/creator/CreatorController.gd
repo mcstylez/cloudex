@@ -90,6 +90,7 @@ func get_color(target: String) -> Color:
 		"shoes": return data.shoes_color
 		"facial_hair": return data.f("mustache").color
 		"top2": return data.f("top").color2
+		"hat2": return data.f("hat").color2
 		"bottom2": return data.f("bottom").color2
 	return data.f(target).color
 
@@ -105,12 +106,13 @@ func set_color(target: String, c: Color) -> void:
 			data.f("mustache").color = c
 			data.f("beard").color = c
 		"top2": data.f("top").color2 = c
+		"hat2": data.f("hat").color2 = c
 		"bottom2": data.f("bottom").color2 = c
 		_: data.f(target).color = c
 	var what := target.trim_suffix("2")
 	if target == "shirt": what = "top"
 	if target == "trousers": what = "bottom"
-	_changed(what if what in FACE_SLOTS or what in ["hair", "top", "bottom"] else "body")
+	_changed(what if what in FACE_SLOTS or what in ["hair", "top", "bottom", "hat"] else "body")
 
 func adjust_feature(slot: String, action: String) -> void:
 	var f := data.f(slot)

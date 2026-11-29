@@ -359,10 +359,10 @@ function featureArt(cat, id, color = WHITE, state = "open") {
 // Character data (same JSON save format as the Godot project)
 // ======================================================================
 const SLOTS = { head: "head_shapes", hair: "hairstyles", eyebrows: "eyebrows", eyes: "eyes", nose: "noses", mouth: "mouths",
-  glasses: "glasses", mustache: "mustaches", beard: "beards", mole: "moles", cheeks: "cheeks", top: "tops", bottom: "bottoms" };
+  glasses: "glasses", mustache: "mustaches", beard: "beards", mole: "moles", cheeks: "cheeks", top: "tops", bottom: "bottoms", hat: "hats" };
 const DEF_COL = { head: "#ffe6cf", hair: "#c47a1e", eyebrows: "#8a5a2a", eyes: "#2f74d8", nose: "#000000", mouth: "#1a1412",
-  glasses: "#1b1512", mustache: "#c47a1e", beard: "#c47a1e", mole: "#000000", cheeks: "#000000", top: "#f4f4ee", bottom: "#2a2a30" };
-const DEF_COL2 = { top: "#2a50c0", bottom: "#7a4a22" };
+  glasses: "#1b1512", mustache: "#c47a1e", beard: "#c47a1e", mole: "#000000", cheeks: "#000000", top: "#f4f4ee", bottom: "#2a2a30", hat: "#e0302a" };
+const DEF_COL2 = { top: "#2a50c0", bottom: "#7a4a22", hat: "#f4f4ee" };
 const LIMITS = { x: [-10, 10], y: [-12, 12], spacing: [-8, 10], scale: [-6, 6], stretch: [-6, 6], rot: [-8, 8], asym: [-6, 6] };
 const uid = () => (Date.now() >>> 0).toString(16).padStart(8, "0") + Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, "0");
 function newFeature(slot) { return { id: DB[SLOTS[slot]].def, color: DEF_COL[slot], x: 0, y: 0, spacing: 0, scale: 0, stretch: 0, rot: 0, asym: 0, flip: false, color2: DEF_COL2[slot] || "#ffffff" }; }
@@ -692,7 +692,11 @@ Glasses.faceZ = (head, x, y) => { const t = Math.acos(clamp(y / head.H, -1, 1)) 
 Glasses.path = (kind, cx, cy, rx, ry, n = 18) => { const pts = []; for (let i = 0; i < n; i++) { const a = Math.PI*2*i/n; let c = Math.cos(a), s = Math.sin(a); if (kind === "rect") { c = Math.sign(c)*Math.pow(Math.abs(c), .35); s = Math.sign(s)*Math.pow(Math.abs(s), .35); } pts.push([cx + c*rx, cy + s*ry]); } return pts; };
 Glasses.build = (d, head, gy, scale, stretch) => {
   if (!d.kind || d.kind === "none") return null;
-  const u = Glasses.PX * scale, rx = (d.rx ?? 10)*u*stretch, ry = (d.ry ?? 6.5)*u, r = (d.th ?? 1.4)*u*.6, off = .05 + r, fz = (x, y) => Glasses.faceZ(head, x, y) + off;
+  const u = Glasses.PX * scale, rx = (d.rx ?? 10)*u*stretch, ry = (d.ry ?? 6.5)*u, r = (d.th ?? 1.4)*u*.6, off = .05 + r, fz0 = (x, y) => Glasses.faceZ(head, x, y) + off;
+  // lenses sit on a flat (slightly wrapped) plane in front of the face so nothing cuts into the head
+  let plane = Glasses.faceZ(head, 0, gy) + off * .6;
+  for (const sg of [-1, 1]) for (const p of Glasses.path(d.kind, sg*16*u*stretch, gy, rx*1.15, ry*1.15)) plane = Math.max(plane, fz0(p[0], p[1]));
+  const span = 16*u*stretch + rx, fz = (x, y) => Math.max(plane - .04 * Math.pow(Math.abs(x) / span, 2), fz0(x, y));
   const frame = [], lv = [], li = [];
   for (const sg of [-1, 1]) {
     const cx = sg*16*u*stretch, p2 = Glasses.path(d.kind, cx, gy, rx, ry), path = p2.map(p => [p[0], p[1], fz(p[0], p[1])]);
@@ -700,12 +704,57 @@ Glasses.build = (d, head, gy, scale, stretch) => {
     const base = lv.length; lv.push([cx, gy, fz(cx, gy) - r*.5]); for (const p of p2) lv.push([p[0], p[1], fz(p[0], p[1]) - r*.5]);
     for (let i = 0; i < p2.length; i++) li.push(base, base + 1 + i, base + 1 + (i + 1) % p2.length);
     const ox = cx + sg*rx, hw = head.halfWidthAt(gy) + .03;
-    frame.push(MK.tube([[ox, gy + ry*.3, fz(ox, gy)], [sg*hw, gy + ry*.3, Glasses.faceZ(head, hw*.98, gy)*.5], [sg*hw, gy + ry*.1, -.25]], [r*.8, r*.8, r*.7], 4));
+    const oz = fz(ox, gy), sx = Math.max(Math.abs(ox), hw);
+    frame.push(MK.tube([[ox, gy + ry*.3, oz], [sg*(sx + .01), gy + ry*.3, Math.max(oz - .15, fz0(hw*.98, gy))], [sg*(hw + .005), gy + ry*.2, -.2]], [r*.8, r*.8, r*.7], 4));
   }
   const bx = 16*u*stretch - rx;
-  frame.push(MK.tube([[-bx, gy + ry*.35, fz(-bx, gy + ry*.35)], [0, gy + ry*.55, fz(0, gy + ry*.55) + .01], [bx, gy + ry*.35, fz(bx, gy + ry*.35)]], [r*.8, r*.8, r*.8], 4));
+  frame.push(MK.tube([[-bx, gy + ry*.35, fz(-bx, gy + ry*.35)], [0, gy + ry*.55, Math.max(plane, fz0(0, gy + ry*.55)) + .01], [bx, gy + ry*.35, fz(bx, gy + ry*.35)]], [r*.8, r*.8, r*.8], 4));
   return { frame: MK.build(frame), lens: MK.build([{ verts: lv, idx: li, center: [0, gy, -1] }]) };
 };
+// Hats (port of HatBuilder.gd): replace the hair, fitted to the head shape
+const Hat = { COLS: 28 };
+Hat.line = (d, th) => { const l = d.line || [.3, .45]; let a = Math.abs(((th + Math.PI) % (Math.PI*2) + Math.PI*2) % (Math.PI*2) - Math.PI) / Math.PI; a = a*a*(3 - 2*a); return lerp(l[0], l[1], a); };
+Hat.surf = (head, th, t, extra) => { const p = head.point(th, t), n = head.normal(th, t), o = .02 + extra; return [p[0]+n[0]*o, p[1]+n[1]*o, p[2]+n[2]*o]; };
+Hat.ring = (head, tf, extra) => { const pts = []; for (let j = 0; j < Hat.COLS; j++) { const th = -Math.PI + Math.PI*2*j/Hat.COLS; pts.push(Hat.surf(head, th, tf(th), extra)); } return pts; };
+Hat.dome = (head, d, extra, lift = 0, rows = 6) => { const verts = []; for (let k = 0; k <= rows; k++) { const kf = k/rows; for (let j = 0; j < Hat.COLS; j++) { const th = -Math.PI + Math.PI*2*j/Hat.COLS, p = Hat.surf(head, th, Hat.line(d, th)*kf, extra); p[1] += lift * (1 - kf*kf); verts.push(p); } } return { verts, idx: MK.grid(rows + 1, Hat.COLS), center: [0, .2, 0] }; };
+Hat.band = (head, t0, t1, extra) => ({ verts: [...Hat.ring(head, t0, extra), ...Hat.ring(head, t1, extra)], idx: MK.grid(2, Hat.COLS), center: [0, .3, 0] });
+Hat.brim = (base, width, droop, thick = .03) => {
+  const verts = [], n = base.length, idx = [];
+  for (let layer = 0; layer < 2; layer++) for (let j = 0; j < n; j++) { const p = base[j], L = Math.hypot(p[0], p[2]) || 1, o = [p[0]/L, 0, p[2]/L], w = width(-Math.PI + Math.PI*2*j/n); verts.push([p[0], p[1] - thick*layer, p[2]], [p[0] + o[0]*w, p[1] - droop*w - thick*layer, p[2] + o[2]*w]); }
+  for (let layer = 0; layer < 2; layer++) { const b = layer*n*2; for (let j = 0; j < n; j++) { const j2 = (j + 1) % n; idx.push(b + j*2, b + j2*2, b + j*2 + 1, b + j2*2, b + j2*2 + 1, b + j*2 + 1); } }
+  for (let j = 0; j < n; j++) { const j2 = (j + 1) % n; idx.push(j*2 + 1, j2*2 + 1, n*2 + j*2 + 1, j2*2 + 1, n*2 + j2*2 + 1, n*2 + j*2 + 1); }
+  return { verts, idx, center: [0, 0, 0] };
+};
+Hat.build = (d, head) => {
+  const kind = d.kind || "none"; if (kind === "none") return null;
+  const main = [], trim = [], lf = th => Hat.line(d, th), ell = (c, r) => MK.ellipsoidPart(c, r, 1, 8, 6);
+  if (kind === "beanie") { main.push(Hat.dome(head, d, .035, .05)); trim.push(Hat.band(head, th => lf(th) - .07, th => lf(th) + .01, .07)); const t = Hat.surf(head, 0, 0, .035); trim.push(ell([t[0], t[1] + .15, t[2]], [.13, .12, .13])); }
+  else if (kind === "cap") { main.push(Hat.dome(head, d, .03, .02)); trim.push(Hat.band(head, th => lf(th) - .03, lf, .045)); main.push(Hat.brim(Hat.ring(head, lf, .035), th => { const a = Math.abs(th); return a < 1.25 ? .42 * Math.cos(Math.min(1, a / 1.25) * Math.PI * .5) : 0; }, .18, .025)); const t = Hat.surf(head, 0, 0, .03); trim.push(MK.ellipsoidPart([t[0], t[1] + .02, t[2]], [.05, .03, .05], 1, 6, 3)); }
+  else if (kind === "bowler") { main.push(Hat.dome(head, d, .035, .16)); trim.push(Hat.band(head, th => lf(th) - .05, lf, .045)); main.push(Hat.brim(Hat.ring(head, lf, .035), () => .12, -.25, .025)); }
+  else if (kind === "sunhat") { main.push(Hat.dome(head, d, .035, .05)); trim.push(Hat.band(head, th => lf(th) - .06, lf, .05)); main.push(Hat.brim(Hat.ring(head, lf, .035), () => .42, .22, .025)); }
+  else if (kind === "tophat") {
+    const base = Hat.ring(head, lf, .035); let rx = 0, rz = 0, cz = 0, ymax = -1e9;
+    for (const p of base) { rx = Math.max(rx, Math.abs(p[0])); cz += p[2]; } cz /= base.length; for (const p of base) rz = Math.max(rz, Math.abs(p[2] - cz));
+    for (let j = 0; j < Hat.COLS; j++) ymax = Math.max(ymax, Hat.surf(head, -Math.PI + Math.PI*2*j/Hat.COLS, 0, .035)[1]);
+    const yb = Hat.surf(head, 0, lf(0), .035)[1], tall = ymax - yb + .55, cyl = (prof) => { const v = []; for (const pp of prof) for (let j = 0; j < Hat.COLS; j++) { const a = Math.PI*2*j/Hat.COLS; v.push([Math.sin(a)*rx*pp[0], yb + pp[1], cz + Math.cos(a)*rz*pp[0]]); } return v; };
+    main.push({ verts: cyl([[.001,0],[1,0],[1,.12],[1.04,tall],[.001,tall]]), idx: MK.grid(5, Hat.COLS), center: [0, yb + tall/2, cz] });
+    trim.push({ verts: cyl([[1.01,.02],[1.01,.16]]), idx: MK.grid(2, Hat.COLS), center: [0, yb, cz] });
+    main.push(Hat.brim(cyl([[1, 0]]), () => .16, -.1, .025));
+  } else if (kind === "crown") {
+    const v = [], idx = [], n = 20;
+    for (let layer = 0; layer < 2; layer++) for (let j = 0; j < n; j++) { const th = -Math.PI + Math.PI*2*j/n, p = Hat.surf(head, th, .14, .03 + .03*layer), L = Math.hypot(p[0], p[2]) || 1; v.push(p, [p[0] + p[0]/L*.03, p[1] + .08 + (j % 2 === 0 ? .16 : 0), p[2] + p[2]/L*.03]); }
+    for (let layer = 0; layer < 2; layer++) { const b = layer*n*2; for (let j = 0; j < n; j++) { const j2 = (j + 1) % n; idx.push(b + j*2, b + j2*2, b + j*2 + 1, b + j2*2, b + j2*2 + 1, b + j*2 + 1); } }
+    main.push({ verts: v, idx, center: [0, -1, 0] });
+    for (let j = 0; j < n; j += 4) { const p = Hat.surf(head, -Math.PI + Math.PI*2*j/n, .14, .07); trim.push(MK.ellipsoidPart([p[0], p[1] + .05, p[2]], [.035, .035, .035], 1, 6, 4)); }
+  } else if (kind === "headband") main.push(Hat.band(head, th => .24 + .02*Math.cos(th), th => .30 + .02*Math.cos(th), .03));
+  else if (kind === "party") {
+    const a = Hat.surf(head, .3, .05, .02), dir = [.12, 1, .05], L = Math.hypot(...dir), dn = dir.map(x => x / L), path = [], radii = [];
+    for (let i = 0; i < 6; i++) { const f = i / 5; path.push(a.map((v, k) => v + dn[k] * (.7*f - .05))); radii.push(lerp(.26, .015, f)); }
+    main.push(MK.tube(path, radii, 12)); trim.push(ell(a.map((v, k) => v + dn[k] * .7), [.08, .08, .08]));
+  }
+  return { main: MK.build(main), trim: trim.length ? MK.build(trim) : null };
+};
+function hatMat(hexc) { const k = "hat" + hexc; if (!matCache.has(k)) { const m = matte(hexc).clone(); m.side = THREE.DoubleSide; matCache.set(k, m); } return matCache.get(k); }
 const texCache = new Map();
 function featTex(cat, id, color = WHITE, state = "open") {
   const k = cat + "|" + id + "|" + toHex(color) + state; if (texCache.has(k)) return texCache.get(k);
@@ -780,6 +829,7 @@ class Character {
     const F = c.features, head = HeadShape.get(F.head.id); this.head = head;
     const hs = 1 + .055 * c.body.height, ws = 1 + .07 * c.body.width, ds = 1 + .08 * (c.body.depth || 0);
     const leg = .24 * hs, torso = .80 * hs, upper = .30 * hs, fore = .26 * hs, r = this.rig;
+    for (const k in r) r[k].rotation.set(0, 0, 0); // never bake idle-animation rotation into the rest pose
     r.Hips.position.set(0, leg, 0); r.Chest.position.set(0, torso * .55, 0); r.Neck.position.set(0, torso * .45, 0); r.Head.position.set(0, head.H + .16, 0);
     for (const [s, sg] of [["L", 1], ["R", -1]]) {
       r["Shoulder" + s].position.set(sg * .33 * ws, torso * .45 - .11, 0); r["Shoulder" + s].rotation.set(0, 0, sg * .30);
@@ -800,7 +850,14 @@ class Character {
       return MK.build([{ verts, idx: MK.grid(R + 1, S) }]);
     }), this.face);
     // hair and accessories hang off the Head joint, so they turn and bob with the character
-    const hg = Hair.build(F.hair.id, head, F.hair.flip); if (hg.index.count) this.attach("Head", hg, matte(F.hair.color, true));
+    // a hat replaces the hair
+    const hatD = getDef("hats", F.hat.id), wearingHat = (hatD.kind || "none") !== "none";
+    const hg = wearingHat ? null : Hair.build(F.hair.id, head, F.hair.flip); if (hg && hg.index.count) this.attach("Head", hg, matte(F.hair.color, true));
+    if (wearingHat) {
+      const hm = cachedGeo("hat" + F.hat.id + head.id, () => Hat.build(hatD, head)), hs2 = fScale(F.hat), hy = FL.SY * F.hat.y;
+      const a = this.attach("Head", hm.main, hatMat(F.hat.color)); a.scale.setScalar(hs2); a.position.y = hy;
+      if (hm.trim) { const t = this.attach("Head", hm.trim, hatMat(hatD.secondary ? F.hat.color2 : toHex(darken(hex(F.hat.color), .2)))); t.scale.setScalar(hs2); t.position.y = hy; }
+    }
     const G = F.glasses, gd = getDef("glasses", G.id), gy = FL.GLASSES.y + FL.SY * (G.y + F.eyes.y);
     const gk = [G.id, head.id, G.y + F.eyes.y, G.scale, G.stretch].join("|");
     const gm = cachedGeo("glasses" + gk, () => Glasses.build(gd, head, gy, fScale(G), 1 + FL.SST * G.stretch));
@@ -900,6 +957,21 @@ function faceShapeURL(id) {
   cv.polygon(poly, WHITE); cv.outline(ICON_INK); iconURL.set(k, cv.fittedURL(w, h, false)); return iconURL.get(k);
 }
 function cheekURL(id, skin) { const cv = new PC(24, 24, null, 3); cv.ellipse(12, 12, 11, 11, hex(skin)); const f = featureArt("cheeks", id); cv.each(0, 0, 24, 24, (X, Y) => { if (cv.d[(Y*cv.W+X)*4+3] <= 0) return; const Xs = Math.floor(X * f.W / cv.W), Ys = Math.floor(Y * f.H / cv.H), i = (Ys*f.W+Xs)*4; if (f.d[i+3] > 0) cv.hpx(X, Y, [f.d[i], f.d[i+1], f.d[i+2], f.d[i+3]]); }); cv.outline(ICON_INK); return cv.fittedURL(24, 24, false); }
+function hatURL(d, col, col2) {
+  if (!d.kind || d.kind === "none") return null;
+  const cv = new PC(32, 26, null, 4), c = hex(col), tr = d.secondary ? hex(col2) : darken(hex(col), .2), ink = ICON_INK;
+  const shape = (p, k) => { cv.polygon(p, k); cv.stroke([...p, p[0]], .9, ink); }, dome = (cx, cy, rx, ry) => { const p = []; for (let i = 0; i <= 12; i++) { const a = Math.PI + Math.PI*i/12; p.push([cx + Math.cos(a)*rx, cy + Math.sin(a)*ry]); } return p; };
+  const k = d.kind;
+  if (k === "cap") { shape(dome(15, 15, 10, 10), c); shape([[13,14],[30,14],[28,18],[13,17]], c); shape([[5,13],[25,13],[25,15.5],[5,15.5]], tr); }
+  else if (k === "beanie") { shape(dome(16, 17, 10, 12), c); shape([[5.5,15],[26.5,15],[26.5,20],[5.5,20]], tr); cv.ellipse(16, 4, 2.6, 2.6, tr); cv.ellipseRing(16, 4, 2.6, 2.6, .8, ink); }
+  else if (k === "bowler") { shape(dome(16, 17, 8, 11), c); shape([[2,17],[30,17],[28,20],[4,20]], c); shape([[8,14],[24,14],[24,16.5],[8,16.5]], tr); }
+  else if (k === "tophat") { shape([[9,2],[23,2],[22,19],[10,19]], c); shape([[10,15],[22,15],[22,18],[10,18]], tr); shape([[2,19],[30,19],[28,22],[4,22]], c); }
+  else if (k === "sunhat") { shape([[1,17],[31,17],[27,21],[5,21]], c); shape(dome(16, 17, 8, 9), c); shape([[8,14],[24,14],[24,16.5],[8,16.5]], tr); }
+  else if (k === "crown") { shape([[4,20],[4,8],[10,14],[16,5],[22,14],[28,8],[28,20]], hex("#e6b52c")); for (const x of [10, 16, 22]) cv.ellipse(x, 17, 1.4, 1.4, hex("#d8323a")); }
+  else if (k === "headband") { const o = dome(16, 19, 11, 12), i = dome(16, 19, 8.5, 9.5).reverse(); shape([...o, ...i], c); }
+  else if (k === "party") { shape([[16,3],[24,22],[8,22]], c); cv.stroke([[12.5,14],[19.5,14]], 1.2, tr); cv.ellipse(16, 3, 2.4, 2.4, tr); cv.ellipseRing(16, 3, 2.4, 2.4, .8, ink); }
+  return cv.fittedURL(34, 28, false);
+}
 function moleURL(id) { const cv = new PC(20, 20, null, 3); cv.ellipse(10, 10, 9, 9, hex("#f6d3b3")); cv.outline(ICON_INK); if (id !== "mole_none") cv.ellipse(13, 12, 1.2, 1.2, hex("#2a1a10")); else cv.stroke([[4,4],[16,16]], 1.2, hex("#9a2828")); return cv.fittedURL(20, 20, false); }
 function optionIcon(lib, id) {
   const F = state.features;
@@ -914,6 +986,7 @@ function optionIcon(lib, id) {
     case "beards": return inkedURL("beards", id, WHITE, true, 32, 26);
     case "cheeks": return cheekURL(id, F.head.color);
     case "moles": return moleURL(id);
+    case "hats": return hatURL(getDef("hats", id), F.hat.color, F.hat.color2);
     case "tops": return Cloth.iconURL(getDef("tops", id), true, F.top.color, F.top.color2, F.head.color);
     case "bottoms": return Cloth.iconURL(getDef("bottoms", id), false, F.bottom.color, F.bottom.color2, F.head.color);
   }
@@ -942,6 +1015,7 @@ const CATS = [
     { name: "Bottom", grid: { lib: "bottoms", slot: "bottom" }, palette: { name: "trousers", target: "bottom" }, palette2: { name: "clothing", target: "bottom2" } },
     { name: "Hem", custom: "swatch", palette: { name: "shoes", target: "shoes" } }] },
   { name: "ACCESSORIES", tab: "glasses", pages: [
+    { name: "Hat", grid: { lib: "hats", slot: "hat" }, palette: { name: "hats", target: "hat" }, palette2: { name: "hats", target: "hat2" }, adjust: { slot: "hat", actions: RS }, sliders: [["SIZE", "scale"], ["UP/DOWN", "y"]] },
     { name: "Glasses", grid: { lib: "glasses", slot: "glasses" }, palette: { name: "glasses", target: "glasses" }, adjust: { slot: "glasses", actions: RS }, sliders: BS },
     { name: "Tache", grid: { lib: "mustaches", slot: "mustache" }, palette: { name: "hair", target: "facial_hair" }, adjust: { slot: "mustache", actions: RS }, sliders: BS },
     { name: "Beard", grid: { lib: "beards", slot: "beard" }, palette: { name: "hair", target: "facial_hair" }, adjust: { slot: "beard", actions: RS }, sliders: BS },
@@ -974,17 +1048,17 @@ function changed(what, rebuildPage = false) {
   $("plaque").textContent = state.name || "NO NAME";
   if (rebuildPage) showPage(catI, pageI); else refresh();
 }
-function getColor(t) { if (t === "shoes") return state.body.shoes; if (t === "facial_hair") return state.features.mustache.color; if (t === "top2" || t === "bottom2") return state.features[t.slice(0, -1)].color2; return state.features[t].color; }
+function getColor(t) { if (t === "shoes") return state.body.shoes; if (t === "facial_hair") return state.features.mustache.color; if (t === "top2" || t === "bottom2" || t === "hat2") return state.features[t.slice(0, -1)].color2; return state.features[t].color; }
 function setColor(t, c) {
   if (getColor(t) === c) return; begin();
   if (t === "shoes") state.body.shoes = c;
   else if (t === "facial_hair") { state.features.mustache.color = c; state.features.beard.color = c; }
-  else if (t === "top2" || t === "bottom2") state.features[t.slice(0, -1)].color2 = c;
+  else if (t === "top2" || t === "bottom2" || t === "hat2") state.features[t.slice(0, -1)].color2 = c;
   else state.features[t].color = c;
   const lib = page().grid?.lib;
-  changed(t === "shoes" ? "body" : t, (t === "eyes" && lib === "eyes") || (t === "head" && (lib === "cheeks" || lib === "tops")) || (lib === "hairstyles" && t === "hair") || (lib === "tops" && t.startsWith("top")) || (lib === "bottoms" && t.startsWith("bottom")));
+  changed(t === "shoes" ? "body" : t, (t === "eyes" && lib === "eyes") || (t === "head" && (lib === "cheeks" || lib === "tops")) || (lib === "hairstyles" && t === "hair") || (lib === "tops" && t.startsWith("top")) || (lib === "bottoms" && t.startsWith("bottom")) || (lib === "hats" && t.startsWith("hat")));
 }
-function setFeature(slot, id) { if (state.features[slot].id === id) return; begin(); state.features[slot].id = id; if (slot !== "top" && slot !== "bottom") yawTarget = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2; changed(slot, slot === "top" || slot === "bottom"); }
+function setFeature(slot, id) { if (state.features[slot].id === id) return; begin(); state.features[slot].id = id; if (slot !== "top" && slot !== "bottom") yawTarget = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2; changed(slot, slot === "top" || slot === "bottom" || slot === "hat"); }
 function adjust(slot, a) {
   const f = state.features[slot], before = JSON.stringify(f), p = PAIRED_SLOTS.includes(slot); begin(slot + a);
   const step = { up: ["y", 1], down: ["y", -1], left: [p ? "spacing" : "x", -1], right: [p ? "spacing" : "x", 1], bigger: ["scale", 1], smaller: ["scale", -1],
@@ -1104,7 +1178,7 @@ function refresh(scroll = false) {
   if (p.grid) { const sel = state.features[p.grid.slot].id; for (const id in gridButtons) gridButtons[id].classList.toggle("on", id === sel); if (scroll && gridButtons[sel]) gridButtons[sel].scrollIntoView({ block: "nearest" }); }
   if (p.palette) document.querySelectorAll("#pal .sw, #content .sw").forEach(s => s.classList.toggle("on", s.dataset.c === getColor(p.palette.target)));
   sliderRefresh.forEach(f => f());
-  if (p.grid && (p.grid.lib === "tops" || p.grid.lib === "bottoms")) updateTrim();
+  if (p.grid && (p.grid.lib === "tops" || p.grid.lib === "bottoms" || p.grid.lib === "hats")) updateTrim();
   $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
   const nm = $("nameInput"); if (nm && nm.value !== state.name) nm.value = state.name;
   $("plaque").textContent = state.name || "NO NAME";

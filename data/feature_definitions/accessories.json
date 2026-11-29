@@ -358,5 +358,82 @@
     "name": "Mole"
    }
   ]
+ },
+ "hats": {
+  "default": "hat_none",
+  "note": "Hats replace the hair and are fitted to the head shape (HatBuilder). line = brim t at [front, back].",
+  "items": [
+   {
+    "id": "hat_none",
+    "name": "None",
+    "kind": "none"
+   },
+   {
+    "id": "hat_cap",
+    "name": "Cap",
+    "kind": "cap",
+    "line": [
+     0.34,
+     0.58
+    ],
+    "secondary": true
+   },
+   {
+    "id": "hat_beanie",
+    "name": "Beanie",
+    "kind": "beanie",
+    "line": [
+     0.32,
+     0.62
+    ],
+    "secondary": true
+   },
+   {
+    "id": "hat_bowler",
+    "name": "Bowler",
+    "kind": "bowler",
+    "line": [
+     0.33,
+     0.55
+    ],
+    "secondary": true
+   },
+   {
+    "id": "hat_tophat",
+    "name": "Top Hat",
+    "kind": "tophat",
+    "line": [
+     0.33,
+     0.52
+    ],
+    "secondary": true
+   },
+   {
+    "id": "hat_sunhat",
+    "name": "Sun Hat",
+    "kind": "sunhat",
+    "line": [
+     0.33,
+     0.52
+    ],
+    "secondary": true
+   },
+   {
+    "id": "hat_crown",
+    "name": "Crown",
+    "kind": "crown"
+   },
+   {
+    "id": "hat_headband",
+    "name": "Headband",
+    "kind": "headband"
+   },
+   {
+    "id": "hat_party",
+    "name": "Party Hat",
+    "kind": "party",
+    "secondary": true
+   }
+  ]
  }
 }

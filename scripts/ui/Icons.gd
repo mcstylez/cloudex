@@ -258,3 +258,78 @@ static func mole(id: String) -> ImageTexture:
 	else:
 		cv.stroke(PackedVector2Array([Vector2(4, 4), Vector2(16, 16)]), 1.2, Color("9a2828"))
 	return ImageTexture.create_from_image(cv.fitted(Vector2i(20, 20), false))
+
+## Front-view hat icon (smooth).
+static func hat(def: Dictionary, col: Color, col2: Color) -> ImageTexture:
+	var key := "hat|%s|%s|%s" % [def.get("id", ""), col.to_html(), col2.to_html()]
+	if _cache.has(key):
+		return _cache[key]
+	var cv := PixelCanvas.new(32, 26, Color(0, 0, 0, 0), 4)
+	var trim := col2 if def.get("secondary", false) else col.darkened(0.2)
+	var kind: String = def.get("kind", "none")
+	var shape := func(poly: PackedVector2Array, c: Color) -> void:
+		cv.polygon(poly, c)
+		var o := poly.duplicate()
+		o.append(poly[0])
+		cv.stroke(o, 0.9, INK)
+	match kind:
+		"none":
+			return null
+		"cap":
+			var dome := PackedVector2Array()
+			for i in 13:
+				var a := PI + PI * i / 12.0
+				dome.append(Vector2(15 + cos(a) * 10, 15 + sin(a) * 10))
+			shape.call(dome, col)
+			shape.call(PackedVector2Array([Vector2(13, 14), Vector2(30, 14), Vector2(28, 18), Vector2(13, 17)]), col)
+			shape.call(PackedVector2Array([Vector2(5, 13), Vector2(25, 13), Vector2(25, 15.5), Vector2(5, 15.5)]), trim)
+		"beanie":
+			var dome2 := PackedVector2Array()
+			for i in 13:
+				var a := PI + PI * i / 12.0
+				dome2.append(Vector2(16 + cos(a) * 10, 17 + sin(a) * 12))
+			shape.call(dome2, col)
+			shape.call(PackedVector2Array([Vector2(5.5, 15), Vector2(26.5, 15), Vector2(26.5, 20), Vector2(5.5, 20)]), trim)
+			cv.ellipse(16, 4, 2.6, 2.6, trim)
+			cv.ellipse_ring(16, 4, 2.6, 2.6, 0.8, INK)
+		"bowler":
+			var dome3 := PackedVector2Array()
+			for i in 13:
+				var a := PI + PI * i / 12.0
+				dome3.append(Vector2(16 + cos(a) * 8, 17 + sin(a) * 11))
+			shape.call(dome3, col)
+			shape.call(PackedVector2Array([Vector2(2, 17), Vector2(30, 17), Vector2(28, 20), Vector2(4, 20)]), col)
+			shape.call(PackedVector2Array([Vector2(8, 14), Vector2(24, 14), Vector2(24, 16.5), Vector2(8, 16.5)]), trim)
+		"tophat":
+			shape.call(PackedVector2Array([Vector2(9, 2), Vector2(23, 2), Vector2(22, 19), Vector2(10, 19)]), col)
+			shape.call(PackedVector2Array([Vector2(10, 15), Vector2(22, 15), Vector2(22, 18), Vector2(10, 18)]), trim)
+			shape.call(PackedVector2Array([Vector2(2, 19), Vector2(30, 19), Vector2(28, 22), Vector2(4, 22)]), col)
+		"sunhat":
+			shape.call(PackedVector2Array([Vector2(1, 17), Vector2(31, 17), Vector2(27, 21), Vector2(5, 21)]), col)
+			var dome4 := PackedVector2Array()
+			for i in 13:
+				var a := PI + PI * i / 12.0
+				dome4.append(Vector2(16 + cos(a) * 8, 17 + sin(a) * 9))
+			shape.call(dome4, col)
+			shape.call(PackedVector2Array([Vector2(8, 14), Vector2(24, 14), Vector2(24, 16.5), Vector2(8, 16.5)]), trim)
+		"crown":
+			shape.call(PackedVector2Array([Vector2(4, 20), Vector2(4, 8), Vector2(10, 14), Vector2(16, 5), Vector2(22, 14), Vector2(28, 8), Vector2(28, 20)]), Color("e6b52c"))
+			for x in [10.0, 16.0, 22.0]:
+				cv.ellipse(x, 17, 1.4, 1.4, Color("d8323a"))
+		"headband":
+			var band := PackedVector2Array()
+			for i in 13:
+				var a := PI + PI * i / 12.0
+				band.append(Vector2(16 + cos(a) * 11, 19 + sin(a) * 12))
+			for i in range(12, -1, -1):
+				var a := PI + PI * i / 12.0
+				band.append(Vector2(16 + cos(a) * 8.5, 19 + sin(a) * 9.5))
+			shape.call(band, col)
+		"party":
+			shape.call(PackedVector2Array([Vector2(16, 3), Vector2(24, 22), Vector2(8, 22)]), col)
+			cv.stroke(PackedVector2Array([Vector2(12.5, 14), Vector2(19.5, 14)]), 1.2, trim)
+			cv.ellipse(16, 3, 2.4, 2.4, trim)
+			cv.ellipse_ring(16, 3, 2.4, 2.4, 0.8, INK)
+	var t := ImageTexture.create_from_image(cv.fitted(Vector2i(34, 28), false))
+	_cache[key] = t
+	return t

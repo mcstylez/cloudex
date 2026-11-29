@@ -10,16 +10,16 @@ const SLOTS := {
 	"head": "head_shapes", "hair": "hairstyles", "eyebrows": "eyebrows", "eyes": "eyes",
 	"nose": "noses", "mouth": "mouths", "glasses": "glasses", "mustache": "mustaches",
 	"beard": "beards", "mole": "moles", "cheeks": "cheeks",
-	"top": "tops", "bottom": "bottoms",
+	"top": "tops", "bottom": "bottoms", "hat": "hats",
 }
 
 const DEFAULT_COLORS := {
 	"head": "#ffe6cf", "hair": "#c47a1e", "eyebrows": "#8a5a2a", "eyes": "#2f74d8",
 	"nose": "#000000", "mouth": "#1a1412", "glasses": "#1b1512", "mustache": "#c47a1e",
 	"beard": "#c47a1e", "mole": "#000000", "cheeks": "#000000",
-	"top": "#f4f4ee", "bottom": "#2a2a30",
+	"top": "#f4f4ee", "bottom": "#2a2a30", "hat": "#e0302a",
 }
-const DEFAULT_COLORS2 := {"top": "#2a50c0", "bottom": "#7a4a22"}
+const DEFAULT_COLORS2 := {"top": "#2a50c0", "bottom": "#7a4a22", "hat": "#f4f4ee"}
 
 @export var uid: String = ""
 @export var character_name: String = ""
