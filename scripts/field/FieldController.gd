@@ -29,10 +29,11 @@ func _ready() -> void:
 
 func _build_world() -> void:
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-	camera.fov = 38
-	camera.position = Vector3(0, 11.5, 13.5)
+	# a lowish angle so faces (not the tops of heads) face the camera
+	camera.fov = 40
+	camera.position = Vector3(0, 6.5, 15.5)
 	add_child(camera)
-	camera.look_at(Vector3(0, 0.6, 0.3))
+	camera.look_at(Vector3(0, 1.2, -0.3))
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, -30, 0)
 	sun.light_energy = 0.75
@@ -41,17 +42,17 @@ func _build_world() -> void:
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color("bfe08a")
+	env.environment.background_color = Color("bfe9ff")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color.WHITE
 	env.environment.ambient_light_energy = 0.55
 	add_child(env)
 	# grassy ground with a soft speckled texture
-	var cv := PixelCanvas.new(64, 64, Color("c4e290"), 2)
+	var cv := PixelCanvas.new(64, 64, Color("8fdc7a"), 2)
 	for k in 600:
 		var x := PixelCanvas.hash_f(k, 1) * 64.0
 		var y := PixelCanvas.hash_f(k, 2) * 64.0
-		var c := Color("b2d47c") if k % 3 else Color("d2ec9e")
+		var c := Color("7fd06a") if k % 3 else Color("a8ea92")
 		cv.ellipse(x, y, 0.6 + PixelCanvas.hash_f(k, 3), 0.4 + PixelCanvas.hash_f(k, 4) * 0.5, c)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = cv.texture()
@@ -136,7 +137,7 @@ func _build_ui() -> void:
 	bar.add_child(title)
 	var hint := Label.new()
 	hint.text = "tap someone!"
-	hint.add_theme_color_override("font_color", Color("4a6a2a"))
+	hint.add_theme_color_override("font_color", Color("0b5a8e"))
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(hint)
 	var start := Button.new()
@@ -145,6 +146,8 @@ func _build_ui() -> void:
 	start.focus_mode = Control.FOCUS_NONE
 	start.add_theme_stylebox_override("normal", RetroTheme.gold_box())
 	start.add_theme_stylebox_override("hover", RetroTheme.gold_box())
+	for _k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		start.add_theme_color_override(_k, RetroTheme.ON_COLOR)
 	start.add_theme_stylebox_override("pressed", RetroTheme.gold_box_pressed())
 	# The game itself isn't built yet, so this button intentionally does nothing.
 	bar.add_child(start)
@@ -234,7 +237,7 @@ func _open_card(w: FieldWalker) -> void:
 	if TraitSystem.has_flag(d.traits, "charm_immune"):
 		var ci := Label.new()
 		ci.text = "Cannot be charmed."
-		ci.add_theme_color_override("font_color", Color("8a4a0a"))
+		ci.add_theme_color_override("font_color", Color("0b6aa8"))
 		vb.add_child(ci)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -246,6 +249,8 @@ func _open_card(w: FieldWalker) -> void:
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	edit.add_theme_stylebox_override("normal", RetroTheme.gold_box())
 	edit.add_theme_stylebox_override("hover", RetroTheme.gold_box())
+	for _k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		edit.add_theme_color_override(_k, RetroTheme.ON_COLOR)
 	edit.pressed.connect(func(): _edit(d))
 	row2.add_child(edit)
 	var close := Button.new()

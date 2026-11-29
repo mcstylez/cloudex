@@ -1,7 +1,7 @@
 <title>Pocket Character Creator</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap">
 <style>
 /* Layout: one handheld "screen" split 48% preview / 52% beige menu; stacks on phones. */
 :root {
@@ -65,6 +65,20 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 #extras:empty { display: none; }
 #sliders .lbl { width: 66px; flex: 0 0 66px; }
 #field { position: fixed; inset: 0; background: #bfe08a; }
+/* intro cinematic */
+#intro { position: fixed; inset: 0; background: #000; overflow: hidden; z-index: 50; user-select: none; }
+#introImg, #introBox { transition: opacity .35s; }
+#intro.dark #introImg, #intro.dark #introBox { opacity: 0; }
+#introImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; }
+#introImg.zoom { transform: scale(1.08); transition: transform 9s ease-in-out; }
+#introBox { position: absolute; left: 6%; right: 6%; bottom: 16px; display: flex; align-items: flex-end; gap: 12px; background: linear-gradient(rgba(255,255,255,.34), rgba(190,232,255,.22)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.75); border-radius: 16px; box-shadow: 0 8px 24px rgba(0,40,80,.35), inset 0 1px 0 rgba(255,255,255,.8); padding: 14px 16px; color: #fff; text-shadow: 0 1px 3px rgba(0,30,60,.8); }
+#introText { flex: 1; font-size: clamp(14px, 2.4vw, 22px); line-height: 1.4; min-height: 2.8em; font-weight: 600; }
+#introText.typing::after { content: ""; display: inline-block; width: .5em; height: 1.05em; margin-left: 2px; vertical-align: -.15em; background: #fff; border-radius: 2px; animation: caret .55s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+#introEnter { flex: 0 0 auto; font-family: var(--font); font-weight: 800; font-size: 13px; color: #fff; padding: 9px 14px; border-radius: 10px; border: 1px solid #0a6aa8; background: linear-gradient(#8fd6ff, #2aa7f2 48%, #0b8ad6 52%, #33b2f5); box-shadow: 0 3px 8px rgba(0,60,120,.4), inset 0 1px 0 rgba(255,255,255,.9); cursor: pointer; text-shadow: 0 1px 1px rgba(0,50,100,.6); visibility: hidden; }
+#introEnter.ready { visibility: visible; animation: bob 1.1s ease-in-out infinite alternate; }
+@keyframes bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+#introSkip { position: absolute; top: 12px; right: 12px; }
 #fieldView { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; cursor: pointer; }
 .fbar { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); top: calc(12px + env(safe-area-inset-top, 0px)); display: flex; gap: 8px; align-items: center; }
 .fhint { flex: 1; color: #4a6a2a; }
@@ -134,9 +148,83 @@ textarea { width: 100%; box-sizing: border-box; height: 54px; resize: vertical; 
 @media (max-width: 760px) {
   #app { flex-direction: column; aspect-ratio: auto; height: auto; max-height: none; }
   #preview { flex: 0 0 auto; height: 46vh; min-height: 260px; }
-  #panel { border-left: 0; border-top: 3px solid var(--brown-dark); min-height: 60vh; }
+  #panel { border-left: 0; border-top: 1px solid rgba(255,255,255,.95); min-height: 60vh; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* ==================================================================
+   Frutiger Aero theme: glossy aqua/green buttons (highlight on top,
+   shadow below), frosted glass panels, sky + bubbles, optimistic tone.
+   ================================================================== */
+:root {
+  --sky-top: #9fdcff; --sky-bottom: #f0fbff;
+  --brown: #2b9be0; --brown-dark: #0b78c2; --brown-pat: #2290d6;
+  --beige: #f5fcff; --beige-light: #ffffff; --beige-shade: #b5e2f7; --beige-inset: #e6f6ff;
+  --border: #84c8ec; --ink: #0f2a44;
+  --select: #2aa7f2; --select-light: #a8e0ff; --select-shade: #0b80c8;
+  --gold: #36c45a; --gold-light: #a6f0b6; --gold-dark: #1e9440;
+  --page: #bfe8ff;
+  --font: "Inter", "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  --glass: linear-gradient(rgba(255,255,255,.72), rgba(226,245,255,.5));
+  --gloss-white: linear-gradient(#ffffff, #f0faff 47%, #dbf2ff 53%, #edf9ff);
+  --gloss-blue: linear-gradient(#93d8ff, #34acf3 47%, #0b8ad6 53%, #38b5f6);
+  --gloss-green: linear-gradient(#aef3be, #55d675 47%, #2db552 53%, #5bd97b);
+  --aero-shadow: 0 2px 6px rgba(0, 80, 140, .2);
+  color-scheme: light;
+}
+body {
+  color: var(--ink); font-weight: 500;
+  background:
+    radial-gradient(circle at 8% 22%, rgba(255,255,255,0) 0 30px, rgba(255,255,255,.7) 32px, rgba(255,255,255,0) 35px),
+    radial-gradient(circle at 7% 20%, rgba(255,255,255,.55) 0 6px, transparent 7px),
+    radial-gradient(circle at 92% 78%, rgba(255,255,255,0) 0 46px, rgba(255,255,255,.6) 48px, rgba(255,255,255,0) 52px),
+    radial-gradient(circle at 90.5% 75.5%, rgba(255,255,255,.5) 0 9px, transparent 10px),
+    radial-gradient(circle at 80% 12%, rgba(255,255,255,0) 0 16px, rgba(255,255,255,.65) 18px, rgba(255,255,255,0) 20px),
+    radial-gradient(circle at 18% 88%, rgba(255,255,255,0) 0 22px, rgba(255,255,255,.55) 24px, rgba(255,255,255,0) 27px),
+    radial-gradient(ellipse at 50% 120%, rgba(120,220,140,.55), transparent 55%),
+    linear-gradient(165deg, #e8f8ff 0%, #a9e0ff 55%, #6ec6f5 100%);
+  background-attachment: fixed;
+}
+#app { border: 1px solid rgba(255,255,255,.95); border-radius: 22px; box-shadow: 0 14px 40px rgba(0,70,130,.32), inset 0 1px 0 #fff; background: rgba(255,255,255,.35); }
+#preview { background: radial-gradient(ellipse 130% 22% at 50% 100%, #b4ec9e 0 70%, rgba(180,236,158,0) 72%), linear-gradient(#8fd5ff, #c9ecff 58%, #f2fbff); }
+#panel { border-left: 1px solid rgba(255,255,255,.95); background: linear-gradient(rgba(255,255,255,.6), rgba(214,240,255,.55)) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); padding: 8px; gap: 6px; }
+.plaque { background: var(--gloss-blue); color: #fff; border: 1px solid #0a78c0; border-radius: 999px; box-shadow: var(--aero-shadow), inset 0 1px 0 rgba(255,255,255,.85); font-weight: 700; text-shadow: 0 1px 1px rgba(0,50,100,.5); padding: 4px 14px; }
+.btn, .trow, .chip { border-radius: 10px; }
+.btn { font-weight: 600; color: var(--ink); border: 1px solid #8fcbeb; background: var(--gloss-white); box-shadow: var(--aero-shadow), inset 0 1px 0 #fff; }
+.btn:hover { background: linear-gradient(#ffffff, #f6fcff 47%, #e6f6ff 53%, #f6fcff); border-color: #5fb6e6; }
+.btn:active { background: linear-gradient(#d2ecfb, #e9f7ff); box-shadow: inset 0 2px 5px rgba(0,80,140,.25); }
+.btn.on, .trow.on { color: #fff; border-color: #0a78c0; background: var(--gloss-blue); box-shadow: 0 3px 9px rgba(0,110,200,.38), inset 0 1px 0 rgba(255,255,255,.85); text-shadow: 0 1px 1px rgba(0,50,100,.5); }
+.btn.on img, .trow.on img { filter: drop-shadow(0 0 1px rgba(255,255,255,.9)); }
+.gold, .steplabel { color: #fff; border: 1px solid #1f9440; background: var(--gloss-green); box-shadow: 0 3px 9px rgba(30,150,70,.35), inset 0 1px 0 rgba(255,255,255,.85); text-shadow: 0 1px 1px rgba(0,80,30,.55); font-weight: 800; border-radius: 12px; }
+.gold:hover { background: linear-gradient(#bff6cb, #66dc84 47%, #36c05c 53%, #6ade88); }
+.header { background: var(--gloss-blue); color: #fff; border: 1px solid #0a78c0; border-radius: 10px; box-shadow: var(--aero-shadow), inset 0 1px 0 rgba(255,255,255,.85); font-weight: 700; text-shadow: 0 1px 1px rgba(0,50,100,.5); padding: 4px 10px; }
+.header .pg { color: #e4f6ff; }
+.content, .lower, .tinfo { background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.95); border-radius: 14px; box-shadow: inset 0 1px 0 #fff, 0 2px 10px rgba(0,80,140,.12); scrollbar-color: #7cc4ea rgba(255,255,255,.4); }
+.content { padding: 6px; }
+.tab { height: 32px; border-radius: 10px; }
+.next { border: 1px solid #0a78c0; background: radial-gradient(circle at 50% 28%, rgba(255,255,255,.95) 0 22%, rgba(255,255,255,0) 46%), radial-gradient(circle at 50% 70%, #5ec4ff, #0b8ad6 70%); box-shadow: 0 3px 8px rgba(0,100,180,.4); }
+.next::after { filter: drop-shadow(0 1px 1px rgba(0,60,120,.6)); }
+.slider .track { height: 6px; top: 5px; border-radius: 999px; outline: none; background: linear-gradient(#d6eefb, #ffffff); box-shadow: inset 0 1px 2px rgba(0,70,130,.3), 0 0 0 1px #9fd2ee; }
+.slider .fill { height: 6px; top: 5px; border-radius: 999px; background: var(--gloss-blue); }
+.slider .zero { background: rgba(10,100,170,.35); }
+.slider .knob { width: 14px; height: 14px; top: 1px; margin-left: -7px; border: 1px solid #0a78c0; background: radial-gradient(circle at 50% 30%, #fff 0 25%, rgba(255,255,255,0) 50%), radial-gradient(circle at 50% 75%, #6fd0ff, #0b8ad6 75%); box-shadow: 0 2px 4px rgba(0,80,150,.35); }
+.sw { border: 1px solid rgba(255,255,255,.95); border-radius: 7px; box-shadow: inset 0 7px 6px -4px rgba(255,255,255,.7), inset 0 -3px 4px -2px rgba(0,0,0,.2), 0 1px 3px rgba(0,70,130,.25); }
+.sw.on { outline: 2px solid #0b8ad6; outline-offset: 1px; box-shadow: inset 0 7px 6px -4px rgba(255,255,255,.7), 0 0 0 1px #fff; }
+.chip { border: 1px solid rgba(255,255,255,.9); box-shadow: inset 0 6px 6px -4px rgba(255,255,255,.75), 0 1px 3px rgba(0,70,130,.25); filter: saturate(.55) brightness(1.08); font-weight: 600; }
+.chip.on { filter: none; text-decoration: none; box-shadow: inset 0 6px 6px -4px rgba(255,255,255,.75), 0 0 0 2px #0b8ad6; }
+.stepper .bar { border-radius: 999px; border-color: #9fd2ee; background: #fff; }
+.stepper .bar i { border-radius: 999px; background: #d6eefb; } .stepper .bar i.on { background: var(--gloss-blue); }
+input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; background: #fff; box-shadow: inset 0 1px 3px rgba(0,70,130,.18); font-weight: 500; }
+.card { background: linear-gradient(rgba(255,255,255,.85), rgba(225,245,255,.78)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,70,130,.3), inset 0 1px 0 #fff; }
+.cname { background: var(--gloss-blue); color: #fff; border-radius: 10px; font-weight: 700; text-shadow: 0 1px 1px rgba(0,50,100,.5); }
+.tbox { background: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.95); border-radius: 14px; box-shadow: inset 0 1px 0 #fff, 0 2px 8px rgba(0,80,140,.14); }
+.tbox:hover { background: #fff; }
+.tplus { color: var(--select); }
+.trow { background: var(--gloss-white); border: 1px solid #8fcbeb; box-shadow: var(--aero-shadow); }
+.tstats { color: #0b6aa8; font-weight: 600; }
+.trow.on .tstats { color: #e8f8ff; }
+.fhint { color: #0b5a8e; font-weight: 600; }
+.hint { color: #0b5a8e; }
+#field { background: #bfe9ff; }
 </style>
 
 <div class="wrap">
@@ -161,6 +249,11 @@ textarea { width: 100%; box-sizing: border-box; height: 54px; resize: vertical; 
     </section>
   </main>
 </div>
+<section id="intro" hidden aria-label="Intro">
+  <img id="introImg" alt="">
+  <div id="introBox"><div id="introText"></div><button id="introEnter" type="button" aria-label="Continue (Enter)">ENTER &#9166;</button></div>
+  <button class="btn gold" id="introSkip" type="button">SKIP &gt;&gt;</button>
+</section>
 <section id="field" hidden aria-label="The field">
   <canvas id="fieldView" aria-label="Your characters wandering around. Tap one."></canvas>
   <div class="fbar"><span class="plaque" style="position:static">THE FIELD</span><span class="fhint">tap someone!</span><button class="btn gold" id="startGame" type="button" title="Coming soon!">START GAME</button><button class="btn" id="newChar" type="button">NEW CHARACTER</button></div>
@@ -178,7 +271,7 @@ const DATA = /*__DATA__*/null;
 // ======================================================================
 const DB = {};
 for (const k of Object.keys(DATA)) {
-  if (k === "palettes" || k === "icons") continue;
+  if (k === "palettes" || k === "icons" || k === "intro") continue;
   const lib = DATA[k];
   DB[k] = { def: lib.default, items: lib.items, index: Object.fromEntries(lib.items.map(i => [i.id, i])) };
 }
@@ -1294,7 +1387,7 @@ function renderThumb(c) {
 // ======================================================================
 // Icons (string art shared with Godot) + option thumbnails
 // ======================================================================
-const ICON_INK = [.11,.07,.04,1];
+const ICON_INK = [.06,.16,.27,1];
 const iconURL = new Map();
 function bitmapURL(key, rows, c2 = WHITE) { if (!iconURL.has(key)) { const cv = new PC(rows[0].length, rows.length); cv.bitmap(rows, 0, 0, ICON_INK, c2); iconURL.set(key, cv.canvas().toDataURL()); } return iconURL.get(key); }
 // smooth tab icons (port of Icons.tab): drawn at 4x, downscaled with smoothing
@@ -1702,14 +1795,47 @@ function storeCharacter() {
   lib[state.uid] = { data: JSON.parse(JSON.stringify(state)), thumb: cv.toDataURL() };
   store.set("cc_library", lib); store.set("cc_autosave", state);
 }
+// Intro cinematic (port of IntroCinematic.gd): rendered 3D stills, a slow push-in,
+// typed captions, tap to continue, SKIP. Plays after the Name step, then the field.
+const Intro = { i: -1, timer: 0, busy: false, done: null };
+Intro.play = done => {
+  const sl = DATA.intro.slides; if (!sl || !sl.length) { done(); return; }
+  Intro.bind(); Intro.done = done; Intro.i = -1; $("app").hidden = true; $("intro").hidden = false; Intro.next();
+};
+Intro.next = () => {
+  if (Intro.busy) return; const sl = DATA.intro.slides;
+  if (++Intro.i >= sl.length) { Intro.finish(); return; }
+  Intro.busy = true; const el = $("intro"), first = Intro.i === 0;
+  if (!first) el.classList.add("dark");
+  setTimeout(() => {
+    const img = $("introImg"); img.classList.remove("zoom"); img.src = sl[Intro.i].image; void img.offsetWidth; img.classList.add("zoom");
+    Intro.type(sl[Intro.i].text); el.classList.remove("dark"); setTimeout(() => Intro.busy = false, 400);
+  }, first ? 0 : 350);
+};
+Intro.type = text => {
+  clearInterval(Intro.timer); const t = $("introText"); let n = 0; t.textContent = ""; t.classList.add("typing"); $("introEnter").classList.remove("ready"); Intro.full = text;
+  Intro.timer = setInterval(() => { n++; t.textContent = text.slice(0, n); if (n >= text.length) Intro.stop(); }, 26);
+};
+Intro.stop = () => { clearInterval(Intro.timer); Intro.timer = 0; const t = $("introText"); t.textContent = Intro.full; t.classList.remove("typing"); $("introEnter").classList.add("ready"); };
+Intro.advance = () => { if (Intro.timer) Intro.stop(); else Intro.next(); };
+Intro.finish = () => { clearInterval(Intro.timer); Intro.timer = 0; $("intro").hidden = true; const d = Intro.done; Intro.done = null; if (d) d(); };
+Intro.bind = () => {
+  if (Intro.bound) return; Intro.bound = true;
+  $("introEnter").onclick = () => Intro.advance();   // the on-screen Enter key (phones have no keyboard)
+  $("introSkip").onclick = () => Intro.finish();
+  addEventListener("keydown", e => { if (!$("intro").hidden && e.key === "Enter") { e.preventDefault(); Intro.advance(); } });
+};
 function goToField(add) {
-  if (add) storeCharacter();
+  if (add) { storeCharacter(); Intro.play(() => openField()); return; }
+  openField();
+}
+function openField() {
   $("app").hidden = true; $("field").hidden = false; Field.on = true;
   if (!Field.renderer) {
     Field.renderer = new THREE.WebGLRenderer({ canvas: $("fieldView"), antialias: true });
-    Field.scene = new THREE.Scene(); Field.scene.background = new THREE.Color(0xbfe08a);
-    Field.camera = new THREE.PerspectiveCamera(38, 1, .1, 200); Field.camera.position.set(0, 11.5, 13.5); Field.camera.lookAt(0, .6, .3);
-    const g = new PC(64, 64, hex("#c4e290"), 2); for (let k = 0; k < 600; k++) g.ellipse(hashF(k, 1) * 64, hashF(k, 2) * 64, .6 + hashF(k, 3), .4 + hashF(k, 4) * .5, hex(k % 3 ? "#b2d47c" : "#d2ec9e"));
+    Field.scene = new THREE.Scene(); Field.scene.background = new THREE.Color(0xbfe9ff);
+    Field.camera = new THREE.PerspectiveCamera(40, 1, .1, 200); Field.camera.position.set(0, 6.5, 15.5); Field.camera.lookAt(0, 1.2, -.3); // lowish: see faces, not crowns
+    const g = new PC(64, 64, hex("#8fdc7a"), 2); for (let k = 0; k < 600; k++) g.ellipse(hashF(k, 1) * 64, hashF(k, 2) * 64, .6 + hashF(k, 3), .4 + hashF(k, 4) * .5, hex(k % 3 ? "#7fd06a" : "#a8ea92"));
     const t = new THREE.CanvasTexture(g.canvas()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ map: t })); ground.rotation.x = -Math.PI / 2; Field.scene.add(ground);
     const fit = () => { const r = $("field").getBoundingClientRect(); if (!r.width) return; Field.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); Field.renderer.setSize(r.width, r.height, false); Field.camera.aspect = r.width / Math.max(1, r.height); Field.camera.updateProjectionMatrix(); };
@@ -1761,10 +1887,13 @@ function fieldFrame(now) {
     const rg = w.state === "run" && moving ? 1 : 0; w.run += Math.sign(rg - w.run) * Math.min(Math.abs(rg - w.run), dt * 4);
     const f = w.fallen > 0 && w.fall >= 1 ? 1 + Math.sin(clamp((2.6 - w.fallen) * 9, 0, Math.PI)) * .04 : w.fall;
     root.rotation.order = "YXZ"; root.rotation.x = -f * Math.PI / 2;
+    root.position.y = f * ch.head.H * .85 * root.scale.y; // lying down: head rests on the grass, not in it
+    if (ch.shadow) ch.shadow.visible = f < .2; // the blob shadow would stand up with the body
     const ph = w.t * (w.run > .5 ? 14 : 9), amt = moving ? 1 : 0, swing = lerp(.7, 1.3, w.run) * amt, rest = n => r[n].userData.rest, hip = r.Hips.userData.restPos.y;
     r.Hips.position.y = hip + Math.abs(Math.sin(ph)) * lerp(.07, .14, w.run) * amt - w.sit * hip * .8;
-    r.Chest.rotation.set(rest("Chest").x + .06 * amt + .3 * w.run - .12 * w.sit, rest("Chest").y + Math.sin(ph) * .06 * amt, rest("Chest").z);
-    r.Head.rotation.set(rest("Head").x - .15 * w.run + .08 * w.sit, rest("Head").y + Math.sin(w.t * .7) * .15 * (1 - amt), rest("Head").z + Math.sin(ph) * .04 * amt);
+    const lean = .06 * amt + .3 * w.run - .12 * w.sit;
+    r.Chest.rotation.set(rest("Chest").x + lean, rest("Chest").y + Math.sin(ph) * .06 * amt, rest("Chest").z);
+    r.Head.rotation.set(rest("Head").x - lean - .1, /* head cancels the lean so fringes stay off the eyes */ rest("Head").y + Math.sin(w.t * .7) * .15 * (1 - amt), rest("Head").z + Math.sin(ph) * .04 * amt);
     r.ShoulderL.rotation.set(rest("ShoulderL").x + Math.sin(ph) * swing - .5 * w.sit, 0, rest("ShoulderL").z + .25 * w.sit + f * .9);
     if (!ch.isAttacking()) r.ShoulderR.rotation.set(rest("ShoulderR").x - Math.sin(ph) * swing - .5 * w.sit, 0, rest("ShoulderR").z - .25 * w.sit - f * .9);
     ch.animate(w.t, dt, Field.scene);

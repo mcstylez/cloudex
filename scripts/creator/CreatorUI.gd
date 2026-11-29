@@ -47,7 +47,7 @@ func _ready() -> void:
 	add_child(bg)
 	# dark left edge, like a bezel between the two halves
 	var edge := ColorRect.new()
-	edge.color = RetroTheme.BROWN_DARK
+	edge.color = Color(1, 1, 1, 0.95)
 	edge.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	edge.offset_right = 2
 	add_child(edge)
@@ -73,7 +73,7 @@ func _ready() -> void:
 	sp.add_theme_stylebox_override("panel", RetroTheme.gold_box())
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	step_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	step_label.add_theme_color_override("font_color", Color("4a2a08"))
+	step_label.add_theme_color_override("font_color", Color.WHITE)
 	sp.add_child(step_label)
 	sb.add_child(step_prev_btn)
 	sb.add_child(sp)

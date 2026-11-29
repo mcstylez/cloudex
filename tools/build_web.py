@@ -26,6 +26,13 @@ def grab(name):
     body = re.sub(r",(\s*[\]}])", r"\1", icons_src[start:i])
     return json.loads(body)
 data["icons"] = {"tab": grab("TAB"), "adj": grab("ADJ")}
+# intro cinematic: slide texts + the rendered images (base64 jpg)
+import base64
+intro = json.loads((root / "data" / "cinematics" / "intro.json").read_text())
+for sl in intro["slides"]:
+    img = root / sl["image"].replace("res://", "")
+    sl["image"] = "data:image/jpeg;base64," + base64.b64encode(img.read_bytes()).decode()
+data["intro"] = intro
 data["palettes"] = json.loads((root / "data" / "palettes" / "palettes.json").read_text())
 tpl = (root / "web" / "template.html").read_text()
 out = tpl.replace("/*__DATA__*/null", json.dumps(data, separators=(",", ":")))

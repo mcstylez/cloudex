@@ -1,0 +1,12 @@
+{
+ "id": "intro",
+ "note": "Intro cinematic shown after the Name step. Images are 3D renders made with scenes/tests/CinematicRender.tscn (scripts/cinematic/IntroScenes.gd).",
+ "slides": [
+  {"image": "res://assets/cinematic/intro1.jpg", "text": "In 2008, stem cell research made huge strides. By 2010, lab-grown organs were in common use for transplants."},
+  {"image": "res://assets/cinematic/intro2.jpg", "text": "But one day, there was an accident."},
+  {"image": "res://assets/cinematic/intro3.jpg", "text": "Efforts were made to contain the cancerous growth... but it simply grew too fast."},
+  {"image": "res://assets/cinematic/intro4.jpg", "text": "Anyone exposed to it was changed. Their own flesh became something horrifying."},
+  {"image": "res://assets/cinematic/intro5.jpg", "text": "The growth spread exponentially. Every person it devoured gave it more mass to grow."},
+  {"image": "res://assets/cinematic/intro6.jpg", "text": "Governments crumbled and the world collapsed. Survivors were pushed far from civilisation, forced to survive in isolation."}
+ ]
+}

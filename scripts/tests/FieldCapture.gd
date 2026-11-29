@@ -24,14 +24,28 @@ func _ready() -> void:
 
 func _process(_d: float) -> void:
 	_f += 1
+	if _f == 130:
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("close="):  # look at one walker from close up
+				var ww: FieldWalker = field.walkers[int(a.substr(6))]
+				var hp: Vector3 = ww.character.rig["Head"].global_position
+				field.camera.look_at_from_position(hp + Vector3(0.6, 1.2, 3.2), hp)
+				field.camera.fov = 35
+				for w2 in field.walkers:
+					w2._speed = 0.0
 	if _f == 139:
 		get_viewport().get_texture().get_image().save_png(_out.replace(".png", "_a.png"))
 		for ww in field.walkers:
-			print("W ", ww.data.character_name, " ", ww.character.position, " ", ww._state)
+			print("W ", ww.data.character_name, " ", ww.character.position, " ", ww._state, " eyes=", ww.data.f("eyes").id, " glasses=", ww.data.f("glasses").id, " mask=", ww.data.f("mask").id, " head=", ww.data.f("head").id)
 	if _f == 140:
 		var w: FieldWalker = field.walkers[0]
 		w.knock_over()
 		field._open_card(w)
+	if _f == 152 and OS.get_cmdline_user_args().has("fallcam"):
+		var wf: FieldWalker = field.walkers[0]
+		var hp2: Vector3 = wf.character.rig["Head"].global_position
+		field.camera.look_at_from_position(hp2 + Vector3(2.6, 2.2, 2.6), hp2)
+		field.card.visible = false
 	if _f == 160:
 		get_viewport().get_texture().get_image().save_png(_out)
 		for e in CharacterSaveManager.list_saved():

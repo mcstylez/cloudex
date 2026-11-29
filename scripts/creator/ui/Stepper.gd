@@ -39,15 +39,18 @@ func _draw_bar() -> void:
 	var track := Rect2(Vector2(5, sz.y * 0.5 - 2.5), Vector2(sz.x - 10, 5))
 	_bar.draw_rect(track.grow(1), RetroTheme.BORDER)
 	_bar.draw_rect(track, RetroTheme.BEIGE_LIGHT)
+	_bar.draw_rect(Rect2(track.position, Vector2(track.size.x, 1)), RetroTheme.BEIGE_SHADE)
 	var zero := track.position.x + track.size.x * _t(0.0)
 	var hx := track.position.x + track.size.x * _t(value)
 	_bar.draw_rect(Rect2(Vector2(minf(zero, hx), track.position.y), Vector2(absf(hx - zero), track.size.y)), RetroTheme.SELECT)
 	_bar.draw_line(Vector2(zero, track.position.y - 2), Vector2(zero, track.end.y + 2), RetroTheme.BORDER.lightened(0.3), 1.0)
 	# knob
 	var c := Vector2(hx, sz.y * 0.5)
-	_bar.draw_circle(c, 5.0, RetroTheme.BORDER)
-	_bar.draw_circle(c, 4.0, RetroTheme.GOLD_LIGHT)
-	_bar.draw_circle(c + Vector2(0.4, 0.6), 2.8, RetroTheme.GOLD)
+	# glossy aqua bubble knob
+	_bar.draw_circle(c, 5.5, Color("0a72b8"))
+	_bar.draw_circle(c, 4.6, RetroTheme.SELECT)
+	_bar.draw_circle(c + Vector2(0, 1.4), 3.0, RetroTheme.SELECT_LIGHT.lerp(RetroTheme.SELECT, 0.4))
+	_bar.draw_circle(c + Vector2(0, -1.8), 2.2, Color(1, 1, 1, 0.75))
 
 func _on_bar_input(e: InputEvent) -> void:
 	var x := -1.0

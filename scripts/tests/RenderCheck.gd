@@ -84,10 +84,11 @@ func _ready() -> void:
 		for i in tops.size():
 			var dd := CharacterData.new()
 			dd.f("top").id = tops[i]
-			dd.f("top").color = pal[(i * 5 + 1) % pal.size()]
-			dd.f("top").color2 = pal[(i * 3 + 7) % pal.size()]
-			dd.f("tattoo").id = tats[i % tats.size()]
-			dd.f("markings").id = marks[(i + 3) % marks.size()]
+			dd.f("top").color = Color("f4f4ee") if OS.get_cmdline_user_args().has("white") else pal[(i * 5 + 1) % pal.size()]
+			dd.f("top").color2 = Color("2a50c0") if OS.get_cmdline_user_args().has("white") else pal[(i * 3 + 7) % pal.size()]
+			if not OS.get_cmdline_user_args().has("white"):
+				dd.f("tattoo").id = tats[i % tats.size()]
+				dd.f("markings").id = marks[(i + 3) % marks.size()]
 			var cc := CharacterBuilder.build(dd, false)
 			cc.position = Vector3((i % 10) * 1.9 - 8.55, -(i / 10) * 3.6, 0)
 			add_child(cc)

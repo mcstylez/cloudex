@@ -1,62 +1,75 @@
 class_name RetroTheme
 extends RefCounted
-## The aged beige/brown handheld menu look, generated procedurally:
-## bevelled beige buttons with dark-brown borders, brown patterned panels,
-## gold accents and a pixel font.
+## Frutiger Aero look, generated procedurally: glossy rounded buttons
+## (highlight on top, shadow below), aqua blue selection, green actions,
+## frosted-glass panels, sky + bubbles. (The class keeps its old name so every
+## screen picks the style up without changes.)
 
-const BROWN_DARK := Color("3f2412")
-const BROWN := Color("7a4f2e")
-const BROWN_PAT := Color("6a4227")
-const BROWN_LIGHT := Color("94653d")
-const BEIGE := Color("efe0b9")
-const BEIGE_LIGHT := Color("fff7df")
-const BEIGE_SHADE := Color("cdb685")
-const BEIGE_INSET := Color("e2cf9f")
-const BORDER := Color("4e2d14")
-const TEXT := Color("3a2210")
-const SELECT := Color("f8bf3c")
-const SELECT_LIGHT := Color("ffe39a")
-const SELECT_SHADE := Color("cf8a1c")
-const GOLD := Color("e6b52c")
-const GOLD_LIGHT := Color("fde68a")
-const GOLD_DARK := Color("8c5a0c")
-const SKY_TOP := Color("88c4ec")
-const SKY_BOTTOM := Color("e6e6f7")
+const BROWN_DARK := Color("0b78c2")   # strong aqua blue (headers, plaques)
+const BROWN := Color("2b9be0")
+const BROWN_PAT := Color("bfe6fb")
+const BROWN_LIGHT := Color("e6f6ff")
+const BEIGE := Color("e6f5ff")        # white glass
+const BEIGE_LIGHT := Color("ffffff")
+const BEIGE_SHADE := Color("bfe3f7")
+const BEIGE_INSET := Color("eef8ff")
+const BORDER := Color("86c6ea")
+const TEXT := Color("0f2a44")         # deep navy text
+const SELECT := Color("1e9fee")       # aqua blue
+const SELECT_LIGHT := Color("a4deff")
+const SELECT_SHADE := Color("0a7fc6")
+const GOLD := Color("36c45a")         # aqua green (main actions)
+const GOLD_LIGHT := Color("b4f3c2")
+const GOLD_DARK := Color("1e9440")
+const SKY_TOP := Color("8fd5ff")
+const SKY_BOTTOM := Color("f0fbff")
+const ON_COLOR := Color.WHITE         # text on blue/green buttons
 
 static var _theme: Theme
 static var _cache := {}
 
-## 12x12 nine-patch with a 1px border and a bevel; inverted = pressed look.
-static func bevel_box(fill: Color, light: Color, shade: Color, border := BORDER, inverted := false, margin := 3) -> StyleBoxTexture:
-	var k := "%s%s%s%s%s%d" % [fill.to_html(), light.to_html(), shade.to_html(), border.to_html(), inverted, margin]
+## Glossy rounded nine-patch. light = top colour, fill = body, shade = bottom.
+## inverted = pressed (no gloss, darker top). flat = frosted glass panel.
+static func bevel_box(fill: Color, light: Color, shade: Color, border := BORDER, inverted := false, margin := 3, flat := false) -> StyleBoxTexture:
+	var k := "%s%s%s%s%s%d%s" % [fill.to_html(), light.to_html(), shade.to_html(), border.to_html(), inverted, margin, flat]
 	if _cache.has(k):
 		return _cache[k]
-	var cv := PixelCanvas.new(12, 12, fill)
-	var tl := shade if inverted else light
-	var br := light if inverted else shade
-	for i in range(1, 11):
-		cv.px(i, 1, tl)
-		cv.px(1, i, tl)
-		cv.px(i, 10, br)
-		cv.px(10, i, br)
-	if not inverted:
-		for i in range(2, 10):
-			cv.px(i, 9, br.lerp(fill, 0.5))
-			cv.px(9, i, br.lerp(fill, 0.5))
-	cv.rect_outline(0, 0, 12, 12, border)
-	# rounded-ish corners: knock out the outer corner pixels
-	for p in [Vector2i(0, 0), Vector2i(11, 0), Vector2i(0, 11), Vector2i(11, 11)]:
-		cv.img.set_pixel(p.x, p.y, Color(0, 0, 0, 0))
+	const N := 20
+	const R := 5.0
+	var cv := PixelCanvas.new(N, N, Color(0, 0, 0, 0), 4)
+	var half := Vector2(N, N) * 0.5
+	for Y in cv.H:
+		for X in cv.W:
+			var p := Vector2((X + 0.5) / cv.s, (Y + 0.5) / cv.s)
+			var q := (p - half).abs() - (half - Vector2(R + 0.5, R + 0.5))
+			var d := Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - R
+			if d > 0.5:
+				continue
+			var t := p.y / N
+			var c: Color
+			if flat:
+				c = light.lerp(fill, smoothstep(0.0, 0.5, t))
+			elif inverted:
+				c = shade.lerp(fill, smoothstep(0.0, 0.7, t))
+			else:
+				c = light.lerp(fill, t * 1.6) if t < 0.5 else fill.lerp(shade, (t - 0.5) * 1.4)
+				if t < 0.48:  # glossy highlight on the top half
+					c = c.lerp(Color(1, 1, 1, c.a), 0.6 - t * 0.7)
+				if t > 0.82:  # soft reflected light at the bottom
+					c = c.lerp(light, (t - 0.82) * 1.8)
+			if d > -0.9:
+				c = border
+			elif d > -1.7 and t < 0.5 and not inverted:
+				c = c.lerp(Color(1, 1, 1, maxf(c.a, 0.9)), 0.7)
+			cv.hpx(X, Y, Color(c.r, c.g, c.b, c.a * clampf(0.5 - d, 0.0, 1.0)))
+	var img := cv.img
+	img.resize(N, N, Image.INTERPOLATE_LANCZOS)
 	var sb := StyleBoxTexture.new()
-	sb.texture = cv.texture()
-	sb.texture_margin_left = 3
-	sb.texture_margin_right = 3
-	sb.texture_margin_top = 3
-	sb.texture_margin_bottom = 3
-	sb.content_margin_left = margin
-	sb.content_margin_right = margin
-	sb.content_margin_top = margin
-	sb.content_margin_bottom = margin
+	sb.texture = ImageTexture.create_from_image(img)
+	for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+		sb.set_texture_margin(side, 6)
+		sb.set_content_margin(side, margin + 1)
+	sb.set_expand_margin_all(0)
 	_cache[k] = sb
 	return sb
 
@@ -67,30 +80,24 @@ static func button_hover() -> StyleBox:
 static func button_pressed() -> StyleBox:
 	return bevel_box(BEIGE_INSET, BEIGE_LIGHT, BEIGE_SHADE, BORDER, true)
 static func button_selected() -> StyleBox:
-	return bevel_box(SELECT, SELECT_LIGHT, SELECT_SHADE, Color("7a3a0c"), true)
+	return bevel_box(SELECT, SELECT_LIGHT, SELECT_SHADE, Color("0a72b8"))
 static func gold_box() -> StyleBox:
-	return bevel_box(GOLD, GOLD_LIGHT, GOLD_DARK, Color("5a3608"))
+	return bevel_box(GOLD, GOLD_LIGHT, GOLD_DARK, Color("1c8a3c"))
 static func gold_box_pressed() -> StyleBox:
-	return bevel_box(GOLD.darkened(0.1), GOLD_LIGHT, GOLD_DARK, Color("5a3608"), true)
+	return bevel_box(GOLD.darkened(0.1), GOLD_LIGHT, GOLD_DARK, Color("1c8a3c"), true)
 static func inset_panel() -> StyleBox:
-	return bevel_box(BEIGE_INSET, BEIGE_SHADE, BEIGE_LIGHT, BORDER, false, 4)
+	return bevel_box(Color(0.92, 0.97, 1.0, 0.72), Color(1, 1, 1, 0.88), Color(0.85, 0.94, 1.0, 0.7), Color(1, 1, 1, 0.95), false, 4, true)
 static func plaque() -> StyleBox:
-	return bevel_box(BROWN_DARK, BROWN, Color("2a170a"), Color("23130a"), false, 2)
+	return bevel_box(SELECT, SELECT_LIGHT, SELECT_SHADE, Color("0a72b8"), false, 2)
 
-## Brown background with a small woven/diamond pattern (tiles seamlessly).
+## Pale aqua panel background with faint bubbles (tiles seamlessly).
 static func pattern_texture() -> ImageTexture:
 	if _cache.has("pattern"):
 		return _cache["pattern"]
-	var cv := PixelCanvas.new(16, 16, BROWN)
-	for y in 16:
-		for x in 16:
-			var d := absi(x - 8) + absi(y - 8)
-			if d == 6 or d == 7:
-				cv.px(x, y, BROWN_PAT)
-			if (x + y) % 8 == 0 and (x - y) % 8 == 0:
-				cv.px(x, y, BROWN_LIGHT)
-			if PixelCanvas.hash_f(x, y) > 0.93:
-				cv.px(x, y, BROWN_PAT.darkened(0.15))
+	var cv := PixelCanvas.new(64, 64, Color("d8f1ff"), 2)
+	for b in [[14.0, 18.0, 7.0], [46.0, 44.0, 10.0], [50.0, 10.0, 4.0], [20.0, 52.0, 5.0]]:
+		cv.ellipse_ring(b[0], b[1], b[2], b[2], 0.9, Color(1, 1, 1, 0.75))
+		cv.ellipse(b[0] - b[2] * 0.35, b[1] - b[2] * 0.4, b[2] * 0.22, b[2] * 0.16, Color(1, 1, 1, 0.8))
 	var t := cv.texture()
 	_cache["pattern"] = t
 	return t
@@ -123,8 +130,8 @@ static func get_theme() -> Theme:
 		t.set_stylebox("focus", cls, StyleBoxEmpty.new())
 		t.set_color("font_color", cls, TEXT)
 		t.set_color("font_hover_color", cls, TEXT)
-		t.set_color("font_pressed_color", cls, TEXT)
-		t.set_color("font_hover_pressed_color", cls, TEXT)
+		t.set_color("font_pressed_color", cls, ON_COLOR)
+		t.set_color("font_hover_pressed_color", cls, ON_COLOR)
 		t.set_color("font_focus_color", cls, TEXT)
 		t.set_color("font_disabled_color", cls, TEXT.lightened(0.4))
 		t.set_constant("h_separation", cls, 3)
@@ -139,7 +146,8 @@ static func get_theme() -> Theme:
 	t.set_stylebox("panel", "Panel", inset_panel())
 	# scrollbar: brown track with a beige thumb
 	var track := StyleBoxFlat.new()
-	track.bg_color = BROWN_DARK.lerp(BEIGE_SHADE, 0.35)
+	track.bg_color = Color(1, 1, 1, 0.45)
+	track.set_corner_radius_all(4)
 	track.content_margin_left = 2
 	track.content_margin_right = 2
 	t.set_stylebox("scroll", "VScrollBar", track)
@@ -150,7 +158,7 @@ static func get_theme() -> Theme:
 	t.set_constant("separation", "VBoxContainer", 3)
 	t.set_constant("h_separation", "GridContainer", 2)
 	t.set_constant("v_separation", "GridContainer", 2)
-	t.set_stylebox("panel", "PopupPanel", bevel_box(BEIGE, BEIGE_LIGHT, BEIGE_SHADE, BORDER, false, 6))
+	t.set_stylebox("panel", "PopupPanel", bevel_box(Color(0.94, 0.98, 1.0, 0.96), Color.WHITE, Color(0.86, 0.95, 1.0), Color.WHITE, false, 8, true))
 	t.set_stylebox("tooltip", "TooltipPanel", bevel_box(BEIGE_LIGHT, Color.WHITE, BEIGE_SHADE, BORDER, false, 3))
 	t.set_color("font_color", "TooltipLabel", TEXT)
 	_theme = t

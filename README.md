@@ -147,3 +147,14 @@ The browser version reads and writes the same JSON.
   They are painted on the head surface, so they cannot float off it.
 - Real faces are not mirror images, so eyes and brows have a per-side lopsided control (`asym`),
   and the default character is slightly asymmetric.
+
+
+## Intro cinematic
+After the Name step, NEXT plays a six-slide intro (stem-cell breakthrough, the lab accident, the growth spreading, the collapse) before the field. Each slide is a real 3D render of the game's own characters and procedural props:
+- `scripts/cinematic/IntroScenes.gd` builds the six scenes; `scenes/tests/CinematicRender.tscn` renders one (`-- frame=N out=...`) and the results live in `assets/cinematic/intro1..6.jpg`.
+- `data/cinematics/intro.json` holds the slide images and captions (shared with the web build, which embeds the images).
+- `scenes/cinematic/IntroCinematic.tscn` plays it: slow push-in, typed caption with a blinking cursor, **Enter** to continue (an on-screen ENTER key does the same on touch screens) and SKIP.
+- When exporting, add `*.jpg, *.json` to the export filter's non-resource files (the player reads the jpgs directly).
+
+## Look: Frutiger Aero
+The whole UI (creator, traits, field, cards, cinematic) uses a Frutiger Aero style: glossy rounded buttons with a highlight on top, aqua-blue selection, green action buttons, frosted-glass panels, a sky-and-bubbles background and the Inter font (OFL, `assets/fonts/Inter-SemiBold.woff2`). In Godot it is generated in `scripts/ui/RetroTheme.gd`; on the web it is the "Frutiger Aero theme" CSS block.

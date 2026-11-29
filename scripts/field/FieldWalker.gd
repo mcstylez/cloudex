@@ -71,6 +71,10 @@ func _process(delta: float) -> void:
 	if _fallen > 0.0 and _fall >= 1.0:
 		f = 1.0 + sin(clampf((2.6 - _fallen) * 9.0, 0.0, PI)) * 0.04
 	character.rotation.x = -f * PI * 0.5
+	# lying down, the big head would sink into the grass: lift so it rests on top
+	character.position.y = f * character.head_shape.H * 0.85 * character.scale.y
+	if character.shadow:
+		character.shadow.visible = f < 0.2  # the blob shadow would stand up with the body
 	var moving := false
 	if _fall <= 0.0:
 		match _state:
@@ -105,8 +109,11 @@ func _process(delta: float) -> void:
 	var hip_rest: Vector3 = r.Hips.get_meta("rest_position", Vector3.ZERO)
 	var leg := hip_rest.y
 	r.Hips.position = hip_rest + Vector3(0, absf(sin(ph)) * lerpf(0.07, 0.14, _run) * amt - _sit * leg * 0.8, 0)
-	r.Chest.rotation = r.Chest.get_meta("rest_rotation", Vector3.ZERO) + Vector3(0.06 * amt + 0.3 * _run - 0.12 * _sit, sin(ph) * 0.06 * amt, 0)
-	r.Head.rotation = r.Head.get_meta("rest_rotation", Vector3.ZERO) + Vector3(-0.15 * _run + 0.08 * _sit, sin(_t * 0.7) * 0.15 * (1.0 - amt), sin(ph) * 0.04 * amt)
+	var lean := 0.06 * amt + 0.3 * _run - 0.12 * _sit
+	r.Chest.rotation = r.Chest.get_meta("rest_rotation", Vector3.ZERO) + Vector3(lean, sin(ph) * 0.06 * amt, 0)
+	# the head cancels the body lean (so the fringe never drops over the eyes)
+	# and tips up a little towards the camera
+	r.Head.rotation = r.Head.get_meta("rest_rotation", Vector3.ZERO) + Vector3(-lean - 0.1, sin(_t * 0.7) * 0.15 * (1.0 - amt), sin(ph) * 0.04 * amt)
 	var attacking := character.animator != null and character.animator.is_attacking()
 	r.ShoulderL.rotation = r.ShoulderL.get_meta("rest_rotation", Vector3.ZERO) + Vector3(sin(ph) * swing - 0.5 * _sit, 0, 0.25 * _sit + f * 0.9)
 	if not attacking:

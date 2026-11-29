@@ -347,6 +347,8 @@ func _build_extras(pg: Dictionary) -> void:
 		tb.focus_mode = Control.FOCUS_NONE
 		tb.add_theme_stylebox_override("normal", RetroTheme.gold_box())
 		tb.add_theme_stylebox_override("hover", RetroTheme.gold_box())
+		for _k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+			tb.add_theme_color_override(_k, RetroTheme.ON_COLOR)
 		tb.add_theme_stylebox_override("pressed", RetroTheme.gold_box_pressed())
 		tb.pressed.connect(func():
 			ctl.preview.face_front()
@@ -460,6 +462,8 @@ func _build_profile_page() -> void:
 	build_btn.focus_mode = Control.FOCUS_NONE
 	build_btn.add_theme_stylebox_override("normal", RetroTheme.gold_box())
 	build_btn.add_theme_stylebox_override("hover", RetroTheme.gold_box())
+	for _k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		build_btn.add_theme_color_override(_k, RetroTheme.ON_COLOR)
 	build_btn.add_theme_stylebox_override("pressed", RetroTheme.gold_box_pressed())
 	build_btn.pressed.connect(func(): ctl.profile_action("build"))
 	ui.custom_area.add_child(build_btn)
@@ -554,6 +558,8 @@ func _build_name_page() -> void:
 	go.focus_mode = Control.FOCUS_NONE
 	go.add_theme_stylebox_override("normal", RetroTheme.gold_box())
 	go.add_theme_stylebox_override("hover", RetroTheme.gold_box())
+	for _k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		go.add_theme_color_override(_k, RetroTheme.ON_COLOR)
 	go.add_theme_stylebox_override("pressed", RetroTheme.gold_box_pressed())
 	go.pressed.connect(func(): ctl.finish())
 	ui.custom_area.add_child(go)
@@ -644,7 +650,7 @@ func _build_traits_page(_pg: Dictionary) -> void:
 			row.add_child(x)
 			vb.add_child(row)
 			vb.add_child(_lbl(t["desc"], RetroTheme.TEXT, true))
-			vb.add_child(_lbl(TraitSystem.stat_text(t.get("stats", {})), Color("8a4a0a"), true))
+			vb.add_child(_lbl(TraitSystem.stat_text(t.get("stats", {})), Color("0b6aa8"), true))
 		card.add_child(vb)
 		grid.add_child(card)
 	ui.custom_area.add_child(grid)
@@ -694,7 +700,7 @@ func _build_trait_picker(slot: int) -> void:
 		vb.add_theme_constant_override("separation", 1)
 		vb.add_child(_lbl(String(t["name"]).to_upper() + ("" if why == "" or chosen else "   - " + why)))
 		vb.add_child(_lbl(t["desc"], RetroTheme.TEXT.lightened(0.15), true))
-		vb.add_child(_lbl(TraitSystem.stat_text(t.get("stats", {})), Color("8a4a0a"), true))
+		vb.add_child(_lbl(TraitSystem.stat_text(t.get("stats", {})), Color("0b6aa8"), true))
 		row.add_child(vb)
 		card.add_child(row)
 		col.add_child(card)

@@ -33,6 +33,8 @@ func _ready() -> void:
 	back_button.add_theme_stylebox_override("hover", RetroTheme.gold_box())
 	back_button.add_theme_stylebox_override("pressed", RetroTheme.gold_box_pressed())
 	back_button.add_theme_stylebox_override("hover_pressed", RetroTheme.gold_box_pressed())
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		back_button.add_theme_color_override(k, RetroTheme.ON_COLOR)
 	back_button.pressed.connect(func(): back_pressed.emit())
 	name_plaque.add_theme_stylebox_override("normal", RetroTheme.plaque())
 	name_plaque.add_theme_color_override("font_color", RetroTheme.BEIGE_LIGHT)

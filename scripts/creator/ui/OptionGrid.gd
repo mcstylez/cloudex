@@ -40,7 +40,7 @@ func set_items(items: Array, btn_size := Vector2(38, 32)) -> void:
 		# tight padding so 5 rows always fit without scrolling
 		b.add_theme_stylebox_override("normal", RetroTheme.bevel_box(RetroTheme.BEIGE, RetroTheme.BEIGE_LIGHT, RetroTheme.BEIGE_SHADE, RetroTheme.BORDER, false, 1))
 		b.add_theme_stylebox_override("hover", RetroTheme.bevel_box(RetroTheme.BEIGE_LIGHT, Color.WHITE, RetroTheme.BEIGE_SHADE, RetroTheme.BORDER, false, 1))
-		var sel := RetroTheme.bevel_box(RetroTheme.SELECT, RetroTheme.SELECT_LIGHT, RetroTheme.SELECT_SHADE, Color("7a3a0c"), true, 1)
+		var sel := RetroTheme.bevel_box(RetroTheme.SELECT, RetroTheme.SELECT_LIGHT, RetroTheme.SELECT_SHADE, Color("0a72b8"), false, 1)
 		b.add_theme_stylebox_override("pressed", sel)
 		b.add_theme_stylebox_override("hover_pressed", sel)
 		if b.icon == null:

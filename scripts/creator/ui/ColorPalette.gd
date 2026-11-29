@@ -13,9 +13,9 @@ class Swatch extends BaseButton:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		if selected:
-			draw_rect(r, Color("7a3a0c"))
+			draw_rect(r, Color("0b8ad6"))
 			draw_rect(r.grow(-1), RetroTheme.SELECT)
-			draw_rect(r.grow(-2), Color("7a3a0c"))
+			draw_rect(r.grow(-2), Color("0b8ad6"))
 			draw_rect(r.grow(-3), color)
 		else:
 			draw_rect(r, RetroTheme.BORDER)

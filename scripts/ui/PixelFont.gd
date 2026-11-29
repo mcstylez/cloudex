@@ -100,9 +100,9 @@ const GLYPHS := {
 
 static var _font: FontFile
 
-## UI font: Fredoka (rounded, OFL licensed, assets/fonts). Falls back to the
+## UI font: Inter SemiBold (clean Frutiger Aero-style sans, OFL licensed, assets/fonts). Falls back to the
 ## built-in bitmap font if the file can't be read.
-const UI_FONT := "res://assets/fonts/Fredoka-Medium.woff2"
+const UI_FONT := "res://assets/fonts/Inter-SemiBold.woff2"
 
 static func get_font() -> FontFile:
 	if _font:
