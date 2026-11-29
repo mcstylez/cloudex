@@ -4,7 +4,7 @@ extends Control
 ## edits from the UI to the data and the live preview.
 
 const UNDO_LIMIT := 80
-const FACE_SLOTS := ["eyebrows", "eyes", "nose", "mouth", "glasses", "mustache", "beard", "mole", "cheeks", "head", "tattoo", "markings", "wrinkles"]
+const FACE_SLOTS := ["eyebrows", "eyes", "nose", "mouth", "glasses", "mustache", "beard", "mole", "cheeks", "head", "tattoo", "markings", "wrinkles", "mask"]
 const PAIRED_SLOTS := ["eyes", "eyebrows", "cheeks"]
 
 @onready var preview: CharacterPreview = $Split/Preview

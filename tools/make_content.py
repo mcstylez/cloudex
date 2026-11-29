@@ -153,7 +153,39 @@ WRINKLES = [
         + [mirror(line([[8.6, 25], [5.6, 23.6]], .5, W), line([[8.6, 28], [5.2, 28]], .5, W), line([[24, 39], [21.5, 44], [22, 49], [23.5, 52]], .65, W), line([[12, 32.5], [15, 34], [20, 34], [23, 32.5]], .55, W))]},
 ]
 
+# masks: full-face layer drawn over everything. Original design (not a copy of
+# any meme face): a smug grinning mask with its own eyes and brows.
+def mask_grin():
+    face = [[32 + 25 * math.sin(a), 30 - 26 * math.cos(a) * (1 if math.cos(a) > 0 else 1.18)] for a in [i * math.pi / 20 for i in range(40)]]
+    ops = [poly(face, "main"), line(face + [face[0]], 1.4, "black")]
+    ops += [ell(33, 22, 20, 10, 0, 0, "light")]  # soft highlight
+    # brows: one raised high, one low and angled (lopsided, smug)
+    ops += [line([[12, 15], [18, 11.5], [26, 13]], 1.6, "black"), line([[38, 15.5], [45, 14], [52, 17]], 1.6, "black")]
+    # eyes: narrow sly crescents glancing to the side
+    ops += [line([[13, 23], [18, 20.5], [25, 22.5]], 1.3, "black"), line([[14, 23], [19, 24.5], [24.5, 23]], .9, "black"), circ(21.5, 22.6, 1.3, "black"),
+            line([[39, 23], [45, 20.8], [51, 23.2]], 1.3, "black"), line([[39.5, 23.4], [45, 24.8], [50.5, 23.6]], .9, "black"), circ(47.5, 22.8, 1.3, "black")]
+    # small nose
+    ops += [line([[31, 27], [29.6, 32], [32.5, 33.4]], 1, "black")]
+    # wide toothy grin (same style as the Troll Grin mouth)
+    up = lambda u: 39.5 - 7 * u * u
+    lo = lambda u: 39.5 + 11 * (1 - u * u) - 7 * u * u
+    top = [[32 + u * 20, up(u)] for u in [-1 + 2 * i / 16 for i in range(17)]]
+    bot = [[32 + u * 20, lo(u)] for u in [1 - 2 * i / 16 for i in range(17)]]
+    ops += [poly(top + bot, "white")]
+    ops += [line([[32 + u * 20, up(u) + (lo(u) - up(u)) * .45] for u in [-1 + 2 * i / 16 for i in range(17)]], .7, "#555555")]
+    ops += [line([[32 + u * 20, up(u) + .3], [32 + u * 20.6, lo(u) - .3]], .55, "#666666") for u in [k / 5 for k in range(-4, 5)]]
+    ops += [line(top + bot + [top[0]], 1.4, "black")]
+    ops += [line([[11.5, 32], [10, 28.5]], 1, "black"), line([[52.5, 32], [54, 28.5]], 1, "black"), line([[24, 51], [26, 53]], .8, "black"), line([[40, 51], [38, 53]], .8, "black")]
+    # strap stubs at the sides
+    ops += [rect(4, 24, 4, 2, "#5a3a20"), rect(56, 24, 4, 2, "#5a3a20")]
+    return ops
+MASKS = [
+    {"id": "mask_none", "name": "None", "ops": []},
+    {"id": "mask_grin", "name": "Grin Mask", "ops": mask_grin()},
+]
+
 acc = json.loads((defs / "accessories.json").read_text())
+acc["masks"] = {"default": "mask_none", "canvas": [64, 64], "note": "Full-face masks drawn over every face feature. main = mask colour.", "items": MASKS}
 acc["wrinkles"] = {"default": "wrinkle_none", "canvas": [64, 64], "note": "Face canvas like tattoos; drawn in a darker shade of the skin.", "items": WRINKLES}
 acc["tattoos"] = {"default": "tattoo_none", "canvas": [64, 64], "note": "Face canvas 64x64 over face x -0.8..0.8, y 0.65..-0.95. Tinted with the chosen colour (main).", "items": TATTOOS}
 acc["markings"] = {"default": "mark_none", "canvas": [64, 64], "note": "Like tattoos; some use fixed colours.", "items": MARKS}
@@ -176,6 +208,9 @@ for b in [
     {"id": "beard_circle", "name": "Circle", "kind": "circle"},
     {"id": "beard_neck", "name": "Neckbeard", "kind": "neck"},
     {"id": "beard_wizard", "name": "Wizard", "kind": "full", "top": 0.3, "bottom": 1.0, "hole": [0.5, 0.36, 0.16, 0.09], "long": 1},
+    {"id": "beard_stubblefull", "name": "Full Stubble", "kind": "stubble", "dense": 1},
+    {"id": "beard_gradient", "name": "Gradient", "kind": "gradient"},
+    {"id": "beard_xlong", "name": "Extra Long", "kind": "full", "top": 0.3, "bottom": 1.0, "hole": [0.5, 0.36, 0.16, 0.09], "long3d": 1.5},
 ]:
     if not have(bea, b["id"]): bea.append(b)
 (defs / "accessories.json").write_text(json.dumps(acc, indent=1))

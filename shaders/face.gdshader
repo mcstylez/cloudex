@@ -35,6 +35,8 @@ uniform sampler2D beard_tex : source_color, filter_linear_mipmap, repeat_disable
 uniform vec4 beard_xf = vec4(0.0, -0.66, 1.75, 1.3);
 uniform sampler2D cheek_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 cheek_xf = vec4(0.44, -0.28, 0.30, 0.30);
+uniform sampler2D mask_tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec4 mask_xf = vec4(0.0, -0.12, 1.66, 1.66);
 uniform sampler2D wrinkle_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 wrinkle_xf = vec4(0.0, -0.15, 1.6, 1.6);
 uniform sampler2D tattoo_tex : source_color, filter_linear_mipmap, repeat_disable;
@@ -125,6 +127,10 @@ void fragment() {
 
 		c = feat(glasses_tex, p, glasses_xf.xy, glasses_xf.zw, 0.0, false);
 		col = over(col, c * vec4(1.0, 1.0, 1.0, front));
+
+		// a mask covers the whole face
+		c = feat(mask_tex, p, mask_xf.xy, mask_xf.zw, 0.0, false);
+		col = over(col, c * vec4(1.0, 1.0, 1.0, smoothstep(0.0, 0.25, ln.z)));
 	}
 	ALBEDO = col;
 	ROUGHNESS = 1.0;

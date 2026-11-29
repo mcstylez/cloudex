@@ -47,6 +47,7 @@ const CATEGORIES := [
 		{"name": "Hem", "color": C3, "custom": "swatch_page", "palette": {"name": "shoes", "target": "shoes"}}]},
 	{"id": "extras", "name": "ACCESSORIES", "tab": "glasses", "pages": [
 		{"name": "Hat", "color": C5, "grid": {"lib": "hats", "slot": "hat", "size": Vector2(44, 34)}, "palette": {"name": "hats", "target": "hat"}, "palette2": {"name": "hats", "target": "hat2"}, "adjust": {"slot": "hat", "actions": ["reset"]}, "sliders": [["SIZE", "scale"], ["UP/DOWN", "y"]]},
+		{"name": "Mask", "color": Color("9aa0a8"), "grid": {"lib": "masks", "slot": "mask", "size": Vector2(40, 36)}, "palette": {"name": "clothing", "target": "mask"}, "adjust": {"slot": "mask", "actions": ["reset"]}, "sliders": [["SIZE", "scale"], ["UP/DOWN", "y"]]},
 		{"name": "Glasses", "color": C1, "grid": {"lib": "glasses", "slot": "glasses", "size": Vector2(70, 28)}, "palette": {"name": "glasses", "target": "glasses"}, "adjust": {"slot": "glasses", "actions": ["reset"]}, "sliders": BASIC_SLIDERS}]},
 	{"id": "gear", "name": "GEAR", "tab": "gear", "pages": [
 		{"name": "Weapon", "color": C2, "grid": {"lib": "weapons", "slot": "weapon", "size": Vector2(40, 36)}, "palette": {"name": "gear", "target": "weapon"}, "palette2": {"name": "gear", "target": "weapon2"}, "try": true},
@@ -217,6 +218,8 @@ func _fill_grid(g: Dictionary) -> void:
 				icon = Icons.facemark(lib, id, d.f("tattoo" if lib == "tattoos" else "markings").color, d.skin_color)
 			"wrinkles":
 				icon = Icons.facemark(lib, id, d.skin_color.darkened(0.45), d.skin_color)
+			"masks":
+				icon = Icons.facemark(lib, id, d.f("mask").color, d.skin_color)
 			"hats":
 				icon = Icons.hat(it, d.f("hat").color, d.f("hat").color2)
 			"tops":
@@ -300,7 +303,7 @@ func on_data_changed(what: String) -> void:
 	var lib: String = page().get("grid", {}).get("lib", "")
 	if lib in ["tops", "bottoms", "hats", "backpacks", "weapons"]:
 		_update_palette2()
-	if (what == "eyes" and lib == "eyes") or (what == "head" and lib == "cheeks") or (what in ["top", "head"] and lib == "tops") or (what == "bottom" and lib == "bottoms") or (what == "hat" and lib == "hats") or (what in ["backpack", "weapon", "pet"] and lib in ["backpacks", "weapons", "pets"]) or (what == "tattoo" and lib == "tattoos") or (what == "markings" and lib == "markings") or (what == "head" and lib in ["tattoos", "markings", "wrinkles"]):
+	if (what == "eyes" and lib == "eyes") or (what == "head" and lib == "cheeks") or (what in ["top", "head"] and lib == "tops") or (what == "bottom" and lib == "bottoms") or (what == "hat" and lib == "hats") or (what in ["backpack", "weapon", "pet"] and lib in ["backpacks", "weapons", "pets"]) or (what == "tattoo" and lib == "tattoos") or (what == "markings" and lib == "markings") or (what == "head" and lib in ["tattoos", "markings", "wrinkles"]) or (what == "mask" and lib == "masks"):
 		_fill_grid(page()["grid"])
 	elif lib == "hairstyles" and what in ["hair", "head", "all"]:
 		_request_hair_thumbs(false)

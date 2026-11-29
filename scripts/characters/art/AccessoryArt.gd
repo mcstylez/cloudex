@@ -122,11 +122,30 @@ static func beard(d: Dictionary) -> Image:
 			for i in range(16, -1, -1):
 				var u := -1.0 + 2.0 * i / 16.0
 				area.append(Vector2(32.0 + u * 30.0, lerpf(22.0, 46.0, 1.0 - u * u)))
+			var dense := int(d.get("dense", 0)) == 1
 			var dither := func(p: Vector2) -> bool:
-				var x := int(p.x)
-				var y := int(p.y)
-				return (x + y) % 2 == 0 and PixelCanvas.hash_f(x, y) > 0.3 and mouth_hole.call(p)
-			cv.polygon(area, Color(1, 1, 1, 0.75), dither)
+				var x := int(p.x * (2.0 if dense else 1.0))
+				var y := int(p.y * (2.0 if dense else 1.0))
+				return (dense or (x + y) % 2 == 0) and PixelCanvas.hash_f(x, y) > (0.35 if dense else 0.3) and mouth_hole.call(p)
+			if dense:  # full stubble also shadows the moustache area
+				cv.ellipse(32, 13.5, 13, 3.6, Color(1, 1, 1, 0.55), func(p: Vector2) -> bool: return PixelCanvas.hash_f(int(p.x * 2.0), int(p.y * 2.0)) > 0.35 and mouth_hole.call(p))
+			cv.polygon(area, Color(1, 1, 1, 0.6 if dense else 0.75), dither)
+		"gradient":
+			# dense at the chin, fading out towards the cheeks and sideburns
+			for Y in cv.H:
+				for X in cv.W:
+					var p := Vector2((X + 0.5) / cv.s, (Y + 0.5) / cv.s)
+					var u := (p.x - 32.0) / 31.0
+					if absf(u) > 1.0:
+						continue
+					var top_y := 6.0 + 8.0 * u * u
+					var bot_y := lerpf(24.0, 47.0, 1.0 - u * u)
+					if p.y < top_y or p.y > bot_y or not mouth_hole.call(p):
+						continue
+					var a := smoothstep(top_y, lerpf(top_y, bot_y, 0.75), p.y) * (0.65 + 0.35 * (1.0 - absf(u)))
+					if PixelCanvas.hash_f(int(p.x * 2.0), int(p.y * 2.0)) < 0.18 + 0.5 * (1.0 - a):
+						continue
+					cv.hpx(X, Y, Color(1, 1, 1, clampf(a, 0.0, 1.0)))
 		"soul":
 			cv.rect(30, 23, 4, 4, Color.WHITE)
 			cv.rect(31, 27, 2, 1, Color.WHITE)

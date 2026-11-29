@@ -427,7 +427,18 @@ Art.beard = d => {
   else if (kind === "stubble") {
     const a = []; for (let i = 0; i <= 16; i++) { const u = -1 + 2*i/16; a.push([32 + u*30, 12 + 6*u*u]); }
     for (let i = 16; i >= 0; i--) { const u = -1 + 2*i/16; a.push([32 + u*30, lerp(22, 46, 1 - u*u)]); }
-    cv.polygon(a, [1,1,1,.75], (x, y) => { const X = Math.floor(x), Y = Math.floor(y); return (X + Y) % 2 === 0 && hashF(X, Y) > .3 && hole(x, y); });
+    const dense = d.dense === 1, k = dense ? 2 : 1;
+    if (dense) cv.ellipse(32, 13.5, 13, 3.6, [1,1,1,.55], (x, y) => hashF(Math.floor(x*2), Math.floor(y*2)) > .35 && hole(x, y));
+    cv.polygon(a, [1,1,1,dense ? .6 : .75], (x, y) => { const X = Math.floor(x*k), Y = Math.floor(y*k); return (dense || (X + Y) % 2 === 0) && hashF(X, Y) > (dense ? .35 : .3) && hole(x, y); });
+  } else if (kind === "gradient") {
+    // dense at the chin, fading out towards the cheeks and sideburns
+    cv.each(0, 0, 64, 48, (X, Y, x, y) => {
+      const u = (x - 32) / 31; if (Math.abs(u) > 1) return;
+      const ty = 6 + 8*u*u, by = lerp(24, 47, 1 - u*u); if (y < ty || y > by || !hole(x, y)) return;
+      const a = smoothstep(ty, lerp(ty, by, .75), y) * (.65 + .35*(1 - Math.abs(u)));
+      if (hashF(Math.floor(x*2), Math.floor(y*2)) < .18 + .5*(1 - a)) return;
+      cv.hpx(X, Y, [1, 1, 1, clamp(a, 0, 1)]);
+    });
   } else if (kind === "soul") { cv.rect(30, 23, 4, 4, WHITE); cv.rect(31, 27, 2, 1, WHITE); }
   return cv;
 };
@@ -439,7 +450,7 @@ Art.cheeks = d => {
   return cv;
 };
 Art.facemark = (d, c) => { const cv = new PC(64, 64, null, 3); Ops.paint(cv, d.ops || [], Ops.palette(toHex(c), toHex(c), "#ffffff")); return cv; };
-const ART_FN = { wrinkles: (d, c) => Art.facemark(d, c), tattoos: (d, c) => Art.facemark(d, c), markings: (d, c) => Art.facemark(d, c), eyes: (d, c, s) => Art.eye(d, c, s), eyebrows: d => Art.brow(d), noses: d => Art.nose(d), mouths: (d, c) => Art.mouth(d, c),
+const ART_FN = { masks: (d, c) => Art.facemark(d, c), wrinkles: (d, c) => Art.facemark(d, c), tattoos: (d, c) => Art.facemark(d, c), markings: (d, c) => Art.facemark(d, c), eyes: (d, c, s) => Art.eye(d, c, s), eyebrows: d => Art.brow(d), noses: d => Art.nose(d), mouths: (d, c) => Art.mouth(d, c),
   glasses: (d, c) => Art.glasses(d, c), mustaches: d => Art.mustache(d), beards: d => Art.beard(d), cheeks: d => Art.cheeks(d) };
 const artCache = new Map();
 function featureArt(cat, id, color = WHITE, state = "open") {
@@ -497,9 +508,9 @@ function traitIcon(id, size = 36) {
 // Character data (same JSON save format as the Godot project)
 // ======================================================================
 const SLOTS = { head: "head_shapes", hair: "hairstyles", eyebrows: "eyebrows", eyes: "eyes", nose: "noses", mouth: "mouths",
-  glasses: "glasses", mustache: "mustaches", beard: "beards", mole: "moles", cheeks: "cheeks", top: "tops", bottom: "bottoms", hat: "hats", tattoo: "tattoos", markings: "markings", backpack: "backpacks", weapon: "weapons", pet: "pets", wrinkles: "wrinkles" };
+  glasses: "glasses", mustache: "mustaches", beard: "beards", mole: "moles", cheeks: "cheeks", top: "tops", bottom: "bottoms", hat: "hats", tattoo: "tattoos", markings: "markings", backpack: "backpacks", weapon: "weapons", pet: "pets", wrinkles: "wrinkles", mask: "masks" };
 const DEF_COL = { head: "#ffe6cf", hair: "#c47a1e", eyebrows: "#8a5a2a", eyes: "#2f74d8", nose: "#000000", mouth: "#1a1412",
-  glasses: "#1b1512", mustache: "#c47a1e", beard: "#c47a1e", mole: "#000000", cheeks: "#000000", top: "#f4f4ee", bottom: "#2a2a30", hat: "#e0302a", tattoo: "#1e2a4a", markings: "#e0302a", backpack: "#e0302a", weapon: "#2a50c0", pet: "#f28a1c", wrinkles: "#000000" };
+  glasses: "#1b1512", mustache: "#c47a1e", beard: "#c47a1e", mole: "#000000", cheeks: "#000000", top: "#f4f4ee", bottom: "#2a2a30", hat: "#e0302a", tattoo: "#1e2a4a", markings: "#e0302a", backpack: "#e0302a", weapon: "#2a50c0", pet: "#f28a1c", wrinkles: "#000000", mask: "#f4f2ec" };
 const DEF_COL2 = { top: "#2a50c0", bottom: "#7a4a22", hat: "#f4f4ee", backpack: "#f2d02c", weapon: "#f2d02c" };
 const LIMITS = { x: [-10, 10], y: [-12, 12], spacing: [-8, 10], scale: [-6, 6], stretch: [-6, 6], rot: [-8, 8], asym: [-6, 6] };
 const uid = () => (Date.now() >>> 0).toString(16).padStart(8, "0") + Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, "0");
@@ -553,7 +564,7 @@ const FL = {
   EYE: { spacing: .36, y: -.02, size: [.50, .50] }, BROW: { spacing: .35, y: .19, size: [.48, .24] },
   NOSE: { y: -.24, size: [.40, .40] }, MOUTH: { y: -.62, size: [.62, .37] }, GLASSES: { y: -.02, size: [1.50, .56] },
   MUSTACHE: { y: -.48, size: [.56, .22] }, BEARD: { y: -.62, size: [1.8, 1.35] }, CHEEKS: { spacing: .47, y: -.30, size: [.34, .34] },
-  MOLE: { x: .34, y: -.46, r: .028 }, FACEMARK: { y: -.15, size: [1.6, 1.6] }, SY: .028, SX: .022, SSP: .018, SSC: .07, SST: .07, SROT: 5 * Math.PI / 180, SAY: .012, SAR: 2.5 * Math.PI / 180,
+  MOLE: { x: .34, y: -.46, r: .028 }, FACEMARK: { y: -.15, size: [1.6, 1.6] }, MASK: { y: -.12, size: [1.66, 1.66] }, SY: .028, SX: .022, SSP: .018, SSC: .07, SST: .07, SROT: 5 * Math.PI / 180, SAY: .012, SAR: 2.5 * Math.PI / 180,
 };
 const fScale = f => 1 + FL.SSC * f.scale;
 const fSize = (b, f) => { const s = fScale(f); return [b[0] * s * (1 + FL.SST * f.stretch), b[1] * s]; };
@@ -995,8 +1006,9 @@ function featTex(cat, id, color = WHITE, state = "open") {
 }
 const FACE_FS = LIGHT + `
 uniform vec3 skin, browCol, noseCol, hairCol, beardCol;
-uniform sampler2D eyeT, browT, noseT, mouthT, glassT, mustT, beardT, cheekT, tatT, markT, wrinT;
+uniform sampler2D eyeT, browT, noseT, mouthT, glassT, mustT, beardT, cheekT, tatT, markT, wrinT, maskT;
 uniform vec4 eyeXf, browXf, noseXf, mouthXf, glassXf, mustXf, beardXf, cheekXf, moleXf, tatXf, markXf, wrinXf;
+uniform vec4 maskXf;
 uniform float eyeRot, browRot, noseRot, mouthRot; uniform vec2 eyeAsym, browAsym;
 varying vec3 lp; varying vec3 ln; varying vec3 vN;
 vec4 feat(sampler2D t, vec2 p, vec2 c, vec2 s, float r, bool m) {
@@ -1026,6 +1038,7 @@ void main() {
     c = feat(browT, p, vec2(-browXf.x, browXf.y), browXf.zw, browRot, false); col = mix(col, browCol, c.a*fr);
     c = feat(browT, p, vec2(browXf.x, browXf.y + browAsym.x), browXf.zw, browRot + browAsym.y, true); col = mix(col, browCol, c.a*fr);
     c = feat(glassT, p, glassXf.xy, glassXf.zw, 0.0, false); col = mix(col, c.rgb, c.a*fr);
+    c = feat(maskT, p, maskXf.xy, maskXf.zw, 0.0, false); col = mix(col, c.rgb, c.a * smoothstep(0.0, 0.25, ln.z)); // a mask covers the whole face
   }
   gl_FragColor = vec4(shade(col, vN), 1.0);
 }`;
@@ -1034,8 +1047,8 @@ void main() { lp = position; ln = normal; vN = normalize(mat3(modelMatrix) * nor
 function faceMaterial() {
   const u = { lightDir: { value: LIGHT_DIR } };
   for (const k of ["skin", "browCol", "noseCol", "hairCol", "beardCol"]) u[k] = { value: new THREE.Color() };
-  for (const k of ["eyeT", "browT", "noseT", "mouthT", "glassT", "mustT", "beardT", "cheekT", "tatT", "markT", "wrinT"]) u[k] = { value: null };
-  for (const k of ["eyeXf", "browXf", "noseXf", "mouthXf", "glassXf", "mustXf", "beardXf", "cheekXf", "moleXf", "tatXf", "markXf", "wrinXf"]) u[k] = { value: new THREE.Vector4() };
+  for (const k of ["eyeT", "browT", "noseT", "mouthT", "glassT", "mustT", "beardT", "cheekT", "tatT", "markT", "wrinT", "maskT"]) u[k] = { value: null };
+  for (const k of ["eyeXf", "browXf", "noseXf", "mouthXf", "glassXf", "mustXf", "beardXf", "cheekXf", "moleXf", "tatXf", "markXf", "wrinXf", "maskXf"]) u[k] = { value: new THREE.Vector4() };
   for (const k of ["eyeRot", "browRot", "noseRot", "mouthRot"]) u[k] = { value: 0 };
   u.eyeAsym = { value: new THREE.Vector2() }; u.browAsym = { value: new THREE.Vector2() };
   return new THREE.ShaderMaterial({ uniforms: u, vertexShader: FACE_VS, fragmentShader: FACE_FS });
@@ -1096,6 +1109,17 @@ class Character {
       const a = this.attach("Head", hm.main, hatMat(F.hat.color)); a.scale.setScalar(hs2); a.position.y = hy;
       if (hm.trim) { const t = this.attach("Head", hm.trim, hatMat(hatD.secondary ? F.hat.color2 : toHex(darken(hex(F.hat.color), .2)))); t.scale.setScalar(hs2); t.position.y = hy; }
     }
+    // extra-long beards hang below the chin as real geometry
+    const bdef = getDef("beards", F.beard.id);
+    if (bdef.long3d) {
+      const L = bdef.long3d, bg = cachedGeo("xlbeard" + head.id + L, () => {
+        const cz = head.point(0, .9)[2];
+        const t = MK.tube([[0, -.72, cz + .05], [0, -1, cz + .06], [0, -1 - L*.45, cz + .08], [0, -1 - L*.8, cz + .06], [0, -1 - L, cz + .02]], [.34, .33, .25, .15, .03], 9);
+        for (const v of t.verts) v[2] = cz + (v[2] - cz) * .4; // flattened against the chest
+        return MK.build([t]);
+      });
+      this.attach("Head", bg, matte(F.beard.color, true));
+    }
     const G = F.glasses, gd = getDef("glasses", G.id), gy = FL.GLASSES.y + FL.SY * (G.y + F.eyes.y);
     const gk = [G.id, head.id, G.y + F.eyes.y, G.scale, G.stretch].join("|");
     const gm = cachedGeo("glasses" + gk, () => Glasses.build(gd, head, gy, fScale(G), 1 + FL.SST * G.stretch));
@@ -1155,6 +1179,7 @@ class Character {
     u.wrinT.value = featTex("wrinkles", F.wrinkles.id, darken(skin, .38)); u.wrinXf.value = single(FL.FACEMARK, F.wrinkles);
     u.tatT.value = featTex("tattoos", F.tattoo.id, hex(F.tattoo.color)); u.tatXf.value = single(FL.FACEMARK, F.tattoo);
     u.markT.value = featTex("markings", F.markings.id, hex(F.markings.color)); u.markXf.value = single(FL.FACEMARK, F.markings);
+    u.maskT.value = featTex("masks", F.mask.id, hex(F.mask.color)); u.maskXf.value = single(FL.MASK, F.mask);
     u.cheekT.value = featTex("cheeks", F.cheeks.id); u.cheekXf.value = paired(FL.CHEEKS, F.cheeks);
     const mo = F.mole; u.moleXf.value.set(FL.MOLE.x + FL.SX * mo.x, FL.MOLE.y + FL.SY * mo.y, FL.MOLE.r * fScale(mo), mo.id !== "mole_none" ? 1 : 0);
   }
@@ -1304,6 +1329,7 @@ function optionIcon(lib, id) {
     case "moles": return moleURL(id);
     case "tattoos": return faceMarkURL("tattoos", id, F.tattoo.color, F.head.color);
     case "markings": return faceMarkURL("markings", id, F.markings.color, F.head.color);
+    case "masks": return faceMarkURL("masks", id, F.mask.color, F.head.color);
     case "wrinkles": return faceMarkURL("wrinkles", id, toHex(darken(hex(F.head.color), .45)), F.head.color);
     case "backpacks": case "weapons": case "pets": return gearURL(lib, id);
     case "hats": return hatURL(getDef("hats", id), F.hat.color, F.hat.color2);
@@ -1344,6 +1370,7 @@ const CATS = [
     { name: "Hem", custom: "swatch", palette: { name: "shoes", target: "shoes" } }] },
   { name: "ACCESSORIES", tab: "glasses", pages: [
     { name: "Hat", grid: { lib: "hats", slot: "hat" }, palette: { name: "hats", target: "hat" }, palette2: { name: "hats", target: "hat2" }, adjust: { slot: "hat", actions: RS }, sliders: [["SIZE", "scale"], ["UP/DOWN", "y"]] },
+    { name: "Mask", grid: { lib: "masks", slot: "mask" }, palette: { name: "clothing", target: "mask" }, adjust: { slot: "mask", actions: RS }, sliders: [["SIZE", "scale"], ["UP/DOWN", "y"]] },
     { name: "Glasses", grid: { lib: "glasses", slot: "glasses" }, palette: { name: "glasses", target: "glasses" }, adjust: { slot: "glasses", actions: RS }, sliders: BS }] },
   { name: "GEAR", tab: "gear", pages: [
     { name: "Weapon", grid: { lib: "weapons", slot: "weapon" }, palette: { name: "gear", target: "weapon" }, palette2: { name: "gear", target: "weapon2" }, tryIt: true },
@@ -1384,7 +1411,7 @@ function setColor(t, c) {
   else if (/2$/.test(t)) state.features[t.slice(0, -1)].color2 = c;
   else state.features[t].color = c;
   const lib = page().grid?.lib;
-  changed(t === "shoes" ? "body" : t, (t === "eyes" && lib === "eyes") || (t === "head" && (lib === "cheeks" || lib === "tops")) || (lib === "hairstyles" && t === "hair") || (lib === "tops" && t.startsWith("top")) || (lib === "bottoms" && t.startsWith("bottom")) || (lib === "hats" && t.startsWith("hat")) || (lib === "tattoos" && t === "tattoo") || (lib === "markings" && t === "markings") || (["backpacks", "weapons", "pets"].includes(lib) && /^(backpack|weapon|pet)/.test(t)));
+  changed(t === "shoes" ? "body" : t, (t === "eyes" && lib === "eyes") || (t === "head" && (lib === "cheeks" || lib === "tops")) || (lib === "hairstyles" && t === "hair") || (lib === "tops" && t.startsWith("top")) || (lib === "bottoms" && t.startsWith("bottom")) || (lib === "hats" && t.startsWith("hat")) || (lib === "tattoos" && t === "tattoo") || (lib === "markings" && t === "markings") || (lib === "masks" && t === "mask") || (["backpacks", "weapons", "pets"].includes(lib) && /^(backpack|weapon|pet)/.test(t)));
 }
 function setFeature(slot, id) { if (state.features[slot].id === id) return; begin(); state.features[slot].id = id; if (slot !== "top" && slot !== "bottom") yawTarget = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2; changed(slot, slot === "top" || slot === "bottom" || slot === "hat"); }
 function adjust(slot, a) {

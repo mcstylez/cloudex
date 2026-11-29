@@ -64,6 +64,17 @@ func _ready() -> void:
 			ce.rig["ShoulderR"].rotation.x = -1.3
 		cam.size = 8.5
 		cam.position = Vector3(0, -0.4, 10)
+	elif _mode == "newgrid":
+		var sets := [["mask", "mask_grin"], ["beard", "beard_stubblefull"], ["beard", "beard_gradient"], ["beard", "beard_xlong"]]
+		for i in sets.size():
+			var dd := CharacterData.new()
+			dd.f(sets[i][0]).id = sets[i][1]
+			dd.f("beard").color = Color("3a2414")
+			var cc := CharacterBuilder.build(dd, false)
+			cc.position = Vector3(i * 2.4 - 3.6, 0, 0)
+			add_child(cc)
+		cam.size = 4.5
+		cam.position = Vector3(0, 1.4, 10)
 	elif _mode == "topgrid":
 		var tops := FeatureDB.ids("tops")
 		var pal := FeatureDB.palette("clothing")

@@ -11,7 +11,7 @@ const SLOTS := {
 	"nose": "noses", "mouth": "mouths", "glasses": "glasses", "mustache": "mustaches",
 	"beard": "beards", "mole": "moles", "cheeks": "cheeks",
 	"top": "tops", "bottom": "bottoms", "hat": "hats", "tattoo": "tattoos", "markings": "markings",
-	"backpack": "backpacks", "weapon": "weapons", "pet": "pets", "wrinkles": "wrinkles",
+	"backpack": "backpacks", "weapon": "weapons", "pet": "pets", "wrinkles": "wrinkles", "mask": "masks",
 }
 
 const DEFAULT_COLORS := {
@@ -19,7 +19,7 @@ const DEFAULT_COLORS := {
 	"nose": "#000000", "mouth": "#1a1412", "glasses": "#1b1512", "mustache": "#c47a1e",
 	"beard": "#c47a1e", "mole": "#000000", "cheeks": "#000000",
 	"top": "#f4f4ee", "bottom": "#2a2a30", "hat": "#e0302a", "tattoo": "#1e2a4a", "markings": "#e0302a",
-	"backpack": "#e0302a", "weapon": "#2a50c0", "pet": "#f28a1c", "wrinkles": "#000000",
+	"backpack": "#e0302a", "weapon": "#2a50c0", "pet": "#f28a1c", "wrinkles": "#000000", "mask": "#f4f2ec",
 }
 const DEFAULT_COLORS2 := {"top": "#2a50c0", "bottom": "#7a4a22", "hat": "#f4f4ee", "backpack": "#f2d02c", "weapon": "#f2d02c"}
 const GENDERS := ["male", "female"]

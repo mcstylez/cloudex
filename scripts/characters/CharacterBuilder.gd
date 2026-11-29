@@ -53,6 +53,22 @@ static func populate(ch: MiiCharacter, data: CharacterData) -> void:
 		BodyBuilder.attach(head_node, gm["frame"], MaterialLib.matte(g.color), "GlassesFrame")
 		var lens := BodyBuilder.attach(head_node, gm["lens"], GlassesBuilder.lens_material(float(gd.get("tint", 0.22))), "GlassesLens")
 		lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# extra-long beards hang below the chin as real geometry
+	var bdef2 := FeatureDB.get_def("beards", data.f("beard").id)
+	if bdef2.has("long3d"):
+		var L := float(bdef2["long3d"])
+		var bm := BodyBuilder._cached("xlbeard|%s|%.2f" % [data.f("head").id, L], func():
+			var cz := head.point(0.0, 0.9).z
+			var path := PackedVector3Array([Vector3(0, -0.72, cz + 0.05), Vector3(0, -1.0, cz + 0.06), Vector3(0, -1.0 - L * 0.45, cz + 0.08), Vector3(0, -1.0 - L * 0.8, cz + 0.06), Vector3(0, -1.0 - L, cz + 0.02)])
+			var radii := PackedFloat32Array([0.34, 0.33, 0.25, 0.15, 0.03])
+			var t := MeshKit.tube(path, radii, 9, HairBuilder._shade_cols(path.size(), 1.0, 0.82), 0.0)
+			# flatten front-to-back so it lies against the chest
+			var v: PackedVector3Array = t["verts"]
+			for i in v.size():
+				v[i].z = cz + (v[i].z - cz) * 0.4
+			t["verts"] = v
+			return MeshKit.parts_to_mesh([t]))
+		BodyBuilder.attach(head_node, bm, MaterialLib.hair(data.f("beard").color), "LongBeard")
 	# hat: replaces the hair, fitted to the head shape, attached to the head joint
 	var hkey := "hat|%s|%s" % [hat.id, data.f("head").id]
 	if wearing_hat:
