@@ -22,7 +22,7 @@ static func dims(data: CharacterData) -> Dictionary:
 	d.upper_arm = 0.30 * hs
 	d.fore_arm = 0.26 * hs
 	d.hips_y = d.foot_h + d.leg
-	d.shoulder_x = 0.33 * ws
+	d.shoulder_x = 0.33 * ws * (0.94 if data.gender == "female" else 1.0)
 	d.hip_x = 0.135 * ws
 	return d
 

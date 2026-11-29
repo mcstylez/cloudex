@@ -28,6 +28,23 @@ static func hair(c: Color) -> StandardMaterial3D:
 	_cache[k] = m
 	return m
 
+static var _vcol: StandardMaterial3D
+## White matte material that shows per-vertex colours (gear, pets).
+static func vcol() -> StandardMaterial3D:
+	if _vcol == null:
+		_vcol = matte(Color.WHITE).duplicate()
+		_vcol.vertex_color_use_as_albedo = true
+	return _vcol
+
+static var _wing: StandardMaterial3D
+static func wings() -> StandardMaterial3D:
+	if _wing == null:
+		_wing = vcol().duplicate()
+		_wing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_wing.albedo_color = Color(1, 1, 1, 0.75)
+		_wing.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _wing
+
 static func hat(c: Color) -> StandardMaterial3D:
 	var k := "hat" + c.to_html()
 	if _cache.has(k):

@@ -40,7 +40,31 @@ func _ready() -> void:
 	env.environment.ambient_light_color = Color(1, 1, 1)
 	env.environment.ambient_light_energy = 0.5
 	add_child(env)
-	if _mode == "topgrid":
+	if _mode == "geargrid":
+		var packs := FeatureDB.ids("backpacks")
+		var weaps := FeatureDB.ids("weapons")
+		var pets := FeatureDB.ids("pets")
+		var petcols := FeatureDB.palette("pets")
+		for i in 5:
+			var dd := CharacterData.new()
+			dd.f("backpack").id = packs[i + 1]
+			var cc := CharacterBuilder.build(dd, false)
+			cc.position = Vector3(i * 2.6 - 6.0, 0, 0)
+			cc.rotation_degrees.y = 150
+			add_child(cc)
+			var de := CharacterData.new()
+			de.f("weapon").id = weaps[i + 1]
+			if i < 4:
+				de.f("pet").id = pets[i + 1]
+				de.f("pet").color = petcols[[0, 3, 2, 6][i]]
+			var ce := CharacterBuilder.build(de, false)
+			ce.position = Vector3(i * 2.6 - 6.0, -3.8, 0)
+			ce.rotation_degrees.y = 20
+			add_child(ce)
+			ce.rig["ShoulderR"].rotation.x = -1.3
+		cam.size = 8.5
+		cam.position = Vector3(0, -0.4, 10)
+	elif _mode == "topgrid":
 		var tops := FeatureDB.ids("tops")
 		var pal := FeatureDB.palette("clothing")
 		var tats := FeatureDB.ids("tattoos")

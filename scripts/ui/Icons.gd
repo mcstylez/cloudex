@@ -157,6 +157,11 @@ static func tab(name: String) -> ImageTexture:
 			var o2 := sh.duplicate()
 			o2.append(sh[0])
 			cv.stroke(o2, 1.0, ink)
+		"gear":
+			cv.polygon(PackedVector2Array([Vector2(3.5, 5), Vector2(12.5, 5), Vector2(13, 14.5), Vector2(3, 14.5)]), Color("e0302a"))
+			cv.polygon(PackedVector2Array([Vector2(3.5, 5), Vector2(12.5, 5), Vector2(12.5, 8.5), Vector2(3.5, 8.5)]), Color("f2d02c"))
+			cv.stroke(PackedVector2Array([Vector2(5.5, 5), Vector2(6, 2), Vector2(10, 2), Vector2(10.5, 5)]), 1.0, ink)
+			cv.stroke(PackedVector2Array([Vector2(3.5, 5), Vector2(12.5, 5), Vector2(13, 14.5), Vector2(3, 14.5), Vector2(3.5, 5)]), 1.0, ink)
 		"name":
 			cv.polygon(PackedVector2Array([Vector2(1.5, 4), Vector2(14.5, 4), Vector2(14.5, 12), Vector2(1.5, 12)]), Color.WHITE)
 			var o3 := PackedVector2Array([Vector2(1.5, 4), Vector2(14.5, 4), Vector2(14.5, 12), Vector2(1.5, 12), Vector2(1.5, 4)])
@@ -380,5 +385,125 @@ static func facemark(cat: String, id: String, color: Color, skin: Color) -> Imag
 	o.append(face[0])
 	cv.stroke(o, 1.2, INK)
 	var t := ImageTexture.create_from_image(cv.fitted(Vector2i(34, 34), true))
+	_cache[key] = t
+	return t
+
+static func gender(g: String) -> ImageTexture:
+	var key := "gender_" + g
+	if _cache.has(key):
+		return _cache[key]
+	var cv := PixelCanvas.new(16, 16, Color(0, 0, 0, 0), 4)
+	var c := Color("3a72d8") if g == "male" else Color("e0508a")
+	if g == "male":
+		cv.ellipse_ring(6.5, 9.5, 4, 4, 1.6, c)
+		cv.stroke(PackedVector2Array([Vector2(9.5, 6.5), Vector2(14, 2)]), 1.6, c)
+		cv.stroke(PackedVector2Array([Vector2(10, 2), Vector2(14, 2), Vector2(14, 6)]), 1.6, c)
+	else:
+		cv.ellipse_ring(8, 6, 4, 4, 1.6, c)
+		cv.stroke(PackedVector2Array([Vector2(8, 10), Vector2(8, 15)]), 1.6, c)
+		cv.stroke(PackedVector2Array([Vector2(5.5, 12.6), Vector2(10.5, 12.6)]), 1.6, c)
+	var t := ImageTexture.create_from_image(cv.fitted(Vector2i(16, 16), false))
+	_cache[key] = t
+	return t
+
+## Gear thumbnails: a tiny flat drawing per item.
+static func gear(lib: String, id: String, d: CharacterData) -> ImageTexture:
+	var def := FeatureDB.get_def(lib, id)
+	var kind: String = def.get("kind", "none")
+	if kind == "none":
+		return null
+	var slot: String = {"backpacks": "backpack", "weapons": "weapon", "pets": "pet"}[lib]
+	var col := d.f(slot).color
+	var col2 := d.f(slot).color2
+	var key := "gear|%s|%s|%s" % [id, col.to_html(), col2.to_html()]
+	if _cache.has(key):
+		return _cache[key]
+	var cv := PixelCanvas.new(32, 28, Color(0, 0, 0, 0), 4)
+	var shape := func(poly: PackedVector2Array, c: Color) -> void:
+		cv.polygon(poly, c)
+		var o := poly.duplicate()
+		o.append(poly[0])
+		cv.stroke(o, 0.9, INK)
+	var oval := func(cx: float, cy: float, rx: float, ry: float, c: Color) -> void:
+		cv.ellipse(cx, cy, rx, ry, c)
+		cv.ellipse_ring(cx, cy, rx, ry, 0.9, INK)
+	var eyes := func(cx: float, cy: float, sp: float) -> void:
+		cv.ellipse(cx - sp, cy, 0.9, 1.1, INK)
+		cv.ellipse(cx + sp, cy, 0.9, 1.1, INK)
+	match kind:
+		"school":
+			shape.call(PackedVector2Array([Vector2(8, 6), Vector2(24, 6), Vector2(25, 25), Vector2(7, 25)]), col)
+			shape.call(PackedVector2Array([Vector2(8, 6), Vector2(24, 6), Vector2(24, 13), Vector2(8, 13)]), col2)
+			shape.call(PackedVector2Array([Vector2(11, 17), Vector2(21, 17), Vector2(21, 23), Vector2(11, 23)]), col2)
+			cv.stroke(PackedVector2Array([Vector2(12, 6), Vector2(13, 2), Vector2(19, 2), Vector2(20, 6)]), 1.1, INK)
+		"hiking":
+			shape.call(PackedVector2Array([Vector2(9, 6), Vector2(23, 6), Vector2(24, 26), Vector2(8, 26)]), col)
+			oval.call(16, 5, 9, 3, col2)
+			shape.call(PackedVector2Array([Vector2(11, 15), Vector2(21, 15), Vector2(21, 22), Vector2(11, 22)]), col.darkened(0.15))
+		"jet":
+			for x in [11.0, 21.0]:
+				shape.call(PackedVector2Array([Vector2(x - 3.5, 7), Vector2(x + 3.5, 7), Vector2(x + 3.5, 20), Vector2(x - 3.5, 20)]), Color("b8c0c8"))
+				shape.call(PackedVector2Array([Vector2(x - 3.5, 7), Vector2(x, 2), Vector2(x + 3.5, 7)]), col2)
+				shape.call(PackedVector2Array([Vector2(x - 2.5, 20), Vector2(x + 2.5, 20), Vector2(x, 27)]), Color("f28a1c"))
+		"teddy":
+			oval.call(16, 19, 7, 7, col)
+			oval.call(10, 6, 2.6, 2.6, col)
+			oval.call(22, 6, 2.6, 2.6, col)
+			oval.call(16, 10, 6.5, 6, col)
+			oval.call(16, 12, 2.6, 2, col.lightened(0.45))
+			eyes.call(16, 9, 2.4)
+		"wings":
+			for sg in [-1.0, 1.0]:
+				oval.call(16 + sg * 7, 10, 6.5, 6, col.lightened(0.4))
+				oval.call(16 + sg * 6, 20, 4.5, 4, col.lightened(0.25))
+		"sword":
+			shape.call(PackedVector2Array([Vector2(15, 2), Vector2(17, 2), Vector2(17.5, 18), Vector2(14.5, 18)]), Color("c8d0d8"))
+			shape.call(PackedVector2Array([Vector2(10, 18), Vector2(22, 18), Vector2(22, 20), Vector2(10, 20)]), Color("e6b52c"))
+			shape.call(PackedVector2Array([Vector2(15, 20), Vector2(17, 20), Vector2(17, 26), Vector2(15, 26)]), Color("6a3a1a"))
+		"blaster":
+			shape.call(PackedVector2Array([Vector2(4, 9), Vector2(22, 9), Vector2(22, 16), Vector2(4, 16)]), col)
+			shape.call(PackedVector2Array([Vector2(22, 10.5), Vector2(29, 10.5), Vector2(29, 14), Vector2(22, 14)]), col2)
+			shape.call(PackedVector2Array([Vector2(6, 16), Vector2(11, 16), Vector2(10, 25), Vector2(5, 25)]), col.darkened(0.2))
+		"water":
+			shape.call(PackedVector2Array([Vector2(5, 11), Vector2(22, 11), Vector2(22, 17), Vector2(5, 17)]), col2)
+			oval.call(13, 8, 5, 3.5, Color("7ac8f0"))
+			shape.call(PackedVector2Array([Vector2(22, 12.5), Vector2(28, 13), Vector2(28, 15), Vector2(22, 15.5)]), col)
+			shape.call(PackedVector2Array([Vector2(6, 17), Vector2(10, 17), Vector2(9, 25), Vector2(5, 25)]), col2.darkened(0.2))
+		"wand":
+			cv.stroke(PackedVector2Array([Vector2(8, 26), Vector2(18, 12)]), 2.0, Color("3a2a4a"))
+			var st := PackedVector2Array()
+			for i in 10:
+				var a := -PI / 2 + PI * i / 5.0
+				var r := 7.0 if i % 2 == 0 else 3.0
+				st.append(Vector2(21 + cos(a) * r, 8 + sin(a) * r))
+			shape.call(st, Color("f2d02c"))
+		"pan":
+			oval.call(16, 10, 9, 8, Color("4a4a50"))
+			oval.call(16, 10, 6.5, 5.5, Color("6a6a72"))
+			shape.call(PackedVector2Array([Vector2(14.5, 18), Vector2(17.5, 18), Vector2(17.5, 27), Vector2(14.5, 27)]), Color("2a2a2a"))
+		"cat":
+			oval.call(16, 16, 9, 8, col)
+			shape.call(PackedVector2Array([Vector2(8, 12), Vector2(9, 3), Vector2(14, 9)]), col)
+			shape.call(PackedVector2Array([Vector2(24, 12), Vector2(23, 3), Vector2(18, 9)]), col)
+			eyes.call(16, 15, 3.5)
+			cv.ellipse(16, 18.5, 1, 0.7, Color("f0a0b0"))
+		"dog":
+			oval.call(16, 15, 8.5, 8, col)
+			oval.call(8, 16, 2.6, 6, col.darkened(0.25))
+			oval.call(24, 16, 2.6, 6, col.darkened(0.25))
+			oval.call(16, 19, 4, 3, col.lightened(0.5))
+			eyes.call(16, 13, 3.4)
+			cv.ellipse(16, 17.5, 1.5, 1.1, INK)
+		"bunny":
+			oval.call(12.5, 7, 2.4, 6.5, col)
+			oval.call(19.5, 7, 2.4, 6.5, col)
+			oval.call(16, 18, 8, 7.5, col)
+			eyes.call(16, 17, 3.2)
+			cv.ellipse(16, 20, 1, 0.7, Color("f0a0b0"))
+		"duck":
+			oval.call(16, 15, 8.5, 8, col)
+			shape.call(PackedVector2Array([Vector2(12, 19), Vector2(20, 19), Vector2(16, 23)]), Color("f28a1c"))
+			eyes.call(16, 14, 3.4)
+	var t := ImageTexture.create_from_image(cv.fitted(Vector2i(32, 28), false))
 	_cache[key] = t
 	return t

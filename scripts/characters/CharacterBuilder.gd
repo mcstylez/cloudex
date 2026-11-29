@@ -63,3 +63,52 @@ static func populate(ch: MiiCharacter, data: CharacterData) -> void:
 			var trim_node := BodyBuilder.attach(head_node, hatm["trim"], MaterialLib.hat(hat.color2 if hat_def.get("secondary", false) else hat.color.darkened(0.2)), "HatTrim")
 			trim_node.scale = hat_node.scale
 			trim_node.position = hat_node.position
+	_attach_gear(ch, data)
+
+## Backpack on the chest, weapon in the right hand, pet standing beside.
+static func _attach_gear(ch: MiiCharacter, data: CharacterData) -> void:
+	var old_pet := ch.get_node_or_null("Pet")
+	if old_pet:
+		ch.remove_child(old_pet)
+		old_pet.queue_free()
+	var bp := data.f("backpack")
+	var bdef := FeatureDB.get_def("backpacks", bp.id)
+	if bdef.get("kind", "none") != "none":
+		var g := GearBuilder.backpack(bdef, bp.color, bp.color2)
+		BodyBuilder.attach(ch.rig["Chest"], g["main"], MaterialLib.vcol(), "Backpack")
+		if g.has("flame"):
+			var f := BodyBuilder.attach(ch.rig["Chest"], g["flame"], MaterialLib.vcol(), "JetFlame")
+			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for wn in ["wing_l", "wing_r"]:
+			if g.has(wn):
+				var w := BodyBuilder.attach(ch.rig["Chest"], g[wn], MaterialLib.wings(), "WingL" if wn == "wing_l" else "WingR", Vector3(0, 0.05, -0.27))
+				w.mesh = g[wn]
+	var wp := data.f("weapon")
+	var wdef := FeatureDB.get_def("weapons", wp.id)
+	if wdef.get("kind", "none") != "none":
+		var gw := GearBuilder.weapon(wdef, wp.color, wp.color2)
+		var wm := BodyBuilder.attach(ch.rig["HandR"], gw["main"], MaterialLib.vcol(), "Weapon", Vector3(0, -0.04, 0.02))
+		wm.set_meta("muzzle", gw["muzzle"])
+		wm.set_meta("def", wdef)
+	var pt := data.f("pet")
+	var pdef := FeatureDB.get_def("pets", pt.id)
+	if pdef.get("kind", "none") != "none":
+		var gp := GearBuilder.pet(pdef, pt.color)
+		var pet := Node3D.new()
+		pet.name = "Pet"
+		pet.position = Vector3(1.15, 0, 0.35)
+		pet.rotation.y = -0.35
+		pet.scale = Vector3.ONE * 1.5
+		ch.add_child(pet)
+		var body := MeshInstance3D.new()
+		body.name = "Body"
+		body.mesh = gp["body"]
+		body.material_override = MaterialLib.vcol()
+		pet.add_child(body)
+		var tail := MeshInstance3D.new()
+		tail.name = "Tail"
+		tail.mesh = gp["tail"]
+		tail.material_override = MaterialLib.vcol()
+		tail.position = gp["tail_pos"]
+		body.add_child(tail)
+		pet.set_meta("kind", pdef.get("kind", ""))

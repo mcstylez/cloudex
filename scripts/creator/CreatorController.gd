@@ -91,6 +91,8 @@ func get_color(target: String) -> Color:
 		"facial_hair": return data.f("mustache").color
 		"top2": return data.f("top").color2
 		"hat2": return data.f("hat").color2
+		"backpack2": return data.f("backpack").color2
+		"weapon2": return data.f("weapon").color2
 		"bottom2": return data.f("bottom").color2
 	return data.f(target).color
 
@@ -107,12 +109,14 @@ func set_color(target: String, c: Color) -> void:
 			data.f("beard").color = c
 		"top2": data.f("top").color2 = c
 		"hat2": data.f("hat").color2 = c
+		"backpack2": data.f("backpack").color2 = c
+		"weapon2": data.f("weapon").color2 = c
 		"bottom2": data.f("bottom").color2 = c
 		_: data.f(target).color = c
 	var what := target.trim_suffix("2")
 	if target == "shirt": what = "top"
 	if target == "trousers": what = "bottom"
-	_changed(what if what in FACE_SLOTS or what in ["hair", "top", "bottom", "hat"] else "body")
+	_changed(what if what in FACE_SLOTS or what in ["hair", "top", "bottom", "hat", "backpack", "weapon", "pet"] else "body")
 
 func adjust_feature(slot: String, action: String) -> void:
 	var f := data.f(slot)
@@ -146,6 +150,13 @@ func adjust_feature(slot: String, action: String) -> void:
 			_last_key = ""
 		return
 	_changed(slot)
+
+func set_gender(g: String) -> void:
+	if g == data.gender or not g in CharacterData.GENDERS:
+		return
+	_begin()
+	data.gender = g
+	_changed("body")
 
 ## Slider edits for a feature field (clamped to FeatureSettings.LIMITS).
 func set_feature_value(slot: String, field: String, v: float) -> void:

@@ -60,6 +60,9 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .slider:focus-visible { outline: 2px solid #fff; }
 #sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
 #sliders .row { margin: 0; gap: 4px; flex-wrap: nowrap; }
+.mixer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; margin-top: 3px; }
+.mixer .row { margin: 0; flex-wrap: nowrap; } .mixer .lbl { width: 44px; flex: 0 0 44px; }
+#extras:empty { display: none; }
 #sliders .lbl { width: 66px; flex: 0 0 66px; }
 #field { position: fixed; inset: 0; background: #bfe08a; }
 #fieldView { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; cursor: pointer; }
@@ -148,7 +151,7 @@ textarea { width: 100%; box-sizing: border-box; height: 54px; resize: vertical; 
       <nav class="tabs" id="tabs" aria-label="Categories"></nav>
       <div class="header"><span id="hdr">FACE SHAPE</span><span class="pg" id="hdrpg"></span></div>
       <div class="content" id="content"></div>
-      <div class="lower" id="lower"><div class="pal" id="pal"></div><div class="trim" id="trimRow" hidden><span>TRIM</span><div class="pal" id="pal2"></div></div><div id="sliders"></div><div class="adj" id="adj"></div></div>
+      <div class="lower" id="lower"><div class="pal" id="pal"></div><div class="trim" id="trimRow" hidden><span>TRIM</span><div class="pal" id="pal2"></div></div><div id="sliders"></div><div id="extras"></div><div class="adj" id="adj"></div></div>
       <div class="bottom">
         <div class="strip" id="strip"></div>
         <button class="btn icon-btn" id="undo" type="button" title="Undo (Ctrl+Z)"></button>
@@ -480,17 +483,17 @@ function traitIcon(id, size = 36) {
 // Character data (same JSON save format as the Godot project)
 // ======================================================================
 const SLOTS = { head: "head_shapes", hair: "hairstyles", eyebrows: "eyebrows", eyes: "eyes", nose: "noses", mouth: "mouths",
-  glasses: "glasses", mustache: "mustaches", beard: "beards", mole: "moles", cheeks: "cheeks", top: "tops", bottom: "bottoms", hat: "hats", tattoo: "tattoos", markings: "markings" };
+  glasses: "glasses", mustache: "mustaches", beard: "beards", mole: "moles", cheeks: "cheeks", top: "tops", bottom: "bottoms", hat: "hats", tattoo: "tattoos", markings: "markings", backpack: "backpacks", weapon: "weapons", pet: "pets" };
 const DEF_COL = { head: "#ffe6cf", hair: "#c47a1e", eyebrows: "#8a5a2a", eyes: "#2f74d8", nose: "#000000", mouth: "#1a1412",
-  glasses: "#1b1512", mustache: "#c47a1e", beard: "#c47a1e", mole: "#000000", cheeks: "#000000", top: "#f4f4ee", bottom: "#2a2a30", hat: "#e0302a", tattoo: "#1e2a4a", markings: "#e0302a" };
-const DEF_COL2 = { top: "#2a50c0", bottom: "#7a4a22", hat: "#f4f4ee" };
+  glasses: "#1b1512", mustache: "#c47a1e", beard: "#c47a1e", mole: "#000000", cheeks: "#000000", top: "#f4f4ee", bottom: "#2a2a30", hat: "#e0302a", tattoo: "#1e2a4a", markings: "#e0302a", backpack: "#e0302a", weapon: "#2a50c0", pet: "#f28a1c" };
+const DEF_COL2 = { top: "#2a50c0", bottom: "#7a4a22", hat: "#f4f4ee", backpack: "#f2d02c", weapon: "#f2d02c" };
 const LIMITS = { x: [-10, 10], y: [-12, 12], spacing: [-8, 10], scale: [-6, 6], stretch: [-6, 6], rot: [-8, 8], asym: [-6, 6] };
 const uid = () => (Date.now() >>> 0).toString(16).padStart(8, "0") + Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, "0");
 function newFeature(slot) { return { id: DB[SLOTS[slot]].def, color: DEF_COL[slot], x: 0, y: 0, spacing: 0, scale: 0, stretch: 0, rot: 0, asym: 0, flip: false, color2: DEF_COL2[slot] || "#ffffff" }; }
 function defaultCharacter() {
   const f = {}; for (const s in SLOTS) f[s] = newFeature(s);
   f.eyebrows.asym = 2; f.eyes.asym = 1;
-  return { format: "mii_style_character", version: 1, uid: uid(), name: "", created: Math.floor(Date.now()/1000), modified: 0, features: f,
+  return { format: "mii_style_character", version: 1, uid: uid(), name: "", gender: "male", created: Math.floor(Date.now()/1000), modified: 0, features: f,
     body: { height: 0, width: 0, depth: 0, shoes: "#26201c" }, traits: ["", "", "", ""] };
 }
 const isHex = v => typeof v === "string" && /^#?[0-9a-fA-F]{6}$/.test(v);
@@ -498,7 +501,7 @@ const normHex = v => "#" + v.replace("#", "").toLowerCase();
 function validate(d) {
   const c = defaultCharacter(); if (!d || typeof d !== "object") return c;
   if (typeof d.uid === "string" && d.uid) c.uid = d.uid;
-  c.name = String(d.name ?? "").slice(0, 16); c.created = +d.created || c.created; c.modified = +d.modified || 0;
+  c.name = String(d.name ?? "").slice(0, 16); c.gender = d.gender === "female" ? "female" : "male"; c.created = +d.created || c.created; c.modified = +d.modified || 0;
   const fd = d.features && typeof d.features === "object" ? d.features : {};
   for (const s in SLOTS) {
     let src = fd[s] && typeof fd[s] === "object" ? fd[s] : {}; const f = c.features[s];
@@ -523,6 +526,10 @@ function randomCharacter() {
   F.eyes.color = pick(PAL.eyes); F.hair.flip = Math.random() < .5;
   F.eyes.asym = Math.floor(Math.random()*5) - 2; F.eyebrows.asym = Math.floor(Math.random()*7) - 3; F.mouth.rot = Math.floor(Math.random()*3) - 1;
   if (Math.random() < .2) { F.glasses.id = pick(DB.glasses.items.slice(1)).id; F.glasses.color = pick(PAL.glasses); }
+  c.gender = Math.random() < .5 ? "male" : "female";
+  if (Math.random() < .3) { F.pet.id = pick(DB.pets.items.slice(1)).id; F.pet.color = pick(PAL.pets); }
+  if (Math.random() < .3) F.weapon.id = pick(DB.weapons.items.slice(1)).id;
+  if (Math.random() < .3) F.backpack.id = pick(DB.backpacks.items.slice(1)).id;
   F.top.id = pick(DB.tops.items).id; F.top.color = pick(PAL.clothing); F.top.color2 = pick(PAL.clothing);
   F.bottom.id = pick(DB.bottoms.items).id; F.bottom.color = pick(PAL.trousers); c.body.height = Math.floor(Math.random()*7) - 3; c.body.width = Math.floor(Math.random()*7) - 3;
   return c;
@@ -863,6 +870,110 @@ Hat.build = (d, head) => {
   return { main: MK.build(main), trim: trim.length ? MK.build(trim) : null };
 };
 function hatMat(hexc) { const k = "hat" + hexc; if (!matCache.has(k)) { const m = matte(hexc).clone(); m.side = THREE.DoubleSide; matCache.set(k, m); } return matCache.get(k); }
+// ======================================================================
+// Gear (port of GearBuilder.gd): backpacks, weapons, pets with per-part colours
+// ======================================================================
+const Gear = { cache: new Map() };
+Gear.colorize = (part, c) => { part.colors = part.verts.map(() => [c[0], c[1], c[2]]); return part; };
+Gear.ell = (c, r, col, seg = 10, rings = 7) => Gear.colorize(MK.ellipsoidPart(c, r, 1, seg, rings), col);
+Gear.rbox = (c, s, col, sharp = .35, seg = 12, rings = 8) => {
+  const verts = [], h = s.map(v => v / 2), se = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+  for (let i = 0; i <= rings; i++) { const phi = Math.PI * i / rings; for (let k = 0; k < seg; k++) { const a = Math.PI * 2 * k / seg; verts.push([c[0] + se(Math.sin(phi), sharp) * se(Math.sin(a), sharp) * h[0], c[1] + se(Math.cos(phi), sharp) * h[1], c[2] + se(Math.sin(phi), sharp) * se(Math.cos(a), sharp) * h[2]]); } }
+  return Gear.colorize({ verts, idx: MK.grid(rings + 1, seg), center: c }, col);
+};
+Gear.tube = (path, radii, col, sides = 8, twist = 0) => Gear.colorize(MK.tube(path, radii, sides, twist), col);
+Gear.cone = (b, t, r, col, sides = 8) => Gear.tube([b, b.map((v, i) => (v + t[i]) / 2), t], [r, r * .55, .004], col, sides);
+Gear.star = (c, ro, ri, depth, col) => {
+  const verts = [], idx = [];
+  for (let L = 0; L < 2; L++) { const z = c[2] + (L === 0 ? depth / 2 : -depth / 2); verts.push([c[0], c[1], z]); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + Math.PI * i / 5, r = i % 2 === 0 ? ro : ri; verts.push([c[0] + Math.cos(a) * r, c[1] - Math.sin(a) * r, z]); } }
+  for (let L = 0; L < 2; L++) { const b = L * 11; for (let i = 0; i < 10; i++) idx.push(b, b + 1 + i, b + 1 + (i + 1) % 10); }
+  for (let i = 0; i < 10; i++) { const a0 = 1 + i, a1 = 1 + (i + 1) % 10; idx.push(a0, a1, a0 + 11, a1, a1 + 11, a0 + 11); }
+  return Gear.colorize({ verts, idx, center: c }, col);
+};
+Gear.eye = (c, r) => [Gear.ell(c, [r, r * 1.15, r * .6], hex("#1a1410"), 8, 6), Gear.ell([c[0] - r * .3, c[1] + r * .4, c[2] + r * .45], [r * .35, r * .35, r * .2], WHITE, 6, 4)];
+Gear.backpack = (d, col, col2) => {
+  const k = ["p", d.id, col, col2].join("|"); if (Gear.cache.has(k)) return Gear.cache.get(k);
+  const c = hex(col), c2 = hex(col2), strap = darken(c, .35), p = [], out = {};
+  const straps = (ty, zb) => { for (const sx of [-.15, .15]) p.push(Gear.tube([[sx, ty, zb + .06], [sx, .36, -.12], [sx * 1.05, .33, .12], [sx * 1.05, .1, .2], [sx, -.14, .19]], [.03, .03, .03, .03, .03], strap, 6)); };
+  if (d.kind === "school") { p.push(Gear.rbox([0, .02, -.34], [.46, .52, .2], c), Gear.rbox([0, .17, -.355], [.48, .24, .22], c2, .45), Gear.rbox([0, -.1, -.45], [.3, .18, .06], c2, .5), Gear.ell([0, .12, -.47], [.035, .035, .02], hex("#e6b52c"))); straps(.24, -.3); }
+  else if (d.kind === "hiking") { p.push(Gear.rbox([0, .08, -.36], [.44, .7, .26], c), Gear.tube([[-.26, .5, -.36], [0, .5, -.36], [.26, .5, -.36]], [.09, .09, .09], c2, 10), Gear.rbox([0, -.06, -.5], [.32, .24, .08], darken(c, .15), .5)); straps(.38, -.3); }
+  else if (d.kind === "jet") {
+    for (const sx of [-.13, .13]) p.push(Gear.tube([[sx, .3, -.36], [sx, 0, -.36], [sx, -.26, -.36]], [.11, .11, .11], hex("#b8c0c8"), 10), Gear.cone([sx, .33, -.36], [sx, .48, -.36], .11, c2, 10), Gear.cone([sx, -.24, -.36], [sx, -.36, -.36], .08, hex("#5a5a62"), 10));
+    p.push(Gear.rbox([0, .05, -.3], [.18, .4, .1], c, .4)); straps(.2, -.3);
+    const fl = []; for (const sx of [-.13, .13]) fl.push(Gear.cone([sx, -.34, -.36], [sx, -.62, -.36], .07, hex("#f28a1c")), Gear.cone([sx, -.34, -.36], [sx, -.5, -.36], .04, hex("#f2d02c")));
+    out.flame = MK.build(fl);
+  } else if (d.kind === "teddy") {
+    const lt = lighten(c, .45); p.push(Gear.ell([0, -.02, -.36], [.2, .24, .15], c), Gear.ell([0, -.04, -.49], [.12, .14, .04], lt), Gear.ell([0, .3, -.38], [.17, .16, .15], c));
+    for (const sx of [-.13, .13]) p.push(Gear.ell([sx, .44, -.38], [.06, .06, .04], c), Gear.ell([sx * 1.6, 0, -.4], [.06, .1, .06], c));
+    p.push(Gear.ell([0, .26, -.52], [.07, .055, .05], lt), Gear.ell([0, .28, -.565], [.025, .02, .015], hex("#2a1a10")), ...Gear.eye([-.06, .34, -.52], .022), ...Gear.eye([.06, .34, -.52], .022)); straps(.1, -.28);
+  } else if (d.kind === "wings") {
+    for (const sg of [-1, 1]) out[sg < 0 ? "wingR" : "wingL"] = MK.build([Gear.ell([sg * .26, .07, 0], [.26, .2, .015], lighten(c, .4)), Gear.ell([sg * .2, -.17, 0], [.17, .13, .015], lighten(c, .25))]);
+    p.push(Gear.ell([0, .05, -.27], [.05, .06, .04], darken(c, .2)));
+  }
+  out.main = MK.build(p); Gear.cache.set(k, out); return out;
+};
+Gear.weapon = (d, col, col2) => {
+  const k = ["w", d.id, col, col2].join("|"); if (Gear.cache.has(k)) return Gear.cache.get(k);
+  const c = hex(col), c2 = hex(col2), metal = hex("#c8d0d8"), p = []; let muzzle = [0, 0, .5];
+  if (d.kind === "sword") { p.push(Gear.tube([[0, 0, -.1], [0, 0, .06]], [.035, .035], hex("#6a3a1a")), Gear.ell([0, 0, -.12], [.045, .045, .045], hex("#e6b52c")), Gear.rbox([0, 0, .08], [.26, .05, .05], hex("#e6b52c"), .5), Gear.tube([[0, 0, .1], [0, 0, .5], [0, 0, .78]], [.055, .045, .006], metal, 4)); muzzle = [0, 0, .7]; }
+  else if (d.kind === "blaster") { p.push(Gear.rbox([0, .07, .12], [.12, .17, .34], c, .4), Gear.rbox([0, -.05, 0], [.09, .2, .09], darken(c, .2), .5), Gear.tube([[0, .08, .28], [0, .08, .44]], [.045, .045], c2, 10), Gear.ell([0, .08, .45], [.05, .05, .02], hex("#9af0ff")), Gear.rbox([0, .18, .08], [.03, .08, .14], c2, .5)); muzzle = [0, .08, .48]; }
+  else if (d.kind === "water") { p.push(Gear.rbox([0, .06, .12], [.11, .14, .3], c2, .4), Gear.rbox([0, -.06, 0], [.08, .2, .08], darken(c2, .2), .5), Gear.ell([0, .19, .1], [.08, .08, .1], hex("#7ac8f0")), Gear.tube([[0, .07, .26], [0, .07, .36]], [.025, .02], c, 8)); muzzle = [0, .07, .38]; }
+  else if (d.kind === "wand") { p.push(Gear.tube([[0, 0, -.06], [0, 0, .42]], [.025, .018], hex("#3a2a4a")), Gear.tube([[0, 0, -.06], [0, 0, .06]], [.03, .03], hex("#e6b52c")), Gear.star([0, 0, .5], .1, .045, .03, hex("#f2d02c"))); muzzle = [0, 0, .52]; }
+  else if (d.kind === "pan") {
+    p.push(Gear.tube([[0, 0, -.08], [0, 0, .24]], [.03, .03], hex("#2a2a2a")));
+    const prof = [[.001, -.02], [.18, -.02], [.22, .04], [.2, .045], [.17, 0], [.001, 0]], verts = [];
+    for (const pp of prof) for (let s2 = 0; s2 < 14; s2++) { const a = Math.PI * 2 * s2 / 14; verts.push([Math.sin(a) * pp[0], pp[1], .45 + Math.cos(a) * pp[0]]); }
+    p.push(Gear.colorize({ verts, idx: MK.grid(prof.length, 14), center: [0, 0, .45] }, hex("#4a4a50"))); muzzle = [0, 0, .45];
+  }
+  const out = { main: MK.build(p), muzzle }; Gear.cache.set(k, out); return out;
+};
+Gear.pet = (d, col) => {
+  const k = ["pet", d.id, col].join("|"); if (Gear.cache.has(k)) return Gear.cache.get(k);
+  const c = hex(col), lt = lighten(c, .5), pink = hex("#f0a0b0"), p = [], t = []; let tailPos = [0, .25, -.26];
+  const legs = (y, sx, zf, zb, r, cc) => { for (const x of [-sx, sx]) for (const z of [zf, zb]) p.push(Gear.ell([x, y, z], [r, r * 1.1, r], cc, 8, 5)); };
+  if (d.kind === "cat") {
+    p.push(Gear.ell([0, .22, -.02], [.17, .15, .26], c), Gear.ell([0, .2, .06], [.12, .1, .18], lt), Gear.ell([0, .44, .2], [.19, .17, .17], c), Gear.ell([0, .39, .33], [.08, .06, .05], lt));
+    for (const sx of [-.11, .11]) p.push(Gear.cone([sx, .55, .19], [sx * 1.3, .7, .18], .065, c, 6), Gear.cone([sx, .56, .21], [sx * 1.25, .66, .205], .035, pink, 6));
+    p.push(Gear.ell([0, .41, .375], [.022, .016, .012], pink), ...Gear.eye([-.07, .47, .34], .03), ...Gear.eye([.07, .47, .34], .03)); legs(.07, .09, .14, -.16, .055, c);
+    t.push(Gear.tube([[0, 0, 0], [0, .08, -.1], [0, .22, -.14], [0, .34, -.1]], [.04, .038, .034, .03], c, 6)); tailPos = [0, .22, -.26];
+  } else if (d.kind === "dog") {
+    p.push(Gear.ell([0, .24, -.02], [.18, .16, .27], c), Gear.ell([0, .21, .08], [.12, .1, .16], lt), Gear.ell([0, .47, .2], [.18, .17, .17], c), Gear.ell([0, .41, .35], [.1, .075, .09], lt), Gear.ell([0, .45, .43], [.04, .03, .025], hex("#2a1a10")), Gear.ell([0, .35, .4], [.035, .02, .04], pink));
+    for (const sx of [-.16, .16]) p.push(Gear.ell([sx, .43, .18], [.05, .12, .08], darken(c, .25)));
+    p.push(...Gear.eye([-.07, .51, .34], .03), ...Gear.eye([.07, .51, .34], .03)); legs(.07, .1, .15, -.16, .06, c);
+    t.push(Gear.tube([[0, 0, 0], [0, .08, -.06], [0, .16, -.06]], [.04, .035, .02], c, 6)); tailPos = [0, .3, -.27];
+  } else if (d.kind === "bunny") {
+    p.push(Gear.ell([0, .2, -.02], [.17, .17, .21], c), Gear.ell([0, .42, .12], [.16, .15, .15], c), Gear.ell([0, .37, .24], [.07, .055, .04], lt), Gear.ell([0, .4, .27], [.02, .015, .012], pink));
+    for (const sx of [-.06, .06]) p.push(Gear.ell([sx, .66, .08], [.045, .16, .03], c), Gear.ell([sx, .66, .1], [.025, .12, .01], pink));
+    p.push(...Gear.eye([-.07, .45, .24], .03), ...Gear.eye([.07, .45, .24], .03));
+    for (const sx of [-.09, .09]) p.push(Gear.ell([sx, .05, .13], [.05, .04, .07], c), Gear.ell([sx * 1.3, .09, -.1], [.06, .08, .1], c));
+    t.push(Gear.ell([0, 0, 0], [.07, .07, .06], WHITE)); tailPos = [0, .2, -.23];
+  } else if (d.kind === "duck") {
+    p.push(Gear.ell([0, .18, 0], [.16, .14, .19], c), Gear.ell([0, .38, .1], [.13, .13, .12], c), Gear.rbox([0, .35, .24], [.09, .035, .09], hex("#f28a1c"), .6));
+    for (const sx of [-.15, .15]) p.push(Gear.ell([sx, .19, -.01], [.03, .08, .12], darken(c, .12)), Gear.rbox([sx * .5, .015, .05], [.07, .02, .09], hex("#f28a1c"), .6));
+    p.push(...Gear.eye([-.06, .41, .2], .024), ...Gear.eye([.06, .41, .2], .024)); t.push(Gear.cone([0, 0, 0], [0, .05, -.07], .05, c, 6)); tailPos = [0, .2, -.17];
+  }
+  const out = { body: MK.build(p), tail: MK.build(t), tailPos }; Gear.cache.set(k, out); return out;
+};
+const vcolMat = () => matte("#ffffff", true);
+function wingMat() { if (!matCache.has("wing")) { const m = matte("#ffffff", true).clone(); m.transparent = true; m.uniforms = THREE.UniformsUtils.clone(m.uniforms); m.fragmentShader = m.fragmentShader.replace("gl_FragColor = vec4(shade(a, n), 1.0);", "gl_FragColor = vec4(shade(a, n), 0.75);"); m.depthWrite = false; matCache.set("wing", m); } return matCache.get("wing"); }
+// projectiles fired by blasters, water pistols and wands
+const Shots = [];
+function fireShot(parent, at, dir, kind) {
+  const n = kind === "water" ? 3 : 1, col = { bolt: 0x9af0ff, water: 0x6ab8f0, star: 0xf2d02c }[kind] || 0xffffff;
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(kind === "water" ? .045 : .07, 8, 4), new THREE.MeshBasicMaterial({ color: col }));
+    m.position.copy(at); parent.add(m);
+    const v = dir.clone(); if (kind === "water") v.add(new THREE.Vector3((Math.random() - .5) * .16, Math.random() * .12 - .04, 0)); v.normalize().multiplyScalar(kind === "water" ? 3.5 : 5);
+    Shots.push({ m, v, age: -.05 * i, shape: kind === "star" ? [1.4, 1.4, .4] : [1, 1, 1] });
+  }
+}
+function updateShots(dt) {
+  for (let i = Shots.length - 1; i >= 0; i--) {
+    const s = Shots[i]; s.age += dt; s.m.visible = s.age >= 0; if (s.age < 0) continue;
+    s.m.position.addScaledVector(s.v, dt); s.v.y -= 1.5 * dt; const k = Math.max(0, 1 - s.age / .9); s.m.scale.set(s.shape[0] * (.4 + .6 * k), s.shape[1] * (.4 + .6 * k), s.shape[2] * (.4 + .6 * k)); s.m.rotation.z += dt * 8;
+    if (s.age > .9) { s.m.parent && s.m.parent.remove(s.m); s.m.geometry.dispose(); Shots.splice(i, 1); }
+  }
+}
 const texCache = new Map();
 function featTex(cat, id, color = WHITE, state = "open") {
   const k = cat + "|" + id + "|" + toHex(color) + state; if (texCache.has(k)) return texCache.get(k);
@@ -943,7 +1054,7 @@ class Character {
     for (const k in r) r[k].rotation.set(0, 0, 0); // never bake idle-animation rotation into the rest pose
     r.Hips.position.set(0, leg, 0); r.Chest.position.set(0, torso * .55, 0); r.Neck.position.set(0, torso * .45, 0); r.Head.position.set(0, head.H + .16, 0);
     for (const [s, sg] of [["L", 1], ["R", -1]]) {
-      r["Shoulder" + s].position.set(sg * .33 * ws, torso * .45 - .11, 0); r["Shoulder" + s].rotation.set(0, 0, sg * .30);
+      r["Shoulder" + s].position.set(sg * .33 * ws * (c.gender === "female" ? .94 : 1), torso * .45 - .11, 0); r["Shoulder" + s].rotation.set(0, 0, sg * .30);
       r["Elbow" + s].position.set(0, -upper, 0); r["Elbow" + s].rotation.set(-.12, 0, 0); r["Hand" + s].position.set(0, -fore, 0);
     }
     for (const k in r) { r[k].userData.rest = r[k].rotation.clone(); r[k].userData.restPos = r[k].position.clone(); }
@@ -976,8 +1087,46 @@ class Character {
     const gk = [G.id, head.id, G.y + F.eyes.y, G.scale, G.stretch].join("|");
     const gm = cachedGeo("glasses" + gk, () => Glasses.build(gd, head, gy, fScale(G), 1 + FL.SST * G.stretch));
     if (gm) { this.attach("Head", gm.frame, matte(G.color)); this.attach("Head", gm.lens, lensMat(gd.tint ?? .22)); }
+    this.attachGear(c);
     this.updateFace();
   }
+  attachGear(c) {
+    const F = c.features; this.flame = this.wings = null; this.weapon = null;
+    if (this.pet) { this.root.remove(this.pet); this.pet = null; }
+    const bd = getDef("backpacks", F.backpack.id);
+    if (bd.kind !== "none") {
+      const g = Gear.backpack(bd, F.backpack.color, F.backpack.color2); this.attach("Chest", g.main, vcolMat());
+      if (g.flame) this.flame = this.attach("Chest", g.flame, vcolMat());
+      if (g.wingL) this.wings = [this.attach("Chest", g.wingL, wingMat(), [0, .05, -.27]), this.attach("Chest", g.wingR, wingMat(), [0, .05, -.27])];
+    }
+    const wd = getDef("weapons", F.weapon.id);
+    if (wd.kind !== "none") { const g = Gear.weapon(wd, F.weapon.color, F.weapon.color2); this.weapon = this.attach("HandR", g.main, vcolMat(), [0, -.04, .02]); this.weapon.userData = { muzzle: g.muzzle, def: wd }; }
+    const pd = getDef("pets", F.pet.id);
+    if (pd.kind !== "none") {
+      const g = Gear.pet(pd, F.pet.color), pet = new THREE.Group(), body = new THREE.Mesh(g.body, vcolMat()), tail = new THREE.Mesh(g.tail, vcolMat());
+      tail.position.set(...g.tailPos); body.add(tail); pet.add(body); pet.position.set(1.15, 0, .35); pet.rotation.y = -.35; pet.scale.setScalar(1.5);
+      pet.userData = { body, tail }; this.root.add(pet); this.pet = pet;
+    }
+  }
+  // weapon attack: swing (sword, pan) or shoot (blaster, water, wand)
+  attack() { if (!this.weapon || this.atk > 0) return false; const kind = this.weapon.userData.def.attack; this.atkLen = kind === "shoot" ? .7 : .55; this.atk = this.atkLen; this.fired = false; return true; }
+  animate(t, dt, shotParent) {
+    if (this.flame) this.flame.scale.y = .8 + .3 * Math.sin(t * 31) + .1 * Math.sin(t * 17);
+    if (this.wings) { const a = .35 + .35 * Math.sin(t * 9); this.wings[0].rotation.y = a; this.wings[1].rotation.y = -a; }
+    if (this.pet && !this.pet.userData.follow) { this.pet.userData.body.position.y = Math.abs(Math.sin(t * 2.5)) * .02; this.pet.userData.tail.rotation.y = Math.sin(t * 10) * .6; }
+    if (!(this.atk > 0)) return;
+    this.atk -= dt; const r = this.rig, u = 1 - this.atk / this.atkLen, rest = r.ShoulderR.userData.rest, def = this.weapon.userData.def;
+    if (def.attack === "swing") {
+      let a = u < .35 ? -2.6 * Math.sin(Math.min(1, u / .35) * Math.PI / 2) : lerp(-2.6, .7, Math.pow(Math.min(1, (u - .35) / .3), .6)); if (u > .65) a = lerp(.7, 0, (u - .65) / .35);
+      r.ShoulderR.rotation.set(rest.x + a, rest.y, rest.z - .25 * Math.sin(u * Math.PI)); r.Chest.rotation.y = -.25 * Math.sin(u * Math.PI);
+    } else {
+      const raise = Math.min(1, u / .2) * (1 - clamp((u - .8) / .2, 0, 1)), recoil = .25 * Math.max(0, 1 - Math.abs(u - .4) * 8);
+      r.ShoulderR.rotation.set(rest.x - 1.5 * raise - recoil, rest.y, rest.z + .2 * raise);
+      if (!this.fired && u >= .4) { this.fired = true; this.weapon.updateMatrixWorld(true); const at = new THREE.Vector3(...this.weapon.userData.muzzle).applyMatrix4(this.weapon.matrixWorld), q = new THREE.Quaternion(); this.weapon.getWorldQuaternion(q); const pinv = new THREE.Matrix4().copy(shotParent.matrixWorld).invert(); at.applyMatrix4(pinv); const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(q); const pq = new THREE.Quaternion(); shotParent.getWorldQuaternion(pq); dir.applyQuaternion(pq.invert()); fireShot(shotParent, at, dir, def.projectile || "bolt"); }
+    }
+    if (this.atk <= 0) r.ShoulderR.rotation.copy(rest);
+  }
+
   updateFace() {
     const F = this.data.features, u = this.face.uniforms, skin = hex(F.head.color);
     u.skin.value.setRGB(...skin); u.noseCol.value.setRGB(...lerpC(darken(skin, .72), [.12,.07,.05,1], .4));
@@ -995,6 +1144,7 @@ class Character {
     u.cheekT.value = featTex("cheeks", F.cheeks.id); u.cheekXf.value = paired(FL.CHEEKS, F.cheeks);
     const mo = F.mole; u.moleXf.value.set(FL.MOLE.x + FL.SX * mo.x, FL.MOLE.y + FL.SY * mo.y, FL.MOLE.r * fScale(mo), mo.id !== "mole_none" ? 1 : 0);
   }
+  isAttacking() { return this.atk > 0; }
   setEyes(state) { if (state !== this.eyeState) { this.eyeState = state; if (this.data) this.updateFace(); } }
   height() { return this.rig.Hips.position.y + this.rig.Chest.position.y + this.rig.Neck.position.y + this.rig.Head.position.y + this.head.H; }
   idle(t) {
@@ -1002,7 +1152,7 @@ class Character {
     r.Hips.position.y = r.Hips.userData.restPos.y + b * .006;
     add("Chest", b * .012, 0, Math.sin(t * .8) * .012);
     add("Head", Math.sin(t * .9) * .025, Math.sin(t * .45) * .035, Math.sin(t * .7 + 1) * .022);
-    add("ShoulderL", Math.sin(t * 1.1) * .03, 0, b * .02); add("ShoulderR", Math.sin(t * 1.1 + 2) * .03, 0, -b * .02);
+    add("ShoulderL", Math.sin(t * 1.1) * .03, 0, b * .02); if (!(this.atk > 0)) add("ShoulderR", Math.sin(t * 1.1 + 2) * .03, 0, -b * .02);
   }
 }
 // ======================================================================
@@ -1056,6 +1206,7 @@ function tabIcon(name) {
   else if (name === "glasses") { for (const x of [4.4, 11.6]) { cv.ellipse(x, 8.5, 3.3, 3, [.6,.82,.95,.6]); cv.ellipseRing(x, 8.5, 3.3, 3, 1.1, ink); } cv.stroke([[7.6,8],[8,7.2],[8.4,8]], .9, ink); }
   else if (name === "body") { cv.ellipse(8, 4, 3.4, 3.4, skin); cv.ellipseRing(8, 4, 3.4, 3.4, .9, ink); const t = [[5,8.4],[11,8.4],[11.6,13.2],[4.4,13.2]]; cv.polygon(t, WHITE); cv.stroke(closed(t), .9, ink); for (const x of [2.6, 13.4]) { cv.ellipse(x, 11.6, 1.4, 1.4, skin); cv.ellipseRing(x, 11.6, 1.4, 1.4, .7, ink); } cv.rect(5, 13, 6, 2, ink); }
   else if (name === "shirt") { const sh = [[5.5,2],[7,2.6],[9,2.6],[10.5,2],[15,5.2],[13.2,8],[11.6,7],[11.6,14.4],[4.4,14.4],[4.4,7],[2.8,8],[1,5.2]]; cv.polygon(sh, WHITE); cv.fillWhere(blue, (x, y) => PC.inPoly(x, y, sh) && y % 3 < 1.2 && y > 6); cv.stroke(closed(sh), 1, ink); }
+  else if (name === "gear") { const b = [[3.5,5],[12.5,5],[13,14.5],[3,14.5]]; cv.polygon(b, hex("#e0302a")); cv.polygon([[3.5,5],[12.5,5],[12.5,8.5],[3.5,8.5]], hex("#f2d02c")); cv.stroke([[5.5,5],[6,2],[10,2],[10.5,5]], 1, ink); cv.stroke(closed(b), 1, ink); }
   else if (name === "name") { const r = [[1.5,4],[14.5,4],[14.5,12],[1.5,12]]; cv.polygon(r, WHITE); cv.stroke(closed(r), 1, ink); cv.stroke([[4,9.6],[5.4,6.4],[6.8,9.6]], .9, ink); cv.stroke([[4.6,8.4],[6.2,8.4]], .7, ink); cv.stroke([[8.4,6.4],[8.4,9.6],[10.4,9.6]], .9, ink); cv.stroke([[12,6],[12,10]], .8, blue); }
   else if (name === "traits") { const st = []; for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + Math.PI*i/5, r = i % 2 === 0 ? 6.6 : 2.8; st.push([8 + Math.cos(a)*r, 8.6 + Math.sin(a)*r]); } cv.polygon(st, hex("#e6b52c")); cv.stroke(closed(st), .9, ink); }
   else if (name === "disk") { const d = [[1.8,1.8],[12,1.8],[14.2,4],[14.2,14.2],[1.8,14.2]]; cv.polygon(d, hex("#3a5fb8")); cv.polygon([[4.5,1.8],[11,1.8],[11,6],[4.5,6]], hex("#d8d8d8")); cv.rect(9, 2, 1, 3, hex("#3a5fb8")); cv.polygon([[3.8,8.6],[12.2,8.6],[12.2,14.2],[3.8,14.2]], WHITE); cv.stroke(closed(d), 1, ink); }
@@ -1085,6 +1236,27 @@ function faceMarkURL(cat, id, col, skin) {
   cv.stroke([[27, 51], [37, 51]], 1, ICON_INK);
   Ops.paint(cv, d.ops, Ops.palette(col, col, skin)); cv.stroke([...face, face[0]], 1.2, ICON_INK);
   return cv.fittedURL(40, 40);
+}
+function gearURL(lib, id) {
+  const d = getDef(lib, id); if (!d.kind || d.kind === "none") return null;
+  const slot = { backpacks: "backpack", weapons: "weapon", pets: "pet" }[lib], F = state.features, c = hex(F[slot].color), c2 = hex(F[slot].color2), ink = ICON_INK;
+  const cv = new PC(32, 28, null, 4), shape = (p, k) => { cv.polygon(p, k); cv.stroke([...p, p[0]], .9, ink); }, oval = (x, y, rx, ry, k) => { cv.ellipse(x, y, rx, ry, k); cv.ellipseRing(x, y, rx, ry, .9, ink); }, eyes = (x, y, sp) => { cv.ellipse(x - sp, y, .9, 1.1, ink); cv.ellipse(x + sp, y, .9, 1.1, ink); };
+  const k = d.kind;
+  if (k === "school") { shape([[8,6],[24,6],[25,25],[7,25]], c); shape([[8,6],[24,6],[24,13],[8,13]], c2); shape([[11,17],[21,17],[21,23],[11,23]], c2); cv.stroke([[12,6],[13,2],[19,2],[20,6]], 1.1, ink); }
+  else if (k === "hiking") { shape([[9,6],[23,6],[24,26],[8,26]], c); oval(16, 5, 9, 3, c2); shape([[11,15],[21,15],[21,22],[11,22]], darken(c, .15)); }
+  else if (k === "jet") { for (const x of [11, 21]) { shape([[x-3.5,7],[x+3.5,7],[x+3.5,20],[x-3.5,20]], hex("#b8c0c8")); shape([[x-3.5,7],[x,2],[x+3.5,7]], c2); shape([[x-2.5,20],[x+2.5,20],[x,27]], hex("#f28a1c")); } }
+  else if (k === "teddy") { oval(16, 19, 7, 7, c); oval(10, 6, 2.6, 2.6, c); oval(22, 6, 2.6, 2.6, c); oval(16, 10, 6.5, 6, c); oval(16, 12, 2.6, 2, lighten(c, .45)); eyes(16, 9, 2.4); }
+  else if (k === "wings") { for (const sg of [-1, 1]) { oval(16 + sg*7, 10, 6.5, 6, lighten(c, .4)); oval(16 + sg*6, 20, 4.5, 4, lighten(c, .25)); } }
+  else if (k === "sword") { shape([[15,2],[17,2],[17.5,18],[14.5,18]], hex("#c8d0d8")); shape([[10,18],[22,18],[22,20],[10,20]], hex("#e6b52c")); shape([[15,20],[17,20],[17,26],[15,26]], hex("#6a3a1a")); }
+  else if (k === "blaster") { shape([[4,9],[22,9],[22,16],[4,16]], c); shape([[22,10.5],[29,10.5],[29,14],[22,14]], c2); shape([[6,16],[11,16],[10,25],[5,25]], darken(c, .2)); }
+  else if (k === "water") { shape([[5,11],[22,11],[22,17],[5,17]], c2); oval(13, 8, 5, 3.5, hex("#7ac8f0")); shape([[22,12.5],[28,13],[28,15],[22,15.5]], c); shape([[6,17],[10,17],[9,25],[5,25]], darken(c2, .2)); }
+  else if (k === "wand") { cv.stroke([[8,26],[18,12]], 2, hex("#3a2a4a")); const st = []; for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + Math.PI*i/5, r = i % 2 ? 3 : 7; st.push([21 + Math.cos(a)*r, 8 + Math.sin(a)*r]); } shape(st, hex("#f2d02c")); }
+  else if (k === "pan") { oval(16, 10, 9, 8, hex("#4a4a50")); oval(16, 10, 6.5, 5.5, hex("#6a6a72")); shape([[14.5,18],[17.5,18],[17.5,27],[14.5,27]], hex("#2a2a2a")); }
+  else if (k === "cat") { oval(16, 16, 9, 8, c); shape([[8,12],[9,3],[14,9]], c); shape([[24,12],[23,3],[18,9]], c); eyes(16, 15, 3.5); cv.ellipse(16, 18.5, 1, .7, hex("#f0a0b0")); }
+  else if (k === "dog") { oval(16, 15, 8.5, 8, c); oval(8, 16, 2.6, 6, darken(c, .25)); oval(24, 16, 2.6, 6, darken(c, .25)); oval(16, 19, 4, 3, lighten(c, .5)); eyes(16, 13, 3.4); cv.ellipse(16, 17.5, 1.5, 1.1, ink); }
+  else if (k === "bunny") { oval(12.5, 7, 2.4, 6.5, c); oval(19.5, 7, 2.4, 6.5, c); oval(16, 18, 8, 7.5, c); eyes(16, 17, 3.2); cv.ellipse(16, 20, 1, .7, hex("#f0a0b0")); }
+  else if (k === "duck") { oval(16, 15, 8.5, 8, c); shape([[12,19],[20,19],[16,23]], hex("#f28a1c")); eyes(16, 14, 3.4); }
+  return cv.fittedURL(40, 34, false);
 }
 function hatURL(d, col, col2) {
   if (!d.kind || d.kind === "none") return null;
@@ -1117,6 +1289,7 @@ function optionIcon(lib, id) {
     case "moles": return moleURL(id);
     case "tattoos": return faceMarkURL("tattoos", id, F.tattoo.color, F.head.color);
     case "markings": return faceMarkURL("markings", id, F.markings.color, F.head.color);
+    case "backpacks": case "weapons": case "pets": return gearURL(lib, id);
     case "hats": return hatURL(getDef("hats", id), F.hat.color, F.hat.color2);
     case "tops": return Cloth.iconURL(getDef("tops", id), true, F.top.color, F.top.color2, F.head.color);
     case "bottoms": return Cloth.iconURL(getDef("bottoms", id), false, F.bottom.color, F.bottom.color2, F.head.color);
@@ -1154,10 +1327,14 @@ const CATS = [
     { name: "Marks", grid: { lib: "markings", slot: "markings" }, palette: { name: "ink", target: "markings" }, adjust: { slot: "markings", actions: RS }, sliders: MS },
     { name: "Mole", grid: { lib: "moles", slot: "mole" }, adjust: { slot: "mole", actions: RS }, sliders: MS },
     { name: "Cheek", grid: { lib: "cheeks", slot: "cheeks" }, adjust: { slot: "cheeks", actions: RS }, sliders: CS }] },
+  { name: "GEAR", tab: "gear", pages: [
+    { name: "Backpack", grid: { lib: "backpacks", slot: "backpack" }, palette: { name: "gear", target: "backpack" }, palette2: { name: "gear", target: "backpack2" } },
+    { name: "Weapon", grid: { lib: "weapons", slot: "weapon" }, palette: { name: "gear", target: "weapon" }, palette2: { name: "gear", target: "weapon2" }, tryIt: true },
+    { name: "Pet", grid: { lib: "pets", slot: "pet" }, palette: { name: "pets", target: "pet" } }] },
   { name: "TRAITS", tab: "traits", pages: [{ name: "Traits", custom: "traits" }] },
   { name: "NAME", tab: "name", pages: [{ name: "Name", custom: "name" }] },
 ];
-const STEPS = [{ name: "STEP 1: BODY", cats: [0,1,2,3,4,5,6] }, { name: "STEP 2: CLOTHES & EXTRAS", cats: [7,8] }, { name: "STEP 3: TRAITS", cats: [9] }, { name: "STEP 4: NAME", cats: [10] }];
+const STEPS = [{ name: "STEP 1: BODY", cats: [0,1,2,3,4,5,6] }, { name: "STEP 2: CLOTHES & GEAR", cats: [7,8,9] }, { name: "STEP 3: TRAITS", cats: [10] }, { name: "STEP 4: NAME", cats: [11] }];
 const stepOf = ci => STEPS.findIndex(st => st.cats.includes(ci));
 CATS.forEach(c => c.pages.forEach((p, i) => p.color = p.tcat ? Traits.cat(p.tcat).color : C[i % C.length])); //PAGECOLORS
 const TIPS = { up: "Move up", down: "Move down", left: "Move left / closer", right: "Move right / apart", bigger: "Bigger", smaller: "Smaller", wider: "Wider", narrower: "Narrower",
@@ -1182,15 +1359,15 @@ function changed(what, rebuildPage = false) {
   $("plaque").textContent = state.name || "NO NAME";
   if (rebuildPage) showPage(catI, pageI); else refresh();
 }
-function getColor(t) { if (t === "shoes") return state.body.shoes; if (t === "facial_hair") return state.features.mustache.color; if (t === "top2" || t === "bottom2" || t === "hat2") return state.features[t.slice(0, -1)].color2; return state.features[t].color; }
+function getColor(t) { if (t === "shoes") return state.body.shoes; if (t === "facial_hair") return state.features.mustache.color; if (/2$/.test(t)) return state.features[t.slice(0, -1)].color2; return state.features[t].color; }
 function setColor(t, c) {
   if (getColor(t) === c) return; begin();
   if (t === "shoes") state.body.shoes = c;
   else if (t === "facial_hair") { state.features.mustache.color = c; state.features.beard.color = c; }
-  else if (t === "top2" || t === "bottom2" || t === "hat2") state.features[t.slice(0, -1)].color2 = c;
+  else if (/2$/.test(t)) state.features[t.slice(0, -1)].color2 = c;
   else state.features[t].color = c;
   const lib = page().grid?.lib;
-  changed(t === "shoes" ? "body" : t, (t === "eyes" && lib === "eyes") || (t === "head" && (lib === "cheeks" || lib === "tops")) || (lib === "hairstyles" && t === "hair") || (lib === "tops" && t.startsWith("top")) || (lib === "bottoms" && t.startsWith("bottom")) || (lib === "hats" && t.startsWith("hat")) || (lib === "tattoos" && t === "tattoo") || (lib === "markings" && t === "markings"));
+  changed(t === "shoes" ? "body" : t, (t === "eyes" && lib === "eyes") || (t === "head" && (lib === "cheeks" || lib === "tops")) || (lib === "hairstyles" && t === "hair") || (lib === "tops" && t.startsWith("top")) || (lib === "bottoms" && t.startsWith("bottom")) || (lib === "hats" && t.startsWith("hat")) || (lib === "tattoos" && t === "tattoo") || (lib === "markings" && t === "markings") || (["backpacks", "weapons", "pets"].includes(lib) && /^(backpack|weapon|pet)/.test(t)));
 }
 function setFeature(slot, id) { if (state.features[slot].id === id) return; begin(); state.features[slot].id = id; if (slot !== "top" && slot !== "bottom") yawTarget = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2; changed(slot, slot === "top" || slot === "bottom" || slot === "hat"); }
 function adjust(slot, a) {
@@ -1276,7 +1453,7 @@ function showPage(ci, pi = 0) {
   const showPal = p.palette && p.custom !== "swatch";
   $("lower").hidden = !(showPal || p.adjust);
   $("pal").innerHTML = ""; $("adj").innerHTML = "";
-  updateTrim();
+  updateTrim(); buildExtras(p);
   if (showPal) for (const h of PAL[p.palette.name]) { const s = el("button", "sw"); s.type = "button"; s.style.background = h; s.title = h; s.dataset.c = h; s.onclick = () => setColor(p.palette.target, h); $("pal").append(s); }
   $("sliders").innerHTML = "";
   if (p.sliders) for (const [label, field] of p.sliders) {
@@ -1293,6 +1470,24 @@ function showPage(ci, pi = 0) {
     $("adj").append(b);
   }
   refresh(true);
+}
+// "TRY IT!" for weapons + advanced colour mixer (hue / saturation / brightness)
+let mixerOpen = false;
+function rgb2hsv(c) { const [r, g, b] = c, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; if (h < 0) h += 1; } return [h, mx ? d / mx : 0, mx]; }
+function hsv2hex(h, s2, v) { const f = n => { const k = (n + h * 6) % 6; return v - v * s2 * Math.max(0, Math.min(k, 4 - k, 1)); }; return toHex([f(5), f(3), f(1)]); }
+function buildExtras(p) {
+  const box = $("extras"); box.innerHTML = ""; const row = el("div", "row"); row.style.margin = "0";
+  if (p.tryIt) row.append(btn("gold", "TRY IT!", "Try the weapon", () => { yawTarget = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2; character.attack(); }));
+  if (p.palette) {
+    row.append(btn(mixerOpen ? "on" : "", mixerOpen ? "HIDE MIXER" : "CUSTOM COLOUR", "Mix any colour", () => { mixerOpen = !mixerOpen; buildExtras(p); }));
+    if (mixerOpen) {
+      const target = p.palette.target, hsv = rgb2hsv(hex(getColor(target))), grid = el("div", "mixer");
+      const vals = hsv.slice();
+      [["HUE", 0], ["SAT", 1], ["BRIGHT", 2]].forEach(([lb, i]) => grid.append(slider(lb, 0, 1, () => vals[i], v => { vals[i] = clamp(v, 0, 1); setColor(target, hsv2hex(vals[0], vals[1], vals[2])); })));
+      box.append(row, grid); if (row.children.length) $("lower").hidden = false; sliderRefresh.forEach(f => f()); return;
+    }
+  }
+  if (row.children.length) { box.append(row); $("lower").hidden = false; }
 }
 function updateTrim() {
   const p = page(), row = $("trimRow"), pal = $("pal2");
@@ -1322,7 +1517,7 @@ function refresh(scroll = false) {
   if (p.grid) { const sel = state.features[p.grid.slot].id; for (const id in gridButtons) gridButtons[id].classList.toggle("on", id === sel); if (scroll && gridButtons[sel]) gridButtons[sel].scrollIntoView({ block: "nearest" }); }
   if (p.palette) document.querySelectorAll("#pal .sw, #content .sw").forEach(s => s.classList.toggle("on", s.dataset.c === getColor(p.palette.target)));
   sliderRefresh.forEach(f => f());
-  if (p.grid && (p.grid.lib === "tops" || p.grid.lib === "bottoms" || p.grid.lib === "hats")) updateTrim();
+  if (p.grid && ["tops", "bottoms", "hats", "backpacks", "weapons"].includes(p.grid.lib)) updateTrim();
   $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
   const nm = $("nameInput"); if (nm && nm.value !== state.name) nm.value = state.name;
   $("plaque").textContent = state.name || "NO NAME";
@@ -1412,41 +1607,66 @@ function goToField(add) {
     $("fieldView").addEventListener("pointerdown", fieldTap);
   }
   Field.fit();
-  for (const w of Field.walkers) Field.scene.remove(w.ch.root);
+  for (const w of Field.walkers) { Field.scene.remove(w.ch.root); if (w.pet) Field.scene.remove(w.pet); }
   Field.walkers = [];
   const entries = Object.values(library());
   entries.forEach(e => {
     const d = validate(e.data), ch = new Character(); ch.apply(d); ch.root.scale.setScalar(.8);
     ch.root.position.set(-6 + Math.random() * 12, 0, -4 + Math.random() * 8); Field.scene.add(ch.root);
-    Field.walkers.push({ ch, data: d, target: null, wait: Math.random() * 1.5, speed: .8 + Math.random() * .6, t: Math.random() * 10, fallen: 0, fall: 0 });
+    const w = { ch, data: d, state: "idle", st: Math.random() * 2, target: null, speed: 1, t: Math.random() * 10, fallen: 0, fall: 0, sit: 0, run: 0, nextAtk: 4 + Math.random() * 6, pet: null, hop: 0 };
+    if (ch.pet) { ch.root.updateMatrixWorld(true); const pos = new THREE.Vector3(); ch.pet.getWorldPosition(pos); ch.root.remove(ch.pet); ch.pet.position.copy(pos); ch.pet.scale.setScalar(1.2); ch.pet.userData.follow = true; Field.scene.add(ch.pet); w.pet = ch.pet; }
+    Field.walkers.push(w);
   });
   $("fieldEmpty").hidden = entries.length > 0; $("card").hidden = true;
   Field.last = performance.now(); requestAnimationFrame(fieldFrame);
 }
 function leaveField() { Field.on = false; $("field").hidden = true; $("app").hidden = false; resize(); }
+function chooseState(w) {
+  const r = Math.random();
+  if (r < .45) { w.state = "walk"; w.speed = .8 + Math.random() * .4; }
+  else if (r < .65) { w.state = "run"; w.speed = 2.2 + Math.random() * .6; }
+  else if (r < .82) { w.state = "sit"; w.st = 3 + Math.random() * 3; }
+  else { w.state = "idle"; w.st = 1.5 + Math.random() * 2; }
+  if (w.state === "walk" || w.state === "run") w.target = [-6.5 + Math.random() * 13, -4.5 + Math.random() * 9];
+}
+const angTo = (cur, want, k) => { let a = want - cur; a = Math.atan2(Math.sin(a), Math.cos(a)); return cur + a * k; };
 function fieldFrame(now) {
   if (!Field.on) return;
-  const dt = Math.min(.1, (now - Field.last) / 1000); Field.last = now;
+  const dt = Math.min(.1, (now - Field.last) / 1000); Field.last = now; const cam = Field.camera.position;
   for (const w of Field.walkers) {
     const ch = w.ch, r = ch.rig, root = ch.root; w.t += dt;
-    if (w.fallen > 0) { w.fallen -= dt; w.fall = Math.min(1, w.fall + dt * 5); } else w.fall = Math.max(0, w.fall - dt * 2.2);
-    let walking = false;
+    if (w.fallen > 0) { w.fallen -= dt; w.fall = Math.min(1, w.fall + dt * 5); w.sit = 0; } else w.fall = Math.max(0, w.fall - dt * 2.2);
+    let moving = false;
     if (w.fall <= 0) {
-      if (!w.target) w.target = [-6.5 + Math.random() * 13, -4.5 + Math.random() * 9];
-      const dx = w.target[0] - root.position.x, dz = w.target[1] - root.position.z, d = Math.hypot(dx, dz);
-      if (w.wait > 0) w.wait -= dt;
-      else if (d < .15) { w.wait = .5 + Math.random() * 2; w.target = null; }
-      else { walking = true; root.position.x += dx / d * w.speed * dt; root.position.z += dz / d * w.speed * dt; const want = Math.atan2(dx, dz); let a = want - root.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); root.rotation.y += a * (1 - Math.exp(-dt * 8)); }
+      if (w.state === "walk" || w.state === "run") {
+        const dx = w.target[0] - root.position.x, dz = w.target[1] - root.position.z, d = Math.hypot(dx, dz);
+        if (d < .2) chooseState(w); else { moving = true; root.position.x += dx / d * w.speed * dt; root.position.z += dz / d * w.speed * dt; root.rotation.y = angTo(root.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-dt * 8)); }
+      } else {
+        w.st -= dt; root.rotation.y = angTo(root.rotation.y, Math.atan2(cam.x - root.position.x, cam.z - root.position.z), 1 - Math.exp(-dt * 3)); // face the camera
+        if (w.st <= 0) chooseState(w);
+      }
+      w.nextAtk -= dt; if (w.nextAtk <= 0 && w.state === "idle") { ch.attack(); w.nextAtk = 6 + Math.random() * 8; }
     }
+    w.sit += Math.sign((w.state === "sit" && w.fall <= 0 ? 1 : 0) - w.sit) * Math.min(Math.abs((w.state === "sit" && w.fall <= 0 ? 1 : 0) - w.sit), dt * 3);
+    const rg = w.state === "run" && moving ? 1 : 0; w.run += Math.sign(rg - w.run) * Math.min(Math.abs(rg - w.run), dt * 4);
     const f = w.fallen > 0 && w.fall >= 1 ? 1 + Math.sin(clamp((2.6 - w.fallen) * 9, 0, Math.PI)) * .04 : w.fall;
     root.rotation.order = "YXZ"; root.rotation.x = -f * Math.PI / 2;
-    const ph = w.t * 9 * w.speed, amt = walking ? 1 : 0, rest = n => r[n].userData.rest;
-    r.Hips.position.y = r.Hips.userData.restPos.y + Math.abs(Math.sin(ph)) * .07 * amt;
-    r.Chest.rotation.set(rest("Chest").x + .06 * amt, rest("Chest").y + Math.sin(ph) * .06 * amt, rest("Chest").z);
-    r.Head.rotation.set(rest("Head").x, rest("Head").y + Math.sin(w.t * .7) * .15 * (1 - amt), rest("Head").z + Math.sin(ph) * .04 * amt);
-    r.ShoulderL.rotation.set(rest("ShoulderL").x + Math.sin(ph) * .7 * amt, 0, rest("ShoulderL").z + f * .9);
-    r.ShoulderR.rotation.set(rest("ShoulderR").x - Math.sin(ph) * .7 * amt, 0, rest("ShoulderR").z - f * .9);
+    const ph = w.t * (w.run > .5 ? 14 : 9), amt = moving ? 1 : 0, swing = lerp(.7, 1.3, w.run) * amt, rest = n => r[n].userData.rest, hip = r.Hips.userData.restPos.y;
+    r.Hips.position.y = hip + Math.abs(Math.sin(ph)) * lerp(.07, .14, w.run) * amt - w.sit * hip * .8;
+    r.Chest.rotation.set(rest("Chest").x + .06 * amt + .3 * w.run - .12 * w.sit, rest("Chest").y + Math.sin(ph) * .06 * amt, rest("Chest").z);
+    r.Head.rotation.set(rest("Head").x - .15 * w.run + .08 * w.sit, rest("Head").y + Math.sin(w.t * .7) * .15 * (1 - amt), rest("Head").z + Math.sin(ph) * .04 * amt);
+    r.ShoulderL.rotation.set(rest("ShoulderL").x + Math.sin(ph) * swing - .5 * w.sit, 0, rest("ShoulderL").z + .25 * w.sit + f * .9);
+    if (!ch.isAttacking()) r.ShoulderR.rotation.set(rest("ShoulderR").x - Math.sin(ph) * swing - .5 * w.sit, 0, rest("ShoulderR").z - .25 * w.sit - f * .9);
+    ch.animate(w.t, dt, Field.scene);
+    if (w.pet) {
+      const side = new THREE.Vector3(1, 0, -.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), root.rotation.y).normalize(), goal = root.position.clone().addScaledVector(side, 1);
+      const to = goal.sub(w.pet.position); to.y = 0; const ud = w.pet.userData;
+      if (to.length() > .25) { const sp = clamp(to.length() * 2, .5, 3.4); w.pet.position.addScaledVector(to.normalize(), sp * dt); w.pet.rotation.y = angTo(w.pet.rotation.y, Math.atan2(to.x, to.z), 1 - Math.exp(-dt * 10)); w.hop += dt * 12; ud.body.position.y = Math.abs(Math.sin(w.hop)) * .08; }
+      else { ud.body.position.y = Math.max(0, ud.body.position.y - dt); w.pet.rotation.y = angTo(w.pet.rotation.y, Math.atan2(cam.x - w.pet.position.x, cam.z - w.pet.position.z), 1 - Math.exp(-dt * 2)); }
+      ud.tail.rotation.y = Math.sin(w.t * (moving ? 16 : 8)) * .7;
+    }
   }
+  updateShots(dt);
   Field.renderer.render(Field.scene, Field.camera);
   requestAnimationFrame(fieldFrame);
 }
@@ -1462,7 +1682,8 @@ function fieldTap(e) {
 function openCard(w) {
   const d = w.data, card = $("card"); card.innerHTML = "";
   const hat = getDef("hats", d.features.hat.id);
-  card.append(el("div", "cname", d.name || "NO NAME"), el("div", null, "Wearing: " + getDef("tops", d.features.top.id).name), el("div", null, (hat.kind !== "none" ? "Hat: " + hat.name : "Hair: " + getDef("hairstyles", d.features.hair.id).name)));
+  const gearLines = [["pet", "pets", "Pet"], ["weapon", "weapons", "Carries"], ["backpack", "backpacks", "Backpack"]].filter(([sl, lib]) => getDef(lib, d.features[sl].id).kind !== "none").map(([sl, lib, lb]) => el("div", null, lb + ": " + getDef(lib, d.features[sl].id).name));
+  card.append(el("div", "cname", d.name || "NO NAME"), el("div", null, (d.gender === "female" ? "Female" : "Male") + ", wearing: " + getDef("tops", d.features.top.id).name), ...gearLines, el("div", null, (hat.kind !== "none" ? "Hat: " + hat.name : "Hair: " + getDef("hairstyles", d.features.hair.id).name)));
   const tl = el("div", "ctraits"); let any = false;
   for (const id of d.traits) { if (!id) continue; any = true; const t = Traits.def(id), row = el("div", "crow"), ic = el("img"); ic.src = traitIcon(id, 22); ic.alt = ""; const tx = el("div"); tx.append(el("div", "tname", t.name), el("div", "tdesc", t.desc)); row.append(ic, tx); tl.append(row); }
   if (!any) tl.append(el("div", "muted", "No traits yet."));
@@ -1478,7 +1699,13 @@ function openCard(w) {
   card.hidden = false;
 }
 function buildBody(content) {
-  content.append(el("div", "section", "BODY SHAPE"));
+  content.append(el("div", "section", "GENDER"));
+  const g = el("div", "row");
+  for (const [v, label, sym] of [["male", "MALE", "\u2642"], ["female", "FEMALE", "\u2640"]]) {
+    const b = btn(state.gender === v ? "on" : "", sym + "  " + label, label, () => { if (state.gender === v) return; begin(); state.gender = v; changed("body", true); });
+    b.style.flex = "1"; b.style.padding = "7px"; b.setAttribute("aria-pressed", state.gender === v); g.append(b);
+  }
+  content.append(g, el("div", "section", "BODY SHAPE"));
   for (const [k, label] of [["height", "HEIGHT"], ["width", "WIDTH"], ["depth", "BACK WIDTH"]])
     content.append(slider(label, -5, 5, () => state.body[k] || 0, v => { v = Math.round(clamp(v, -5, 5) * 100) / 100; if (v === state.body[k]) return; begin("body" + k); state.body[k] = v; changed("body"); }));
   content.append(el("div", "muted", "The head always stays big!"));
@@ -1549,6 +1776,7 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (!reduced) character.idle(now / 1000);
+  character.animate(now / 1000, dt, turntable); updateShots(dt);
   if (blinkLeft > 0) { blinkLeft -= dt; if (blinkLeft <= 0) character.setEyes("open"); }
   else if ((nextBlink -= dt) <= 0) { character.setEyes("blink"); blinkLeft = .11; nextBlink = 2 + Math.random() * 3; }
   if (!dragging) yaw += (yawTarget - yaw) * (1 - Math.exp(-dt * 6));

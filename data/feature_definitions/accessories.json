@@ -1860,5 +1860,121 @@
     ]
    }
   ]
+ },
+ "backpacks": {
+  "default": "pack_none",
+  "note": "Gear: not used by gameplay yet. Built by GearBuilder.",
+  "items": [
+   {
+    "id": "pack_none",
+    "name": "None",
+    "kind": "none"
+   },
+   {
+    "id": "pack_school",
+    "name": "School Bag",
+    "kind": "school",
+    "secondary": true
+   },
+   {
+    "id": "pack_hiking",
+    "name": "Hiking Pack",
+    "kind": "hiking",
+    "secondary": true
+   },
+   {
+    "id": "pack_jet",
+    "name": "Jetpack",
+    "kind": "jet",
+    "secondary": true
+   },
+   {
+    "id": "pack_teddy",
+    "name": "Teddy Pack",
+    "kind": "teddy"
+   },
+   {
+    "id": "pack_wings",
+    "name": "Fairy Wings",
+    "kind": "wings"
+   }
+  ]
+ },
+ "weapons": {
+  "default": "weapon_none",
+  "note": "Gear held in the right hand; each has an attack animation (swing or shoot).",
+  "items": [
+   {
+    "id": "weapon_none",
+    "name": "None",
+    "kind": "none"
+   },
+   {
+    "id": "weapon_sword",
+    "name": "Sword",
+    "kind": "sword",
+    "attack": "swing"
+   },
+   {
+    "id": "weapon_blaster",
+    "name": "Toy Blaster",
+    "kind": "blaster",
+    "attack": "shoot",
+    "projectile": "bolt",
+    "secondary": true
+   },
+   {
+    "id": "weapon_water",
+    "name": "Water Pistol",
+    "kind": "water",
+    "attack": "shoot",
+    "projectile": "water",
+    "secondary": true
+   },
+   {
+    "id": "weapon_wand",
+    "name": "Magic Wand",
+    "kind": "wand",
+    "attack": "shoot",
+    "projectile": "star"
+   },
+   {
+    "id": "weapon_pan",
+    "name": "Frying Pan",
+    "kind": "pan",
+    "attack": "swing"
+   }
+  ]
+ },
+ "pets": {
+  "default": "pet_none",
+  "note": "Pets follow their owner around the field.",
+  "items": [
+   {
+    "id": "pet_none",
+    "name": "None",
+    "kind": "none"
+   },
+   {
+    "id": "pet_cat",
+    "name": "Cat",
+    "kind": "cat"
+   },
+   {
+    "id": "pet_dog",
+    "name": "Dog",
+    "kind": "dog"
+   },
+   {
+    "id": "pet_bunny",
+    "name": "Bunny",
+    "kind": "bunny"
+   },
+   {
+    "id": "pet_duck",
+    "name": "Duckling",
+    "kind": "duck"
+   }
+  ]
  }
 }

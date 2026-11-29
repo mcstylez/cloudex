@@ -46,6 +46,10 @@ const CATEGORIES := [
 		{"name": "Marks", "color": Color("d86a6a"), "grid": {"lib": "markings", "slot": "markings", "size": Vector2(36, 36)}, "palette": {"name": "ink", "target": "markings"}, "adjust": {"slot": "markings", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
 		{"name": "Mole", "color": C4, "grid": {"lib": "moles", "slot": "mole", "size": Vector2(34, 30)}, "adjust": {"slot": "mole", "actions": ["reset"]}, "sliders": MOLE_SLIDERS},
 		{"name": "Cheek", "color": C5, "grid": {"lib": "cheeks", "slot": "cheeks", "size": Vector2(34, 30)}, "adjust": {"slot": "cheeks", "actions": ["reset"]}, "sliders": CHEEK_SLIDERS}]},
+	{"id": "gear", "name": "GEAR", "tab": "gear", "pages": [
+		{"name": "Backpack", "color": C1, "grid": {"lib": "backpacks", "slot": "backpack", "size": Vector2(40, 36)}, "palette": {"name": "gear", "target": "backpack"}, "palette2": {"name": "gear", "target": "backpack2"}},
+		{"name": "Weapon", "color": C2, "grid": {"lib": "weapons", "slot": "weapon", "size": Vector2(40, 36)}, "palette": {"name": "gear", "target": "weapon"}, "palette2": {"name": "gear", "target": "weapon2"}, "try": true},
+		{"name": "Pet", "color": C3, "grid": {"lib": "pets", "slot": "pet", "size": Vector2(40, 36)}, "palette": {"name": "pets", "target": "pet"}}]},
 	{"id": "traits", "name": "TRAITS", "tab": "traits", "pages": [
 		{"name": "Traits", "color": C1, "custom": "traits"}]},
 	{"id": "name", "name": "NAME", "tab": "name", "pages": [
@@ -54,9 +58,9 @@ const CATEGORIES := [
 
 const STEPS := [
 	{"name": "STEP 1: BODY", "cats": [0, 1, 2, 3, 4, 5, 6]},
-	{"name": "STEP 2: CLOTHES & EXTRAS", "cats": [7, 8]},
-	{"name": "STEP 3: TRAITS", "cats": [9]},
-	{"name": "STEP 4: NAME", "cats": [10]},
+	{"name": "STEP 2: CLOTHES & GEAR", "cats": [7, 8, 9]},
+	{"name": "STEP 3: TRAITS", "cats": [10]},
+	{"name": "STEP 4: NAME", "cats": [11]},
 ]
 
 var ui: CreatorUI
@@ -147,6 +151,7 @@ func show_page(ci: int, pi := 0) -> void:
 	if pg.has("adjust"):
 		ui.adjust.set_actions(pg["adjust"]["actions"])
 	_build_feature_sliders(pg)
+	_build_extras(pg)
 	refresh_selection(true)
 
 static func step_of(ci: int) -> int:
@@ -205,6 +210,8 @@ func _fill_grid(g: Dictionary) -> void:
 				icon = Icons.cheeks(id, d.skin_color)
 			"moles":
 				icon = Icons.mole(id)
+			"backpacks", "weapons", "pets":
+				icon = Icons.gear(lib, id, d)
 			"tattoos", "markings":
 				icon = Icons.facemark(lib, id, d.f("tattoo" if lib == "tattoos" else "markings").color, d.skin_color)
 			"hats":
@@ -288,9 +295,9 @@ func refresh_selection(scroll := false) -> void:
 ## Some icons depend on colours (eye colour, skin, hair) -> rebuild after colour edits.
 func on_data_changed(what: String) -> void:
 	var lib: String = page().get("grid", {}).get("lib", "")
-	if lib in ["tops", "bottoms", "hats"]:
+	if lib in ["tops", "bottoms", "hats", "backpacks", "weapons"]:
 		_update_palette2()
-	if (what == "eyes" and lib == "eyes") or (what == "head" and lib == "cheeks") or (what in ["top", "head"] and lib == "tops") or (what == "bottom" and lib == "bottoms") or (what == "hat" and lib == "hats") or (what == "tattoo" and lib == "tattoos") or (what == "markings" and lib == "markings") or (what == "head" and lib in ["tattoos", "markings"]):
+	if (what == "eyes" and lib == "eyes") or (what == "head" and lib == "cheeks") or (what in ["top", "head"] and lib == "tops") or (what == "bottom" and lib == "bottoms") or (what == "hat" and lib == "hats") or (what in ["backpack", "weapon", "pet"] and lib in ["backpacks", "weapons", "pets"]) or (what == "tattoo" and lib == "tattoos") or (what == "markings" and lib == "markings") or (what == "head" and lib in ["tattoos", "markings"]):
 		_fill_grid(page()["grid"])
 	elif lib == "hairstyles" and what in ["hair", "head", "all"]:
 		_request_hair_thumbs(false)
@@ -317,6 +324,66 @@ func _build_feature_sliders(pg: Dictionary) -> void:
 		ui.sliders.add_child(st)
 		_feature_sliders[field] = st
 
+## "TRY IT!" for weapons and the advanced colour mixer (hue/saturation/brightness).
+var mixer_open := false
+var _mix: Array = []
+func _build_extras(pg: Dictionary) -> void:
+	for c in ui.extras.get_children():
+		ui.extras.remove_child(c)
+		c.queue_free()
+	_mix.clear()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	ui.extras.add_child(row)
+	if pg.get("try", false):
+		var tb := Button.new()
+		tb.text = "TRY IT!"
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.add_theme_stylebox_override("normal", RetroTheme.gold_box())
+		tb.add_theme_stylebox_override("hover", RetroTheme.gold_box())
+		tb.add_theme_stylebox_override("pressed", RetroTheme.gold_box_pressed())
+		tb.pressed.connect(func():
+			ctl.preview.face_front()
+			ctl.preview.character.animator.attack())
+		row.add_child(tb)
+	if pg.has("palette"):
+		var mb := Button.new()
+		mb.text = "CUSTOM COLOUR" if not mixer_open else "HIDE MIXER"
+		mb.toggle_mode = true
+		mb.set_pressed_no_signal(mixer_open)
+		mb.focus_mode = Control.FOCUS_NONE
+		mb.pressed.connect(func():
+			mixer_open = not mixer_open
+			_build_extras(pg))
+		row.add_child(mb)
+		if mixer_open:
+			var target: String = pg["palette"]["target"]
+			var c: Color = ctl.get_color(target)
+			var grid := GridContainer.new()
+			grid.columns = 3
+			grid.add_theme_constant_override("h_separation", 6)
+			for spec in [["HUE", c.h], ["SAT", c.s], ["BRIGHT", c.v]]:
+				var st := Stepper.new(spec[0])
+				st.min_value = 0.0
+				st.max_value = 1.0
+				st.compact()
+				st.label.custom_minimum_size = Vector2(40, 0)
+				st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				st.set_value(spec[1])
+				st.value_set.connect(func(_v):
+					pass)
+				grid.add_child(st)
+				_mix.append(st)
+			for i in 3:
+				var st2: Stepper = _mix[i]
+				st2.value_set.connect(func(v):
+					st2.set_value(v)
+					ctl.set_color(target, Color.from_hsv(_mix[0].value, _mix[1].value, _mix[2].value)))
+			ui.extras.add_child(grid)
+	ui.extras.visible = row.get_child_count() > 0
+	if ui.extras.visible:
+		ui.lower.visible = true
+
 # ---------------------------------------------------------------- custom pages
 func _section(text: String) -> Label:
 	var l := Label.new()
@@ -325,6 +392,23 @@ func _section(text: String) -> Label:
 	return l
 
 func _build_body_page() -> void:
+	_section("GENDER")
+	var g := HBoxContainer.new()
+	var grp := ButtonGroup.new()
+	for spec in [["male", "MALE"], ["female", "FEMALE"]]:
+		var b := Button.new()
+		b.text = spec[1]
+		b.icon = Icons.gender(spec[0])
+		b.toggle_mode = true
+		b.button_group = grp
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(0, 26)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.set_pressed_no_signal(ctl.data.gender == spec[0])
+		var gv: String = spec[0]
+		b.pressed.connect(func(): ctl.set_gender(gv))
+		g.add_child(b)
+	ui.custom_area.add_child(g)
 	_section("BODY SHAPE")
 	for spec in [["height", "HEIGHT"], ["width", "WIDTH"], ["depth", "BACK WIDTH"]]:
 		var s := Stepper.new(spec[1])

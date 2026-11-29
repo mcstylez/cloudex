@@ -64,20 +64,20 @@ func _ready() -> void:
 			ctl.set_feature_id("hat", hat)
 			ok(ctl.data.f("hat").id == hat, "hat %s on %s" % [hat, hid])
 	# traits: 40 balanced traits, rules enforced
-	ok(FeatureDB.items("traits").size() == 40, "40 traits")
+	ok(FeatureDB.items("traits").size() == 60, "60 traits")
 	for t in FeatureDB.items("traits"):
 		var st: Dictionary = t.get("stats", {})
 		var bal: int = int(st.get("social", 0)) + int(st.get("drive", 0)) + int(st.get("combat", 0)) + int(st.get("looks", 0)) + int(st.get("health", 0)) - int(st.get("hunger", 0))
 		ok(bal == 0, "trait %s balanced" % t["id"])
 		ok(TraitIcons.icon(t["id"]) != null, "trait icon %s" % t["id"])
-	ctl.panel.show_page(9, 0)
+	ctl.panel.show_page(10, 0)
 	for i in 4:
 		ctl.set_trait(i, "")
 	ctl.set_trait(0, "trait_gay")
 	ok(ctl.data.traits[0] == "trait_gay", "trait set")
 	ok(ctl.panel.trait_slot == 1, "advances to next empty slot")
 	ctl.panel.trait_picker = 1
-	ctl.panel.show_page(9, 0)
+	ctl.panel.show_page(10, 0)
 	ok(ctl.ui.custom_area.get_child_count() >= 3, "trait picker column shows")
 	ctl.set_trait(1, "trait_bi")
 	ok(ctl.data.traits[1] == "", "only one sexuality")

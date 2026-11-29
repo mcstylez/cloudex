@@ -27,6 +27,7 @@ CATEGORIES = [
     {"id": "mind", "name": "Mind", "color": "#b8a0e0", "exclusive": False},
     {"id": "misc", "name": "Misc", "color": "#a0d0a0", "exclusive": False},
     {"id": "ideology", "name": "Ideology", "color": "#e8c070", "exclusive": True},
+    {"id": "quirk", "name": "Quirk", "color": "#f0a070", "exclusive": False},
 ]
 
 # stats: S social, D drive (work), C combat, L looks, Hg hunger (cost), H health, F fertility
@@ -128,12 +129,55 @@ add("ideology", "trait_monarchist", "Monarchist", "Keeps a portrait of the royal
 add("ideology", "trait_chaosist", "Chaosist", "Lives to cause as much chaos as possible. Unplugs the router 'just to see what happens'.",
     [line([[8, 1.5], [8, 14.5]], 1, "#7a40c0"), line([[1.5, 8], [14.5, 8]], 1, "#7a40c0"), line([[3.4, 3.4], [12.6, 12.6]], 1, "#7a40c0"), line([[12.6, 3.4], [3.4, 12.6]], 1, "#7a40c0"), circ(8, 8, 2.4, INK)], S=-2, C=3, H=-1)
 
+# --- quirks: built for funny interactions later (flags drive the gameplay) ---
+add("quirk", "trait_woke", "Woke", "Extremely socially aware. Will gently explain why your breakfast is problematic.",
+    [circ(8, 8, 5.5, "#f2d02c"), circ(6, 7, .8, INK), circ(10, 7, .8, INK), line([[5.5, 10.5], [8, 11.5], [10.5, 10.5]], .7, INK), line([[4, 3.5], [6.5, 4.6]], .8, INK), line([[12, 3.5], [9.5, 4.6]], .8, INK)], S=1, D=1, C=-2, flags=["lectures_others"])
+add("quirk", "trait_animallover", "Animal Lover", "Every animal's best friend. Has never walked past a dog without stopping to say hello.",
+    [circ(8, 9.5, 3.6, "#8a5a2a"), circ(4.4, 5.6, 1.6, "#8a5a2a"), circ(7, 4, 1.6, "#8a5a2a"), circ(9.8, 4, 1.6, "#8a5a2a"), circ(12.2, 5.8, 1.6, "#8a5a2a"), heart(8, 9.4, 3, PINK)], S=1, D=-2, H=1, flags=["befriends_animals"])
+add("quirk", "trait_animalhater", "Animal Hater", "Animals can sense it. Cats hiss, dogs growl and pigeons hold grudges.",
+    [circ(8, 9.5, 3.6, "#8a5a2a"), circ(4.4, 5.6, 1.6, "#8a5a2a"), circ(7, 4, 1.6, "#8a5a2a"), circ(9.8, 4, 1.6, "#8a5a2a"), circ(12.2, 5.8, 1.6, "#8a5a2a"), line([[3, 13], [13, 3]], 1.4, RED)], S=-1, C=2, L=-1, flags=["scares_animals"])
+add("quirk", "trait_treehugger", "Tree Hugger", "Talks to trees and swears they talk back. The calmest person in any forest.",
+    [circ(8, 6, 4.6, GREEN), circ(5, 8, 3, "#2f8a3a"), circ(11, 8, 3, "#2f8a3a"), rect(7, 9, 2, 5, "#8a5a2a"), heart(8, 6, 2.6, PINK)], S=-1, D=-1, H=2, flags=["talks_to_trees"])
+add("quirk", "trait_alien", "Alien Contact", "Was abducted in 2011 and insists the aliens were 'very polite about it'.",
+    [ell(8, 9, 6.5, 2.2, 0, 0, "#9a9aaa"), ell(8, 7, 3.4, 2.6, 0, 0, "#9ae0c0"), circ(8, 6.6, 1.6, "#3ab060"), circ(7.4, 6.2, .5, INK), circ(8.8, 6.2, .5, INK), line([[5, 11], [3, 14]], .7, "#f2d02c"), line([[11, 11], [13, 14]], .7, "#f2d02c")], S=-2, C=1, H=1, flags=["alien_contact"])
+add("quirk", "trait_conspiracy", "Conspiracy Theorist", "Birds aren't real and the moon is a projector. Has the charts to prove it.",
+    [rect(2.5, 3, 11, 10, WHITE), line([[4, 5], [8, 9], [12, 5]], .6, RED), line([[4, 11], [8, 9], [12, 11]], .6, RED), circ(8, 9, 1.1, RED), circ(4, 5, .8, INK), circ(12, 5, .8, INK), circ(4, 11, .8, INK), circ(12, 11, .8, INK)], S=-2, D=2, flags=["spreads_rumours"])
+add("quirk", "trait_drama", "Drama Magnet", "Wherever they go, drama follows. Reality TV producers have them on speed dial.",
+    [ell(5.5, 8, 3.4, 4, 0, 0, WHITE), ell(10.5, 8, 3.4, 4, 0, 0, "#f2d02c"), circ(4.4, 7, .6, INK), circ(6.6, 7, .6, INK), line([[4.4, 10.5], [5.5, 9.6], [6.6, 10.5]], .5, INK), circ(9.4, 7, .6, INK), circ(11.6, 7, .6, INK), line([[9.4, 9.6], [10.5, 10.5], [11.6, 9.6]], .5, INK)], S=2, D=-1, H=-1, flags=["causes_drama"])
+add("quirk", "trait_ghosts", "Ghost Whisperer", "Sees ghosts everywhere. Most of them just want to complain about property prices.",
+    [poly([[4, 14], [4, 7], [5.5, 3.6], [8, 2.5], [10.5, 3.6], [12, 7], [12, 14], [10.5, 12.5], [9, 14], [8, 12.5], [7, 14], [5.5, 12.5]], WHITE), circ(6.6, 7, .8, INK), circ(9.4, 7, .8, INK), ell(8, 9.8, .8, 1.1, 0, 0, INK)], S=-1, C=1, flags=["sees_ghosts"])
+add("quirk", "trait_prankster", "Prankster", "Whoopee cushion in every pocket. Everyone loves them right up until they don't.",
+    [ell(8, 9, 6, 4, 0, 0, PINK), ell(8, 9, 6, 4, 0, .7, INK), poly([[7, 4.5], [9, 4.5], [9.5, 2.5], [6.5, 2.5]], PINK), line([[2, 3], [4, 5]], .6, INK), line([[14, 3], [12, 5]], .6, INK)], S=2, D=-1, L=-1, flags=["pranks_others"])
+add("quirk", "trait_romantic", "Hopeless Romantic", "Falls in love at least twice a day. Has written three poems about the bus driver.",
+    [heart(8, 8.5, 6, RED), line([[2, 13], [14, 3]], .9, GOLD), poly([[13, 2.5], [15, 2], [14.4, 4]], GOLD)], S=1, D=-2, L=1, flags=["falls_in_love"])
+add("quirk", "trait_gymbro", "Gym Bro", "Asks if you even lift. Drinks protein shakes for breakfast, lunch and dinner.",
+    [rect(5.5, 3, 5, 10, "#3a72d8"), rect(5, 2, 6, 2, INK), rect(6.5, 6.5, 3, 3, WHITE)], S=-1, C=2, L=1, Hg=2, flags=["challenges_others"])
+add("quirk", "trait_foodie", "Foodie", "Photographs every meal before eating it. Knows the best taco place in any town.",
+    [poly([[2.5, 10], [13.5, 10], [12, 13.5], [4, 13.5]], WHITE), circ(5.5, 8.5, 2, RED), circ(8.5, 7.6, 2.2, "#f28a1c"), circ(11, 8.6, 1.8, GREEN)], S=1, L=1, Hg=2)
+add("quirk", "trait_gossip", "Gossip", "Knows everybody's secrets and is spectacularly bad at keeping them.",
+    [ell(7, 7, 5.5, 4, 0, 0, WHITE), ell(7, 7, 5.5, 4, 0, .7, INK), poly([[4, 10], [3, 13.5], [7, 10.6]], WHITE), circ(5, 7, .7, INK), circ(7, 7, .7, INK), circ(9, 7, .7, INK)], S=2, D=-2, flags=["spreads_rumours"])
+add("quirk", "trait_cleanfreak", "Clean Freak", "Disinfects the disinfectant. Has strong opinions about shoes indoors.",
+    [rect(5.5, 5, 5, 9, "#7ac8f0"), rect(6.5, 2.5, 3, 2.6, "#3a72d8"), line([[9.5, 3.5], [12.5, 3.5]], .8, "#3a72d8"), star(8, 9.5, 2, .7, 4, WHITE)], S=-2, H=2)
+add("quirk", "trait_nightowl", "Night Owl", "Wide awake at 3am, a zombie at 9am. Raids the fridge at midnight.",
+    [circ(8, 8.5, 5.4, "#8a6a4a"), circ(6, 7.5, 2, WHITE), circ(10, 7.5, 2, WHITE), circ(6, 7.5, 1, INK), circ(10, 7.5, 1, INK), poly([[7.2, 9.6], [8.8, 9.6], [8, 11]], GOLD), poly([[3.5, 4.5], [5, 2], [6, 4.5]], "#8a6a4a"), poly([[10, 4.5], [11, 2], [12.5, 4.5]], "#8a6a4a")], D=1, Hg=1)
+add("quirk", "trait_daredevil", "Daredevil", "Will try any stunt once. Has broken more bones than most people have.",
+    [poly([[2, 13], [7, 3], [9, 7], [14, 2], [10, 13]], "#f28a1c"), poly([[5, 13], [8, 7], [9.5, 10], [11, 13]], "#f2d02c")], C=2, L=1, H=-3, flags=["accepts_dares"])
+add("quirk", "trait_superstitious", "Superstitious", "Never walks under ladders and owns fourteen lucky charms, none of which work.",
+    [heart(5.6, 6, 3.4, GREEN), heart(10.4, 6, 3.4, GREEN), heart(5.6, 10.4, -3.4, GREEN), heart(10.4, 10.4, -3.4, GREEN), line([[8, 8], [9.5, 14]], .8, "#2a6a32")], D=-1, H=1)
+add("quirk", "trait_pirate", "Pirate at Heart", "Says 'arr' completely unironically. Buries their valuables in the back garden.",
+    [poly([[3, 7], [8, 2.5], [13, 7]], INK), circ(8, 10, 4, "#f6d3b3"), ell(6.4, 9.6, 1.4, 1.2, 0, 0, INK), line([[3.5, 8], [12.5, 11]], .5, INK), circ(9.8, 9.6, .6, INK), circ(8, 5, .8, WHITE)], S=1, D=-2, C=1, flags=["hunts_treasure"])
+add("quirk", "trait_detective", "Wannabe Detective", "Investigates everything, including who ate the last yoghurt.",
+    [ring(6.5, 6.5, 4, 1.2, INK), circ(6.5, 6.5, 3.2, "#bfe8ff"), line([[9.4, 9.4], [13.5, 13.5]], 1.8, "#8a5a2a")], S=-1, D=2, C=-1, flags=["investigates"])
+add("quirk", "trait_rockstar", "Rock Star", "Plays air guitar at funerals. Destined for fame, or at least for noise complaints.",
+    [poly([[3, 12], [5, 8], [8, 9], [7, 12], [5, 14]], RED), line([[6, 10.5], [13, 3]], 1, "#8a5a2a"), rect(12, 1.6, 2.4, 2.4, INK), star(12, 11, 2, .8, 5, GOLD)], S=2, D=-2, L=1, H=-1, flags=["plays_music"])
+
 def score(st):
+
     return st.get("social", 0) + st.get("drive", 0) + st.get("combat", 0) + st.get("looks", 0) + st.get("health", 0) - st.get("hunger", 0)
 
 bad = [(t["id"], score(t["stats"])) for t in T if score(t["stats"]) != 0]
 assert not bad, f"unbalanced traits: {bad}"
-assert len(T) == 40, len(T)
+assert len(T) == 60, len(T)
 for t in T:
     words = len(t["desc"].replace(". ", ".|").split("|"))
     assert words <= 3, t["id"]
@@ -147,7 +191,7 @@ out = {
     "categories": CATEGORIES,
     "conflicts": [["trait_strong", "trait_frail"], ["trait_fertile", "trait_infertile"], ["trait_fertile", "trait_monk"], ["trait_fertile", "trait_accident"],
                    ["trait_charming", "trait_shy"], ["trait_lazy", "trait_workaholic"], ["trait_monk", "trait_polygamist"], ["trait_ace", "trait_polygamist"],
-                   ["trait_ironstomach", "trait_metabolism"]],
+                   ["trait_ironstomach", "trait_metabolism"], ["trait_animallover", "trait_animalhater"]],
     "items": T,
 }
 p = pathlib.Path(__file__).resolve().parent.parent / "data" / "feature_definitions" / "traits.json"

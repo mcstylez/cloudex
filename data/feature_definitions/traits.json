@@ -56,6 +56,12 @@
    "name": "Ideology",
    "color": "#e8c070",
    "exclusive": true
+  },
+  {
+   "id": "quirk",
+   "name": "Quirk",
+   "color": "#f0a070",
+   "exclusive": false
   }
  ],
  "conflicts": [
@@ -94,6 +100,10 @@
   [
    "trait_ironstomach",
    "trait_metabolism"
+  ],
+  [
+   "trait_animallover",
+   "trait_animalhater"
   ]
  ],
  "items": [
@@ -2656,6 +2666,1434 @@
     "combat": 3,
     "health": -1
    }
+  },
+  {
+   "id": "trait_woke",
+   "category": "quirk",
+   "name": "Woke",
+   "desc": "Extremely socially aware. Will gently explain why your breakfast is problematic.",
+   "icon": [
+    [
+     "circle",
+     8,
+     8,
+     5.5,
+     "#f2d02c"
+    ],
+    [
+     "circle",
+     6,
+     7,
+     0.8,
+     "ink"
+    ],
+    [
+     "circle",
+     10,
+     7,
+     0.8,
+     "ink"
+    ],
+    [
+     "line",
+     [
+      [
+       5.5,
+       10.5
+      ],
+      [
+       8,
+       11.5
+      ],
+      [
+       10.5,
+       10.5
+      ]
+     ],
+     0.7,
+     "ink"
+    ],
+    [
+     "line",
+     [
+      [
+       4,
+       3.5
+      ],
+      [
+       6.5,
+       4.6
+      ]
+     ],
+     0.8,
+     "ink"
+    ],
+    [
+     "line",
+     [
+      [
+       12,
+       3.5
+      ],
+      [
+       9.5,
+       4.6
+      ]
+     ],
+     0.8,
+     "ink"
+    ]
+   ],
+   "stats": {
+    "social": 1,
+    "drive": 1,
+    "combat": -2
+   },
+   "flags": [
+    "lectures_others"
+   ]
+  },
+  {
+   "id": "trait_animallover",
+   "category": "quirk",
+   "name": "Animal Lover",
+   "desc": "Every animal's best friend. Has never walked past a dog without stopping to say hello.",
+   "icon": [
+    [
+     "circle",
+     8,
+     9.5,
+     3.6,
+     "#8a5a2a"
+    ],
+    [
+     "circle",
+     4.4,
+     5.6,
+     1.6,
+     "#8a5a2a"
+    ],
+    [
+     "circle",
+     7,
+     4,
+     1.6,
+     "#8a5a2a"
+    ],
+    [
+     "circle",
+     9.8,
+     4,
+     1.6,
+     "#8a5a2a"
+    ],
+    [
+     "circle",
+     12.2,
+     5.8,
+     1.6,
+     "#8a5a2a"
+    ],
+    [
+     "heart",
+     8,
+     9.4,
+     3,
+     "#e870a8"
+    ]
+   ],
+   "stats": {
+    "social": 1,
+    "drive": -2,
+    "health": 1
+   },
+   "flags": [
+    "befriends_animals"
+   ]
+  },
+  {
+   "id": "trait_animalhater",
+   "category": "quirk",
+   "name": "Animal Hater",
+   "desc": "Animals can sense it. Cats hiss, dogs growl and pigeons hold grudges.",
+   "icon": [
+    [
+     "circle",
+     8,
+     9.5,
+     3.6,
+     "#8a5a2a"
+    ],
+    [
+     "circle",
+     4.4,
+     5.6,
+     1.6,
+     "#8a5a2a"
+    ],
+    [
+     "circle",
+     7,
+     4,
+     1.6,
+     "#8a5a2a"
+    ],
+    [
+     "circle",
+     9.8,
+     4,
+     1.6,
+     "#8a5a2a"
+    ],
+    [
+     "circle",
+     12.2,
+     5.8,
+     1.6,
+     "#8a5a2a"
+    ],
+    [
+     "line",
+     [
+      [
+       3,
+       13
+      ],
+      [
+       13,
+       3
+      ]
+     ],
+     1.4,
+     "#d8323a"
+    ]
+   ],
+   "stats": {
+    "social": -1,
+    "combat": 2,
+    "looks": -1
+   },
+   "flags": [
+    "scares_animals"
+   ]
+  },
+  {
+   "id": "trait_treehugger",
+   "category": "quirk",
+   "name": "Tree Hugger",
+   "desc": "Talks to trees and swears they talk back. The calmest person in any forest.",
+   "icon": [
+    [
+     "circle",
+     8,
+     6,
+     4.6,
+     "#3a9a4a"
+    ],
+    [
+     "circle",
+     5,
+     8,
+     3,
+     "#2f8a3a"
+    ],
+    [
+     "circle",
+     11,
+     8,
+     3,
+     "#2f8a3a"
+    ],
+    [
+     "rect",
+     7,
+     9,
+     2,
+     5,
+     "#8a5a2a"
+    ],
+    [
+     "heart",
+     8,
+     6,
+     2.6,
+     "#e870a8"
+    ]
+   ],
+   "stats": {
+    "social": -1,
+    "drive": -1,
+    "health": 2
+   },
+   "flags": [
+    "talks_to_trees"
+   ]
+  },
+  {
+   "id": "trait_alien",
+   "category": "quirk",
+   "name": "Alien Contact",
+   "desc": "Was abducted in 2011 and insists the aliens were 'very polite about it'.",
+   "icon": [
+    [
+     "ellipse",
+     8,
+     9,
+     6.5,
+     2.2,
+     0,
+     0,
+     "#9a9aaa"
+    ],
+    [
+     "ellipse",
+     8,
+     7,
+     3.4,
+     2.6,
+     0,
+     0,
+     "#9ae0c0"
+    ],
+    [
+     "circle",
+     8,
+     6.6,
+     1.6,
+     "#3ab060"
+    ],
+    [
+     "circle",
+     7.4,
+     6.2,
+     0.5,
+     "ink"
+    ],
+    [
+     "circle",
+     8.8,
+     6.2,
+     0.5,
+     "ink"
+    ],
+    [
+     "line",
+     [
+      [
+       5,
+       11
+      ],
+      [
+       3,
+       14
+      ]
+     ],
+     0.7,
+     "#f2d02c"
+    ],
+    [
+     "line",
+     [
+      [
+       11,
+       11
+      ],
+      [
+       13,
+       14
+      ]
+     ],
+     0.7,
+     "#f2d02c"
+    ]
+   ],
+   "stats": {
+    "social": -2,
+    "combat": 1,
+    "health": 1
+   },
+   "flags": [
+    "alien_contact"
+   ]
+  },
+  {
+   "id": "trait_conspiracy",
+   "category": "quirk",
+   "name": "Conspiracy Theorist",
+   "desc": "Birds aren't real and the moon is a projector. Has the charts to prove it.",
+   "icon": [
+    [
+     "rect",
+     2.5,
+     3,
+     11,
+     10,
+     "#ffffff"
+    ],
+    [
+     "line",
+     [
+      [
+       4,
+       5
+      ],
+      [
+       8,
+       9
+      ],
+      [
+       12,
+       5
+      ]
+     ],
+     0.6,
+     "#d8323a"
+    ],
+    [
+     "line",
+     [
+      [
+       4,
+       11
+      ],
+      [
+       8,
+       9
+      ],
+      [
+       12,
+       11
+      ]
+     ],
+     0.6,
+     "#d8323a"
+    ],
+    [
+     "circle",
+     8,
+     9,
+     1.1,
+     "#d8323a"
+    ],
+    [
+     "circle",
+     4,
+     5,
+     0.8,
+     "ink"
+    ],
+    [
+     "circle",
+     12,
+     5,
+     0.8,
+     "ink"
+    ],
+    [
+     "circle",
+     4,
+     11,
+     0.8,
+     "ink"
+    ],
+    [
+     "circle",
+     12,
+     11,
+     0.8,
+     "ink"
+    ]
+   ],
+   "stats": {
+    "social": -2,
+    "drive": 2
+   },
+   "flags": [
+    "spreads_rumours"
+   ]
+  },
+  {
+   "id": "trait_drama",
+   "category": "quirk",
+   "name": "Drama Magnet",
+   "desc": "Wherever they go, drama follows. Reality TV producers have them on speed dial.",
+   "icon": [
+    [
+     "ellipse",
+     5.5,
+     8,
+     3.4,
+     4,
+     0,
+     0,
+     "#ffffff"
+    ],
+    [
+     "ellipse",
+     10.5,
+     8,
+     3.4,
+     4,
+     0,
+     0,
+     "#f2d02c"
+    ],
+    [
+     "circle",
+     4.4,
+     7,
+     0.6,
+     "ink"
+    ],
+    [
+     "circle",
+     6.6,
+     7,
+     0.6,
+     "ink"
+    ],
+    [
+     "line",
+     [
+      [
+       4.4,
+       10.5
+      ],
+      [
+       5.5,
+       9.6
+      ],
+      [
+       6.6,
+       10.5
+      ]
+     ],
+     0.5,
+     "ink"
+    ],
+    [
+     "circle",
+     9.4,
+     7,
+     0.6,
+     "ink"
+    ],
+    [
+     "circle",
+     11.6,
+     7,
+     0.6,
+     "ink"
+    ],
+    [
+     "line",
+     [
+      [
+       9.4,
+       9.6
+      ],
+      [
+       10.5,
+       10.5
+      ],
+      [
+       11.6,
+       9.6
+      ]
+     ],
+     0.5,
+     "ink"
+    ]
+   ],
+   "stats": {
+    "social": 2,
+    "drive": -1,
+    "health": -1
+   },
+   "flags": [
+    "causes_drama"
+   ]
+  },
+  {
+   "id": "trait_ghosts",
+   "category": "quirk",
+   "name": "Ghost Whisperer",
+   "desc": "Sees ghosts everywhere. Most of them just want to complain about property prices.",
+   "icon": [
+    [
+     "poly",
+     [
+      [
+       4,
+       14
+      ],
+      [
+       4,
+       7
+      ],
+      [
+       5.5,
+       3.6
+      ],
+      [
+       8,
+       2.5
+      ],
+      [
+       10.5,
+       3.6
+      ],
+      [
+       12,
+       7
+      ],
+      [
+       12,
+       14
+      ],
+      [
+       10.5,
+       12.5
+      ],
+      [
+       9,
+       14
+      ],
+      [
+       8,
+       12.5
+      ],
+      [
+       7,
+       14
+      ],
+      [
+       5.5,
+       12.5
+      ]
+     ],
+     "#ffffff"
+    ],
+    [
+     "circle",
+     6.6,
+     7,
+     0.8,
+     "ink"
+    ],
+    [
+     "circle",
+     9.4,
+     7,
+     0.8,
+     "ink"
+    ],
+    [
+     "ellipse",
+     8,
+     9.8,
+     0.8,
+     1.1,
+     0,
+     0,
+     "ink"
+    ]
+   ],
+   "stats": {
+    "social": -1,
+    "combat": 1
+   },
+   "flags": [
+    "sees_ghosts"
+   ]
+  },
+  {
+   "id": "trait_prankster",
+   "category": "quirk",
+   "name": "Prankster",
+   "desc": "Whoopee cushion in every pocket. Everyone loves them right up until they don't.",
+   "icon": [
+    [
+     "ellipse",
+     8,
+     9,
+     6,
+     4,
+     0,
+     0,
+     "#e870a8"
+    ],
+    [
+     "ellipse",
+     8,
+     9,
+     6,
+     4,
+     0,
+     0.7,
+     "ink"
+    ],
+    [
+     "poly",
+     [
+      [
+       7,
+       4.5
+      ],
+      [
+       9,
+       4.5
+      ],
+      [
+       9.5,
+       2.5
+      ],
+      [
+       6.5,
+       2.5
+      ]
+     ],
+     "#e870a8"
+    ],
+    [
+     "line",
+     [
+      [
+       2,
+       3
+      ],
+      [
+       4,
+       5
+      ]
+     ],
+     0.6,
+     "ink"
+    ],
+    [
+     "line",
+     [
+      [
+       14,
+       3
+      ],
+      [
+       12,
+       5
+      ]
+     ],
+     0.6,
+     "ink"
+    ]
+   ],
+   "stats": {
+    "social": 2,
+    "drive": -1,
+    "looks": -1
+   },
+   "flags": [
+    "pranks_others"
+   ]
+  },
+  {
+   "id": "trait_romantic",
+   "category": "quirk",
+   "name": "Hopeless Romantic",
+   "desc": "Falls in love at least twice a day. Has written three poems about the bus driver.",
+   "icon": [
+    [
+     "heart",
+     8,
+     8.5,
+     6,
+     "#d8323a"
+    ],
+    [
+     "line",
+     [
+      [
+       2,
+       13
+      ],
+      [
+       14,
+       3
+      ]
+     ],
+     0.9,
+     "#e6b52c"
+    ],
+    [
+     "poly",
+     [
+      [
+       13,
+       2.5
+      ],
+      [
+       15,
+       2
+      ],
+      [
+       14.4,
+       4
+      ]
+     ],
+     "#e6b52c"
+    ]
+   ],
+   "stats": {
+    "social": 1,
+    "drive": -2,
+    "looks": 1
+   },
+   "flags": [
+    "falls_in_love"
+   ]
+  },
+  {
+   "id": "trait_gymbro",
+   "category": "quirk",
+   "name": "Gym Bro",
+   "desc": "Asks if you even lift. Drinks protein shakes for breakfast, lunch and dinner.",
+   "icon": [
+    [
+     "rect",
+     5.5,
+     3,
+     5,
+     10,
+     "#3a72d8"
+    ],
+    [
+     "rect",
+     5,
+     2,
+     6,
+     2,
+     "ink"
+    ],
+    [
+     "rect",
+     6.5,
+     6.5,
+     3,
+     3,
+     "#ffffff"
+    ]
+   ],
+   "stats": {
+    "social": -1,
+    "combat": 2,
+    "looks": 1,
+    "hunger": 2
+   },
+   "flags": [
+    "challenges_others"
+   ]
+  },
+  {
+   "id": "trait_foodie",
+   "category": "quirk",
+   "name": "Foodie",
+   "desc": "Photographs every meal before eating it. Knows the best taco place in any town.",
+   "icon": [
+    [
+     "poly",
+     [
+      [
+       2.5,
+       10
+      ],
+      [
+       13.5,
+       10
+      ],
+      [
+       12,
+       13.5
+      ],
+      [
+       4,
+       13.5
+      ]
+     ],
+     "#ffffff"
+    ],
+    [
+     "circle",
+     5.5,
+     8.5,
+     2,
+     "#d8323a"
+    ],
+    [
+     "circle",
+     8.5,
+     7.6,
+     2.2,
+     "#f28a1c"
+    ],
+    [
+     "circle",
+     11,
+     8.6,
+     1.8,
+     "#3a9a4a"
+    ]
+   ],
+   "stats": {
+    "social": 1,
+    "looks": 1,
+    "hunger": 2
+   }
+  },
+  {
+   "id": "trait_gossip",
+   "category": "quirk",
+   "name": "Gossip",
+   "desc": "Knows everybody's secrets and is spectacularly bad at keeping them.",
+   "icon": [
+    [
+     "ellipse",
+     7,
+     7,
+     5.5,
+     4,
+     0,
+     0,
+     "#ffffff"
+    ],
+    [
+     "ellipse",
+     7,
+     7,
+     5.5,
+     4,
+     0,
+     0.7,
+     "ink"
+    ],
+    [
+     "poly",
+     [
+      [
+       4,
+       10
+      ],
+      [
+       3,
+       13.5
+      ],
+      [
+       7,
+       10.6
+      ]
+     ],
+     "#ffffff"
+    ],
+    [
+     "circle",
+     5,
+     7,
+     0.7,
+     "ink"
+    ],
+    [
+     "circle",
+     7,
+     7,
+     0.7,
+     "ink"
+    ],
+    [
+     "circle",
+     9,
+     7,
+     0.7,
+     "ink"
+    ]
+   ],
+   "stats": {
+    "social": 2,
+    "drive": -2
+   },
+   "flags": [
+    "spreads_rumours"
+   ]
+  },
+  {
+   "id": "trait_cleanfreak",
+   "category": "quirk",
+   "name": "Clean Freak",
+   "desc": "Disinfects the disinfectant. Has strong opinions about shoes indoors.",
+   "icon": [
+    [
+     "rect",
+     5.5,
+     5,
+     5,
+     9,
+     "#7ac8f0"
+    ],
+    [
+     "rect",
+     6.5,
+     2.5,
+     3,
+     2.6,
+     "#3a72d8"
+    ],
+    [
+     "line",
+     [
+      [
+       9.5,
+       3.5
+      ],
+      [
+       12.5,
+       3.5
+      ]
+     ],
+     0.8,
+     "#3a72d8"
+    ],
+    [
+     "star",
+     8,
+     9.5,
+     2,
+     0.7,
+     4,
+     "#ffffff"
+    ]
+   ],
+   "stats": {
+    "social": -2,
+    "health": 2
+   }
+  },
+  {
+   "id": "trait_nightowl",
+   "category": "quirk",
+   "name": "Night Owl",
+   "desc": "Wide awake at 3am, a zombie at 9am. Raids the fridge at midnight.",
+   "icon": [
+    [
+     "circle",
+     8,
+     8.5,
+     5.4,
+     "#8a6a4a"
+    ],
+    [
+     "circle",
+     6,
+     7.5,
+     2,
+     "#ffffff"
+    ],
+    [
+     "circle",
+     10,
+     7.5,
+     2,
+     "#ffffff"
+    ],
+    [
+     "circle",
+     6,
+     7.5,
+     1,
+     "ink"
+    ],
+    [
+     "circle",
+     10,
+     7.5,
+     1,
+     "ink"
+    ],
+    [
+     "poly",
+     [
+      [
+       7.2,
+       9.6
+      ],
+      [
+       8.8,
+       9.6
+      ],
+      [
+       8,
+       11
+      ]
+     ],
+     "#e6b52c"
+    ],
+    [
+     "poly",
+     [
+      [
+       3.5,
+       4.5
+      ],
+      [
+       5,
+       2
+      ],
+      [
+       6,
+       4.5
+      ]
+     ],
+     "#8a6a4a"
+    ],
+    [
+     "poly",
+     [
+      [
+       10,
+       4.5
+      ],
+      [
+       11,
+       2
+      ],
+      [
+       12.5,
+       4.5
+      ]
+     ],
+     "#8a6a4a"
+    ]
+   ],
+   "stats": {
+    "drive": 1,
+    "hunger": 1
+   }
+  },
+  {
+   "id": "trait_daredevil",
+   "category": "quirk",
+   "name": "Daredevil",
+   "desc": "Will try any stunt once. Has broken more bones than most people have.",
+   "icon": [
+    [
+     "poly",
+     [
+      [
+       2,
+       13
+      ],
+      [
+       7,
+       3
+      ],
+      [
+       9,
+       7
+      ],
+      [
+       14,
+       2
+      ],
+      [
+       10,
+       13
+      ]
+     ],
+     "#f28a1c"
+    ],
+    [
+     "poly",
+     [
+      [
+       5,
+       13
+      ],
+      [
+       8,
+       7
+      ],
+      [
+       9.5,
+       10
+      ],
+      [
+       11,
+       13
+      ]
+     ],
+     "#f2d02c"
+    ]
+   ],
+   "stats": {
+    "combat": 2,
+    "looks": 1,
+    "health": -3
+   },
+   "flags": [
+    "accepts_dares"
+   ]
+  },
+  {
+   "id": "trait_superstitious",
+   "category": "quirk",
+   "name": "Superstitious",
+   "desc": "Never walks under ladders and owns fourteen lucky charms, none of which work.",
+   "icon": [
+    [
+     "heart",
+     5.6,
+     6,
+     3.4,
+     "#3a9a4a"
+    ],
+    [
+     "heart",
+     10.4,
+     6,
+     3.4,
+     "#3a9a4a"
+    ],
+    [
+     "heart",
+     5.6,
+     10.4,
+     -3.4,
+     "#3a9a4a"
+    ],
+    [
+     "heart",
+     10.4,
+     10.4,
+     -3.4,
+     "#3a9a4a"
+    ],
+    [
+     "line",
+     [
+      [
+       8,
+       8
+      ],
+      [
+       9.5,
+       14
+      ]
+     ],
+     0.8,
+     "#2a6a32"
+    ]
+   ],
+   "stats": {
+    "drive": -1,
+    "health": 1
+   }
+  },
+  {
+   "id": "trait_pirate",
+   "category": "quirk",
+   "name": "Pirate at Heart",
+   "desc": "Says 'arr' completely unironically. Buries their valuables in the back garden.",
+   "icon": [
+    [
+     "poly",
+     [
+      [
+       3,
+       7
+      ],
+      [
+       8,
+       2.5
+      ],
+      [
+       13,
+       7
+      ]
+     ],
+     "ink"
+    ],
+    [
+     "circle",
+     8,
+     10,
+     4,
+     "#f6d3b3"
+    ],
+    [
+     "ellipse",
+     6.4,
+     9.6,
+     1.4,
+     1.2,
+     0,
+     0,
+     "ink"
+    ],
+    [
+     "line",
+     [
+      [
+       3.5,
+       8
+      ],
+      [
+       12.5,
+       11
+      ]
+     ],
+     0.5,
+     "ink"
+    ],
+    [
+     "circle",
+     9.8,
+     9.6,
+     0.6,
+     "ink"
+    ],
+    [
+     "circle",
+     8,
+     5,
+     0.8,
+     "#ffffff"
+    ]
+   ],
+   "stats": {
+    "social": 1,
+    "drive": -2,
+    "combat": 1
+   },
+   "flags": [
+    "hunts_treasure"
+   ]
+  },
+  {
+   "id": "trait_detective",
+   "category": "quirk",
+   "name": "Wannabe Detective",
+   "desc": "Investigates everything, including who ate the last yoghurt.",
+   "icon": [
+    [
+     "ring",
+     6.5,
+     6.5,
+     4,
+     1.2,
+     "ink"
+    ],
+    [
+     "circle",
+     6.5,
+     6.5,
+     3.2,
+     "#bfe8ff"
+    ],
+    [
+     "line",
+     [
+      [
+       9.4,
+       9.4
+      ],
+      [
+       13.5,
+       13.5
+      ]
+     ],
+     1.8,
+     "#8a5a2a"
+    ]
+   ],
+   "stats": {
+    "social": -1,
+    "drive": 2,
+    "combat": -1
+   },
+   "flags": [
+    "investigates"
+   ]
+  },
+  {
+   "id": "trait_rockstar",
+   "category": "quirk",
+   "name": "Rock Star",
+   "desc": "Plays air guitar at funerals. Destined for fame, or at least for noise complaints.",
+   "icon": [
+    [
+     "poly",
+     [
+      [
+       3,
+       12
+      ],
+      [
+       5,
+       8
+      ],
+      [
+       8,
+       9
+      ],
+      [
+       7,
+       12
+      ],
+      [
+       5,
+       14
+      ]
+     ],
+     "#d8323a"
+    ],
+    [
+     "line",
+     [
+      [
+       6,
+       10.5
+      ],
+      [
+       13,
+       3
+      ]
+     ],
+     1,
+     "#8a5a2a"
+    ],
+    [
+     "rect",
+     12,
+     1.6,
+     2.4,
+     2.4,
+     "ink"
+    ],
+    [
+     "star",
+     12,
+     11,
+     2,
+     0.8,
+     5,
+     "#e6b52c"
+    ]
+   ],
+   "stats": {
+    "social": 2,
+    "drive": -2,
+    "looks": 1,
+    "health": -1
+   },
+   "flags": [
+    "plays_music"
+   ]
   }
  ]
 }

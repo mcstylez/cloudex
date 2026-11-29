@@ -11,6 +11,7 @@ const SLOTS := {
 	"nose": "noses", "mouth": "mouths", "glasses": "glasses", "mustache": "mustaches",
 	"beard": "beards", "mole": "moles", "cheeks": "cheeks",
 	"top": "tops", "bottom": "bottoms", "hat": "hats", "tattoo": "tattoos", "markings": "markings",
+	"backpack": "backpacks", "weapon": "weapons", "pet": "pets",
 }
 
 const DEFAULT_COLORS := {
@@ -18,11 +19,15 @@ const DEFAULT_COLORS := {
 	"nose": "#000000", "mouth": "#1a1412", "glasses": "#1b1512", "mustache": "#c47a1e",
 	"beard": "#c47a1e", "mole": "#000000", "cheeks": "#000000",
 	"top": "#f4f4ee", "bottom": "#2a2a30", "hat": "#e0302a", "tattoo": "#1e2a4a", "markings": "#e0302a",
+	"backpack": "#e0302a", "weapon": "#2a50c0", "pet": "#f28a1c",
 }
-const DEFAULT_COLORS2 := {"top": "#2a50c0", "bottom": "#7a4a22", "hat": "#f4f4ee"}
+const DEFAULT_COLORS2 := {"top": "#2a50c0", "bottom": "#7a4a22", "hat": "#f4f4ee", "backpack": "#f2d02c", "weapon": "#f2d02c"}
+const GENDERS := ["male", "female"]
 
 @export var uid: String = ""
 @export var character_name: String = ""
+## "male" or "female" (always one of the two)
+@export var gender: String = "male"
 @export var created: int = 0
 @export var modified: int = 0
 ## feature slots (see SLOTS); head.color is the skin tone
@@ -85,6 +90,7 @@ func to_dict() -> Dictionary:
 		"version": VERSION,
 		"uid": uid,
 		"name": character_name,
+		"gender": gender,
 		"created": created,
 		"modified": modified,
 		"features": fd,
@@ -102,6 +108,7 @@ static func from_dict(d: Dictionary) -> CharacterData:
 	if c.uid == "":
 		c.uid = _new_uid()
 	c.character_name = str(d.get("name", "")).left(16)
+	c.gender = str(d.get("gender", "male")) if str(d.get("gender", "male")) in GENDERS else "male"
 	c.created = int(d.get("created", c.created))
 	c.modified = int(d.get("modified", 0))
 	var fd: Dictionary = d.get("features", {}) if typeof(d.get("features")) == TYPE_DICTIONARY else {}
@@ -146,6 +153,17 @@ static func random(rng: RandomNumberGenerator) -> CharacterData:
 	c.f("beard").color = hc
 	c.f("eyes").color = pick.call("eyes")
 	c.f("hair").flip = rng.randf() < 0.5
+	c.gender = GENDERS[rng.randi() % 2]
+	if rng.randf() < 0.3:
+		var pets := FeatureDB.ids("pets")
+		c.f("pet").id = pets[1 + rng.randi() % (pets.size() - 1)]
+		c.f("pet").color = pick.call("pets")
+	if rng.randf() < 0.3:
+		var ws := FeatureDB.ids("weapons")
+		c.f("weapon").id = ws[1 + rng.randi() % (ws.size() - 1)]
+	if rng.randf() < 0.3:
+		var bp := FeatureDB.ids("backpacks")
+		c.f("backpack").id = bp[1 + rng.randi() % (bp.size() - 1)]
 	c.f("eyes").asym = rng.randi_range(-2, 2)
 	c.f("eyebrows").asym = rng.randi_range(-3, 3)
 	c.f("mouth").rot = rng.randi_range(-1, 1)

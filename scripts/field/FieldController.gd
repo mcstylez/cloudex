@@ -84,7 +84,16 @@ func _spawn(d: CharacterData, i: int) -> void:
 	var w := FieldWalker.new()
 	w.name = "Walker"
 	ch.add_child(w)
-	w.setup(ch, d, AREA, i * 7919 + 13)
+	w.setup(ch, d, AREA, i * 7919 + 13, camera.global_position)
+	# pets walk on their own: move them out of the character into the world
+	var pet := ch.get_node_or_null("Pet")
+	if pet:
+		var gt: Transform3D = pet.global_transform
+		ch.remove_child(pet)
+		add_child(pet)
+		pet.global_transform = gt
+		pet.set_meta("follow", true)
+		w.pet = pet
 	body.set_meta("walker", w)
 	walkers.append(w)
 
@@ -174,8 +183,15 @@ func _open_card(w: FieldWalker) -> void:
 	vb.add_child(name_l)
 	var top := FeatureDB.get_def("tops", d.f("top").id)
 	var info := Label.new()
-	info.text = "Wearing: %s\\nHair: %s" % [top.get("name", "?"), FeatureDB.get_def("hairstyles", d.f("hair").id).get("name", "?")]
-	info.text = info.text.replace("\\n", "\n")
+	var lines := ["%s, wearing: %s" % [d.gender.capitalize(), top.get("name", "?")]]
+	var hat := FeatureDB.get_def("hats", d.f("hat").id)
+	lines.append(("Hat: " + String(hat.get("name", ""))) if hat.get("kind", "none") != "none" else "Hair: " + String(FeatureDB.get_def("hairstyles", d.f("hair").id).get("name", "?")))
+	for spec in [["pet", "pets", "Pet"], ["weapon", "weapons", "Carries"], ["backpack", "backpacks", "Backpack"]]:
+		var gd := FeatureDB.get_def(spec[1], d.f(spec[0]).id)
+		if gd.get("kind", "none") != "none":
+			lines.append("%s: %s" % [spec[2], gd.get("name", "")])
+	info.text = "\n".join(lines)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(info)
 	var any := false
 	for id in d.traits:

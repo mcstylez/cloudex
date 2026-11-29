@@ -33,6 +33,14 @@
     {"id": "hair_cropfringe", "name": "Crop Fringe", "line": [0.42, 0.4, 0.52, 0.6, 0.64], "vol": 0.07, "crown": 0.05, "zig": 0.06, "ridge": 0.35, "part": 0.08, "sweep": 0.55},
     {"id": "hair_curlytop", "name": "Curly Top", "line": [0.3, 0.4, 0.5, 0.58, 0.62], "vol": 0.025, "crown": 0.0, "zig": 0.0, "ridge": 0.0, "extras": [{"type": "curls", "count": 22, "r": 0.15, "t_max": 0.34, "lift": 0.02}]},
     {"id": "hair_fluffy", "name": "Fluffy", "line": [0.4, 0.46, 0.58, 0.68, 0.72], "vol": 0.13, "crown": 0.09, "zig": 0.07, "ridge": 0.55, "mess": 0.03, "sweep": 0.1},
-    {"id": "hair_puffback", "name": "Back Puff", "line": [0.3, 0.4, 0.5, 0.56, 0.58], "vol": 0.05, "crown": 0.03, "zig": 0.02, "ridge": 0.1, "extras": [{"type": "bun", "t": 0.42, "theta": 3.14159, "r": 0.27}, {"type": "curls", "count": 10, "r": 0.12, "t_max": 0.2, "lift": 0.0}]}
+    {"id": "hair_puffback", "name": "Back Puff", "line": [0.3, 0.4, 0.5, 0.56, 0.58], "vol": 0.05, "crown": 0.03, "zig": 0.02, "ridge": 0.1, "extras": [{"type": "bun", "t": 0.42, "theta": 3.14159, "r": 0.27}, {"type": "curls", "count": 10, "r": 0.12, "t_max": 0.2, "lift": 0.0}]},
+    {"id": "hair_mullet", "name": "Mullet", "line": [0.34, 0.42, 0.55, 0.95, 1.08], "vol": 0.08, "crown": 0.05, "zig": 0.07, "ridge": 0.35, "mess": 0.02},
+    {"id": "hair_quiff", "name": "Quiff", "line": [0.2, 0.36, 0.5, 0.58, 0.62], "vol": 0.07, "crown": 0.16, "zig": 0.04, "ridge": 0.3, "sweep": -0.35},
+    {"id": "hair_undercut", "name": "Undercut", "line": [0.33, 0.34, 0.36, 0.4, 0.44], "vol": 0.09, "crown": 0.07, "zig": 0.05, "ridge": 0.3, "sweep": 0.3, "part": 0.08},
+    {"id": "hair_braids", "name": "Long Braids", "line": [0.32, 0.42, 0.5, 0.56, 0.58], "vol": 0.06, "crown": 0.03, "zig": 0.02, "ridge": 0.1, "extras": [{"type": "pigtails", "t": 0.42, "len": 1.6, "r": 0.12}]},
+    {"id": "hair_dreads", "name": "Locs", "line": [0.34, 0.46, 1.1, 1.2, 1.25], "vol": 0.1, "crown": 0.05, "zig": 0.12, "ridge": 0.9, "mess": 0.05},
+    {"id": "hair_pompadour", "name": "Pompadour", "line": [0.18, 0.34, 0.48, 0.56, 0.6], "vol": 0.08, "crown": 0.2, "zig": 0.02, "ridge": 0.2, "sweep": -0.6},
+    {"id": "hair_highpony", "name": "High Ponytail", "line": [0.24, 0.36, 0.48, 0.54, 0.56], "vol": 0.05, "crown": 0.03, "zig": 0.02, "ridge": 0.1, "extras": [{"type": "ponytail", "t": 0.2, "len": 1.7, "r": 0.18}]},
+    {"id": "hair_afropuffs", "name": "Afro Puffs", "line": [0.3, 0.42, 0.5, 0.56, 0.58], "vol": 0.05, "crown": 0.02, "zig": 0.01, "ridge": 0.1, "extras": [{"type": "bun", "t": 0.2, "theta": 1.25, "r": 0.34}, {"type": "bun", "t": 0.2, "theta": -1.25, "r": 0.34}]}
   ]
 }
