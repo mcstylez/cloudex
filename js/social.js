@@ -23,7 +23,8 @@ function fame() {
   const o = S.pol && S.pol.office;
   const pol = o ? (o.key === 'china' ? o.rank * 11 : { council: 5, mayor: 22, regional: 32, legis: 28, minister: 48, head: 85 }[o.key] || 0) : 0;
   const act = S.job && ['actor', 'musician'].includes(S.job.career) ? [5, 20, 45, 75][S.job.level] || 0 : 0;
-  return Math.max(social, pol, act);
+  const cult = S.cult && S.cult.followers > 0 ? clamp(Math.round(Math.log10(S.cult.followers + 1) * 22 - 12)) : 0;
+  return Math.max(social, pol, act, cult);
 }
 function socialInit() { if (!S.social) S.social = { yearEarned: 0 }; }
 

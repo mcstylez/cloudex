@@ -31,7 +31,13 @@ function myParty() { return S.pol.party ? partyByName(S.pol.party) : null; }
 
 function polInit() {
   if (!S.pol) S.pol = { party: null, rep: 0, funds: 0, office: null, cand: null, leader: false, camp: 0, scandal: 0, guanxi: 0, history: [], bribes: 0, debated: false };
+  if (S.pol.enabled === undefined) S.pol.enabled = !!(S.pol.party || S.pol.office || S.pol.cand || (S.pol.history && S.pol.history.length));
   if (!S.nation || S.nation.country !== S.country) initNation();
+}
+function enterPolitics() {
+  polInit(); if (S.pol.enabled) return;
+  S.pol.enabled = true;
+  log('I started taking a serious interest in politics.');
 }
 function initNation() {
   const p = P();
@@ -208,7 +214,7 @@ function endCampaign() { S.pol.cand = null; S.pol.camp = 0; S.pol.debated = fals
 function localElection() {
   const pl = S.pol, n = S.nation;
   const mine = pl.cand && ['council', 'mayor', 'regional'].includes(pl.cand.office) ? pl.cand.office : (pl.office && ['council', 'mayor', 'regional'].includes(pl.office.key) && !pl.office.retiring ? pl.office.key : null);
-  runLocal(!!mine);
+  runLocal(true);
   if (!mine) { if (pl.office && pl.office.retiring && ['council', 'mayor', 'regional'].includes(pl.office.key)) loseOffice('I retired from local politics.'); return; }
   if (mine === 'council') {
     const won = chance(clamp(0.35 + personalBonus(pl.office && pl.office.key === 'council') / 40 + (pl.party ? 0.1 : 0), 0.05, 0.92));
@@ -231,7 +237,10 @@ function localElection() {
 
 function nationalElection() {
   const p = P(), n = S.nation, pl = S.pol;
+  if (pl.office && pl.office.retiring && (['legis', 'minister'].includes(pl.office.key) || (pl.office.key === 'head' && p.headMode === 'parliament'))) loseOffice('I retired from national politics.');
   const running = (pl.cand && pl.cand.office === 'legis') || (pl.office && ['legis', 'minister', 'head'].includes(pl.office.key) && p.headMode === 'parliament' && !pl.office.retiring) || (pl.office && ['legis', 'minister'].includes(pl.office.key) && !pl.office.retiring);
+  // in presidential systems, a legislative election only matters if you're on the ballot
+  if (!running && p.headMode !== 'parliament') { runNational(true); return; }
   let personal = '';
   if (running) {
     if (p.elec === 'pr') {
@@ -316,7 +325,7 @@ function headElection() {
 /* ---------- pressure on the opposition (dominant-party states) ---------- */
 function pressureCheck() {
   const pl = S.pol, p = P();
-  if (!pl.party || pl.party === p.parties[0][0] || pl.rep < 30 || S.jail) return;
+  if (!pl.enabled || !pl.party || pl.party === p.parties[0][0] || pl.rep < 30 || S.jail) return;
   if (!chance(p.flags.includes('dominant') ? 0.12 : 0.05)) return;
   modal({ emoji: '🚨', title: 'Knock at the Door', text: `Police raided your ${partyByName(pl.party).short} office and are asking questions about "extremism".`, options: [
     { label: 'Stand firm', fn: () => { pl.rep = clamp(pl.rep + 12); if (chance(0.45)) return goToJail(rand(1, 4), 'Extremism (political charges)', 'I refused to back down. '); return 'I refused to back down, and the charges were quietly dropped.'; } },
@@ -679,3 +688,8 @@ function mapSheet() {
   items.push({ html: `<p class="muted small">Showing districts around ${countryOf().cities.length} major cities. All ${P().seats} seats are simulated in national totals.</p>` });
   return items;
 }
+
+EVENTS.push({ id: 'polinterest', min: 15, max: 50, once: true, w: 0.5, cond: () => S.pol && !S.pol.enabled, emoji: '🏛️', title: 'Political Spark',
+  text: 'A friendly volunteer from a local political party invites you to their next meeting.', options: [
+  { label: 'Check it out', fn: () => { enterPolitics(); return 'I went to a political meeting and caught the bug. Politics is now on my radar. (Find it under Activities.)'; } },
+  { label: 'Not interested', fn: () => 'I turned down an invitation to a political meeting.' } ] });

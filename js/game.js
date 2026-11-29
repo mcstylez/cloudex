@@ -93,7 +93,7 @@ function baseLife(o) {
     stats: { happy: rand(70, 100), health: rand(80, 100), smarts: rand(5, 100), looks: rand(5, 100) },
     karma: 50, money: 0, loans: 0,
     edu: { level: 0, current: null, year: 0, major: null, gradType: null, fund: null, degrees: [], majors: [], grads: [], dropped: false, exams: [], examScore: null, uni: null, prestige: 0, tuition: 0 },
-    app: o.app || randomAppearance(o.gender, o.country), prison: null, pol: null, nation: null, social: null, fugitive: false, fugitiveLeft: 0,
+    app: o.app || randomAppearance(o.gender, o.country), prison: null, pol: null, nation: null, social: null, cult: null, cultLegacy: null, fugitive: false, fugitiveLeft: 0,
     job: null, jobs: [], retired: false, pension: 0,
     jail: 0, record: [], crimes: 0, diseases: [], rels: [], assets: [], log: [], nextId: 1,
     flags: {}, yearActs: {}, pregnant: false, license: false, cause: null, generation: 1, lineage: [],
@@ -146,6 +146,7 @@ function ageUp() {
   yearMilestones();
   yearPolitics();
   yearLaws();
+  if (S.alive) yearCult();
   if (S.alive) checkDeath();
   if (S.alive) yearEvents();
   render(); save();
@@ -757,6 +758,8 @@ function ribbon() {
   if (S.age < 18) return ['🥀', 'Short-Lived'];
   if (nw >= 10000000) return ['💰', 'Rich'];
   if (S.pol && S.pol.history.some(h => h.startsWith(POL[S.country].head) || h.startsWith('General Secretary'))) return ['🏛️', 'Head of State'];
+  if (S.cultLegacy && S.cultLegacy.how === 'siege') return ['🕯️', 'Doomed Prophet'];
+  if ((S.cult && S.cult.peak >= 500) || (S.cultLegacy && S.cultLegacy.peak >= 500)) return ['🔮', 'Cult Leader'];
   if (S.pol && S.pol.history.length >= 2) return ['🗳️', 'Politician'];
   if (S.social && totalFollowers() >= 1000000) return ['🤳', 'Influencer'];
   if (S.fugitive) return ['🕵️', 'Outlaw'];
@@ -953,8 +956,9 @@ function activitiesSheet() {
   const a = S.age, items = [];
   if (S.jail > 0) return prisonSheet();
   items.push({ h: 'Public Life' });
-  items.push({ icon: '🏛️', title: 'Politics', sub: S.pol && S.pol.office ? S.pol.office.title : `${POL[S.country].head} · ${POL[S.country].legis}`, fn: () => openSheet('Politics', politicsSheet) });
+  if (S.pol && S.pol.enabled) items.push({ icon: '🏛️', title: 'Politics', sub: S.pol.office ? S.pol.office.title : `${POL[S.country].head} · ${POL[S.country].legis}`, fn: () => openSheet('Politics', politicsSheet) });
   items.push({ icon: '📱', title: 'Social Media', sub: S.age < 13 ? 'Opens at 13' : `Fame ${fame()}% · ${compact(S.social ? totalFollowers() : 0)} followers`, fn: () => openSheet('Social Media', socialSheet) });
+  if (a >= 18) items.push({ icon: '🔮', title: 'Cult (DLC)', sub: S.cult ? `${S.cult.name} · ${compact(S.cult.followers)} followers` : 'Found your own commune', fn: () => openSheet('Cult', cultSheet) });
   if (a < 3) return items.concat([{ html: '<div class="big">🍼</div><p>You\'re just a baby! Age up to unlock more activities.</p>' }]);
   if (S.fugitive) items.push({ html: '<div class="big">🕵️</div><p>You are a <b>fugitive</b>. The police are looking for you, and every year there\'s a chance they find you.</p>' }, { icon: '🙋', title: 'Turn yourself in', sub: 'A shorter sentence than getting caught', fn: () => confirmThen('Turn yourself in to the police?', () => { turnSelfIn(); return null; }) });
   items.push({ h: 'Mind & Body' });
@@ -1098,6 +1102,7 @@ function profileSheet() {
   if (S.fugitive) rows.push(['Status', 'Fugitive']);
   rows.push(['Fame', `${fame()}%`]);
   if (S.pol && S.pol.party) rows.push(['Political party', S.pol.party]);
+  if (S.cult) rows.push(['Cult', `${S.cult.name} (${compact(S.cult.followers)} followers)`]);
   if (S.pol && S.pol.history.length) rows.push(['Political career', S.pol.history.join(' → ')]);
   const items = [{ html: `<div class="big">${avatarSVG(S, 110)}</div><div class="ctitle">${esc(S.first + ' ' + S.last)}</div>` + rows.map(([k, v]) => `<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`).join('') }];
   if (S.lineage.length) { items.push({ h: 'Family Tree' }); S.lineage.forEach((l, i) => items.push({ icon: l.ribbon ? l.ribbon[0] : '🪦', title: l.name, sub: `Generation ${i + 1} • Died at ${l.age} from ${l.cause}` })); }
@@ -1106,6 +1111,7 @@ function profileSheet() {
 function menuSheet() {
   return [
     { icon: '👤', title: 'Profile', fn: () => openSheet('Profile', profileSheet) },
+    S.pol && !S.pol.enabled && S.age >= 14 ? { icon: '🏛️', title: 'Get into politics', sub: 'Unlock parties, elections and laws', fn: () => confirmThen('Take up politics? Parties, campaigns and offices will appear under Activities.', () => { enterPolitics(); return null; }) } : null,
     { icon: '🌱', title: 'Start a new life', fn: () => confirmThen('Abandon this life and start over?', () => { closeSheet(); showStart(); return null; }) },
     { icon: '❓', title: 'How to play', fn: () => openSheet('How to Play', () => [{ html: `<p>Press the big green <b>Age</b> button to live another year. Random events will pop up — your choices shape your life.</p><p><b>Occupation</b>: school, university, jobs and promotions.<br><b>Assets</b>: buy homes and cars, manage debt.<br><b>Relationships</b>: family, love, kids, friends and pets.<br><b>Activities</b>: improve your stats, see the doctor, gamble, travel, or turn to crime.</p><p>Keep an eye on your four stats. If your health hits zero... well. When you die, you can continue as one of your children.</p><p class="muted">Your life is saved automatically in this browser.</p>` }]) }
   ];
@@ -1121,6 +1127,7 @@ function occupationLabel() {
   if (!S.alive) return 'Deceased';
   if (S.jail > 0) return 'Prisoner';
   if (S.fugitive && !S.job) return 'Fugitive';
+  if (S.cult && !S.job) return S.cult.title;
   if (S.pol && S.pol.office && S.pol.office.key !== 'council' && !(S.pol.office.key === 'china' && S.pol.office.rank === 0)) return S.pol.office.title;
   if (!S.job && !S.edu.current && S.social && S.social.yearEarned >= 15000) return 'Content Creator';
   if (S.job) return S.job.title;
@@ -1229,7 +1236,8 @@ function showDeath() {
     `Children: ${kidsAll.length ? kidsAll.map(k => k.first).join(', ') : 'None'}`,
     S.record.length ? `Criminal record: ${S.record.join(', ')}` : 'Clean criminal record',
     S.pol && S.pol.history.length ? `Political career: ${S.pol.history.join(' → ')}` : null,
-    S.social && totalFollowers() ? `Social media: ${compact(totalFollowers())} followers` : null
+    S.social && totalFollowers() ? `Social media: ${compact(totalFollowers())} followers` : null,
+    S.cult ? `Cult: ${S.cult.name} (${compact(S.cult.followers)} followers)` : S.cultLegacy ? `Founded the cult ${S.cultLegacy.name} (peak ${compact(S.cultLegacy.peak)} followers, ${S.cultLegacy.how === 'siege' ? 'ended in a police siege' : S.cultLegacy.how})` : null
   ].filter(Boolean);
   const hs = heirs();
   scr.innerHTML = `<div class="death">

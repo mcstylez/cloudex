@@ -1804,7 +1804,13 @@ function myParty() { return S.pol.party ? partyByName(S.pol.party) : null; }
 
 function polInit() {
   if (!S.pol) S.pol = { party: null, rep: 0, funds: 0, office: null, cand: null, leader: false, camp: 0, scandal: 0, guanxi: 0, history: [], bribes: 0, debated: false };
+  if (S.pol.enabled === undefined) S.pol.enabled = !!(S.pol.party || S.pol.office || S.pol.cand || (S.pol.history && S.pol.history.length));
   if (!S.nation || S.nation.country !== S.country) initNation();
+}
+function enterPolitics() {
+  polInit(); if (S.pol.enabled) return;
+  S.pol.enabled = true;
+  log('I started taking a serious interest in politics.');
 }
 function initNation() {
   const p = P();
@@ -1981,7 +1987,7 @@ function endCampaign() { S.pol.cand = null; S.pol.camp = 0; S.pol.debated = fals
 function localElection() {
   const pl = S.pol, n = S.nation;
   const mine = pl.cand && ['council', 'mayor', 'regional'].includes(pl.cand.office) ? pl.cand.office : (pl.office && ['council', 'mayor', 'regional'].includes(pl.office.key) && !pl.office.retiring ? pl.office.key : null);
-  runLocal(!!mine);
+  runLocal(true);
   if (!mine) { if (pl.office && pl.office.retiring && ['council', 'mayor', 'regional'].includes(pl.office.key)) loseOffice('I retired from local politics.'); return; }
   if (mine === 'council') {
     const won = chance(clamp(0.35 + personalBonus(pl.office && pl.office.key === 'council') / 40 + (pl.party ? 0.1 : 0), 0.05, 0.92));
@@ -2004,7 +2010,10 @@ function localElection() {
 
 function nationalElection() {
   const p = P(), n = S.nation, pl = S.pol;
+  if (pl.office && pl.office.retiring && (['legis', 'minister'].includes(pl.office.key) || (pl.office.key === 'head' && p.headMode === 'parliament'))) loseOffice('I retired from national politics.');
   const running = (pl.cand && pl.cand.office === 'legis') || (pl.office && ['legis', 'minister', 'head'].includes(pl.office.key) && p.headMode === 'parliament' && !pl.office.retiring) || (pl.office && ['legis', 'minister'].includes(pl.office.key) && !pl.office.retiring);
+  // in presidential systems, a legislative election only matters if you're on the ballot
+  if (!running && p.headMode !== 'parliament') { runNational(true); return; }
   let personal = '';
   if (running) {
     if (p.elec === 'pr') {
@@ -2089,7 +2098,7 @@ function headElection() {
 /* ---------- pressure on the opposition (dominant-party states) ---------- */
 function pressureCheck() {
   const pl = S.pol, p = P();
-  if (!pl.party || pl.party === p.parties[0][0] || pl.rep < 30 || S.jail) return;
+  if (!pl.enabled || !pl.party || pl.party === p.parties[0][0] || pl.rep < 30 || S.jail) return;
   if (!chance(p.flags.includes('dominant') ? 0.12 : 0.05)) return;
   modal({ emoji: '🚨', title: 'Knock at the Door', text: `Police raided your ${partyByName(pl.party).short} office and are asking questions about "extremism".`, options: [
     { label: 'Stand firm', fn: () => { pl.rep = clamp(pl.rep + 12); if (chance(0.45)) return goToJail(rand(1, 4), 'Extremism (political charges)', 'I refused to back down. '); return 'I refused to back down, and the charges were quietly dropped.'; } },
@@ -2453,6 +2462,11 @@ function mapSheet() {
   return items;
 }
 
+EVENTS.push({ id: 'polinterest', min: 15, max: 50, once: true, w: 0.5, cond: () => S.pol && !S.pol.enabled, emoji: '🏛️', title: 'Political Spark',
+  text: 'A friendly volunteer from a local political party invites you to their next meeting.', options: [
+  { label: 'Check it out', fn: () => { enterPolitics(); return 'I went to a political meeting and caught the bug. Politics is now on my radar. (Find it under Activities.)'; } },
+  { label: 'Not interested', fn: () => 'I turned down an invitation to a political meeting.' } ] });
+
 'use strict';
 /* ================= Social media =================
    Each platform plays differently:
@@ -2478,7 +2492,8 @@ function fame() {
   const o = S.pol && S.pol.office;
   const pol = o ? (o.key === 'china' ? o.rank * 11 : { council: 5, mayor: 22, regional: 32, legis: 28, minister: 48, head: 85 }[o.key] || 0) : 0;
   const act = S.job && ['actor', 'musician'].includes(S.job.career) ? [5, 20, 45, 75][S.job.level] || 0 : 0;
-  return Math.max(social, pol, act);
+  const cult = S.cult && S.cult.followers > 0 ? clamp(Math.round(Math.log10(S.cult.followers + 1) * 22 - 12)) : 0;
+  return Math.max(social, pol, act, cult);
 }
 function socialInit() { if (!S.social) S.social = { yearEarned: 0 }; }
 
@@ -2827,6 +2842,745 @@ function platformSheet(k) {
 }
 
 'use strict';
+/* ================= Cult DLC data ================= */
+const CULT_TITLES = ['Prophet', 'Grand Poobah', 'Supreme Snack Master', 'Chief Enlightened One', 'Cosmic Overlord', 'Archwizard of Vibes'];
+
+const CULT_BELIEFS = [
+  { id: 'sandwich', icon: '🥪', name: 'The Holy Sandwich', pull: 1.1, blurb: 'All of existence is a sandwich. We are the filling.' },
+  { id: 'sun', icon: '☀️', name: 'Children of the Sun', pull: 1.0, blurb: 'The sun is watching. Wave back.' },
+  { id: 'cats', icon: '🐱', name: 'The Cosmic Cat Council', pull: 1.3, blurb: 'Cats are ancient gods who tolerate us for snacks.' },
+  { id: 'mattress', icon: '🛏️', name: 'The Great Mattress', pull: 1.15, blurb: 'Sleep is salvation. Naps are sacraments.' },
+  { id: 'aliens', icon: '👽', name: 'Intergalactic Ascension', pull: 1.2, blurb: 'A fleet is coming. Wear your good socks.' },
+  { id: 'moon', icon: '🧀', name: 'The Moon Cheese Order', pull: 1.0, blurb: 'The moon is cheese. The government knows.' },
+  { id: 'wifi', icon: '📶', name: 'Church of the Eternal Wi-Fi', pull: 1.25, blurb: 'Connection is divine. Never disconnect.' },
+  { id: 'plant', icon: '🪴', name: 'Cult of the Mighty Houseplant', pull: 1.0, blurb: 'Plants run everything. Water accordingly.' },
+  { id: 'duck', icon: '🦆', name: 'Disciples of Duck', pull: 1.25, blurb: 'Duck sees all. Duck judges silently.' },
+  { id: 'potato', icon: '🥔', name: 'The Quantum Potato', pull: 1.0, blurb: 'It is both boiled and unboiled until observed.' }
+];
+
+const CULT_OBJECTS = [
+  { id: 'cone', icon: '🚧', name: 'traffic cone' },
+  { id: 'duckie', icon: '🛁', name: 'rubber duck' },
+  { id: 'toaster', icon: '🍞', name: 'toaster' },
+  { id: 'gnome', icon: '🧙', name: 'garden gnome' },
+  { id: 'bowling', icon: '🎳', name: 'bowling ball' },
+  { id: 'sock', icon: '🧦', name: 'lonely left sock' },
+  { id: 'lava', icon: '🫧', name: 'lava lamp' },
+  { id: 'spoon', icon: '🥄', name: 'giant spoon' },
+  { id: 'mannequin', icon: '🗿', name: 'slightly haunted mannequin' },
+  { id: 'pillow', icon: '🛋️', name: 'decorative throw pillow' }
+];
+/* [text, faith change]; {o} is the sacred object */
+const CULT_PRAYERS = [
+  ['The {o} wobbled slightly. Everyone gasped. It was probably a draft.', 7],
+  ['I prayed to the {o}. It said nothing, which my followers called "a profound answer."', 5],
+  ['Light hit the {o} just right and a choir of followers burst into tears.', 8],
+  ['I whispered my worries to the {o}. It judged me silently.', 3],
+  ['The {o} fell over during my prayer. A follower declared it "bowing to our leader."', 6],
+  ['I accidentally prayed to the wrong object. We have two sacred objects now.', 4],
+  ['A bird landed on the {o}. The followers have argued about its meaning ever since.', 5],
+  ['I asked the {o} for a sign. A pigeon walked past. Close enough.', 4],
+  ['A follower tripped over the {o} mid-prayer. Faith took a small hit.', -3]
+];
+const CULT_SERMONS = ['"Why Mondays Are a Lie"', '"The Hidden Meaning of Lukewarm Soup"', '"You Are the Universe (Please Stop Touching It)"', '"Seven Steps to a Slightly Better Tuesday"', '"On the Sacred Duty of Snacking"', '"The Pigeon Knows"', '"Waiting Is Just Walking Slowly in Place"'];
+
+/* weird = how odd the rule is (draws curious people but wears down patience) */
+const CULT_RULES = [
+  { id: 'backwards', icon: '🔙', text: 'Walk backwards on Tuesdays', weird: 2 },
+  { id: 'noq', icon: '🔤', text: 'Never say the letter "Q"', weird: 1, faith: 1 },
+  { id: 'colander', icon: '🥣', text: 'Wear a colander hat at all times', weird: 3, income: 0.05 },
+  { id: 'haiku', icon: '🌸', text: 'Greet everyone with a haiku', weird: 1, faith: 1 },
+  { id: 'hop', icon: '🐸', text: 'Hop instead of walking indoors', weird: 2 },
+  { id: 'plants', icon: '🪴', text: 'Whisper all secrets to houseplants', weird: 1 },
+  { id: 'dessert', icon: '🍰', text: 'Dessert always comes first', weird: 0, faith: 1 },
+  { id: 'noclock', icon: '⏰', text: 'Clocks are banned. Time is a lie', weird: 2 },
+  { id: 'friday', icon: '🎤', text: 'Speak only in song on Fridays', weird: 2, heat: 1 },
+  { id: 'socks', icon: '🧤', text: 'Wear socks on your hands', weird: 2 },
+  { id: 'gong', icon: '🔔', text: 'Every meal starts with a dramatic gong', weird: 1, heat: 2 },
+  { id: 'crack', icon: '🪨', text: 'Never step on a crack, ever', weird: 1 },
+  { id: 'pineapple', icon: '🍍', text: 'Pineapple on pizza is sacred', weird: 0 },
+  { id: 'sevens', icon: '7️⃣', text: 'Everything must come in groups of seven', weird: 1, faith: 1 },
+  { id: 'sockfee', icon: '🧦', text: 'Donate one sock per week', weird: 1, income: 0.08 },
+  { id: 'mirrors', icon: '🪞', text: 'All mirrors must be covered by a bedsheet', weird: 1 }
+];
+
+const CULT_COMMUNES = [
+  { name: 'Your Living Room', icon: '🛋️', price: 0, cap: 6, upkeep: 0 },
+  { name: 'Backyard Shed Commune', icon: '🛖', price: 3000, cap: 15, upkeep: 300 },
+  { name: 'Abandoned Farmhouse', icon: '🏚️', price: 25000, cap: 45, upkeep: 2000 },
+  { name: 'Desert Ranch', icon: '🌵', price: 120000, cap: 150, upkeep: 8000 },
+  { name: 'Mountain Compound', icon: '🏔️', price: 600000, cap: 500, upkeep: 30000 },
+  { name: 'Private Island', icon: '🏝️', price: 4000000, cap: 2500, upkeep: 150000 },
+  { name: 'Hollowed-Out Volcano', icon: '🌋', price: 25000000, cap: 10000, upkeep: 800000 }
+];
+
+/* min = minimum commune tier */
+const CULT_EXPANSIONS = [
+  { id: 'coop', icon: '🐔', name: 'Chicken Coop', cost: 2000, min: 1, income: 500, desc: 'Sacred eggs. Occasional uprisings.' },
+  { id: 'juice', icon: '🧃', name: 'Juice Bar of Truth', cost: 12000, min: 1, income: 3000, faith: 1, desc: 'Every smoothie comes with a revelation.' },
+  { id: 'dome', icon: '🧘', name: 'Meditation Dome', cost: 15000, min: 2, cap: 10, faith: 2, desc: 'Excellent acoustics for chanting.' },
+  { id: 'gift', icon: '🎁', name: 'Gift Shop', cost: 25000, min: 2, income: 6000, desc: 'Exit through the gift shop.' },
+  { id: 'zoo', icon: '🐐', name: 'Petting Zoo of Prophecy', cost: 35000, min: 2, income: 1000, faith: 2, desc: 'Llamas predict the future (badly).' },
+  { id: 'farm', icon: '🥕', name: 'Organic Farm', cost: 40000, min: 2, cap: 25, income: 4000, desc: 'Free food, free labor, free vibes.' },
+  { id: 'bounce', icon: '🏰', name: 'Bouncy Castle of Enlightenment', cost: 50000, min: 2, faith: 2, desc: 'Nirvana is inflatable.' },
+  { id: 'tub', icon: '♨️', name: 'Hot Tub of Truth', cost: 30000, min: 3, cap: 5, faith: 3, desc: 'Confessions come easy at 104 degrees.' },
+  { id: 'statue', icon: '🗽', name: 'Gold Statue of the Leader', cost: 150000, min: 3, faith: 4, heat: 2, desc: 'Humble. Tasteful. 20 feet tall.' },
+  { id: 'slide', icon: '🛝', name: 'Waterslide Temple', cost: 200000, min: 3, cap: 20, faith: 3, desc: 'Ascend by stairs, descend by slide.' },
+  { id: 'bunker', icon: '🕳️', name: 'Underground Bunker', cost: 500000, min: 4, cap: 30, desc: 'For "emergencies." Has a secret tunnel.' },
+  { id: 'pad', icon: '🛸', name: 'Spaceship Landing Pad', cost: 800000, min: 4, faith: 3, desc: 'Just in case. Free parking for aliens.' },
+  { id: 'moat', icon: '🦈', name: 'Moat with Sharks', cost: 1500000, min: 4, heat: 3, desc: 'Great for security. Terrible for PR.' },
+  { id: 'robot', icon: '🤖', name: 'Robot Butlers', cost: 2000000, min: 5, faith: 4, desc: 'They bow at the leader, endlessly.' },
+  { id: 'jet', icon: '✈️', name: 'Private Jet "Cloud One"', cost: 5000000, min: 5, faith: 5, heat: 5, desc: 'Followers pay for it. Followers love it.' },
+  { id: 'pyramid', icon: '🔺', name: 'Giant Pyramid', cost: 10000000, min: 5, cap: 200, income: 200000, faith: 6, desc: 'Ancient wisdom, new construction.' },
+  { id: 'waterpark', icon: '🎢', name: 'Spiritual Water Park', cost: 15000000, min: 6, cap: 500, income: 900000, faith: 5, heat: 3, desc: 'Tickets sold to non-members. Churros are holy.' }
+];
+
+/* outcome texts: [great, okay, mishap] */
+const CULT_RITUALS = [
+  { id: 'chicken', icon: '🐓', name: 'Midnight Chicken Dance', cost: 50, faith: 6, text: [
+    'We flapped our arms under the full moon. Even the neighbors joined from their windows.',
+    'We danced the chicken dance until 2 a.m. Several elbows were harmed.',
+    'The dance got out of control. A real chicken escaped and judged us.'] },
+  { id: 'hug', icon: '🫂', name: 'Mass Group Hug', cost: 0, faith: 4, text: [
+    'Forty people hugged for ten full minutes. Somebody cried. It was beautiful.',
+    'We hugged. It was awkward but wholesome.',
+    'The hug turned into a human pile. Nobody could find their shoes for an hour.'] },
+  { id: 'salad', icon: '🥗', name: 'Sacred Salad Offering', cost: 300, faith: 5, text: [
+    'We offered a salad to the heavens. A passing cloud looked pleased.',
+    'The salad offering went off without a hitch. The croutons were controversial.',
+    'A follower ate the offering. Chaos erupted.'] },
+  { id: 'disco', icon: '🪩', name: 'Silent Disco Ascension', cost: 1500, faith: 8, text: [
+    'We ascended through the power of silent disco. Nobody heard a word and everybody understood.',
+    'The headphones were tuned to the wrong channel. We ascended to smooth jazz.',
+    'Half the group heard polka. The other half heard whale sounds. There was a schism.'] },
+  { id: 'tickle', icon: '🪶', name: 'Tickle Ceremony of Truth', cost: 0, faith: 4, text: [
+    'The tickle ceremony exposed everyone\'s deepest truths and ticklish spots.',
+    'We tickled each other until giggling filled the compound.',
+    'Somebody tickled the wrong person. A feud now lives in the kitchen.'] },
+  { id: 'pogo', icon: '🦘', name: 'Synchronized Pogo-Jumping', cost: 100, faith: 5, text: [
+    'Two hundred pogo sticks, one heartbeat. The ground shook with enlightenment.',
+    'The pogo-jumping went fine, apart from one sprained ankle.',
+    'The pogo sticks went out of sync and the sacred lawn is destroyed.'] },
+  { id: 'bonfire', icon: '🔥', name: 'Bonfire of Unwanted Gifts', cost: 200, faith: 6, heat: 3, text: [
+    'We burned every ugly sweater we ever received. The smoke smelled like freedom.',
+    'The bonfire burned bright. The fire department was mildly curious.',
+    'The fire got a bit too big. A neighbor called it in.'] },
+  { id: 'mud', icon: '🛁', name: 'Mud Bath of Rebirth', cost: 400, faith: 6, text: [
+    'We emerged from the mud reborn, glowing and slightly itchy.',
+    'The mud bath was warm, damp and weirdly relaxing.',
+    'Somebody lost a shoe in the mud. We are still looking.'] },
+  { id: 'naming', icon: '🧂', name: 'Naming Ceremony (Spice Rack)', cost: 0, faith: 5, text: [
+    'Everyone was given a new name from the spice rack. Paprika is now our deputy.',
+    'We renamed everyone after spices. Cumin was disappointed.',
+    'Two members both got named Oregano. Bitter rivalry ensued.'] },
+  { id: 'stare', icon: '👀', name: 'The Great Staring Contest', cost: 0, faith: 4, text: [
+    'Nobody blinked for an hour. We saw God, or possibly just dry eyes.',
+    'The staring contest ended in a many-way tie.',
+    'Someone blinked first. Eleven people attacked them with glitter.'] }
+];
+
+const CULT_QUIRKS = [
+  'insists she is a lighthouse', 'communicates only through interpretive dance', 'has named every spoon in the kitchen',
+  'believes he is the reincarnation of a Roomba', 'collects belly-button lint for the altar', 'is convinced pigeons are spies',
+  'writes angry reviews of the sunrise', 'speaks exclusively in rhetorical questions', 'carries a pet rock named Gerald',
+  'thinks Tuesdays are a conspiracy', 'sleeps in the chicken coop "for the vibes"', 'has never once lost an argument with a houseplant',
+  'refuses to use the word "the"', 'is sure the moon follows them personally'
+];
+const CULT_ADVICE = [
+  'Never trust a stairway that goes down.', 'A pigeon on Tuesday means a refund on Friday.', 'The soup knows what you did.',
+  'If you can see the future, close one eye to blur it.', 'Always whisper to the toaster before bed.', 'Three left socks make a prophecy.',
+  'Say nothing and let the snacks speak.', 'Water is wet because it is nervous.'
+];
+/* [text, faith change, happiness change] */
+const CULT_MINGLE = [
+  ['A follower asked whether the moon is just a very large nightlight. I said yes. She wept with joy.', 1, 2],
+  ['Two followers argued over who loves our leader more. I made them settle it with rock-paper-scissors.', 0, 2],
+  ['A member showed me a drawing of me as a wizard. I have it framed now.', 2, 3],
+  ['A follower asked for a blessing for her new car. I blessed it. It still won\'t start.', -1, 1],
+  ['Somebody taught the chickens to bow. It is deeply unsettling and I love it.', 2, 3],
+  ['A man asked me for the meaning of life. I said "soup." He cried and hugged my knees.', 2, 2],
+  ['I judged a talent show. A member juggled and set his own sleeve on fire. We gave him first place.', 1, 3],
+  ['A follower confessed that she had never liked the colander hats. We hugged and she kept wearing hers.', 1, 1]
+];
+
+'use strict';
+/* ================= Cult DLC engine =================
+   You found a movement, pick what it believes, choose 3 silly rules, buy a commune and grow it.
+   Meters: belief (faith), followers vs commune capacity, treasury, police attention (heat), mistreatment.
+   Being kind keeps you safe. Mistreating followers and silencing people who leave and speak out
+   builds heat, and that can end in a police siege. */
+const cuTier = () => CULT_COMMUNES[S.cult.tier];
+const cuBelief = () => CULT_BELIEFS.find(b => b.id === S.cult.belief);
+const cuObj = () => CULT_OBJECTS.find(o => o.id === S.cult.object);
+const cuRules = () => S.cult.rules.map(id => CULT_RULES.find(r => r.id === id));
+const cuExps = () => S.cult.exps.map(id => CULT_EXPANSIONS.find(e => e.id === id));
+const cuCap = () => cuTier().cap + cuExps().reduce((s, e) => s + (e.cap || 0), 0);
+const cuWeird = () => cuRules().reduce((s, r) => s + r.weird, 0);
+const cuCruelty = () => { const c = S.cult; return clamp([0, 8, 22][c.policy.tithe] + [0, 10, 30][c.policy.exit] + [0, 20][c.policy.regimen] + Math.round(c.scars)); };
+const cuLieutenants = () => S.cult.core.filter(f => f.role === 'Lieutenant').length;
+const faithLabel = f => f < 15 ? 'Collapsing' : f < 35 ? 'Doubtful' : f < 60 ? 'Curious' : f < 80 ? 'Devoted' : 'Fanatical';
+const cF = d => { S.cult.faith = clamp(S.cult.faith + d); };
+const cH = d => { S.cult.heat = clamp(S.cult.heat + d); };
+const cM = d => { S.cult.funds += Math.round(d); };
+const cS = d => { S.cult.scars = clamp(S.cult.scars + d); };
+const objName = () => cuObj().name;
+function binom(n, p) { if (n > 400) return Math.max(0, Math.round(n * p + randn() * Math.sqrt(n * p * (1 - p)))); let k = 0; for (let i = 0; i < n; i++) if (Math.random() < p) k++; return k; }
+
+function cuSpend(amt) {
+  const c = S.cult;
+  if (Math.max(0, c.funds) + S.money < amt) return false;
+  const fromFunds = Math.min(Math.max(0, c.funds), amt);
+  c.funds -= fromFunds; S.money -= amt - fromFunds;
+  return true;
+}
+function cuSyncCore() {
+  const c = S.cult, want = Math.min(8, Math.ceil(c.followers / 4));
+  while (c.core.length < want) c.core.push({ id: S.nextId++, name: npcName(), quirk: pick(CULT_QUIRKS), loyalty: rand(45, 90), role: 'Follower', acts: 0 });
+  while (c.core.length > want) { const i = c.core.findIndex(f => f.role !== 'Lieutenant'); c.core.splice(i < 0 ? 0 : i, 1); }
+}
+/* add followers, limited by how much room the commune has */
+function cuGain(n) {
+  const c = S.cult, room = Math.max(0, cuCap() - c.followers), add = Math.min(Math.max(0, n), room);
+  c.followers += add; c.peak = Math.max(c.peak, c.followers); cuSyncCore();
+  return [add, Math.max(0, n) - add];
+}
+function cuLose(n) { const c = S.cult, k = Math.min(Math.max(0, n), c.followers); c.followers -= k; c.exes += k; cuSyncCore(); return k; }
+function cuDissolve(how) {
+  const c = S.cult;
+  S.cultLegacy = { name: c.name, peak: c.peak, how, deaths: c.deaths };
+  S.cult = null;
+}
+
+/* ---------- founding ---------- */
+function foundCult() {
+  if (S.age < 18) return say('You must be 18 to start a movement.', '🔮', '', { nolog: true });
+  if (S.cult) return;
+  modal({ emoji: '🔮', title: 'Found a Cult', text: 'Every movement needs a name. What will yours be called?', input: { placeholder: 'e.g. Church of the Holy Waffle', max: 40 }, options: [
+    { label: 'Next', fn: v => { cuStepTitle({ name: (v || '').trim() || `The ${S.last} Enlightenment` }); return null; } },
+    { label: 'Cancel' }] });
+}
+function cuStepTitle(d) {
+  modal({ emoji: '👑', title: 'Your Title', text: `What will your followers call you?`, options: CULT_TITLES.map(t => ({ label: t, fn: () => { cuStepBelief(Object.assign({}, d, { title: t })); return null; } })) }, true);
+}
+function cuStepBelief(d) {
+  modal({ emoji: '🙏', title: 'What Do You Believe In?', text: 'Your belief decides how well you recruit.', options: CULT_BELIEFS.map(b => ({ label: `${b.icon} ${b.name}: ${b.blurb}`, fn: () => { cuStepObject(Object.assign({}, d, { belief: b.id })); return null; } })) }, true);
+}
+function cuStepObject(d) {
+  modal({ emoji: '🛐', title: 'Sacred Object', text: 'Choose the object your followers will pray to.', options: CULT_OBJECTS.map(o => ({ label: `${o.icon} The ${o.name}`, fn: () => { cuStepRule(Object.assign({}, d, { object: o.id, rules: [] })); return null; } })) }, true);
+}
+function cuStepRule(d) {
+  const n = d.rules.length + 1;
+  modal({ emoji: '📜', title: `Silly Rule ${n} of 3`, text: 'Weird rules attract curious people but can wear out their patience.', options: CULT_RULES.filter(r => !d.rules.includes(r.id)).map(r => ({ label: `${r.icon} ${r.text}`, fn: () => {
+    const nd = Object.assign({}, d, { rules: d.rules.concat(r.id) });
+    if (nd.rules.length < 3) cuStepRule(nd); else cuStepCommune(nd);
+    return null;
+  } })) }, true);
+}
+function cuStepCommune(d) {
+  const opts = CULT_COMMUNES.slice(0, 4).map((t, i) => ({ t, i })).filter(({ t }) => t.price <= S.money).map(({ t, i }) => ({ label: `${t.icon} ${t.name} (${t.price ? fmt(t.price) : 'free'}, fits ${t.cap})`, fn: () => {
+    cuCreate(Object.assign({}, d, { tier: i }));
+    const c = S.cult;
+    return { emoji: '🔮', title: 'A Cult Is Born', text: `I founded ${c.name}, devoted to ${cuBelief().name}. I am its ${c.title}. We began with ${c.followers} follower${c.followers > 1 ? 's' : ''} in ${t.name.toLowerCase()}.`, nolog: true };
+  } }));
+  modal({ emoji: '🏠', title: 'Buy a Commune', text: 'Where will your followers live? You can upgrade later.', options: opts }, true);
+}
+function cuCreate(d) {
+  const tier = CULT_COMMUNES[d.tier];
+  S.money -= tier.price;
+  S.cult = { name: d.name, title: d.title, belief: d.belief, object: d.object, rules: d.rules, tier: d.tier, exps: [], followers: Math.min(tier.cap, rand(2, 5) + Math.round(fame() / 12)), exes: 0,
+    faith: 60, funds: 0, heat: 0, scars: 0, critics: 0, silenced: 0, deaths: 0, founded: S.age, policy: { tithe: 0, exit: 0, regimen: 0 }, core: [], peak: 0 };
+  S.cult.peak = S.cult.followers; cuSyncCore();
+  log(`I founded ${d.name}, a movement devoted to ${cuBelief().name}. I am its ${d.title}. Home base: ${tier.name}.`);
+  stat('happy', 10);
+}
+
+/* ---------- spreading the word ---------- */
+const CU_RECRUIT = {
+  park: { icon: '🌳', title: 'Preach in the park', sub: 'Free · 3 a year', cost: 0, base: [3, 12], max: 3, verb: 'preached from a soapbox in the park' },
+  flyers: { icon: '📄', title: 'Hand out flyers', sub: '$100 · 3 a year', cost: 100, base: [8, 25], max: 3, verb: 'handed out flyers downtown' },
+  door: { icon: '🚪', title: 'Door-to-door recruiting', sub: 'Free · tiring', cost: 0, base: [5, 15], max: 2, verb: 'knocked on doors until my knuckles hurt', fx: () => stat('health', -1) },
+  online: { icon: '📱', title: 'Livestream a sermon', sub: 'More fame, more followers', cost: 0, base: [8, 30], max: 2, verb: 'livestreamed a sermon', fame: 1 },
+  campus: { icon: '🎓', title: 'Recruit at a university', sub: 'Free', cost: 0, base: [10, 30], max: 2, verb: 'recruited on a university campus' },
+  billboard: { icon: '🪧', title: 'Rent a billboard', sub: '$5,000', cost: 5000, base: [40, 120], max: 1, verb: 'put our logo on a giant billboard' },
+  tv: { icon: '📺', title: 'Appear on a talk show', sub: '100+ followers or fame 30%+', cost: 0, base: [100, 400], max: 1, verb: 'appeared on a daytime talk show', heat: 3, need: () => S.cult.followers >= 100 || fame() >= 30 },
+  tour: { icon: '🚌', title: 'Go on a revival tour', sub: '$25,000 · 200+ followers', cost: 25000, base: [250, 900], max: 1, verb: 'went on a nationwide revival tour', heat: 4, need: () => S.cult.followers >= 200 }
+};
+function cuRecruit(k) {
+  const c = S.cult, R = CU_RECRUIT[k];
+  if (R.need && !R.need()) return say(`You're not big enough for that yet (${R.sub}).`, '🚫', '', { nolog: true });
+  if (!useAct('cu_' + k, R.max)) return say('You\'ve done enough of that this year.', '😮‍💨', '', { nolog: true });
+  if (R.cost && !cuSpend(R.cost)) { S.yearActs['cu_' + k]--; return say(`You need ${fmt(R.cost)}.`, '💳', '', { nolog: true }); }
+  if (R.fx) R.fx();
+  const charisma = 0.7 + (S.stats.looks + S.stats.smarts + S.stats.happy) / 3 / 150;
+  let n = rand(R.base[0], R.base[1]) * cuBelief().pull * (1 + cuWeird() * 0.06) * (0.6 + c.faith / 100 * 0.8) * charisma * (1 + c.tier * 0.35);
+  if (R.fame) n *= 1 + fame() / 40;
+  n = Math.max(0, Math.round(n));
+  if (R.heat) cH(R.heat);
+  const [add, over] = cuGain(n);
+  if (add) cF(rand(1, 3));
+  return say(`I ${R.verb}. ${add ? `${add.toLocaleString()} new follower${add > 1 ? 's' : ''} joined ${c.name}.` : 'Nobody joined.'}${over ? ` We were out of room and turned away ${over.toLocaleString()} eager people. (Upgrade your commune!)` : ''}`, R.icon, add ? 'New Followers' : 'No Takers');
+}
+
+/* ---------- money ---------- */
+const CU_FUND = {
+  plate: { icon: '🥣', title: 'Pass the collection plate', sub: 'Free', max: 2, cost: 0, need: () => true, gain: c => c.followers * rand(5, 30) * (0.5 + c.faith / 100), text: 'passed the collection plate' },
+  merch: { icon: '👕', title: 'Sell official merch', sub: '$200 · 10+ followers', max: 2, cost: 200, need: () => S.cult.followers >= 10, gain: c => c.followers * rand(10, 60), text: 'sold official merch, including a limited-edition colander' },
+  water: { icon: '💧', title: 'Sell Blessed Tap Water', sub: '$100 · attracts attention', max: 2, cost: 100, need: () => S.cult.followers >= 5, heat: 2, gain: c => c.followers * rand(8, 40), text: 'sold bottles of Blessed Tap Water' },
+  retreat: { icon: '🏞️', title: 'Host a paid retreat', sub: '40+ followers · costs belief', max: 1, cost: 0, need: () => S.cult.followers >= 40, faith: -2, gain: c => c.followers * rand(60, 200), text: 'hosted a very expensive wellness retreat' },
+  book: { icon: '📖', title: 'Publish a book', sub: '20+ followers, smarts 40%+', max: 1, cost: 0, need: () => S.cult.followers >= 20 && S.stats.smarts >= 40, faith: 2, gain: c => c.followers * rand(20, 80) + fame() * 100, text: 'published a book called "You Are the Sandwich"' }
+};
+function cuFund(k) {
+  const c = S.cult, F = CU_FUND[k];
+  if (!F.need()) return say(`You can't do that yet (${F.sub}).`, '🚫', '', { nolog: true });
+  if (!useAct('cuf_' + k, F.max)) return say('The market is saturated. Try again next year.', '😮‍💨', '', { nolog: true });
+  if (F.cost && !cuSpend(F.cost)) { S.yearActs['cuf_' + k]--; return say(`You need ${fmt(F.cost)}.`, '💳', '', { nolog: true }); }
+  const g = Math.round(F.gain(c)); cM(g);
+  if (F.heat) cH(F.heat);
+  if (F.faith) cF(F.faith);
+  return say(`I ${F.text} and raised ${fmt(g)} for the treasury.`, F.icon, 'Fundraising');
+}
+function cuWithdraw(amt) {
+  const c = S.cult, a = amt === 'all' ? Math.max(0, c.funds) : Math.min(amt, Math.max(0, c.funds));
+  if (a <= 0) return say('The treasury is empty.', '💳', '', { nolog: true });
+  c.funds -= a; S.money += a;
+  if (a > c.followers * 500) { cF(-2); return say(`I moved ${fmt(a)} from the treasury into my own pocket. A few followers noticed.`, '💰', 'Treasury'); }
+  return say(`I moved ${fmt(a)} from the treasury into my personal account.`, '💰', 'Treasury');
+}
+function cuDeposit(amt) {
+  const a = Math.min(amt, Math.max(0, S.money));
+  if (a <= 0) return say('You have no money to deposit.', '💳', '', { nolog: true });
+  S.money -= a; S.cult.funds += a;
+  return say(`I put ${fmt(a)} of my own money into the cult treasury.`, '🏦', 'Treasury');
+}
+
+/* ---------- worship ---------- */
+function cuPray() {
+  if (!useAct('cu_pray', 3)) return say('The object needs some alone time.', '🛐', '', { nolog: true });
+  const [t, f] = pick(CULT_PRAYERS);
+  cF(f);
+  return say(t.replace('{o}', objName()), cuObj().icon, f >= 0 ? 'Prayer' : 'Prayer Mishap');
+}
+function cuSermon() {
+  if (!useAct('cu_sermon', 3)) return say('Your voice is hoarse.', '🎤', '', { nolog: true });
+  const f = rand(3, 8) + (S.stats.smarts > 60 ? 2 : 0);
+  cF(f);
+  return say(`I delivered a sermon titled ${pick(CULT_SERMONS)}. ${f >= 8 ? 'Several followers fainted.' : f >= 5 ? 'The room was moved.' : 'Mostly polite nodding.'}`, '🎤', 'Sermon');
+}
+function cuFeast() {
+  const cost = Math.max(100, S.cult.followers * 15);
+  if (!useAct('cu_feast', 2)) return say('Everyone is still full from the last one.', '🍽️', '', { nolog: true });
+  if (!cuSpend(cost)) { S.yearActs.cu_feast--; return say(`A feast for ${S.cult.followers} costs ${fmt(cost)}.`, '💳', '', { nolog: true }); }
+  cF(rand(4, 9)); stat('happy', 3);
+  return say(`I threw a feast for the whole commune (${fmt(cost)}). ${pick(['Someone made a speech about gravy.', 'The dessert-first rule was strictly enforced.', 'A food fight broke out and was declared a sacrament.'])}`, '🍽️', 'Feast');
+}
+function cuRitual(R) {
+  const c = S.cult;
+  if (c.followers < 3) return say('You need at least 3 followers for a proper ritual.', '🔮', '', { nolog: true });
+  if (!useAct('cu_rit', 3)) return say('The followers are ritualed out for this year.', '😵', '', { nolog: true });
+  if (R.cost && !cuSpend(R.cost)) { S.yearActs.cu_rit--; return say(`This ritual costs ${fmt(R.cost)}.`, '💳', '', { nolog: true }); }
+  const r = Math.random(), good = 0.5 + c.faith / 400, okay = good + 0.3;
+  if (r < good) { cF(R.faith + rand(0, 3)); if (chance(0.3)) { const [a] = cuGain(rand(1, 6)); if (a) return say(`${R.text[0]} ${a} onlookers joined.`, R.icon, R.name); } return say(R.text[0], R.icon, R.name); }
+  if (r < okay) { cF(Math.round(R.faith / 2)); return say(R.text[1], R.icon, R.name); }
+  cF(-2); if (R.heat) cH(R.heat + 2);
+  return say(R.text[2], R.icon, 'Ritual Mishap');
+}
+function cuMingle() {
+  if (!useAct('cu_mingle', 3)) return say('You\'ve mingled enough.', '🫂', '', { nolog: true });
+  const [t, f, h] = pick(CULT_MINGLE);
+  cF(f); stat('happy', h);
+  return say(t, '🫂', 'Quality Time');
+}
+
+/* ---------- commune ---------- */
+function cuUpgrade() {
+  const c = S.cult;
+  if (c.tier >= CULT_COMMUNES.length - 1) return say('You already live in a volcano. There is nowhere left to go.', '🌋', '', { nolog: true });
+  const next = CULT_COMMUNES[c.tier + 1], price = Math.max(0, next.price - Math.round(cuTier().price * 0.5));
+  if (!cuSpend(price)) return say(`${next.name} costs ${fmt(price)} after trading in your current place.`, '💳', '', { nolog: true });
+  c.tier++; stat('happy', 6); cF(3);
+  return say(`I moved ${c.name} into ${next.name}. It fits ${cuCap().toLocaleString()} followers!`, next.icon, 'New Commune');
+}
+function cuBuyExp(e) {
+  const c = S.cult;
+  if (c.tier < e.min) return say(`You need ${CULT_COMMUNES[e.min].name} or better for that.`, '🔒', '', { nolog: true });
+  if (!cuSpend(e.cost)) return say(`The ${e.name} costs ${fmt(e.cost)}.`, '💳', '', { nolog: true });
+  c.exps.push(e.id); if (e.faith) cF(e.faith + 2); stat('happy', 4);
+  return say(`I built a ${e.name} for ${fmt(e.cost)}. ${e.desc}`, e.icon, 'Expansion Built');
+}
+
+/* ---------- the dark path ---------- */
+function cuDark(kind) {
+  const c = S.cult;
+  if (!useAct('cu_dark_' + kind, 2)) return say('Even you need a break from being awful.', '😮‍💨', '', { nolog: true });
+  if (kind === 'punish') { cS(6); cF(3); karma(-6); if (c.core.length) pick(c.core).loyalty = Math.max(5, c.core[0].loyalty - 15); return say('I publicly punished a follower for doubting me. Everyone suddenly got very quiet.', '😠', 'Punishment'); }
+  if (kind === 'phones') { cS(8); cH(2); karma(-6); cF(-2); return say('I confiscated everyone\'s phones and passports "for their own protection."', '📵', 'Confiscation'); }
+  if (kind === 'confess') { cS(5); cF(5); karma(-4); return say('I held a mandatory public confession night. The things I learned will be useful later.', '📣', 'Confession Night'); }
+  if (kind === 'silence') {
+    if (c.critics <= 0) { S.yearActs.cu_dark_silence--; return say('Nobody is speaking out against you right now.', '🤫', '', { nolog: true }); }
+    return cuSilence();
+  }
+}
+function cuSilence(who) {
+  const c = S.cult;
+  c.silenced++; c.deaths++; c.critics = Math.max(0, c.critics - 1); cS(22); cH(18); karma(-30); stat('happy', -6);
+  log(`${who || 'A vocal ex-member'} stopped speaking out, permanently. I did that.`);
+  if (chance(0.12)) return goToJail(rand(15, 30), 'Murder', 'Investigators traced it back to me. ');
+  return say(`${who || 'The critic'} is no longer a problem. Investigators are paying very close attention to ${c.name}.`, '🤫', 'Silenced', { nolog: true });
+}
+
+/* ---------- followers ---------- */
+function cuInteract(f, kind) {
+  const c = S.cult;
+  if (f.acts >= 3) return say(`${f.name} needs some space.`, '🙄', '', { nolog: true });
+  f.acts++;
+  switch (kind) {
+    case 'snack': f.loyalty = clamp(f.loyalty + rand(3, 8)); return say(`I shared a snack with ${f.name}, who ${f.quirk}. We bonded over crackers.`, '🍪', '');
+    case 'advice': { const w = pick(CULT_ADVICE); f.loyalty = clamp(f.loyalty + rand(2, 6)); if (chance(0.2)) { cF(-2); return say(`I asked ${f.name} for advice. They said: "${w}" It was not helpful.`, '🤔', ''); } return say(`${f.name} gave me advice: "${w}" I wrote it down.`, '🤔', ''); }
+    case 'bless': cF(1); f.loyalty = clamp(f.loyalty + 5); return say(`I blessed ${f.name} with ${pick(['a sacred noodle', 'a firm handshake', 'a tiny crown', 'a slightly damp towel'])}. They have not stopped smiling.`, '✨', '');
+    case 'hug': f.loyalty = clamp(f.loyalty + 5); stat('happy', 2); return say(`I hugged ${f.name}. They whispered "${pick(['the soup knows', 'thank you', 'put me down', 'I am a lighthouse'])}."`, '🫂', '');
+    case 'chore': f.loyalty = clamp(f.loyalty - 2); cM(rand(50, 300)); return say(`I put ${f.name} in charge of ${pick(['the chickens', 'the sacred laundry', 'polishing the object', 'guarding the snack closet'])}. The commune saved a little money.`, '🧹', '');
+    case 'donate': f.loyalty = clamp(f.loyalty - 6); { const g = rand(100, 1000); cM(g); return say(`I asked ${f.name} for a donation and got ${fmt(g)}. They said it was fine. It wasn't.`, '💵', ''); }
+    case 'promote':
+      if (f.role === 'Lieutenant') return say(`${f.name} is already a Lieutenant.`, '🎖️', '', { nolog: true });
+      if (f.loyalty < 60) return say(`${f.name} isn't loyal enough to be promoted (60+ needed).`, '🎖️', '', { nolog: true });
+      if (cuLieutenants() >= 4) return say('You can only have 4 Lieutenants.', '🎖️', '', { nolog: true });
+      f.role = 'Lieutenant'; f.loyalty = clamp(f.loyalty + 8);
+      return say(`I promoted ${f.name} to Lieutenant. Recruitment will grow faster.`, '🎖️', 'Promoted');
+    case 'banish': c.core = c.core.filter(x => x !== f); cuLose(1); if (f.loyalty < 50 && chance(0.6)) { c.critics++; cH(2); return say(`I banished ${f.name}. They left angry and started telling people about us.`, '🚪', ''); } cF(-2); return say(`I banished ${f.name} from the commune.`, '🚪', '');
+  }
+}
+
+/* ---------- yearly upkeep ---------- */
+function yearCult() {
+  const c = S.cult; if (!c || !S.alive) return;
+  c.core.forEach(f => { f.acts = 0; f.loyalty = clamp(f.loyalty + rand(-4, 2)); });
+  const jailed = S.jail > 0, cr = cuCruelty(), exps = cuExps(), rules = cuRules();
+  // money
+  const tithe = [1, 2.1, 3.8][c.policy.tithe], reg = [1, 1.5][c.policy.regimen];
+  let gross = c.followers * (60 + c.faith * 2.2) * tithe * reg + exps.reduce((s, e) => s + (e.income || 0), 0);
+  gross *= 1 + rules.reduce((s, r) => s + (r.income || 0), 0);
+  if (jailed) gross *= 0.3;
+  const upkeep = cuTier().upkeep + c.followers * 220 + exps.reduce((s, e) => s + e.cost * 0.008, 0);
+  const net = Math.round(gross - upkeep); c.funds += net;
+  // belief
+  let df = -4 + exps.reduce((s, e) => s + (e.faith || 0), 0) + rules.reduce((s, r) => s + (r.faith || 0), 0) + [0, -2, -6][c.policy.tithe] + [0, -4][c.policy.regimen] + [0, -1, -4][c.policy.exit];
+  if (c.funds < 0) df -= 5;
+  if (jailed) df -= 8;
+  c.faith = clamp(c.faith + clamp(df, -15, 8));
+  // growth: bigger communes attract more people
+  let grow = Math.round(c.followers * 0.05 * (1 + c.tier * 0.25) * (c.faith / 60) * cuBelief().pull * (1 + cuLieutenants() * 0.1)) + rand(0, 3 + c.tier * 2);
+  if (jailed) grow = 0;
+  const [added, over] = cuGain(grow);
+  // people leave
+  let rate = 0.04 + (60 - c.faith) / 400 + cr / 450 + cuWeird() * 0.006 + (c.followers / Math.max(1, cuCap()) > 0.97 ? 0.03 : 0) + (jailed ? 0.08 : 0) + (c.funds < 0 ? 0.08 : 0) + (c.faith < 15 ? 0.25 : 0);
+  rate = clamp(rate * [1, 0.7, 0.12][c.policy.exit], 0.01, 0.6);
+  const left = cuLose(Math.round(c.followers * rate));
+  const pCrit = clamp(0.06 + cr / 180 + [0, 0.12, 0.25][c.policy.exit], 0, 0.8);
+  const newCritics = binom(Math.min(left, 5000), pCrit);
+  c.critics = Math.round(c.critics * 0.7) + newCritics;
+  // police attention
+  const heat = c.heat * 0.75 + cr / 20 + c.silenced * 3 + Math.min(c.critics, 10) * 1.2 + Math.log10(c.followers + 1) * 1.5 + exps.reduce((s, e) => s + (e.heat || 0), 0) / 2 + rules.reduce((s, r) => s + (r.heat || 0), 0);
+  c.heat = clamp(Math.round(heat));
+  c.scars = Math.max(0, c.scars - 3);
+  cuSyncCore();
+  log(`${c.name}: ${added ? `+${added.toLocaleString()} joined, ` : ''}${left ? `${left.toLocaleString()} left${newCritics ? ` (${newCritics.toLocaleString()} badmouthing us)` : ''}, ` : ''}${net >= 0 ? 'earned' : 'lost'} ${fmt(Math.abs(net))} this year.${over ? ' We turned people away for lack of room.' : ''}`);
+  if (c.followers <= 0) { log('My last follower left. The movement is over.'); modal({ emoji: '🪑', title: 'Empty Compound', text: `Nobody is left in ${c.name}. It's just you and ${objName() ? 'the ' + objName() : 'the silence'}.`, options: [{ label: 'Sigh' }] }); cuDissolve('collapse'); return; }
+  if (jailed) return;
+  if (c.faith < 15) log('My followers are losing faith fast. The movement is falling apart.');
+  // sieges happen only to abusive, bloody cults
+  if (cuSiegeEligible() && c.heat >= 50 && chance(clamp(0.25 + (c.heat - 50) / 120 + c.silenced * 0.06, 0.1, 0.85))) { startSiege(); return; }
+  if (newCritics > 0 && chance(0.6)) cuCriticEvent(newCritics);
+  cuRandomEvents();
+}
+const cuSiegeEligible = () => { const c = S.cult, cr = cuCruelty(); return c.silenced >= 2 || (cr >= 60 && (c.critics >= 2 || c.deaths >= 1)); };
+
+/* ---------- ex-members speaking out ---------- */
+function cuCriticEvent(n) {
+  const c = S.cult, who = npcName();
+  modal({ emoji: '📰', title: 'Ex-Member Speaks Out', text: `${who}, a former member, is telling anyone who will listen that ${c.name} ${cuCruelty() >= 40 ? 'treated people terribly' : 'is full of weird rules and overpriced snacks'}.${n > 1 ? ` ${n - 1} other leavers are saying the same.` : ''}`, options: [
+    { label: 'Ignore it', fn: () => { cH(3); return `I ignored ${who}'s criticism. It spread anyway.`; } },
+    { label: 'Pay for their silence ($5,000)', fn: () => { if (!cuSpend(5000)) return { text: 'You can\'t afford the hush money, and word spread.', emoji: '💳', title: 'No Deal', nolog: true }; c.critics = Math.max(0, c.critics - 1); cH(-4); karma(-2); return `I paid ${who} $5,000 to be quiet.`; } },
+    { label: 'Sue them for defamation ($3,000)', fn: () => { if (!cuSpend(3000)) return { text: 'You can\'t afford the lawyers.', emoji: '💳', title: 'No Deal', nolog: true }; if (chance(0.5)) { c.critics = Math.max(0, c.critics - 1); return `I sued ${who} for defamation and won.`; } cH(5); return `I sued ${who} for defamation and lost. The headlines were awful.`; } },
+    { label: 'Apologize and reform', fn: () => { cS(-14); c.policy.exit = 0; cF(-2); cH(-6); karma(4); return `I apologized publicly, opened the doors and promised to do better. ${who} was cautiously impressed.`; } },
+    { label: 'Make the problem disappear (permanently)', fn: () => cuSilence(who) }
+  ] }, true);
+}
+
+/* ---------- the police siege ---------- */
+function startSiege() {
+  const c = S.cult, hasBunker = c.exps.includes('bunker');
+  log(`The police surrounded ${c.name}.`);
+  modal({ emoji: '🚨', title: 'The Siege', text: `Dozens of police vehicles surround ${c.name}. A megaphone orders you to come out. ${c.followers.toLocaleString()} followers are inside with you, and they are watching you. What do you do?`, options: [
+    { label: 'Surrender peacefully', fn: () => siegeEnd('surrender') },
+    { label: 'Negotiate', fn: () => chance(0.2 + S.stats.smarts / 250) ? siegeEnd('negotiated') : siegeHold('Negotiations broke down. ') },
+    { label: 'Hold the compound', fn: () => siegeHold('') },
+    hasBunker ? { label: 'Slip out through the bunker tunnel', fn: () => chance(0.5) ? siegeEnd('escape') : siegeHold('The tunnel was found. ') } : null
+  ].filter(Boolean) });
+}
+function siegeEnd(how) {
+  const c = S.cult, name = c.name;
+  if (how === 'escape') { S.fugitive = true; S.fugitiveLeft = 10; cuDissolve('escaped'); stat('happy', -10); return { emoji: '🏃', title: 'Vanished', text: `I slipped away through the tunnel and left ${name} behind. I'm a fugitive now.`, nolog: false }; }
+  const years = how === 'negotiated' ? rand(3, 8) : rand(6, 15) + c.silenced;
+  cuDissolve(how);
+  const r = goToJail(years, 'Cult Crimes', how === 'negotiated' ? 'Negotiations worked and everyone came out peacefully. ' : 'I surrendered and everyone was taken into custody. ');
+  return r;
+}
+function siegeHold(prefix) {
+  const c = S.cult, dead = Math.round(c.followers * rand(55, 95) / 100), name = c.name;
+  c.deaths += dead;
+  const iDie = chance(0.5);
+  const text = `${prefix}The standoff at ${name} ended in tragedy. ${dead.toLocaleString()} of my followers did not survive. ${iDie ? 'I did not make it out either.' : 'I survived, and I was taken into custody.'}`;
+  log(text);
+  if (iDie) { cuDissolve('siege'); die('a police siege of my compound'); return { emoji: '🕯️', title: 'The End', text, nolog: true }; }
+  cuDissolve('siege');
+  const r = goToJail(rand(20, 40), 'Cult Crimes', '');
+  return { emoji: '🕯️', title: 'The Siege Ends', text: `${text} ${r.text}`, nolog: true };
+}
+
+/* ---------- random events ---------- */
+const CULT_EVENTS = [
+  { id: 'c_alien', w: () => S.cult.belief === 'aliens' ? 4 : 0.8, emoji: '🛸', title: 'Close Encounter', text: 'A beam of light lifts you from your bed. A saucer hums above the commune. You are being abducted by aliens!', options: [
+    { label: 'Go quietly', fn: () => { if (S.cult.belief === 'aliens') cF(8); const r = rand(1, 4);
+      if (r === 1) { cF(10); return 'Aliens abducted me and returned me with a prophecy written on a napkin. My followers framed it.'; }
+      if (r === 2) { const l = Math.min(Math.max(0, S.money), rand(2, 9) * 100); S.money -= l; return `Aliens abducted me and probed my wallet. I lost ${fmt(l)}.`; }
+      if (r === 3) { const [n] = cuGain(rand(5, 25)); return `Aliens abducted me and returned me with a fabulous new haircut. ${n} people joined after seeing it.`; }
+      stat('happy', 6); return 'Aliens kept me for a month. The commune ran itself beautifully. Apparently I was not needed.'; } },
+    { label: 'Demand to speak to the manager', fn: () => chance(0.5) ? (cF(6), 'I demanded to see the alien manager. It was a houseplant. My followers were awestruck.') : (cF(-3), 'I demanded the alien manager and was returned to my bed with a coupon.') },
+    { label: 'Try to sell them merch', fn: () => { const g = rand(5, 40) * 100; cM(g); return `I sold ${fmt(g)} of merch to the aliens. Interstellar exchange rates are generous.`; } },
+    { label: 'Bite the probe', fn: () => { stat('happy', 4); cF(2); return 'I bit the alien probe. The aliens were confused and left me alone.'; } }] },
+  { id: 'c_pizza', emoji: '🍕', title: 'Mistaken Messiah', text: 'A pizza delivery guy wandered into the commune with a stack of boxes. Your followers are convinced he is the chosen one.', options: [
+    { label: 'Declare him a prophet', fn: () => { const [n] = cuGain(rand(4, 15)); cF(4); return `I declared the pizza guy a prophet. He's mortified, but ${n} people joined.`; } },
+    { label: 'Tip him generously', fn: () => { S.money -= 60; karma(1); return 'I tipped the pizza guy $60 and sent him home. A follower is still hugging his bike.'; } },
+    { label: 'Eat the pizza', fn: () => { cF(2); return 'I ate the pizza. Everyone agreed it was a sacrament.'; } }] },
+  { id: 'c_goat', emoji: '🐐', title: 'A Goat Appears', text: 'A goat wandered into the compound and ate part of the sacred altar. Followers are whispering about omens.', options: [
+    { label: 'Crown it Prophet Gary', fn: () => { cF(5); stat('happy', 4); return 'I crowned the goat Prophet Gary. Attendance at sermons is up 40%.'; } },
+    { label: 'Send it home', fn: () => 'I sent the goat home. The followers are in mourning.' },
+    { label: 'Ask what the goat wants', fn: () => { cF(3); return 'I asked the goat what it wanted. It stared at me. A deep conversation followed.'; } }] },
+  { id: 'c_reporter', emoji: '🕵️', title: 'Undercover Reporter', text: 'A journalist has been secretly living in the commune for two weeks, taking notes.', options: [
+    { label: 'Give a friendly tour', fn: () => { if (cuCruelty() < 30) { const [n] = cuGain(rand(5, 20)); cF(3); return `I gave a reporter a friendly tour and the article was glowing. ${n} people joined.`; } S.cult.critics += 2; cH(10); return 'I gave a reporter a tour. The exposé that followed was brutal.'; } },
+    { label: 'Throw them out', fn: () => { cH(4); return 'I threw a reporter out of the commune. The story wrote itself.'; } },
+    { label: 'Make them an honorary member', fn: () => { cF(2); return 'I made the reporter an honorary member. They wrote a softer piece than expected.'; } }] },
+  { id: 'c_ebay', emoji: '🛒', title: 'Item for Sale', text: () => `A follower tried to sell the sacred ${objName()} online.`, options: [
+    { label: 'Forgive them', fn: () => { cF(3); return 'I forgave a follower who tried to sell the sacred object online.'; } },
+    { label: 'Public shaming', fn: () => { cS(3); cF(2); return 'I publicly shamed a follower who tried to sell the sacred object.'; } },
+    { label: 'Buy it back ($300)', fn: () => { if (!cuSpend(300)) return 'I couldn\'t afford to buy the sacred object back. A new one was bought on the sly.'; return 'I bought the sacred object back for $300.'; } }] },
+  { id: 'c_coop', cond: () => S.cult.exps.includes('coop'), emoji: '🐔', title: 'Chicken Uprising', text: 'The chickens in the coop have formed a union and are demanding better feed.', options: [
+    { label: 'Negotiate with the chickens', fn: () => { cF(3); return 'I negotiated with the chickens. We agreed on more corn and fewer sermons.'; } },
+    { label: 'Join the revolution', fn: () => { stat('happy', 5); return 'I joined the chicken revolution. We marched to the farm gate and clucked.'; } },
+    { label: 'Fire them', fn: () => { cM(-300); return 'I fired the chickens. The eggs have gone on strike too. It cost us $300.'; } }] },
+  { id: 'c_wifi', emoji: '📶', title: 'Wi-Fi Outage', text: 'The commune lost its internet connection. A follower is crying.', options: [
+    { label: 'Pray for signal', fn: () => { if (S.cult.belief === 'wifi') cF(-10); else cF(3); return S.cult.belief === 'wifi' ? 'The Wi-Fi went down and my followers had a crisis of faith.' : 'I prayed for signal. It came back an hour later. Credit taken.'; } },
+    { label: 'Declare a digital fast', fn: () => { cF(4); return 'I declared a holy digital fast. People actually talked to each other.'; } },
+    { label: 'Call the provider', fn: () => { stat('happy', -2); return 'I spent four hours on hold with the internet provider. This is my cross to bear.'; } }] },
+  { id: 'c_rival', emoji: '💃', title: 'Rival Cult', text: 'A rival cult has challenged you to a dance-off for the soul of the neighborhood.', options: [
+    { label: 'Accept the challenge', fn: () => { if (chance(0.5)) { const [n] = cuGain(rand(8, 25)); cF(5); return `We won the dance-off. ${n} rival members defected.`; } const k = cuLose(rand(2, 8)); cF(-4); return `We lost the dance-off in a humiliating routine. ${k} members defected.`; } },
+    { label: 'Challenge them to arm-wrestling', fn: () => chance(0.4) ? (cF(4), 'I arm-wrestled the rival leader and won. The crowd went wild.') : (stat('health', -3), cF(-2), 'I lost the arm-wrestling match and my pride.') },
+    { label: 'Decline politely', fn: () => 'I declined a dance-off with a rival cult.' }] },
+  { id: 'c_tax', cond: () => S.cult.funds > 15000, emoji: '🧾', title: 'Tax Inspector', text: 'A man with a clipboard says he wants to inspect the cult\'s finances.', options: [
+    { label: 'Show the books', fn: () => { const f = Math.round(S.cult.funds * rand(3, 12) / 100); cM(-f); cH(-3); return `I let the tax inspector see the books and paid ${fmt(f)} in back taxes.`; } },
+    { label: 'Declare tax-exempt religion', fn: () => chance(0.6) ? 'I declared the cult a tax-exempt religion. The inspector shrugged and left.' : (cH(10), 'I declared tax-exempt religion. The inspector called for backup.') },
+    { label: 'Hide in the chicken coop', fn: () => { cH(5); return 'I hid in the chicken coop until the inspector left. He came back with a warrant.'; } }] },
+  { id: 'c_moon', emoji: '🌕', title: 'The Moon Turns Pink', text: 'The moon looks distinctly pink tonight. Everyone is staring at you for an explanation.', options: [
+    { label: 'Claim credit', fn: () => { cF(8); return 'I took credit for the pink moon. My followers wept.'; } },
+    { label: 'Admit it\'s an eclipse', fn: () => { cF(-2); karma(2); return 'I admitted the pink moon was just an eclipse. A few followers looked disappointed.'; } },
+    { label: 'Sell Pink Moon T-shirts', fn: () => { const g = rand(8, 40) * 100; cM(g); return `I sold ${fmt(g)} of Pink Moon T-shirts by morning.`; } }] },
+  { id: 'c_savings', emoji: '💰', title: 'A Generous Follower', setup: () => ({ amt: rand(10, 90) * 1000 }), text: c => `An elderly follower insists on handing over their entire life savings of ${fmt(c.amt)}.`, options: [
+    { label: 'Accept it all', fn: c => { cM(c.amt); cS(6); karma(-5); if (chance(0.4)) S.cult.critics++; return `I accepted a follower's entire life savings of ${fmt(c.amt)}. Their family is asking questions.`; } },
+    { label: 'Accept half', fn: c => { cM(c.amt / 2); return `I accepted half of a follower's savings (${fmt(c.amt / 2)}) and sent them home with soup.`; } },
+    { label: 'Refuse kindly', fn: () => { cF(4); karma(4); return 'I refused a follower\'s life savings. The followers are touched.'; } }] },
+  { id: 'c_dream', emoji: '🥄', title: 'Mass Dream', text: 'Every follower dreamed about spoons last night. Everyone wants to know what it means.', options: [
+    { label: 'It means we need more spoons ($500)', fn: () => { cuSpend(500); cF(6); return 'I interpreted the spoon dream as a sign and bought 400 spoons.'; } },
+    { label: 'It\'s probably dinner', fn: () => { cF(-1); return 'I said the spoon dream was just about dinner. A follower threw a spoon at me.'; } },
+    { label: 'Start a spoon-based religion', fn: () => { cF(5); stat('happy', 3); return 'I started a sub-sect called Spoonism. It has 7 members.'; } }] },
+  { id: 'c_cows', emoji: '🐄', title: 'Cow Stampede', text: 'A herd of cows burst through the commune during the morning chanting.', options: [
+    { label: 'Ride one', fn: () => { stat('happy', 6); cF(3); return 'I rode a cow through the commune. It went exactly as you would expect.'; } },
+    { label: 'Chant at them calmly', fn: () => chance(0.5) ? (cF(5), 'My calm chanting parted the cows like the sea. A miracle.') : (stat('health', -3), 'The cows ignored my chanting and walked all over me.') },
+    { label: 'Sell tickets', fn: () => { cM(rand(2, 12) * 100); return 'I sold tickets to watch the cow chaos. People paid.'; } }] },
+  { id: 'c_roomba', emoji: '🤖', title: 'Reincarnation', setup: () => ({ f: pick(S.cult.core) }), cond: () => S.cult.core.length > 0, text: c => `${c.f.name} says they are the reincarnation of a Roomba and demands to be recognized.`, options: [
+    { label: 'Validate them', fn: c => { c.f.loyalty = clamp(c.f.loyalty + 10); return `I validated ${c.f.name}'s Roomba reincarnation. They bumped into a wall in gratitude.`; } },
+    { label: 'Gently correct them', fn: c => { c.f.loyalty = clamp(c.f.loyalty - 5); return `I gently told ${c.f.name} they're not a Roomba. They beeped sadly.`; } },
+    { label: 'Vacuum together', fn: c => { c.f.loyalty = clamp(c.f.loyalty + 6); stat('happy', 3); return `${c.f.name} and I vacuumed the commune together. It was the cleanest it's ever been.`; } }] },
+  { id: 'c_noise', emoji: '🔊', title: 'Noise Complaint', text: 'Neighbors say the midnight chanting and gong are keeping them awake.', options: [
+    { label: 'Apologize with muffins', fn: () => { cH(-3); return 'I apologized to the neighbors with muffins. The muffins were a hit.'; } },
+    { label: 'Louder gong', fn: () => { cH(5); cF(2); return 'I responded to the noise complaint with a louder gong.'; } },
+    { label: 'Buy the neighbor\'s house ($30,000)', cond: () => Math.max(0, S.cult.funds) + S.money >= 30000, fn: () => { cuSpend(30000); cF(3); return 'I bought the neighbor\'s house. Problem solved, in the most cult way possible.'; } }] },
+  { id: 'c_doc', emoji: '🎥', title: 'Documentary Crew', text: 'A film crew wants to make a documentary about your movement.', options: [
+    { label: 'Allow full access', fn: () => { if (cuCruelty() < 30) { const [n] = cuGain(rand(10, 40)); cF(4); return `The documentary was a hit. ${n} people joined after watching it.`; } S.cult.critics += 2; cH(10); return 'The documentary exposed the dark side of my movement.'; } },
+    { label: 'Control the narrative ($2,000)', fn: () => { if (!cuSpend(2000)) return 'I couldn\'t afford to control the narrative.'; const [n] = cuGain(rand(2, 10)); return `I gave the crew a carefully curated tour. ${n} people joined.`; } },
+    { label: 'Refuse', fn: () => 'I turned down a documentary crew.' }] },
+  { id: 'c_viral', emoji: '📱', title: 'Gone Viral', text: 'A video of your midnight ritual is going viral online.', options: [
+    { label: 'Lean in', fn: () => { const [n] = cuGain(rand(15, 60)); cH(2); return `My ritual video went viral. ${n} new people showed up.`; } },
+    { label: 'Ask them to take it down', fn: () => { cH(-1); return 'I asked for the viral ritual video to be taken down. It only got bigger.'; } }] },
+  { id: 'c_bake', emoji: '🧁', title: 'Bake Sale', text: 'Your followers want to hold a bake sale for the commune.', options: [
+    { label: 'Make it huge', fn: () => { const g = rand(10, 60) * 100; cM(g); cF(3); return `The bake sale raised ${fmt(g)}. The lemon bars were legendary.`; } },
+    { label: 'Make it holy', fn: () => { cF(6); return 'I blessed every cupcake. Sales were modest. Spirits were high.'; } }] },
+  { id: 'c_doomsday', once: true, min: 0, emoji: '🌍', title: 'End of the World?', text: 'Some followers believe the world will end soon. Should you set a date?', options: [
+    { label: 'Predict the end of the world', fn: () => { cF(10); S.flags.doomsdayAge = S.age; return 'I announced that the world will end next year. Everyone is cleaning their houses.'; } },
+    { label: 'Say no, the world is fine', fn: () => 'I told my followers the world is not ending.' }] },
+  { id: 'c_doomsday2', once: true, cond: () => S.flags.doomsdayAge != null && S.age > S.flags.doomsdayAge, emoji: '🌤️', title: 'The World Did Not End', text: 'The date has passed. Everyone is looking at you.', options: [
+    { label: 'Claim our prayers saved us', fn: () => { cF(8); return 'I told everyone our prayers saved the world. They believed it, mostly.'; } },
+    { label: 'Pick a new date', fn: () => { cF(2); return 'I picked a new date. A few followers are suspicious.'; } },
+    { label: 'Blame a math error', fn: () => { cF(-6); const k = cuLose(rand(2, 8)); return `I blamed a math error. ${k} followers left for being mad about the "wasted weekend."`; } }] },
+  { id: 'c_schism', emoji: '🍍', title: 'The Pineapple Schism', text: 'The community is split: half want pineapple on the sacred pizza, half call it heresy.', options: [
+    { label: 'Side with pineapple', fn: () => { const k = cuLose(rand(1, 6)); cF(2); return `I sided with pineapple. ${k} anti-pineapple members left.`; } },
+    { label: 'Ban pineapple', fn: () => { const k = cuLose(rand(1, 6)); cF(2); return `I banned pineapple. ${k} members left.`; } },
+    { label: 'Declare pizza itself heresy', fn: () => { cF(-3); return 'I declared pizza heresy. Everyone is grumpy but united.'; } }] },
+  { id: 'c_wedding', emoji: '💒', title: 'Wedding', text: 'Two followers want you to officiate their wedding.', options: [
+    { label: 'Officiate in costume', fn: () => { cF(4); cM(rand(2, 10) * 100); return 'I officiated a follower wedding dressed as a giant sandwich. Gifts poured in.'; } },
+    { label: 'Officiate normally', fn: () => { cF(2); return 'I officiated a follower wedding. It was lovely.'; } }] },
+  { id: 'c_timetravel', emoji: '⏳', title: 'Time Traveler', text: 'A man in a metallic jacket claims to be from the future and says he knows how this ends.', options: [
+    { label: 'Ask for lottery numbers', fn: () => chance(0.15) ? (cM(50000), 'The time traveler gave me lottery numbers and they won $50,000!') : 'The time traveler gave me lottery numbers. They were from last week.' },
+    { label: 'Ask how it ends', fn: () => { cF(-2); stat('happy', -3); return 'The time traveler said "it depends" and then vanished.'; } },
+    { label: 'Recruit him', fn: () => { const [n] = cuGain(1); cF(3); return n ? 'I recruited the time traveler. He says he will be a member before he joins.' : 'I tried to recruit the time traveler but we were full.'; } }] },
+  { id: 'c_bigfoot', emoji: '🦶', title: 'Bigfoot Wants to Join', text: 'A very large hairy visitor appears at the commune gates and asks for membership.', options: [
+    { label: 'Welcome him', fn: () => { const [n] = cuGain(rand(5, 30)); cF(5); return `Bigfoot joined ${S.cult.name}. Photographs brought ${n} curious people.`; } },
+    { label: 'Ask for ID', fn: () => 'I asked Bigfoot for ID. He left offended.' }] },
+  { id: 'c_meteor', once: true, emoji: '☄️', title: 'A Meteorite Lands', text: 'A small meteorite crashed into the garden. Followers are fighting over the pieces.', options: [
+    { label: 'Make it the new sacred object', fn: () => { cF(10); return 'I made the meteorite the new sacred object. Everyone is thrilled.'; } },
+    { label: 'Sell it ($10,000)', fn: () => { cM(10000); cF(-3); return 'I sold the meteorite for $10,000. Followers are not thrilled.'; } }] },
+  { id: 'c_poach', emoji: '🦹', title: 'Rival Guru', text: 'A rival guru is poaching your followers with free yoga.', options: [
+    { label: 'Offer free yoga too', fn: () => { cM(-500); cF(3); return 'I started offering free yoga too. The turf war goes on.'; } },
+    { label: 'Spread rumors', fn: () => { karma(-3); cS(2); return 'I spread rumors about the rival guru. It worked, a little.'; } },
+    { label: 'Wish them well', fn: () => { karma(3); const k = cuLose(rand(1, 5)); return `I wished the rival guru well. ${k} followers left for yoga.`; } }] },
+  { id: 'c_missing', emoji: '🔍', title: 'The Missing Object', text: () => `The sacred ${objName()} has vanished from its pedestal!`, options: [
+    { label: 'Launch a full investigation', fn: () => { cF(3); return `I searched the compound for the sacred ${objName()}. It was in the goat all along. Well, behind the goat.`; } },
+    { label: 'Claim it ascended', fn: () => { cF(6); return `I told everyone the ${objName()} ascended to heaven. Someone found it behind the fridge two days later. I hid it.`; } },
+    { label: 'Buy a replacement ($100)', fn: () => { cuSpend(100); return 'I quietly bought a replacement. Nobody noticed. I think.'; } }] },
+  { id: 'c_sued', cond: () => cuCruelty() >= 20 || S.cult.critics >= 1, emoji: '⚖️', title: 'Family Lawsuit', text: 'A follower\'s family is suing the cult for emotional distress.', options: [
+    { label: 'Settle quietly ($15,000)', fn: () => { if (!cuSpend(15000)) { cH(5); return 'I couldn\'t afford to settle. The case went to trial.'; } cH(-3); return 'I settled a lawsuit for $15,000. Nobody speaks about it.'; } },
+    { label: 'Fight in court', fn: () => chance(0.5) ? 'I won the lawsuit. The judge looked deeply confused.' : (cH(8), cM(-20000), 'I lost the lawsuit and it cost $20,000.') },
+    { label: 'Intimidate the family', fn: () => { cS(8); cH(8); karma(-8); return 'I had the family intimidated. It worked, and it was very much a bad idea.'; } }] },
+  { id: 'c_deprog', cond: () => cuCruelty() >= 15, emoji: '🕵️', title: 'Deprogrammer', text: 'A deprogrammer hired by a follower\'s parents is trying to break in to rescue them.', options: [
+    { label: 'Lock the gates', fn: () => { cS(4); cH(4); return 'I locked the gates against a deprogrammer. Everyone felt a little trapped.'; } },
+    { label: 'Debate them', fn: () => chance(0.4 + S.stats.smarts / 250) ? (cF(5), 'I debated the deprogrammer and won. They stayed for dinner.') : (cF(-4), cuLose(rand(1, 4)), 'The deprogrammer out-argued me. A few followers left with them.') },
+    { label: 'Offer snacks', fn: () => chance(0.5) ? (cuGain(1), 'I offered the deprogrammer snacks. They joined the cult.') : 'I offered the deprogrammer snacks. They took them and left.' }] },
+  { id: 'c_ghost', emoji: '👻', title: 'Ghost in the Kitchen', text: 'Something is stealing leftovers from the commune kitchen. Followers say it is a ghost.', options: [
+    { label: 'Hire an exorcist ($500)', fn: () => { cuSpend(500); cF(2); return 'I hired an exorcist. The "ghost" turned out to be a raccoon.'; } },
+    { label: 'Make it a deacon', fn: () => { cF(4); return 'I made the ghost a deacon. The leftovers keep disappearing.'; } }] },
+  { id: 'c_scam', emoji: '☎️', title: 'Phone Scammer', text: 'A phone scammer called the commune pretending to be tech support.', options: [
+    { label: 'Sell them a membership', fn: () => { cM(rand(1, 5) * 100); return 'I sold the scammer a membership. They paid $500 and joined the chat.'; } },
+    { label: 'Chant at them', fn: () => { cF(2); return 'I chanted at the phone scammer until they hung up.'; } }] },
+  { id: 'c_coals', emoji: '🔥', title: 'Fire-Walking', text: 'Followers propose a fire-walking ceremony.', options: [
+    { label: 'Walk first', fn: () => chance(0.7) ? (cF(8), 'I walked across hot coals without flinching. Faith is at an all-time high.') : (stat('health', -8), cF(-2), 'I walked across hot coals and burned my feet. I hid it from everyone.') },
+    { label: 'Let them go first', fn: () => { cF(2); cH(3); return 'My followers walked on hot coals. A few blisters, no fatalities.'; } },
+    { label: 'Substitute with warm sand', fn: () => { cF(1); return 'I replaced the coals with warm sand. Safety first.'; } }] },
+  { id: 'c_celeb', cond: () => S.cult.followers >= 100, emoji: '🌟', title: 'Celebrity Visit', text: 'A famous actor visits the commune "to find themselves."', options: [
+    { label: 'Give them the VIP tour', fn: () => { const [n] = cuGain(rand(20, 100)); cF(4); return `A celebrity visited the commune and posted about it. ${n} people joined.`; } },
+    { label: 'Ask for a donation', fn: () => { const g = rand(10, 100) * 1000; cM(g); return `A celebrity donated ${fmt(g)} to the commune.`; } }] },
+  { id: 'c_fast', cond: () => cuCruelty() >= 40, emoji: '🚑', title: 'A Follower Collapses', text: 'A follower collapsed during a long mandatory fast. They need medical help.', options: [
+    { label: 'Call an ambulance', fn: () => { cH(2); cF(-2); cS(-4); return 'I called an ambulance for a collapsed follower. They recovered, and I eased the fasting rules.'; } },
+    { label: 'Call it a "spiritual episode"', fn: () => { S.cult.deaths++; cH(12); cS(10); karma(-12); return 'I called it a "spiritual episode" and refused outside help. A follower died. Everyone is looking at me.'; } }] },
+  { id: 'c_roof', emoji: '🏚️', title: 'Leaky Roof', text: 'The dormitory roof is leaking again.', options: [
+    { label: 'Fix it ($1,500)', fn: () => { cuSpend(1500); cF(1); return 'I fixed the roof for $1,500.'; } },
+    { label: 'Declare it a holy shower', fn: () => { cF(3); stat('happy', -2); return 'I declared the leak a holy shower. Nobody was fooled, but they all got wet.'; } }] },
+  { id: 'c_hugs', emoji: '🫶', title: 'Spontaneous Group Hug', text: 'Without warning, the whole commune stops and starts hugging.', options: [
+    { label: 'Join in', fn: () => { cF(4); stat('happy', 6); return 'I joined a spontaneous group hug. It was weirdly healing.'; } },
+    { label: 'Make it a holiday', fn: () => { cF(5); return 'I declared Spontaneous Hug Day a permanent holiday. Calendar updated.'; } }] }
+];
+function cuRandomEvents() {
+  let n = chance(0.85) ? 1 : 0; if (chance(0.3)) n++;
+  const used = new Set();
+  for (let i = 0; i < n; i++) {
+    if (!S.cult) return;
+    const pool = CULT_EVENTS.filter(e => !used.has(e.id) && (!e.cond || e.cond()) && !(e.once && S.flags['ev_' + e.id]));
+    if (!pool.length) return;
+    const wt = e => typeof e.w === 'function' ? e.w() : (e.w || 1);
+    let r = Math.random() * pool.reduce((s, e) => s + wt(e), 0), ev = pool[0];
+    for (const e of pool) { r -= wt(e); if (r <= 0) { ev = e; break; } }
+    used.add(ev.id); fireEvent(ev);
+  }
+}
+
+/* ---------- menus ---------- */
+const barInv = v => `<div class="bar"><i style="width:${v}%;background:${barColor(100 - v)}"></i></div>`;
+function cultIntroSheet() {
+  return [{ html: `<div class="big">🔮</div><div class="ctitle">Cult DLC</div><p>Found your own movement. Choose what it believes in, pick three silly rules, buy a commune and welcome followers. Pray to a sacred object, throw ridiculous rituals and build lavish expansions.</p><p><b>Stay on the right side of the law.</b> Mistreat your followers or silence people who speak out and you'll attract police attention, and that can end badly.</p>${S.age < 18 ? '<p class="muted">You must be 18 to start.</p>' : ''}` },
+    S.age >= 18 && !S.jail ? { icon: '🔮', title: 'Found a cult', fn: foundCult } : null];
+}
+function cultSheet() {
+  if (!S.cult) return cultIntroSheet();
+  const c = S.cult, t = cuTier(), b = cuBelief(), cap = cuCap(), cr = cuCruelty();
+  const items = [{ html: `<div class="big">${b.icon}</div><div class="ctitle">${esc(c.name)}</div><div class="muted">${esc(c.title)} ${esc(S.first + ' ' + S.last)} · ${esc(b.name)}</div>
+    <div class="kv"><span>Followers</span><b>${c.followers.toLocaleString()} / ${cap.toLocaleString()}</b></div>${barHtml(Math.min(100, Math.round(c.followers / cap * 100)))}
+    <div class="kv"><span>Belief meter</span><b>${c.faith}% · ${faithLabel(c.faith)}</b></div>${barHtml(c.faith)}
+    <div class="kv"><span>Treasury</span><b class="${c.funds < 0 ? 'neg' : ''}">${fmt(c.funds)}</b></div>
+    <div class="kv"><span>Police attention</span><b>${c.heat}%</b></div>${barInv(c.heat)}
+    <div class="kv"><span>Mistreatment</span><b>${cr}%</b></div>${barInv(cr)}
+    <div class="kv"><span>Home</span><b>${t.icon} ${esc(t.name)}</b></div>
+    <div class="kv"><span>Sacred object</span><b>${cuObj().icon} The ${esc(cuObj().name)}</b></div>
+    ${cuRules().map((r, i) => `<div class="kv"><span>Rule ${i + 1}</span><b>${r.icon} ${esc(r.text)}</b></div>`).join('')}
+    ${c.deaths ? `<div class="kv"><span>Deaths on your watch</span><b class="neg">${c.deaths}</b></div>` : ''}` }];
+  if (S.jail) return items.concat([{ html: '<p class="muted">You\'re in prison. Your followers are drifting away without their leader.</p>' }]);
+  items.push({ h: 'Spread the Word' });
+  Object.entries(CU_RECRUIT).forEach(([k, R]) => { const lock = R.need && !R.need(); items.push({ icon: lock ? '🔒' : R.icon, title: R.title, sub: lock ? R.sub : `${R.sub}`, cls: lock ? 'locked' : '', fn: lock ? null : () => cuRecruit(k) }); });
+  items.push({ h: 'Worship' });
+  items.push({ icon: cuObj().icon, title: `Pray to the ${cuObj().name}`, sub: 'Belief · 3 a year', fn: cuPray });
+  items.push({ icon: '🎤', title: 'Give a sermon', sub: 'Belief', fn: cuSermon });
+  items.push({ icon: '🍽️', title: 'Throw a feast', sub: `${fmt(Math.max(100, c.followers * 15))}`, fn: cuFeast });
+  items.push({ icon: '🔮', title: 'Perform a ritual', sub: 'Ridiculous. Effective.', fn: () => openSheet('Rituals', ritualSheet) });
+  items.push({ icon: '🫂', title: 'Mingle with followers', sub: 'Funny conversations', fn: cuMingle });
+  items.push({ icon: '👥', title: 'Followers', sub: `${c.core.length} notable members`, fn: () => openSheet('Followers', followersSheet) });
+  items.push({ h: 'Money' });
+  Object.entries(CU_FUND).forEach(([k, F]) => { const lock = !F.need(); items.push({ icon: lock ? '🔒' : F.icon, title: F.title, sub: F.sub, cls: lock ? 'locked' : '', fn: lock ? null : () => cuFund(k) }); });
+  items.push({ icon: '💰', title: 'Take money from the treasury', sub: 'Move cash into your own account', fn: () => openSheet('Treasury', treasurySheet) });
+  items.push({ h: 'Commune' });
+  const next = CULT_COMMUNES[c.tier + 1];
+  if (next) items.push({ icon: next.icon, title: `Move to ${next.name}`, sub: `${fmt(Math.max(0, next.price - Math.round(t.price * 0.5)))} · fits ${next.cap.toLocaleString()}`, fn: cuUpgrade });
+  items.push({ icon: '🏗️', title: 'Lavish expansions', sub: `${c.exps.length} built`, fn: () => openSheet('Expansions', expansionSheet) });
+  items.push({ h: 'Leadership' });
+  items.push({ icon: '📜', title: 'Cult policies', sub: 'Tithes, leaving, daily routine', fn: () => openSheet('Policies', policySheet) });
+  if (c.followers >= 5) items.push({ icon: '🌑', title: 'The dark path', sub: 'Unethical. Ends badly.', cls: 'danger', fn: () => openSheet('The Dark Path', darkSheet) });
+  items.push({ icon: '🚪', title: 'Disband the cult', cls: 'danger', fn: () => confirmThen(`Disband ${c.name}? Everyone goes home.`, () => { const n = c.name; cuDissolve('disbanded'); log(`I disbanded ${n}.`); return null; }) });
+  return items;
+}
+function ritualSheet() { return [{ html: '<p class="muted">Three rituals a year. Better belief means better outcomes. Expect the occasional mishap.</p>' }].concat(CULT_RITUALS.map(R => ({ icon: R.icon, title: R.name, sub: R.cost ? fmt(R.cost) : 'Free', fn: () => cuRitual(R) }))); }
+function treasurySheet() {
+  const c = S.cult;
+  return [{ html: `<div class="kv"><span>Treasury</span><b>${fmt(c.funds)}</b></div><div class="kv"><span>Your money</span><b>${fmt(S.money)}</b></div><p class="muted">Taking huge sums makes followers grumble.</p>` },
+    { h: 'Withdraw' }, { icon: '💵', title: 'Take $1,000', fn: () => cuWithdraw(1000) }, { icon: '💵', title: 'Take $10,000', fn: () => cuWithdraw(10000) }, { icon: '💵', title: 'Take $100,000', fn: () => cuWithdraw(100000) }, { icon: '🏦', title: 'Take everything', fn: () => cuWithdraw('all') },
+    { h: 'Deposit' }, { icon: '🪙', title: 'Put in $1,000', fn: () => cuDeposit(1000) }, { icon: '🪙', title: 'Put in $10,000', fn: () => cuDeposit(10000) }];
+}
+function expansionSheet() {
+  const c = S.cult;
+  return [{ html: `<p class="muted">Expansions can add room, income and belief, and some attract attention. Paid from the treasury first, then your own money.</p>` }]
+    .concat(CULT_EXPANSIONS.map(e => { const own = c.exps.includes(e.id), lock = c.tier < e.min;
+      const fx = [e.cap ? `+${e.cap} room` : '', e.income ? `+${fmt(e.income)}/yr` : '', e.faith ? `+${e.faith} belief/yr` : '', e.heat ? 'draws attention' : ''].filter(Boolean).join(' · ');
+      return { icon: own ? '✅' : lock ? '🔒' : e.icon, title: e.name, sub: own ? `Built · ${e.desc}` : lock ? `Needs ${CULT_COMMUNES[e.min].name}` : `${e.desc}${fx ? ' · ' + fx : ''}`, right: own ? '' : fmt(e.cost), cls: lock ? 'locked' : '', fn: own || lock ? null : () => cuBuyExp(e) }; }));
+}
+function policySheet() {
+  const c = S.cult;
+  const sets = [
+    ['tithe', 'Tithe', ['Voluntary donations', 'Mandatory 10% tithe (mistreatment +8)', 'Hand over ALL possessions (mistreatment +22)'], ['💝', '💸', '🏦']],
+    ['exit', 'Leaving policy', ['The door is always open', 'Guilt-trip leavers (30% fewer leave, mistreatment +10)', 'Locked gates (almost nobody leaves, mistreatment +30)'], ['🚪', '😢', '🔒']],
+    ['regimen', 'Daily routine', ['Relaxed', 'Strict 16-hour days (+50% income, mistreatment +20)'], ['🛋️', '⏱️']]
+  ];
+  const items = [{ html: '<p class="muted">Harsh policies bring in money and keep people from leaving, but they count as mistreatment. That draws police attention.</p>' }];
+  for (const [k, h, labels, icons] of sets) { items.push({ h }); labels.forEach((l, i) => items.push({ icon: icons[i], title: (c.policy[k] === i ? '✔ ' : '') + l, cls: i > 0 ? 'danger' : '', fn: () => { if (c.policy[k] === i) return; c.policy[k] = i; if (i > 0 && k === 'tithe') cF(-3); if (i > 0) karma(-3); log(`I changed the cult's ${h.toLowerCase()} policy: ${l.split(' (')[0].toLowerCase()}.`); } })); }
+  return items;
+}
+function darkSheet() {
+  const c = S.cult;
+  return [{ html: `<p class="muted"><b>Warning:</b> these options are cruel and they have consequences. Police attention builds, and a cult that mistreats people or silences those who leave and speak out can end in a police siege.</p><div class="kv"><span>Ex-members speaking out</span><b>${c.critics}</b></div><div class="kv"><span>People silenced</span><b>${c.silenced}</b></div>` },
+    { icon: '😠', title: 'Punish a doubter', fn: () => cuDark('punish') },
+    { icon: '📵', title: 'Confiscate phones and passports', fn: () => cuDark('phones') },
+    { icon: '📣', title: 'Mandatory public confession night', fn: () => cuDark('confess') },
+    { icon: '🤫', title: 'Silence a critic', sub: c.critics ? `${c.critics} critic${c.critics > 1 ? 's' : ''} out there` : 'No critics right now', cls: 'danger', fn: () => cuDark('silence') }];
+}
+function followersSheet() {
+  const c = S.cult;
+  const items = [{ html: `<div class="kv"><span>Total followers</span><b>${c.followers.toLocaleString()}</b></div><div class="kv"><span>Lieutenants</span><b>${cuLieutenants()} / 4</b></div><div class="kv"><span>People who left</span><b>${c.exes.toLocaleString()}</b></div><div class="kv"><span>Speaking out against you</span><b>${c.critics}</b></div>` }];
+  c.core.forEach(f => items.push({ icon: '🙂', title: `${f.name}${f.role === 'Lieutenant' ? ' 🎖️' : ''}`, sub: `${f.role} · ${f.quirk}`, bar: f.loyalty, fn: () => openSheet(f.name, () => followerSheet(f)) }));
+  return items;
+}
+function followerSheet(f) {
+  if (!S.cult || !S.cult.core.includes(f)) { stack.pop(); return []; }
+  const A = (icon, title, kind, extra = {}) => Object.assign({ icon, title, fn: () => cuInteract(f, kind) }, extra);
+  return [{ html: `<div class="big">🙂</div><div class="ctitle">${esc(f.name)}</div><div class="muted">${esc(f.role)} · ${esc(f.quirk)}</div><div class="kv"><span>Loyalty</span><b>${f.loyalty}%</b></div>${barHtml(f.loyalty)}` },
+    A('🍪', 'Share a snack', 'snack'), A('🤔', 'Ask for advice', 'advice'), A('✨', 'Give a blessing', 'bless'), A('🫂', 'Hug', 'hug'), A('🧹', 'Assign a chore', 'chore'),
+    A('🎖️', 'Promote to Lieutenant', 'promote'), A('💵', 'Ask for a donation', 'donate', { cls: 'danger' }), A('🚪', 'Banish from the commune', 'banish', { cls: 'danger' })];
+}
+
+'use strict';
 /* ================= Utilities ================= */
 const $ = s => document.querySelector(s);
 const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
@@ -2921,7 +3675,7 @@ function baseLife(o) {
     stats: { happy: rand(70, 100), health: rand(80, 100), smarts: rand(5, 100), looks: rand(5, 100) },
     karma: 50, money: 0, loans: 0,
     edu: { level: 0, current: null, year: 0, major: null, gradType: null, fund: null, degrees: [], majors: [], grads: [], dropped: false, exams: [], examScore: null, uni: null, prestige: 0, tuition: 0 },
-    app: o.app || randomAppearance(o.gender, o.country), prison: null, pol: null, nation: null, social: null, fugitive: false, fugitiveLeft: 0,
+    app: o.app || randomAppearance(o.gender, o.country), prison: null, pol: null, nation: null, social: null, cult: null, cultLegacy: null, fugitive: false, fugitiveLeft: 0,
     job: null, jobs: [], retired: false, pension: 0,
     jail: 0, record: [], crimes: 0, diseases: [], rels: [], assets: [], log: [], nextId: 1,
     flags: {}, yearActs: {}, pregnant: false, license: false, cause: null, generation: 1, lineage: [],
@@ -2974,6 +3728,7 @@ function ageUp() {
   yearMilestones();
   yearPolitics();
   yearLaws();
+  if (S.alive) yearCult();
   if (S.alive) checkDeath();
   if (S.alive) yearEvents();
   render(); save();
@@ -3585,6 +4340,8 @@ function ribbon() {
   if (S.age < 18) return ['🥀', 'Short-Lived'];
   if (nw >= 10000000) return ['💰', 'Rich'];
   if (S.pol && S.pol.history.some(h => h.startsWith(POL[S.country].head) || h.startsWith('General Secretary'))) return ['🏛️', 'Head of State'];
+  if (S.cultLegacy && S.cultLegacy.how === 'siege') return ['🕯️', 'Doomed Prophet'];
+  if ((S.cult && S.cult.peak >= 500) || (S.cultLegacy && S.cultLegacy.peak >= 500)) return ['🔮', 'Cult Leader'];
   if (S.pol && S.pol.history.length >= 2) return ['🗳️', 'Politician'];
   if (S.social && totalFollowers() >= 1000000) return ['🤳', 'Influencer'];
   if (S.fugitive) return ['🕵️', 'Outlaw'];
@@ -3781,8 +4538,9 @@ function activitiesSheet() {
   const a = S.age, items = [];
   if (S.jail > 0) return prisonSheet();
   items.push({ h: 'Public Life' });
-  items.push({ icon: '🏛️', title: 'Politics', sub: S.pol && S.pol.office ? S.pol.office.title : `${POL[S.country].head} · ${POL[S.country].legis}`, fn: () => openSheet('Politics', politicsSheet) });
+  if (S.pol && S.pol.enabled) items.push({ icon: '🏛️', title: 'Politics', sub: S.pol.office ? S.pol.office.title : `${POL[S.country].head} · ${POL[S.country].legis}`, fn: () => openSheet('Politics', politicsSheet) });
   items.push({ icon: '📱', title: 'Social Media', sub: S.age < 13 ? 'Opens at 13' : `Fame ${fame()}% · ${compact(S.social ? totalFollowers() : 0)} followers`, fn: () => openSheet('Social Media', socialSheet) });
+  if (a >= 18) items.push({ icon: '🔮', title: 'Cult (DLC)', sub: S.cult ? `${S.cult.name} · ${compact(S.cult.followers)} followers` : 'Found your own commune', fn: () => openSheet('Cult', cultSheet) });
   if (a < 3) return items.concat([{ html: '<div class="big">🍼</div><p>You\'re just a baby! Age up to unlock more activities.</p>' }]);
   if (S.fugitive) items.push({ html: '<div class="big">🕵️</div><p>You are a <b>fugitive</b>. The police are looking for you, and every year there\'s a chance they find you.</p>' }, { icon: '🙋', title: 'Turn yourself in', sub: 'A shorter sentence than getting caught', fn: () => confirmThen('Turn yourself in to the police?', () => { turnSelfIn(); return null; }) });
   items.push({ h: 'Mind & Body' });
@@ -3926,6 +4684,7 @@ function profileSheet() {
   if (S.fugitive) rows.push(['Status', 'Fugitive']);
   rows.push(['Fame', `${fame()}%`]);
   if (S.pol && S.pol.party) rows.push(['Political party', S.pol.party]);
+  if (S.cult) rows.push(['Cult', `${S.cult.name} (${compact(S.cult.followers)} followers)`]);
   if (S.pol && S.pol.history.length) rows.push(['Political career', S.pol.history.join(' → ')]);
   const items = [{ html: `<div class="big">${avatarSVG(S, 110)}</div><div class="ctitle">${esc(S.first + ' ' + S.last)}</div>` + rows.map(([k, v]) => `<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`).join('') }];
   if (S.lineage.length) { items.push({ h: 'Family Tree' }); S.lineage.forEach((l, i) => items.push({ icon: l.ribbon ? l.ribbon[0] : '🪦', title: l.name, sub: `Generation ${i + 1} • Died at ${l.age} from ${l.cause}` })); }
@@ -3934,6 +4693,7 @@ function profileSheet() {
 function menuSheet() {
   return [
     { icon: '👤', title: 'Profile', fn: () => openSheet('Profile', profileSheet) },
+    S.pol && !S.pol.enabled && S.age >= 14 ? { icon: '🏛️', title: 'Get into politics', sub: 'Unlock parties, elections and laws', fn: () => confirmThen('Take up politics? Parties, campaigns and offices will appear under Activities.', () => { enterPolitics(); return null; }) } : null,
     { icon: '🌱', title: 'Start a new life', fn: () => confirmThen('Abandon this life and start over?', () => { closeSheet(); showStart(); return null; }) },
     { icon: '❓', title: 'How to play', fn: () => openSheet('How to Play', () => [{ html: `<p>Press the big green <b>Age</b> button to live another year. Random events will pop up — your choices shape your life.</p><p><b>Occupation</b>: school, university, jobs and promotions.<br><b>Assets</b>: buy homes and cars, manage debt.<br><b>Relationships</b>: family, love, kids, friends and pets.<br><b>Activities</b>: improve your stats, see the doctor, gamble, travel, or turn to crime.</p><p>Keep an eye on your four stats. If your health hits zero... well. When you die, you can continue as one of your children.</p><p class="muted">Your life is saved automatically in this browser.</p>` }]) }
   ];
@@ -3949,6 +4709,7 @@ function occupationLabel() {
   if (!S.alive) return 'Deceased';
   if (S.jail > 0) return 'Prisoner';
   if (S.fugitive && !S.job) return 'Fugitive';
+  if (S.cult && !S.job) return S.cult.title;
   if (S.pol && S.pol.office && S.pol.office.key !== 'council' && !(S.pol.office.key === 'china' && S.pol.office.rank === 0)) return S.pol.office.title;
   if (!S.job && !S.edu.current && S.social && S.social.yearEarned >= 15000) return 'Content Creator';
   if (S.job) return S.job.title;
@@ -4057,7 +4818,8 @@ function showDeath() {
     `Children: ${kidsAll.length ? kidsAll.map(k => k.first).join(', ') : 'None'}`,
     S.record.length ? `Criminal record: ${S.record.join(', ')}` : 'Clean criminal record',
     S.pol && S.pol.history.length ? `Political career: ${S.pol.history.join(' → ')}` : null,
-    S.social && totalFollowers() ? `Social media: ${compact(totalFollowers())} followers` : null
+    S.social && totalFollowers() ? `Social media: ${compact(totalFollowers())} followers` : null,
+    S.cult ? `Cult: ${S.cult.name} (${compact(S.cult.followers)} followers)` : S.cultLegacy ? `Founded the cult ${S.cultLegacy.name} (peak ${compact(S.cultLegacy.peak)} followers, ${S.cultLegacy.how === 'siege' ? 'ended in a police siege' : S.cultLegacy.how})` : null
   ].filter(Boolean);
   const hs = heirs();
   scr.innerHTML = `<div class="death">

@@ -22,7 +22,7 @@ A text-based life simulator inspired by the classic "life sim" genre. Live a who
   - *Escape:* a turn-based maze where guards patrol and chase you on sight, and you must reach the gate before sunrise.
   - *Riot:* knock out guards as they pop up without hitting fellow inmates.
   - A successful escape makes you a fugitive until the police catch you or you turn yourself in.
-- **Politics:** each of the 26 countries has its own system.
+- **Politics (opt-in):** politics stays hidden until you get into it, through a random invitation or Menu → Get into politics. Even then, only presidential or head-of-government elections interrupt you; local and legislative races run quietly in the background unless you're on the ballot. Each of the 26 countries has its own system.
   - **Systems:** presidential, parliamentary, semi-presidential, one-party (China) and dominant-party (Russia, Egypt).
   - **Electoral rules:** first-past-the-post, party lists, mixed systems and MMP, with real seat counts and thresholds, two-round presidential runoffs, term limits, voting ages and compulsory voting.
   - **Offices:** city council, mayor (appointed in the Netherlands), regional office (Governor, Premier, Minister-President, Chief Minister, …), national legislator for your constituency or district (or a party-list seat), cabinet minister, party leader, and head of government.
@@ -39,6 +39,15 @@ A text-based life simulator inspired by the classic "life sim" genre. Live a who
   - *Instagram:* looks-driven post types (fake travel photos can get exposed), engagement rate, buying fake followers and purges, negotiable brand deals, and verification.
   - *Twitch:* live streams with categories and stream lengths that drain stamina, concurrent viewers, Affiliate and Partner tiers, recurring subs, chat moments (troll raids, raids, donations) and strict bans.
   - *Kick:* a smaller audience but a 95% revenue split, gambling and controversial IRL streams, and exclusive contract offers that pull you off Twitch.
+- **Cult DLC** (Activities → Cult, 18+): found your own movement.
+  - **Setup:** name it, choose your title, choose what to believe in (the Holy Sandwich, the Cosmic Cat Council, the Quantum Potato…), pick a sacred object to pray to, choose **3 silly rules** (colander hats, walking backwards on Tuesdays…) and buy your first commune.
+  - **Growth:** recruit by preaching, flyers, livestreams, billboards, talk shows and tours. Bigger communes attract more people and have room for more followers, and people you can't fit get turned away.
+  - **Worship:** pray to your object, give sermons, throw feasts, hold 10 ridiculous rituals (Midnight Chicken Dance, Silent Disco Ascension…), mingle with followers and get to know notable members, who have quirks and loyalty.
+  - **Money:** collection plates, merch, Blessed Tap Water, paid retreats and books fill a treasury. You can move cash to your own account.
+  - **Commune:** upgrade from living room to private island to hollowed-out volcano, and buy 17 lavish expansions such as the Hot Tub of Truth, a gold statue of yourself, a moat with sharks, robot butlers, a pyramid and a spiritual water park.
+  - **Meters:** belief, followers vs capacity, treasury, police attention and mistreatment. Followers leave, and some of them badmouth you.
+  - **Wacky events:** 35+, including alien abductions, a pizza guy mistaken for a messiah, chicken uprisings, a pink moon, rival dance-offs, tax inspectors and a time traveler.
+  - **Consequences:** kind cults are safe. If you mistreat people or silence those who leave and speak out, police attention builds and can end in a **police siege**. Followers are killed and you have a 50/50 chance of dying. You can surrender, negotiate or escape through a bunker tunnel.
 - **Assets:** houses (cash or mortgage), cars, debt and net worth.
 - **Generations:** continue as your child after you die and inherit the estate. Your family tree is tracked.
 
@@ -54,5 +63,6 @@ A text-based life simulator inspired by the classic "life sim" genre. Live a who
 - `js/politics-data.js`: political systems, parties and issues for every country
 - `js/politics.js`: elections, offices, parties, laws and political events
 - `js/social.js`: social media platforms
+- `js/cult-data.js` and `js/cult.js`: the cult DLC
 - `js/game.js`: game engine, menus, modals, rendering, saving
 - `tools/build_artifact.py`: bundles everything into `dist/lifetime.html`, a single-file version of the game
