@@ -125,6 +125,14 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .gfade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 5; }
 .phone { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,30,60,.35); z-index: 4; }
 .phone[hidden] { display: none !important; }
+.pclock { grid-column: 1 / -1; text-align: center; font-size: 46px; font-weight: 300; color: #fff; text-shadow: 0 2px 8px rgba(0,40,80,.55); margin: 4px 0 10px; }
+.papp span:last-child { color: #fff; text-shadow: 0 1px 3px rgba(0,30,60,.8); }
+.psub { font-weight: 800; font-size: 11px; color: #0b5a8e; padding: 2px 4px; }
+.pwalls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pwall { aspect-ratio: 9 / 16; border-radius: 10px; border: 2px solid #fff; background-size: cover; background-position: center; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 4px; box-shadow: 0 2px 6px rgba(0,60,120,.3); }
+.pwall span { font-family: var(--font); font-size: 10px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+.pwall.on { border-color: #0b8ad6; box-shadow: 0 0 0 2px #0b8ad6, 0 2px 6px rgba(0,60,120,.3); }
+.phonescreen { background-size: cover !important; background-position: center !important; }
 .phonescreen { width: min(330px, calc(100% - 32px)); height: min(600px, calc(100% - 40px)); border-radius: 34px; border: 9px solid #1e2a36; box-shadow: 0 0 0 2px #6a7c8c, 0 20px 50px rgba(0,0,0,.5); overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box;
   background: radial-gradient(circle at 20% 15%, rgba(255,255,255,.8) 0 20px, transparent 22px), linear-gradient(170deg, #c9f0ff, #6ec6f5 60%, #59c27a); }
 .pstatus { display: flex; justify-content: space-between; padding: 8px 14px 4px; font-size: 11px; font-weight: 700; color: #0f2a44; }
@@ -366,7 +374,7 @@ const DATA = /*__DATA__*/null;
 // ======================================================================
 const DB = {};
 for (const k of Object.keys(DATA)) {
-  if (k === "palettes" || k === "icons" || k === "intro" || k === "homestead") continue;
+  if (k === "palettes" || k === "icons" || k === "intro" || k === "homestead" || k === "wallpapers") continue;
   const lib = DATA[k];
   DB[k] = { def: lib.default, items: lib.items, index: Object.fromEntries(lib.items.map(i => [i.id, i])) };
 }
@@ -2256,9 +2264,6 @@ function buildOutside() {
   const gt = grassTexture(); gt.repeat.set(40, 40);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshBasicMaterial({ map: gt }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(OUT.w * TILE / 2, 0, OUT.d * TILE / 2); A.root.add(ground); A.ground = ground;
-  // dirt path from the porch to the campfire
-  for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.CircleGeometry(.55 + hashF(i, 9) * .25, 14), new THREE.MeshBasicMaterial({ color: 0xa88458 }));
-    m.rotation.x = -Math.PI / 2; m.position.set((CAB.x + 1.5 + (hashF(i, 3) - .5) * .5) * TILE, .01, (CAB.z + CAB.d + .4 + i * .45) * TILE); A.root.add(m); }
   // cabin
   const cab = buildParts(HS.cabin_outside); cab.position.set(CAB.x * TILE, 0, CAB.z * TILE); A.root.add(cab);
   const door = new THREE.Group(), dmesh = buildParts(HS.door); door.add(dmesh);
@@ -2334,7 +2339,7 @@ function snapshot() {
   s.savedAt = Date.now(); return JSON.parse(JSON.stringify(s));
 }
 function saveGame(key, quiet) { const ok = store.set(key, snapshot()); if (!quiet || !ok) toast(ok ? (key === GAUTO_KEY ? "Autosaved" : "Saved") : "Couldn't save: storage is full"); return ok; }
-function autosave(reason) { const st = Game.settings; if (!st.enabled) return; if (reason === "door" && !st.on_door) return; if (reason === "build" && !st.on_build) return; saveGame(GAUTO_KEY, true); toast("Autosaved"); Game.lastAuto = performance.now(); }
+function autosave() { if (!Game.settings.enabled) return; saveGame(GAUTO_KEY, true); toast("Autosaved"); Game.lastAuto = performance.now(); } // fixed schedule only
 function toast(t) { const el2 = $("gtoast"); el2.textContent = t; el2.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => el2.classList.remove("show"), 1600); }
 
 // ---- start / load
@@ -2426,7 +2431,7 @@ function gameFrame(now) {
   if (A.glows) for (const g of A.glows) { if (!g.userData.sy) g.userData.sy = g.scale.y; g.scale.y = g.userData.sy * (1 + .08 * Math.sin(Game.t * 23 + g.id) + .05 * Math.sin(Game.t * 13 + g.id * 2)); } // flicker
   if (Game.opening) runOpening(dt); else followCamera(dt);
   // timed autosave
-  if (Game.settings.enabled && now - Game.lastAuto > Game.settings.minutes * 60000 && !Game.busy) autosave("timer");
+  if (Game.settings.enabled && now - Game.lastAuto > Game.settings.minutes * 60000 && !Game.busy) autosave();
   Game.renderer.render(Game.scene, Game.camera);
   Game.raf = requestAnimationFrame(gameFrame);
 }
@@ -2464,7 +2469,7 @@ async function useDoor(to) {
   else { P.x = (CAB.x + CAB.door_x) * TILE; P.z = (CAB.z + CAB.d + .85) * TILE; P.dir = 0; }
   Game.camInit = false; followCamera(0); animatePlayer(P, 0, false);
   const A = Game.scenes[to]; A.door.rotation.y = Math.PI * .55; await fade(false); await swingDoor(A, false, 380);
-  Game.busy = false; autosave("door");
+  Game.busy = false;
 }
 
 // ---- opening sequence: the forest, the cabin, our character stepping out
@@ -2517,7 +2522,7 @@ function fillBuildBar() {
     const o = B.sel.userData.obj, def = HS.objects[o.id];
     bar.append(el("span", "bname", def.name), btn("on", "MOVE", "Move", () => startGhost({ ...o }, o)));
     if (!def.mount) bar.append(btn("", "ROTATE", "Rotate", () => { const nr = { ...o, rot: (o.rot + 1) % 4 }; const err = placeError(nr, o); if (err) { toast(err); return; } o.rot = nr.rot; afterBuildChange(); selectObj(Game.scenes[Game.where].nodes.find(n => n.userData.obj === o)); }));
-    bar.append(btn("", "TO HOUSE", "Put in the house storage", () => storeObj(o, "house")), btn("", "TO SETTLEMENT", "Put in the settlement storage", () => storeObj(o, "settlement")), btn("", "DONE", "Deselect", () => selectObj(null)));
+    bar.append(btn("", "STORE", "Put it in storage", () => storeObj(o, Game.where === "inside" ? "house" : "settlement")), btn("", "DONE", "Deselect", () => selectObj(null)));
     return;
   }
   const items = storageList();
@@ -2561,9 +2566,9 @@ function cancelGhost() {
 }
 function storeObj(o, where) {
   const list = Game.state.placed[Game.where]; list.splice(list.indexOf(o), 1); const st = Game.state.storage[where]; st[o.id] = (st[o.id] || 0) + 1;
-  toast(HS.objects[o.id].name + " put in the " + (where === "house" ? "house" : "settlement") + " storage"); selectObj(null); afterBuildChange();
+  toast(HS.objects[o.id].name + " stored"); selectObj(null); afterBuildChange();
 }
-function afterBuildChange() { rebuildObjects(Game.where); fillBuildBar(); autosave("build"); }
+function afterBuildChange() { rebuildObjects(Game.where); fillBuildBar(); }
 function gameTap(e) {
   if (!Game.build.on || Game.busy) return;
   const r = $("gameView").getBoundingClientRect(), ndc = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -2579,10 +2584,22 @@ const Phone = { app: null, store: "house", tab: "items" };
 function openPhone() { if (Game.busy) return; closeBuild(); $("phone").hidden = false; Phone.app = null; drawPhone(); }
 function drawPhone() {
   const scr = $("phoneScreen"); scr.innerHTML = "";
-  const top = el("div", "pstatus"); const d = new Date(); top.append(el("span", null, String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")), el("span", null, "TouchAble"), el("span", null, "\u25AE\u25AE\u25AE 100%")); scr.append(top);
+  scr.style.backgroundImage = "url(" + DATA.wallpapers[Game.settings.wallpaper || "meadow"] + ")";
+  const top = el("div", "pstatus"); top.append(el("span", null, "12:00"), el("span", null, "TouchAble"), el("span", null, "\u25AE\u25AE\u25AE 100%")); scr.append(top);
   if (!Phone.app) {
-    const home = el("div", "phome"), app = el("button", "papp"); app.type = "button"; app.innerHTML = '<span class="pico">' + ICON_SVG.box + "</span><span>Inventory</span>"; app.onclick = () => { Phone.app = "inventory"; drawPhone(); };
-    home.append(app); scr.append(home);
+    const home = el("div", "phome");
+    if (Phone.app === null) home.append(el("div", "pclock", "12:00"));
+    for (const [id, label, icon] of [["inventory", "Inventory", ICON_SVG.box], ["settings", "Settings", ICON_SVG.gear]]) {
+      const app = el("button", "papp"); app.type = "button"; app.innerHTML = '<span class="pico">' + icon + "</span><span>" + label + "</span>"; app.onclick = () => { Phone.app = id; drawPhone(); }; home.append(app); }
+    scr.append(home);
+  } else if (Phone.app === "settings") {
+    const head = el("div", "phead"); head.append(btn("", "\u2039", "Home", () => { Phone.app = null; drawPhone(); }), el("span", null, "Settings")); scr.append(head);
+    const list = el("div", "plist"); list.append(el("div", "psub", "WALLPAPER"));
+    const grid = el("div", "pwalls");
+    for (const [id, name] of HS.wallpapers) {
+      const b = el("button", "pwall" + ((Game.settings.wallpaper || "meadow") === id ? " on" : "")); b.type = "button"; b.style.backgroundImage = "url(" + DATA.wallpapers[id] + ")"; b.setAttribute("aria-label", name);
+      b.append(el("span", null, name)); b.onclick = () => { Game.settings.wallpaper = id; store.set(GSET_KEY, Game.settings); drawPhone(); }; grid.append(b); }
+    list.append(grid); scr.append(list);
   } else {
     const head = el("div", "phead"); head.append(btn("", "\u2039", "Home", () => { Phone.app = null; drawPhone(); }), el("span", null, "Inventory")); scr.append(head);
     const seg = el("div", "pseg"); for (const [k, lab] of [["house", "HOUSE"], ["settlement", "SETTLEMENT"]]) seg.append(btn(Phone.store === k ? "on" : "", lab, lab + " storage", () => { Phone.store = k; drawPhone(); })); scr.append(seg);
@@ -2604,6 +2621,7 @@ function objectThumb(id) {
   Game.thumbR.render(sc, cam); return (thumbCache[id] = Game.thumbR.domElement.toDataURL());
 }
 const ICON_SVG = {
+  gear: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 2.8l1.6 2.3 2.7-.6.6 2.7 2.4 1.4-1 2.5 1 2.5-2.4 1.4-.6 2.7-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.6-2.7-2.4-1.4 1-2.5-1-2.5 2.4-1.4.6-2.7 2.7.6z" fill="#b8c8d8" stroke="#4a5a6a" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.3" fill="#fff" stroke="#4a5a6a" stroke-width="1.2"/></svg>',
   box: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 7l9-4 9 4v10l-9 4-9-4z" fill="#f2c27a" stroke="#7a4a1c" stroke-width="1.3"/><path d="M3 7l9 4 9-4M12 11v10" fill="none" stroke="#7a4a1c" stroke-width="1.3"/></svg>',
 };
 
@@ -2618,8 +2636,7 @@ function openMenu(tab) {
     const tog = (label, key) => { const r = el("div", "grow"); r.append(el("span", null, label)); const b = btn(S[key] ? "on" : "", S[key] ? "ON" : "OFF", label, () => { S[key] = !S[key]; save(); openMenu("settings"); }); r.append(b); body.append(r); };
     tog("Autosave", "enabled");
     const r = el("div", "grow"); r.append(el("span", null, "Autosave every")); const seg = el("div", "pseg"); for (const n of [1, 2, 5, 10, 15]) seg.append(btn(S.minutes === n ? "on" : "", n + " min", n + " minutes", () => { S.minutes = n; save(); openMenu("settings"); })); r.append(seg); body.append(r);
-    tog("Autosave when using doors", "on_door"); tog("Autosave after building", "on_build");
-    body.append(el("div", "muted", "Autosaves go in the AUTOSAVE slot. Manual saves are under SAVES."));
+    body.append(el("div", "muted", "The game autosaves on this fixed schedule into the AUTOSAVE slot. Manual saves are under SAVES."));
   } else {
     const slot = (key, label, canSave) => { const s = store.get(key), r = el("div", "grow"); const info = s ? label + "  -  " + new Date(s.savedAt).toLocaleString() + "  -  " + ((library()[s.player] || {}).data || {}).name : label + "  -  empty";
       r.append(el("span", null, info));

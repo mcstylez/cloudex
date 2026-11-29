@@ -162,16 +162,6 @@ static func build_outside(root: Node3D) -> Dictionary:
 	ground.material_override = grass_material(40)
 	ground.position = Vector3(float(OUT["w"]) * T / 2.0, 0, float(OUT["d"]) * T / 2.0)
 	root.add_child(ground)
-	for i in 9:  # dirt path from the porch to the campfire
-		var m := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.55 + PixelCanvas.hash_f(i, 9) * 0.25
-		cm.bottom_radius = cm.top_radius
-		cm.height = 0.02
-		m.mesh = cm
-		m.material_override = mat("#a88458")
-		m.position = Vector3((float(CAB["x"]) + 1.5 + (PixelCanvas.hash_f(i, 3) - 0.5) * 0.5) * T, 0.01, (float(CAB["z"]) + float(CAB["d"]) + 0.4 + i * 0.45) * T)
-		root.add_child(m)
 	var cab := build_parts(D["cabin_outside"])
 	cab.position = Vector3(CAB["x"], 0, CAB["z"]) * T
 	root.add_child(cab)

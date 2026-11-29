@@ -26,7 +26,7 @@ func _shot(n: String) -> void:
 func _process(_d: float) -> void:
 	_f += 1
 	match _f:
-		60: _shot("1_opening")
+		100: _shot("1_opening")
 		130: hs._opening["skip"] = true
 		150: _shot("2_outside")
 		160:
@@ -41,13 +41,16 @@ func _process(_d: float) -> void:
 		260: _shot("4_build")
 		270:
 			hs._store(hs.sel, "house")
+			for o in hs.state["placed"]["inside"]:
+				if o["id"] == "fireplace":
+					hs._select(o)
 			hs._start_ghost({"id": "radio", "x": 0, "z": 5, "rot": 0, "from": "house"}, {})
 		280: _shot("5_ghost")
 		290:
 			hs._place_ghost()
 			hs._close_build()
 			hs._open_phone()
-			hs.phone_app = "inventory"
+			hs.phone_app = "settings"
 			hs._draw_phone()
 		300: _shot("6_phone")
 		310:

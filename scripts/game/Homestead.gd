@@ -65,6 +65,8 @@ var phone_screen: VBoxContainer
 var phone_app := ""
 var phone_store := "house"
 var phone_tab := "items"
+var phone_wall := TextureRect.new()
+var _walls := {}
 var menu: PanelContainer
 var _thumbs := {}
 var joystick: Control
@@ -298,7 +300,7 @@ func _process(delta: float) -> void:
 	else:
 		_follow_camera(delta)
 	if settings.get("enabled", true) and _now() - _last_auto > int(settings["minutes"]) * 60.0 and not busy:
-		_autosave("timer")
+		_autosave()
 
 func _animate_player(delta: float, moving: bool) -> void:
 	var r := player.rig
@@ -376,7 +378,6 @@ func _use_door(to: String) -> void:
 	await _fade(false)
 	await _swing(to_door, false, 0.38)
 	busy = false
-	_autosave("door")
 
 # ---------------------------------------------------------------- opening
 func _start_opening() -> void:
@@ -546,8 +547,8 @@ func _fill_build_bar() -> void:
 				o["rot"] = nr["rot"]
 				_after_build_change()
 				_select(o)))
-		build_flow.add_child(AeroUI.button("TO HOUSE", "white", func(): _store(o, "house")))
-		build_flow.add_child(AeroUI.button("TO SETTLEMENT", "white", func(): _store(o, "settlement")))
+		# STORE: into the house storage inside, the settlement storage outside
+		build_flow.add_child(AeroUI.button("STORE", "white", func(): _store(o, "house" if where == "inside" else "settlement")))
 		build_flow.add_child(AeroUI.button("DONE", "white", func(): _select({})))
 		return
 	var items := _storage_list()
@@ -634,14 +635,13 @@ func _store(o: Dictionary, to: String) -> void:
 	state["placed"][where].erase(o)
 	var st: Dictionary = state["storage"][to]
 	st[o["id"]] = int(st.get(o["id"], 0)) + 1
-	_toast("%s put in the %s storage" % [WorldBuilder.obj_def(o["id"])["name"], to])
+	_toast("%s stored" % WorldBuilder.obj_def(o["id"])["name"])
 	_select({})
 	_after_build_change()
 
 func _after_build_change() -> void:
 	_rebuild_objects(where)
 	_fill_build_bar()
-	_autosave("build")
 
 ## Taps in build mode: move the ghost to the tapped square, or select what's there.
 func _build_tap(pos: Vector2) -> void:
@@ -682,12 +682,9 @@ func save_to(slot: String, quiet := false) -> bool:
 		_toast(("Autosaved" if slot == "auto" else "Saved") if ok else "Couldn't save")
 	return ok
 
-func _autosave(reason: String) -> void:
+## Autosave runs on a fixed schedule only (settings: on/off and every N minutes).
+func _autosave() -> void:
 	if not settings.get("enabled", true):
-		return
-	if reason == "door" and not settings.get("on_door", true):
-		return
-	if reason == "build" and not settings.get("on_build", true):
 		return
 	save_to("auto", true)
 	_toast("Autosaved")
@@ -835,15 +832,27 @@ func _build_phone() -> void:
 	sb.content_margin_top = 10
 	sb.content_margin_bottom = 10
 	body.add_theme_stylebox_override("panel", sb)
+	body.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	body.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	body.offset_left = -120
 	body.offset_right = 120
 	body.offset_top = -170
 	body.offset_bottom = 170
 	phone.add_child(body)
+	var stack := Control.new()
+	body.add_child(stack)
+	phone_wall.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	phone_wall.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	phone_wall.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	phone_wall.offset_left = -12
+	phone_wall.offset_right = 12
+	phone_wall.offset_top = -10
+	phone_wall.offset_bottom = 10
+	stack.add_child(phone_wall)
 	phone_screen = VBoxContainer.new()
+	phone_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	phone_screen.add_theme_constant_override("separation", 5)
-	body.add_child(phone_screen)
+	stack.add_child(phone_screen)
 
 func _open_phone() -> void:
 	if busy:
@@ -857,29 +866,73 @@ func _draw_phone() -> void:
 	for c in phone_screen.get_children():
 		phone_screen.remove_child(c)
 		c.queue_free()
+	phone_wall.texture = _wallpaper(String(settings.get("wallpaper", "meadow")))
 	var top := HBoxContainer.new()
-	var tm := Time.get_time_dict_from_system()
-	var clock := _label("%02d:%02d" % [tm["hour"], tm["minute"]], true)
+	var clock := _label("12:00", true)
 	clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(clock)
 	top.add_child(_label("TouchAble", true))
 	phone_screen.add_child(top)
 	if phone_app == "":
+		var big := Label.new()
+		big.text = "12:00"
+		big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		big.add_theme_font_size_override("font_size", 34)
+		big.add_theme_color_override("font_color", Color.WHITE)
+		big.add_theme_color_override("font_shadow_color", Color(0, 0.15, 0.3, 0.7))
+		big.add_theme_constant_override("shadow_offset_y", 2)
+		phone_screen.add_child(big)
 		var grid := GridContainer.new()
 		grid.columns = 3
-		var app := AeroUI.button("Inventory", "white", func():
-			phone_app = "inventory"
-			_draw_phone())
-		app.custom_minimum_size = Vector2(70, 60)
-		app.icon = _thumb("table")
-		app.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		app.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		app.expand_icon = true
-		grid.add_child(app)
+		for spec in [["inventory", "Inventory", _thumb("table")], ["settings", "Settings", null]]:
+			var key: String = spec[0]
+			var app := AeroUI.button(spec[1], "white", func():
+				phone_app = key
+				_draw_phone())
+			app.custom_minimum_size = Vector2(70, 60)
+			if spec[2]:
+				app.icon = spec[2]
+				app.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				app.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+				app.expand_icon = true
+			else:
+				app.text = "\u2699\n" + spec[1]
+			grid.add_child(app)
 		phone_screen.add_child(grid)
 		var fill := Control.new()
 		fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		phone_screen.add_child(fill)
+	elif phone_app == "settings":
+		var head := HBoxContainer.new()
+		head.add_child(AeroUI.button("<", "white", func():
+			phone_app = ""
+			_draw_phone()))
+		head.add_child(_label("Settings", true))
+		phone_screen.add_child(head)
+		phone_screen.add_child(_label("WALLPAPER", true))
+		var row := HBoxContainer.new()
+		for w in D["wallpapers"]:
+			var wid: String = w[0]
+			var on: bool = String(settings.get("wallpaper", "meadow")) == wid
+			var b := Button.new()
+			b.custom_minimum_size = Vector2(62, 110)
+			b.focus_mode = Control.FOCUS_NONE
+			b.icon = _wallpaper(wid)
+			b.expand_icon = true
+			b.text = w[1]
+			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.add_theme_font_size_override("font_size", 9)
+			b.add_theme_stylebox_override("normal", RetroTheme.button_selected() if on else RetroTheme.button_normal())
+			b.pressed.connect(func():
+				settings["wallpaper"] = wid
+				GameState.save_settings(settings)
+				_draw_phone())
+			row.add_child(b)
+		phone_screen.add_child(row)
+		var fill2 := Control.new()
+		fill2.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		phone_screen.add_child(fill2)
 	else:
 		var head := HBoxContainer.new()
 		head.add_child(AeroUI.button("<", "white", func():
@@ -938,6 +991,12 @@ func _draw_phone() -> void:
 			phone.visible = false)
 	home.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	phone_screen.add_child(home)
+
+## CC0 phone wallpapers (assets/wallpapers, see CREDITS.md), loaded once.
+func _wallpaper(id: String) -> Texture2D:
+	if not _walls.has(id):
+		_walls[id] = IntroCinematic.load_image("res://assets/wallpapers/%s.jpg" % id)
+	return _walls[id]
 
 ## Little 3D render of an object (made once in a SubViewport, then cached).
 func _thumb(id: String) -> Texture2D:
@@ -1023,9 +1082,7 @@ func _open_menu(tab: String) -> void:
 				GameState.save_settings(settings)
 				_open_menu("settings")))
 		body.add_child(r2)
-		tog.call("Autosave when using doors", "on_door")
-		tog.call("Autosave after building", "on_build")
-		body.add_child(_label("Autosaves go in the AUTOSAVE slot. Manual saves are under SAVES."))
+		body.add_child(_label("The game autosaves on this fixed schedule into the AUTOSAVE slot. Manual saves are under SAVES."))
 	else:
 		for slot in ["auto", "slot1", "slot2", "slot3"]:
 			var sl: String = slot
