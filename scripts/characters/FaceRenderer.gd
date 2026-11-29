@@ -85,9 +85,6 @@ func _refresh() -> void:
 	m.set_shader_parameter("facial_hair_color", mu.color)  # moustache
 	m.set_shader_parameter("beard_color", be.color)
 
-	var mk := data.f("mask")
-	m.set_shader_parameter("mask_tex", FeatureTextures.get_texture("masks", mk.id, mk.color))
-	m.set_shader_parameter("mask_xf", FaceLayout.single(FaceLayout.MASK, mk))
 	var wr := data.f("wrinkles")
 	m.set_shader_parameter("wrinkle_tex", FeatureTextures.get_texture("wrinkles", wr.id, skin.darkened(0.38)))
 	m.set_shader_parameter("wrinkle_xf", FaceLayout.single(FaceLayout.FACEMARK, wr))
@@ -95,6 +92,12 @@ func _refresh() -> void:
 		var fs := data.f(spec[0])
 		m.set_shader_parameter(spec[2] + "_tex", FeatureTextures.get_texture(spec[1], fs.id, fs.color))
 		m.set_shader_parameter(spec[2] + "_xf", FaceLayout.single(FaceLayout.FACEMARK, fs))
+
+	# under a 3D mask the painted nose, mouth and facial hair are hidden so
+	# nothing peeks out past the shell's edges
+	if not FeatureDB.get_def("masks", data.f("mask").id).get("ops", []).is_empty():
+		for k in ["nose_xf", "mouth_xf", "mustache_xf", "beard_xf"]:
+			m.set_shader_parameter(k, Vector4(0, 9, 0.01, 0.01))
 
 	var ch := data.f("cheeks")
 	m.set_shader_parameter("cheek_tex", FeatureTextures.get_texture("cheeks", ch.id))

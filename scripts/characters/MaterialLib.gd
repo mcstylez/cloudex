@@ -64,6 +64,18 @@ static func textured(tex: Texture2D) -> StandardMaterial3D:
 	_cache[k] = m
 	return m
 
+## Painted mask shell: see-through eye holes (alpha scissor), both sides drawn.
+static func mask(tex: Texture2D) -> StandardMaterial3D:
+	var k := "mask" + str(tex.get_instance_id())
+	if _cache.has(k):
+		return _cache[k]
+	var m := textured(tex).duplicate()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_cache[k] = m
+	return m
+
 static var _shadow: StandardMaterial3D
 static func blob_shadow() -> StandardMaterial3D:
 	if _shadow:

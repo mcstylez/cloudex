@@ -368,6 +368,20 @@ static func hat(def: Dictionary, col: Color, col2: Color) -> ImageTexture:
 	_cache[key] = t
 	return t
 
+## Mask warped onto a small face.
+static func mask(id: String, color: Color, skin: Color) -> ImageTexture:
+	var key := "mask|%s|%s|%s" % [id, color.to_html(), skin.to_html()]
+	if _cache.has(key):
+		return _cache[key]
+	var d := FeatureDB.get_def("masks", id)
+	if d.get("ops", []).is_empty():
+		return null
+	var img := MaskBuilder.icon_image(d, color, skin)
+	img.resize(64, 64, Image.INTERPOLATE_LANCZOS)
+	var t := ImageTexture.create_from_image(img)
+	_cache[key] = t
+	return t
+
 ## Small face with the tattoo / marking painted on it.
 static func facemark(cat: String, id: String, color: Color, skin: Color) -> ImageTexture:
 	var key := "fm|%s|%s|%s|%s" % [cat, id, color.to_html(), skin.to_html()]

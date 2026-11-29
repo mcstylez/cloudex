@@ -48,11 +48,28 @@ static func populate(ch: MiiCharacter, data: CharacterData) -> void:
 	var e := data.f("eyes")
 	var gy: float = FaceLayout.GLASSES["y"] + FaceLayout.STEP_Y * (g.y + e.y)
 	var gs := FaceLayout.scale_of(g)
-	var gm := GlassesBuilder.build(gd, head, 0.0, gy, gs, 1.0 + FaceLayout.STEP_STRETCH * g.stretch)
+	var mk := data.f("mask")
+	var mdef := FeatureDB.get_def("masks", mk.id)
+	var wearing_mask: bool = not mdef.get("ops", []).is_empty()
+	var gm := {} if wearing_mask else GlassesBuilder.build(gd, head, 0.0, gy, gs, 1.0 + FaceLayout.STEP_STRETCH * g.stretch)
 	if not gm.is_empty():
 		BodyBuilder.attach(head_node, gm["frame"], MaterialLib.matte(g.color), "GlassesFrame")
 		var lens := BodyBuilder.attach(head_node, gm["lens"], GlassesBuilder.lens_material(float(gd.get("tint", 0.22))), "GlassesLens")
 		lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# mask: a real shell in front of the face, eye holes over the character's eyes
+	if wearing_mask:
+		var ny: float = FaceLayout.NOSE["y"] + FaceLayout.STEP_Y * data.f("nose").y
+		var ey: float = FaceLayout.EYE["y"] + FaceLayout.STEP_Y * e.y
+		var mkey := "mask|%s|%.3f|%.3f" % [data.f("head").id, ny, ey]
+		if not BodyBuilder._mesh_cache.has(mkey):
+			BodyBuilder._mesh_cache[mkey] = MaskBuilder.build(head, ny, ey)
+		var mm: Dictionary = BodyBuilder._mesh_cache[mkey]
+		var tex := MaskBuilder.texture(mdef, mk.color, MaskBuilder.holes_for(head, data))
+		var shell := BodyBuilder.attach(head_node, mm["shell"], MaterialLib.mask(tex), "Mask")
+		var strap := BodyBuilder.attach(head_node, mm["strap"], MaterialLib.matte(MaskBuilder.STRAP), "MaskStrap")
+		for n in [shell, strap]:
+			n.scale = Vector3.ONE * FaceLayout.scale_of(mk)
+			n.position.y = FaceLayout.STEP_Y * mk.y
 	# extra-long beards hang below the chin as real geometry
 	var bdef2 := FeatureDB.get_def("beards", data.f("beard").id)
 	if bdef2.has("long3d"):

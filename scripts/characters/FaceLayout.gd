@@ -12,7 +12,6 @@ const MUSTACHE := {"y": -0.48, "size": Vector2(0.56, 0.22)}
 const BEARD := {"y": -0.62, "size": Vector2(1.8, 1.35)}
 const CHEEKS := {"spacing": 0.47, "y": -0.30, "size": Vector2(0.34, 0.34)}
 const FACEMARK := {"y": -0.15, "size": Vector2(1.6, 1.6)}
-const MASK := {"y": -0.12, "size": Vector2(2.3, 2.3)}
 const MOLE := {"x": 0.34, "y": -0.46, "r": 0.028}
 
 const STEP_Y := 0.028

@@ -219,7 +219,7 @@ func _fill_grid(g: Dictionary) -> void:
 			"wrinkles":
 				icon = Icons.facemark(lib, id, d.skin_color.darkened(0.45), d.skin_color)
 			"masks":
-				icon = Icons.facemark(lib, id, d.f("mask").color, d.skin_color)
+				icon = Icons.mask(id, d.f("mask").color, d.skin_color)
 			"hats":
 				icon = Icons.hat(it, d.f("hat").color, d.f("hat").color2)
 			"tops":

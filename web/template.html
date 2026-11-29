@@ -451,7 +451,7 @@ Art.cheeks = d => {
   return cv;
 };
 Art.facemark = (d, c) => { const cv = new PC(64, 64, null, 3); Ops.paint(cv, d.ops || [], Ops.palette(toHex(c), toHex(c), "#ffffff")); return cv; };
-const ART_FN = { masks: (d, c) => Art.facemark(d, c), wrinkles: (d, c) => Art.facemark(d, c), tattoos: (d, c) => Art.facemark(d, c), markings: (d, c) => Art.facemark(d, c), eyes: (d, c, s) => Art.eye(d, c, s), eyebrows: d => Art.brow(d), noses: d => Art.nose(d), mouths: (d, c) => Art.mouth(d, c),
+const ART_FN = { wrinkles: (d, c) => Art.facemark(d, c), tattoos: (d, c) => Art.facemark(d, c), markings: (d, c) => Art.facemark(d, c), eyes: (d, c, s) => Art.eye(d, c, s), eyebrows: d => Art.brow(d), noses: d => Art.nose(d), mouths: (d, c) => Art.mouth(d, c),
   glasses: (d, c) => Art.glasses(d, c), mustaches: d => Art.mustache(d), beards: d => Art.beard(d), cheeks: d => Art.cheeks(d) };
 const artCache = new Map();
 function featureArt(cat, id, color = WHITE, state = "open") {
@@ -565,7 +565,7 @@ const FL = {
   EYE: { spacing: .36, y: -.02, size: [.50, .50] }, BROW: { spacing: .35, y: .19, size: [.48, .24] },
   NOSE: { y: -.24, size: [.40, .40] }, MOUTH: { y: -.62, size: [.62, .37] }, GLASSES: { y: -.02, size: [1.50, .56] },
   MUSTACHE: { y: -.48, size: [.56, .22] }, BEARD: { y: -.62, size: [1.8, 1.35] }, CHEEKS: { spacing: .47, y: -.30, size: [.34, .34] },
-  MOLE: { x: .34, y: -.46, r: .028 }, FACEMARK: { y: -.15, size: [1.6, 1.6] }, MASK: { y: -.12, size: [2.3, 2.3] }, SY: .028, SX: .022, SSP: .018, SSC: .07, SST: .07, SROT: 5 * Math.PI / 180, SAY: .012, SAR: 2.5 * Math.PI / 180,
+  MOLE: { x: .34, y: -.46, r: .028 }, FACEMARK: { y: -.15, size: [1.6, 1.6] }, SY: .028, SX: .022, SSP: .018, SSC: .07, SST: .07, SROT: 5 * Math.PI / 180, SAY: .012, SAR: 2.5 * Math.PI / 180,
 };
 const fScale = f => 1 + FL.SSC * f.scale;
 const fSize = (b, f) => { const s = fScale(f); return [b[0] * s * (1 + FL.SST * f.stretch), b[1] * s]; };
@@ -824,6 +824,66 @@ function lensMat(tint) {
   const m = new THREE.MeshBasicMaterial({ color: tint < .6 ? 0x99d1f2 : 0x0f0f1a, transparent: true, opacity: tint < .6 ? Math.min(tint, .12) : tint, side: THREE.DoubleSide, depthWrite: false });
   matCache.set(k, m); return m;
 }
+// 3D masks (port of MaskBuilder.gd): a rigid shell in front of the face with a
+// sculpted nose, eye holes over the character's own eyes and a strap
+const Mask = { OFF: .1, TOP: .44, BK: .93, WK: .9, COLS: 22, ROWS: 26, texCache: new Map() };
+Mask.worn = F => (getDef("masks", F.mask.id).ops || []).length > 0;
+Mask.bottom = head => -head.H * Mask.BK;
+Mask.halfW = (head, y) => head.halfWidthAt(y) * Mask.WK;
+Mask.uvOf = (head, x, y) => [(x / Mask.halfW(head, y) + 1) * .5, (Mask.TOP - y) / (Mask.TOP - Mask.bottom(head))];
+Mask.build = (head, noseY, eyeY) => {
+  const { COLS, ROWS, TOP } = Mask, bot = Mask.bottom(head), g = [];
+  for (let j = 0; j <= ROWS; j++) { const y = lerp(TOP, bot, j / ROWS), hw = Mask.halfW(head, y), row = [];
+    for (let i = 0; i <= COLS; i++) { const u = i / COLS, x = (u*2 - 1) * hw;
+      const z = Glasses.faceZ(head, x, y) + Mask.OFF + .05 * Math.pow(Math.abs(u*2 - 1), 2) + .09 * Math.exp(-Math.pow(x / .1, 2) - Math.pow((y - noseY) / .13, 2));
+      row.push([x, y, z]); } g.push(row); }
+  const P = [], N = [], U = [], I = [];
+  for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= COLS; i++) {
+    const p = g[j][i], a = g[j][Math.min(i+1, COLS)], b = g[j][Math.max(i-1, 0)], c = g[Math.max(j-1, 0)][i], d = g[Math.min(j+1, ROWS)][i];
+    const dx = [a[0]-b[0], a[1]-b[1], a[2]-b[2]], dy = [c[0]-d[0], c[1]-d[1], c[2]-d[2]];
+    let n = [dx[1]*dy[2]-dx[2]*dy[1], dx[2]*dy[0]-dx[0]*dy[2], dx[0]*dy[1]-dx[1]*dy[0]]; const L = Math.hypot(...n) || 1; n = n.map(v => v / L * (n[2] < 0 ? -1 : 1));
+    P.push(...p); N.push(...n); U.push(i / COLS, j / ROWS);
+  }
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) { const a = j*(COLS+1) + i, b = a + 1, c = a + COLS + 1, d = c + 1; I.push(a, c, b, b, c, d); }
+  const shell = new THREE.BufferGeometry();
+  shell.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); shell.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); shell.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); shell.setIndex(I);
+  // two straps from the shell's edges round the back of the head, over the hair
+  const straps = [];
+  for (const [sy, outK] of [[eyeY + .02, 1.2], [lerp(eyeY, noseY, .5) - .28, 1.1]]) {
+    const t = Math.acos(clamp(sy / head.H, -1, 1)) / Math.PI, hw = Mask.halfW(head, sy), ez = Glasses.faceZ(head, hw, sy) + Mask.OFF + .05;
+    const th0 = Math.asin(clamp(hw / Math.max(.01, head.halfWidthAt(sy)), 0, 1)) + .12, path = [[hw - .01, sy, ez - .01]];
+    for (let k = 0; k <= 12; k++) { const hp = head.point(lerp(th0, Math.PI*2 - th0, k / 12), t); path.push([hp[0] * outK, sy, hp[2] * outK]); }
+    path.push([-hw + .01, sy, ez - .01]); straps.push(MK.tube(path, path.map(() => .034), 6));
+  }
+  return { shell, strap: MK.build(straps) };
+};
+Mask.canvas = (def, col, holes) => {
+  const cv = new PC(64, 64, null, 4); Ops.paint(cv, def.ops || [], Ops.palette(col, col, col));
+  const rim = [.1, .08, .08, 1];
+  for (const h of holes) { const cx = h[0]*64, cy = h[1]*64, rx = h[2]*64, ry = h[3]*64, edge = 1 + 1.3 / Math.min(rx, ry);
+    cv.each(0, 0, 64, 64, (X, Y, x, y) => { const e = Math.hypot((x - cx) / rx, (y - cy) / ry); if (e <= 1) { const i = (Y * cv.W + X) * 4; cv.d[i+3] = 0; } else if (e <= edge) cv.hpx(X, Y, rim); }); }
+  return cv;
+};
+Mask.holesFor = (head, F) => { const e = F.eyes, xf = paired(FL.EYE, e), span = Mask.TOP - Mask.bottom(head), out = [];
+  for (const sg of [-1, 1]) { const ey = xf.y + (sg > 0 ? FL.SAY * e.asym : 0), uv = Mask.uvOf(head, sg * xf.x, ey), hw = Mask.halfW(head, ey);
+    out.push([uv[0], uv[1], xf.z * .3 / (2 * hw), xf.w * .22 / span].map(v => Math.round(v * 1000) / 1000)); }
+  return out; };
+Mask.texture = (def, col, holes) => { const k = def.id + col + JSON.stringify(holes);
+  if (!Mask.texCache.has(k)) { const t = new THREE.CanvasTexture(Mask.canvas(def, col, holes).canvas()); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.flipY = false; Mask.texCache.set(k, t); }
+  return Mask.texCache.get(k); };
+Mask.material = tex => { const k = "mask" + tex.uuid; if (matCache.has(k)) return matCache.get(k);
+  const m = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, lightDir: { value: LIGHT_DIR } }, side: THREE.DoubleSide,
+    vertexShader: `varying vec3 vN; varying vec2 vUv; void main() { vN = normalize(mat3(modelMatrix) * normal); vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: LIGHT + `uniform sampler2D map; varying vec3 vN; varying vec2 vUv; void main() { vec4 c = texture2D(map, vUv); if (c.a < 0.5) discard; gl_FragColor = vec4(shade(c.rgb, gl_FrontFacing ? vN : -vN), 1.0); }` });
+  matCache.set(k, m); return m; };
+Mask.iconURL = (id, col, skin) => { const d = getDef("masks", id); if (!d.ops || !d.ops.length) return null;
+  const head = HeadShape.get("head_classic"), src = Mask.canvas(d, col, [[.31, .32, .11, .06], [.69, .32, .11, .06]]), out = new PC(64, 64, null, 2), sk = hex(skin);
+  out.each(0, 0, 64, 64, (X, Y, px, py) => { const x = (px - 32) / 30, y = 1 - py / 30; if (Math.abs(y) > head.H || Math.abs(x) > head.halfWidthAt(y)) return;
+    let c = sk.slice(0, 3); const uv = Mask.uvOf(head, x, y);
+    if (uv[0] >= 0 && uv[0] <= 1 && uv[1] >= 0 && uv[1] <= 1) { const i = (clamp(Math.floor(uv[1] * src.H), 0, src.H - 1) * src.W + clamp(Math.floor(uv[0] * src.W), 0, src.W - 1)) * 4, a = src.d[i+3];
+      c = [0, 1, 2].map(k => lerp(c[k], src.d[i+k], a)); if (a < .5 && uv[1] < .45) c = [.1, .08, .08]; }
+    out.hpx(X, Y, [...c, 1]); });
+  return out.fittedURL(40, 40, false); };
 // 3D glasses (port of GlassesBuilder.gd)
 const Glasses = { PX: 1.5 / 64 };
 Glasses.faceZ = (head, x, y) => { const t = Math.acos(clamp(y / head.H, -1, 1)) / Math.PI; let best = 0, bd = 1e9; for (let i = 0; i <= 40; i++) { const p = head.point(Math.PI*.5*i/40, t), d = Math.abs(p[0] - Math.abs(x)); if (d < bd) { bd = d; best = p[2]; } } return best; };
@@ -1007,9 +1067,8 @@ function featTex(cat, id, color = WHITE, state = "open") {
 }
 const FACE_FS = LIGHT + `
 uniform vec3 skin, browCol, noseCol, hairCol, beardCol;
-uniform sampler2D eyeT, browT, noseT, mouthT, glassT, mustT, beardT, cheekT, tatT, markT, wrinT, maskT;
+uniform sampler2D eyeT, browT, noseT, mouthT, glassT, mustT, beardT, cheekT, tatT, markT, wrinT;
 uniform vec4 eyeXf, browXf, noseXf, mouthXf, glassXf, mustXf, beardXf, cheekXf, moleXf, tatXf, markXf, wrinXf;
-uniform vec4 maskXf;
 uniform float eyeRot, browRot, noseRot, mouthRot; uniform vec2 eyeAsym, browAsym;
 varying vec3 lp; varying vec3 ln; varying vec3 vN;
 vec4 feat(sampler2D t, vec2 p, vec2 c, vec2 s, float r, bool m) {
@@ -1033,7 +1092,6 @@ void main() {
     c = feat(beardT, p, beardXf.xy, beardXf.zw, 0.0, false); col = mix(col, beardCol, c.a * smoothstep(-0.2, 0.2, ln.z));
     c = feat(mouthT, p, mouthXf.xy, mouthXf.zw, mouthRot, false); col = mix(col, c.rgb, c.a*fr);
     c = feat(mustT, p, mustXf.xy, mustXf.zw, 0.0, false); col = mix(col, hairCol, c.a*fr);
-    c = feat(maskT, p, maskXf.xy, maskXf.zw, 0.0, false); col = mix(col, c.rgb, c.a * smoothstep(-0.12, 0.1, ln.z)); // the mask hides skin, mouth and facial hair
     c = feat(noseT, p, noseXf.xy, noseXf.zw, noseRot, false); col = mix(col, noseCol, c.a*fr);
     c = feat(eyeT, p, vec2(-eyeXf.x, eyeXf.y), eyeXf.zw, eyeRot, false); col = mix(col, c.rgb, c.a*fr);
     c = feat(eyeT, p, vec2(eyeXf.x, eyeXf.y + eyeAsym.x), eyeXf.zw, eyeRot + eyeAsym.y, true); col = mix(col, c.rgb, c.a*fr);
@@ -1048,8 +1106,8 @@ void main() { lp = position; ln = normal; vN = normalize(mat3(modelMatrix) * nor
 function faceMaterial() {
   const u = { lightDir: { value: LIGHT_DIR } };
   for (const k of ["skin", "browCol", "noseCol", "hairCol", "beardCol"]) u[k] = { value: new THREE.Color() };
-  for (const k of ["eyeT", "browT", "noseT", "mouthT", "glassT", "mustT", "beardT", "cheekT", "tatT", "markT", "wrinT", "maskT"]) u[k] = { value: null };
-  for (const k of ["eyeXf", "browXf", "noseXf", "mouthXf", "glassXf", "mustXf", "beardXf", "cheekXf", "moleXf", "tatXf", "markXf", "wrinXf", "maskXf"]) u[k] = { value: new THREE.Vector4() };
+  for (const k of ["eyeT", "browT", "noseT", "mouthT", "glassT", "mustT", "beardT", "cheekT", "tatT", "markT", "wrinT"]) u[k] = { value: null };
+  for (const k of ["eyeXf", "browXf", "noseXf", "mouthXf", "glassXf", "mustXf", "beardXf", "cheekXf", "moleXf", "tatXf", "markXf", "wrinXf"]) u[k] = { value: new THREE.Vector4() };
   for (const k of ["eyeRot", "browRot", "noseRot", "mouthRot"]) u[k] = { value: 0 };
   u.eyeAsym = { value: new THREE.Vector2() }; u.browAsym = { value: new THREE.Vector2() };
   return new THREE.ShaderMaterial({ uniforms: u, vertexShader: FACE_VS, fragmentShader: FACE_FS });
@@ -1123,7 +1181,13 @@ class Character {
     }
     const G = F.glasses, gd = getDef("glasses", G.id), gy = FL.GLASSES.y + FL.SY * (G.y + F.eyes.y);
     const gk = [G.id, head.id, G.y + F.eyes.y, G.scale, G.stretch].join("|");
-    const gm = cachedGeo("glasses" + gk, () => Glasses.build(gd, head, gy, fScale(G), 1 + FL.SST * G.stretch));
+    const gm = Mask.worn(F) ? null : cachedGeo("glasses" + gk, () => Glasses.build(gd, head, gy, fScale(G), 1 + FL.SST * G.stretch));
+    if (Mask.worn(F)) { // a real mask shell in front of the face
+      const ny = FL.NOSE.y + FL.SY * F.nose.y, ey = FL.EYE.y + FL.SY * F.eyes.y, mm = cachedGeo(["mask", head.id, ny, ey].join("|"), () => Mask.build(head, ny, ey));
+      const sh = this.attach("Head", mm.shell, Mask.material(Mask.texture(getDef("masks", F.mask.id), F.mask.color, Mask.holesFor(head, F))));
+      const st = this.attach("Head", mm.strap, matte("#2a2220"));
+      for (const n of [sh, st]) { n.scale.setScalar(fScale(F.mask)); n.position.y = FL.SY * F.mask.y; }
+    }
     if (gm) { this.attach("Head", gm.frame, matte(G.color)); this.attach("Head", gm.lens, lensMat(gd.tint ?? .22)); }
     this.attachGear(c);
     this.updateFace();
@@ -1180,7 +1244,8 @@ class Character {
     u.wrinT.value = featTex("wrinkles", F.wrinkles.id, darken(skin, .38)); u.wrinXf.value = single(FL.FACEMARK, F.wrinkles);
     u.tatT.value = featTex("tattoos", F.tattoo.id, hex(F.tattoo.color)); u.tatXf.value = single(FL.FACEMARK, F.tattoo);
     u.markT.value = featTex("markings", F.markings.id, hex(F.markings.color)); u.markXf.value = single(FL.FACEMARK, F.markings);
-    u.maskT.value = featTex("masks", F.mask.id, hex(F.mask.color)); u.maskXf.value = single(FL.MASK, F.mask);
+    // under a 3D mask the painted nose, mouth and facial hair are hidden
+    if (Mask.worn(F)) for (const k of ["noseXf", "mouthXf", "mustXf", "beardXf"]) u[k].value = new THREE.Vector4(0, 9, .01, .01);
     u.cheekT.value = featTex("cheeks", F.cheeks.id); u.cheekXf.value = paired(FL.CHEEKS, F.cheeks);
     const mo = F.mole; u.moleXf.value.set(FL.MOLE.x + FL.SX * mo.x, FL.MOLE.y + FL.SY * mo.y, FL.MOLE.r * fScale(mo), mo.id !== "mole_none" ? 1 : 0);
   }
@@ -1330,7 +1395,7 @@ function optionIcon(lib, id) {
     case "moles": return moleURL(id);
     case "tattoos": return faceMarkURL("tattoos", id, F.tattoo.color, F.head.color);
     case "markings": return faceMarkURL("markings", id, F.markings.color, F.head.color);
-    case "masks": return faceMarkURL("masks", id, F.mask.color, F.head.color);
+    case "masks": return Mask.iconURL(id, F.mask.color, F.head.color);
     case "wrinkles": return faceMarkURL("wrinkles", id, toHex(darken(hex(F.head.color), .45)), F.head.color);
     case "backpacks": case "weapons": case "pets": return gearURL(lib, id);
     case "hats": return hatURL(getDef("hats", id), F.hat.color, F.hat.color2);

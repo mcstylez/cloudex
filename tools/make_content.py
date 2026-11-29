@@ -194,25 +194,58 @@ def grin_ops(ink="main", T=lambda x, y: (x, y), k=1.0):
 def troll_mouth_ops():
     return grin_ops("main")
 
+# --- masks: drawn in the 3D shell's UV space (64x64: x across the face,
+# y from the forehead (0) to the chin (64)). Eye holes are cut at runtime
+# where the character's own eyes are (MaskBuilder.holes_for).
+def rrect(x0, y0, x1, y1, rt, rb, n=6):
+    pts = []
+    for i in range(n + 1):
+        a = math.pi + math.pi / 2 * i / n; pts.append([x0 + rt + rt * math.cos(a), y0 + rt + rt * math.sin(a)])
+    for i in range(n + 1):
+        a = -math.pi / 2 + math.pi / 2 * i / n; pts.append([x1 - rt + rt * math.cos(a), y0 + rt + rt * math.sin(a)])
+    for i in range(n + 1):
+        a = math.pi / 2 * i / n; pts.append([x1 - rb + rb * math.cos(a), y1 - rb + rb * math.sin(a)])
+    for i in range(n + 1):
+        a = math.pi / 2 + math.pi / 2 * i / n; pts.append([x0 + rb + rb * math.cos(a), y1 - rb + rb * math.sin(a)])
+    return [[round(x, 2), round(y, 2)] for x, y in pts]
+
+def mask_base(ink="#2a2220"):
+    o = rrect(1.5, 1.5, 62.5, 62.5, 14, 18)
+    return [poly(o, "main"), poly(rrect(5, 3.5, 59, 28, 11, 8), "light"), line(o + [o[0]], 1.4, ink)]
+
 def mask_grin():
-    """Plain full-face mask: no skin shows. Only the grin is drawn on it; the
-    character's own eyes, brows and nose show through on top. Canvas 64x64
-    covers the face at FaceLayout.MASK (size 2.3, centre y -0.12)."""
-    S, CY = 2.3, -0.12
-    def T(mx, my):  # mouth canvas -> face -> mask canvas, grin enlarged x1.55
-        fx = (mx / 40 - 0.5) * 0.62 * 1.5
-        fy = -0.5 - (my / 24 - 0.42) * 0.37 * 1.5
-        return 32 + fx / S * 64, 32 - (fy - CY) / S * 64
-    k = 0.62 * 1.5 / S * 64 / 40
-    ops = [["fill", "main"]]
-    ops += grin_ops("black", T, k)
-    # soft chin folds under the grin
-    for i, (w, y) in enumerate([(9, 51.5), (6.5, 53.6)]):
-        ops.append(line([[32 - w, y - 1.2], [32, y], [32 + w, y - 1.6]], 0.6, "#8a8a8a" if i else "#666666"))
+    def T(mx, my): return 32 + (mx - 20) * 1.4, 44 + (my - 9) * 1.15
+    return mask_base() + grin_ops("black", T, 1.15) + [line([[24, 61], [32, 62], [40, 60.6]], 0.6, "#8a8a8a")]
+
+def mask_goalie():
+    ops = mask_base()
+    ops += [poly([[22, 2], [27, 2], [24, 14], [19, 14]], "#2a50c0"), poly([[37, 2], [42, 2], [45, 14], [40, 14]], "#2a50c0")]
+    ops += [line([[32, 3], [32, 26]], 1.6, "dark")]
+    for cx, cy in [(14, 38), (18, 44), (13, 47), (50, 38), (46, 44), (51, 47)]:
+        ops.append(circ(cx, cy, 1.5, "#2a2220"))
+    for r, ys in [(0, 46), (1, 51), (2, 56)]:
+        for k in range(-2 + (r == 2), 3 - (r == 2)):
+            ops.append(circ(32 + k * 4.2 + (2.1 if r == 1 else 0), ys, 1.5, "#2a2220"))
+    return ops
+
+def mask_fox():
+    red, ink = "#d8402a", "#2a2220"
+    ops = mask_base(ink)
+    ops += [poly([[32, 3], [36, 9], [33.5, 15], [32, 19], [30.5, 15], [28, 9]], red), circ(32, 9, 1.4, "#e6b52c")]
+    for sg in (-1, 1):
+        ex = 32 + sg * 12
+        ops += [line([[ex - sg * 7, 26.5], [ex, 25.5], [ex + sg * 8, 18]], 1.6, red)]
+        ops += [line([[32 + sg * 14, 34], [32 + sg * 22, 36], [32 + sg * 27, 40]], 1.2, red),
+                line([[32 + sg * 13, 38], [32 + sg * 21, 40.5], [32 + sg * 25, 45]], 1.2, red)]
+        for k in range(3):
+            ops.append(circ(32 + sg * (9 + k * 3), 44 + k * 0.6, 0.7, ink))
+    ops += [ell(32, 37, 3, 2.1, 0, 0, ink), line([[32, 39], [32, 43]], 0.9, ink), line([[25, 42], [28.5, 45], [32, 43], [35.5, 45], [39, 42]], 1.1, ink)]
     return ops
 MASKS = [
     {"id": "mask_none", "name": "None", "ops": []},
     {"id": "mask_grin", "name": "Grin Mask", "ops": mask_grin()},
+    {"id": "mask_goalie", "name": "Goalie Mask", "ops": mask_goalie()},
+    {"id": "mask_fox", "name": "Fox Mask", "ops": mask_fox()},
 ]
 
 mo = json.loads((defs / "mouths.json").read_text())
@@ -221,7 +254,7 @@ for m in mo["items"]:
         m.clear(); m.update({"id": "mouth_troll", "name": "Troll Grin", "type": "ops", "ops": troll_mouth_ops()})
 (defs / "mouths.json").write_text(json.dumps(mo, indent=1))
 acc = json.loads((defs / "accessories.json").read_text())
-acc["masks"] = {"default": "mask_none", "canvas": [64, 64], "note": "Full-face masks: cover skin, mouth and facial hair; the character's eyes, brows and nose are drawn on top. main = mask colour.", "items": MASKS}
+acc["masks"] = {"default": "mask_none", "canvas": [64, 64], "note": "3D mask shells (MaskBuilder). Ops are in the shell UV space 64x64; eye holes are cut where the eyes are. main = mask colour.", "items": MASKS}
 acc["wrinkles"] = {"default": "wrinkle_none", "canvas": [64, 64], "note": "Face canvas like tattoos; drawn in a darker shade of the skin.", "items": WRINKLES}
 acc["tattoos"] = {"default": "tattoo_none", "canvas": [64, 64], "note": "Face canvas 64x64 over face x -0.8..0.8, y 0.65..-0.95. Tinted with the chosen colour (main).", "items": TATTOOS}
 acc["markings"] = {"default": "mark_none", "canvas": [64, 64], "note": "Like tattoos; some use fixed colours.", "items": MARKS}
