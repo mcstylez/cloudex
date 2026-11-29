@@ -99,6 +99,53 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .mrow .btn { padding: 6px 8px; white-space: nowrap; }
 .btn.red, .btn.red:hover, .btn.red:active { color: #fff; border-color: #8a1e1a; background: linear-gradient(#ffb0a8, #ef5a50 47%, #d23a32 53%, #ef6a60); text-shadow: 0 1px 1px rgba(90,0,0,.5); }
 @media (max-width: 600px) { .mrow { flex-wrap: wrap; } .mrow .mname { flex-basis: calc(100% - 120px); } .fbar { flex-wrap: wrap; } .fhint { display: none; } }
+/* the homestead */
+#game { position: fixed; inset: 0; background: #000; overflow: hidden; z-index: 30; }
+#gameView { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.ghud { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); display: flex; gap: 8px; align-items: center; }
+.gsp { flex: 1; }
+.gbtn { width: 46px; height: 46px; border-radius: 50%; border: 1px solid #0a72b8; cursor: pointer; display: grid; place-items: center; padding: 0;
+  background: radial-gradient(circle at 50% 28%, rgba(255,255,255,.9) 0 22%, rgba(255,255,255,0) 48%), radial-gradient(circle at 50% 75%, #5ec4ff, #0b8ad6 72%); box-shadow: 0 3px 10px rgba(0,60,120,.4); }
+.gbtn.on { background: radial-gradient(circle at 50% 28%, rgba(255,255,255,.9) 0 22%, rgba(255,255,255,0) 48%), radial-gradient(circle at 50% 75%, #8fe6a2, #2db552 72%); border-color: #1c8a3c; }
+.gbtn:active { transform: translateY(1px); }
+.joy { position: absolute; left: max(18px, env(safe-area-inset-left, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 116px; height: 116px; border-radius: 50%; touch-action: none;
+  background: radial-gradient(circle, rgba(255,255,255,.18), rgba(255,255,255,.35)); border: 1px solid rgba(255,255,255,.8); box-shadow: inset 0 0 12px rgba(0,60,120,.25); display: grid; place-items: center; }
+.joyknob { width: 50px; height: 50px; border-radius: 50%; border: 1px solid #0a72b8; pointer-events: none; background: radial-gradient(circle at 50% 28%, rgba(255,255,255,.9) 0 22%, rgba(255,255,255,0) 48%), radial-gradient(circle at 50% 75%, #5ec4ff, #0b8ad6 72%); box-shadow: 0 3px 8px rgba(0,60,120,.4); }
+#game.cine .ghud, #game.cine .joy { opacity: 0; pointer-events: none; }
+#game.cine::before, #game.cine::after { content: ""; position: absolute; left: 0; right: 0; height: 9%; background: #000; z-index: 2; }
+#game.cine::before { top: 0; } #game.cine::after { bottom: 0; }
+.buildbar { position: absolute; left: 150px; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; border-radius: 16px;
+  background: linear-gradient(rgba(255,255,255,.88), rgba(225,245,255,.8)); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid #fff; box-shadow: 0 8px 22px rgba(0,60,120,.3); max-height: 40vh; overflow-y: auto; }
+.buildbar[hidden] { display: none !important; }
+.buildbar .bname { font-weight: 800; } .buildbar .bmsg { flex: 1 1 160px; color: #0b5a8e; font-weight: 600; } .buildbar .btn { padding: 7px 10px; }
+.gcaption { position: absolute; left: 0; right: 0; bottom: 12%; text-align: center; color: #fff; font-size: clamp(16px, 3vw, 28px); font-weight: 700; text-shadow: 0 2px 6px rgba(0,0,0,.6); opacity: 0; transition: opacity 1s; z-index: 3; pointer-events: none; }
+.gcaption.show { opacity: 1; }
+.gtoast { position: absolute; left: 50%; top: 70px; transform: translateX(-50%) translateY(-8px); padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.92); border: 1px solid #8fcbeb; color: #0b5a8e; font-weight: 700; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; box-shadow: var(--aero-shadow); }
+.gtoast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.gfade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 5; }
+.phone { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,30,60,.35); z-index: 4; }
+.phone[hidden] { display: none !important; }
+.phonescreen { width: min(330px, calc(100% - 32px)); height: min(600px, calc(100% - 40px)); border-radius: 34px; border: 9px solid #1e2a36; box-shadow: 0 0 0 2px #6a7c8c, 0 20px 50px rgba(0,0,0,.5); overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box;
+  background: radial-gradient(circle at 20% 15%, rgba(255,255,255,.8) 0 20px, transparent 22px), linear-gradient(170deg, #c9f0ff, #6ec6f5 60%, #59c27a); }
+.pstatus { display: flex; justify-content: space-between; padding: 8px 14px 4px; font-size: 11px; font-weight: 700; color: #0f2a44; }
+.phome { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; gap: 12px; padding: 16px 12px; }
+.papp { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; cursor: pointer; font-family: var(--font); font-size: 11px; font-weight: 700; color: #0f2a44; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+.pico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(#fff, #e3f4ff 48%, #c8e9fb 52%, #e8f7ff); border: 1px solid #fff; box-shadow: 0 3px 8px rgba(0,60,120,.3); }
+.phead { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-weight: 800; font-size: 15px; color: #0f2a44; } .phead .btn { width: 30px; height: 30px; border-radius: 50%; font-size: 18px; padding: 0; }
+.pseg { display: flex; gap: 4px; padding: 3px 10px; } .pseg .btn { flex: 1; padding: 6px 4px; font-size: 11px; }
+.plist { flex: 1; overflow-y: auto; margin: 6px 10px; padding: 6px; border-radius: 14px; background: rgba(255,255,255,.6); border: 1px solid #fff; display: flex; flex-direction: column; gap: 5px; }
+.prow { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 10px; background: var(--gloss-white); border: 1px solid #8fcbeb; }
+.prow img { width: 44px; height: 44px; } .prow .pname { flex: 1; font-weight: 700; } .prow .pcount { font-weight: 800; color: #0b6aa8; }
+.pempty { color: #4a6a80; text-align: center; padding: 20px 8px; }
+.pbar { display: flex; justify-content: center; padding: 10px; } .phomebtn { width: 60px; height: 8px; border-radius: 4px; border: 0; background: #0f2a44; opacity: .55; cursor: pointer; padding: 0; }
+.gmenu { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 24px)); max-height: calc(100% - 40px); display: flex; flex-direction: column; gap: 8px; padding: 14px; box-sizing: border-box; z-index: 4;
+  background: linear-gradient(rgba(255,255,255,.92), rgba(225,245,255,.88)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid #fff; border-radius: 20px; box-shadow: 0 14px 40px rgba(0,50,100,.4); }
+.gmenu[hidden] { display: none !important; }
+.ghead { margin: 0; flex-wrap: nowrap; } .ghead .header { flex: 1; } .ghead .btn { width: 32px; height: 32px; padding: 0; border-radius: 50%; }
+.gbody { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 120px; }
+.grow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; border-radius: 12px; background: rgba(255,255,255,.65); border: 1px solid #fff; }
+.grow > span:first-child { flex: 1 1 180px; font-weight: 600; } .grow .btn { padding: 6px 10px; } .grow .pseg { padding: 0; }
+@media (max-width: 600px) { .buildbar { left: 12px; bottom: 146px; } }
 #fieldView { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; cursor: pointer; }
 .fbar { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); top: calc(12px + env(safe-area-inset-top, 0px)); display: flex; gap: 8px; align-items: center; }
 .fhint { flex: 1; color: #4a6a2a; }
@@ -282,9 +329,23 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
     <div class="selfoot"><span id="selInfo" class="muted"></span><button class="btn gold" id="selPlay" type="button">PLAY</button></div>
   </div>
 </section>
+<section id="game" hidden aria-label="Your cabin">
+  <canvas id="gameView" aria-label="Your cabin in the woods"></canvas>
+  <div class="ghud"><span class="plaque" id="gwhere" style="position:static">SETTLEMENT</span><span class="gsp"></span>
+    <button class="gbtn" id="gBuild" type="button" title="Build (hammer)" aria-label="Build"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M13.5 3.5l3 0 4 4-2.2 2.2-2.4-2.4-1.3 1.3 1.6 1.6-9.5 9.5a1.6 1.6 0 0 1-2.3-2.3l9.5-9.5-1.6-1.6z" fill="#fff" stroke="#0a5a96" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
+    <button class="gbtn" id="gPhone" type="button" title="TouchAble phone" aria-label="TouchAble phone"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="#fff" stroke="#0a5a96" stroke-width="1.3"/><rect x="8.3" y="5" width="7.4" height="12" rx="1" fill="#7cc8f4"/><circle cx="12" cy="19.2" r=".9" fill="#0a5a96"/></svg></button>
+    <button class="gbtn" id="gMenu" type="button" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
+  <div class="joy" id="joy" aria-label="Move"><div class="joyknob" id="joyKnob"></div></div>
+  <div class="buildbar" id="buildBar" hidden></div>
+  <div class="gcaption" id="gcaption"></div>
+  <div class="gtoast" id="gtoast" role="status"></div>
+  <div class="phone" id="phone" hidden><div class="phonescreen" id="phoneScreen"></div></div>
+  <div class="gmenu" id="gmenu" hidden></div>
+  <div class="gfade" id="gfade"></div>
+</section>
 <section id="field" hidden aria-label="The field">
   <canvas id="fieldView" aria-label="Your characters wandering around. Tap one."></canvas>
-  <div class="fbar"><span class="plaque" style="position:static">THE FIELD</span><span class="fhint">tap someone!</span><button class="btn gold" id="startGame" type="button" title="Coming soon!">START GAME</button><span class="fpool" id="poolLabel" title="Everyone on the field is in the game's character pool"></span><button class="btn on" id="mgrOpen" type="button">CHARACTERS</button><button class="btn" id="newChar" type="button">NEW CHARACTER</button></div>
+  <div class="fbar"><span class="plaque" style="position:static">THE FIELD</span><span class="fhint">tap someone!</span><button class="btn gold" id="startGame" type="button" title="Coming soon!">START GAME</button><button class="btn on" id="mgrOpen" type="button">CHARACTERS</button><button class="btn" id="newChar" type="button">NEW CHARACTER</button></div>
   <div class="mgr" id="mgr" hidden>
     <div class="row mgrhead"><div class="header" style="flex:1">YOUR CHARACTERS</div><button class="btn gold" id="mgrDone" type="button">DONE</button></div>
     <input type="text" id="mgrSearch" placeholder="Search by name or trait..." aria-label="Search characters">
@@ -305,7 +366,7 @@ const DATA = /*__DATA__*/null;
 // ======================================================================
 const DB = {};
 for (const k of Object.keys(DATA)) {
-  if (k === "palettes" || k === "icons" || k === "intro") continue;
+  if (k === "palettes" || k === "icons" || k === "intro" || k === "homestead") continue;
   const lib = DATA[k];
   DB[k] = { def: lib.default, items: lib.items, index: Object.fromEntries(lib.items.map(i => [i.id, i])) };
 }
@@ -609,6 +670,8 @@ const Traits = {
     return "";
   },
   sanitize(raw) { const out = ["", "", "", ""]; if (!Array.isArray(raw)) return out; for (let i = 0; i < 4 && i < raw.length; i++) { const id = String(raw[i]); if (Traits.def(id) && !Traits.check(out, id, i)) out[i] = id; } return out; },
+  notes(traits) { const ft = TM.flag_text || {}, out = []; for (const id of traits) if (id) for (const f of Traits.def(id).flags || []) { const l = ft[f]; if (l && !out.includes(l)) out.push(l); }
+    if (Traits.totals(traits).fertility <= -999) out.push(TM.no_fertility_text || "Cannot create offspring."); return out; },
   totals(traits) { const t = {}; for (const s of Traits.STATS) t[s] = 0; for (const id of traits) if (id) for (const [k, v] of Object.entries(Traits.def(id).stats || {})) t[k] += v; t.fertility = Math.max(t.fertility, -999); return t; },
   statText(st) { const p = []; for (const s of Traits.STATS) { const v = st[s]; if (!v) continue; p.push(s === "fertility" && v <= -999 ? "NO FERTILITY" : (v > 0 ? "+" : "") + v + " " + s.toUpperCase()); } return p.length ? p.join("  ") : "NO STAT CHANGES"; },
 };
@@ -1891,7 +1954,7 @@ function openSelect() {
   $("app").hidden = true; $("field").hidden = true; $("select").hidden = false;
   const all = Pool.entries(); Sel.chosen = Pool.player() || (all[0] ? all[0].data.uid : "");
   $("selSearch").value = ""; $("selSearch").oninput = fillSelect; fillSelect();
-  $("selPlay").onclick = () => { if (!Sel.chosen) return; Pool.setPlayer(Sel.chosen); $("select").hidden = true; openField(); };
+  $("selPlay").onclick = () => { if (!Sel.chosen) return; Pool.setPlayer(Sel.chosen); $("select").hidden = true; startGame(Sel.chosen); }; // the game begins
 }
 function fillSelect() {
   const all = Pool.entries(), grid = $("selGrid"); grid.innerHTML = "";
@@ -1941,7 +2004,6 @@ function openField() {
   for (const w of Field.walkers) { Field.scene.remove(w.ch.root); if (w.pet) Field.scene.remove(w.pet); }
   Field.walkers = [];
   const entries = Pool.fieldEntries(); // only characters on the field (the game's pool)
-  $("poolLabel").textContent = "POOL: " + entries.length;
   entries.forEach(e => {
     const d = validate(e.data), ch = new Character(); ch.apply(d); ch.root.scale.setScalar(.8);
     ch.root.position.set(-6 + Math.random() * 12, 0, -4 + Math.random() * 8); Field.scene.add(ch.root);
@@ -2026,7 +2088,7 @@ function openCard(w) {
   const T = Traits.totals(d.traits), g = el("div", "cstats");
   for (const s2 of ["social", "drive", "combat", "looks", "hunger", "health"]) g.append(el("div", null, s2.toUpperCase() + " " + (T[s2] > 0 ? "+" : "") + T[s2]));
   card.append(g);
-  if (d.traits.some(id => id && (Traits.def(id).flags || []).includes("charm_immune"))) card.append(el("div", "tstats", "Cannot be charmed."));
+  for (const line of Traits.notes(d.traits)) card.append(el("div", "tstats", line)); // e.g. Cannot be charmed. / Cannot create offspring.
   const row = el("div", "row"); row.style.marginTop = "8px";
   const edit = btn("gold", "EDIT", "Edit " + (d.name || "this character"), () => { begin(); state = validate(d); leaveField(); changed("all", true); showPage(0, 0); });
   const close = btn("", "CLOSE", "Close", () => { card.hidden = true; });
@@ -2110,6 +2172,7 @@ document.addEventListener("keydown", e => {
 let nextBlink = 2, blinkLeft = 0, last = performance.now();
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function frame(now) {
+  if (typeof Game !== "undefined" && Game.on) { requestAnimationFrame(frame); return; } // the game renders itself
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (!reduced) character.idle(now / 1000);
   character.animate(now / 1000, dt, turntable); updateShots(dt);
@@ -2125,6 +2188,451 @@ function frame(now) {
   pumpThumbs();
   requestAnimationFrame(frame);
 }
+// ======================================================================
+// The homestead (port of scripts/game/*.gd): a log cabin in a forest.
+// Opening sequence, free walking (keys or the on-screen stick), a door
+// transition into the 5x7 cabin, grid building with the hammer, the
+// TouchAble phone (Inventory app), the menu (settings, saves, back to menu)
+// and configurable autosaves. Models and layout: data/game/homestead.json.
+// ======================================================================
+const HS = DATA.homestead, TILE = HS.tile, OUT = HS.outside, CAB = HS.outside.cabin, INS = HS.inside;
+const Game = { on: false, scenes: {}, where: "outside", player: null, keys: {}, joy: { x: 0, y: 0 }, state: null, busy: false, t: 0,
+  build: { on: false, sel: null, ghost: null }, settings: null, lastAuto: 0, playStart: 0 };
+const GSET_KEY = "cc_game_settings", GAUTO_KEY = "cc_game_auto", GSLOT = n => "cc_game_slot" + n;
+
+// ---- parts -> meshes (same format as WorldBuilder.gd)
+const PartGeo = { box: new THREE.BoxGeometry(1, 1, 1), ell: new THREE.SphereGeometry(1, 14, 10), rod: new THREE.CylinderGeometry(1, 1, 1, 10), cone: new THREE.ConeGeometry(1, 1, 12) };
+const glowCache = new Map();
+const glowMat = c => { if (!glowCache.has(c)) glowCache.set(c, new THREE.MeshBasicMaterial({ color: c })); return glowCache.get(c); };
+function partMesh(p, mat) {
+  const m = new THREE.Mesh(PartGeo[p.t], mat || (p.e ? glowMat(p.col) : matte(p.col)));
+  if (p.t === "box") { m.position.set(p.c[0] * TILE, p.c[1] * TILE, p.c[2] * TILE); m.scale.set(p.s[0] * TILE, p.s[1] * TILE, p.s[2] * TILE); if (p.rot) m.rotation.set(...p.rot.map(d => d * Math.PI / 180)); }
+  else if (p.t === "ell") { m.position.set(p.c[0] * TILE, p.c[1] * TILE, p.c[2] * TILE); m.scale.set(p.r[0] * TILE, p.r[1] * TILE, p.r[2] * TILE); }
+  else if (p.t === "cone") { m.position.set(p.c[0] * TILE, (p.c[1] + p.h / 2) * TILE, p.c[2] * TILE); m.scale.set(p.r * TILE, p.h * TILE, p.r * TILE); }
+  else { const a = new THREE.Vector3(...p.a).multiplyScalar(TILE), b = new THREE.Vector3(...p.b).multiplyScalar(TILE), d = b.clone().sub(a), L = d.length();
+    m.position.copy(a).add(b).multiplyScalar(.5); m.scale.set(p.r * TILE, Math.max(L, .001), p.r * TILE); if (L > 1e-6) m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); }
+  if (p.e) m.userData.glow = true;
+  return m;
+}
+function buildParts(parts, mat) { const g = new THREE.Group(); for (const p of parts) g.add(partMesh(p, mat)); return g; }
+// a placed grid object: footprint w x h tiles at (x, z), rot quarter-turns
+const objSize = (id, rot) => { const s = HS.objects[id].size; return rot % 2 ? [s[1], s[0]] : [s[0], s[1]]; };
+function objectNode(o, mat) {
+  const def = HS.objects[o.id], [w, h] = def.size, [ew, eh] = objSize(o.id, o.rot);
+  const outer = new THREE.Group(), inner = buildParts(def.parts, mat);
+  inner.position.set(-w / 2 * TILE, 0, -h / 2 * TILE); outer.add(inner);
+  outer.position.set((o.x + ew / 2) * TILE, 0, (o.z + eh / 2) * TILE); outer.rotation.y = -o.rot * Math.PI / 2;
+  outer.userData.obj = o; return outer;
+}
+// instanced matte material (trees, stones)
+function instMat(col, perInstance) {
+  return new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(col || "#ffffff") }, lightDir: { value: LIGHT_DIR } },
+    vertexShader: `varying vec3 vN; varying vec3 vC; void main() { vec4 p = vec4(position, 1.0); vec3 n = normal; vC = vec3(1.0);
+      #ifdef USE_INSTANCING
+      p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+      #endif
+      #ifdef USE_INSTANCING_COLOR
+      vC = instanceColor;
+      #endif
+      vN = normalize(mat3(modelMatrix) * n); gl_Position = projectionMatrix * modelViewMatrix * p; }`,
+    fragmentShader: LIGHT + `uniform vec3 col; varying vec3 vN; varying vec3 vC; void main() { gl_FragColor = vec4(shade(col * vC, vN), 1.0); }` });
+}
+function grassTexture() {
+  const g = new PC(64, 64, hex("#79c45e"), 2);
+  for (let k = 0; k < 700; k++) g.ellipse(hashF(k, 1) * 64, hashF(k, 2) * 64, .5 + hashF(k, 3) * .9, .4 + hashF(k, 4) * .5, hex(k % 3 ? "#6ab450" : "#8fd270"));
+  const t = new THREE.CanvasTexture(g.canvas()); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+// ---- the two areas
+function makeScene(bg) {
+  const s = new THREE.Scene(); s.background = new THREE.Color(bg);
+  const root = new THREE.Group(); s.add(root);
+  const objects = new THREE.Group(); s.add(objects);
+  return { scene: s, root, objects, nodes: [] };
+}
+function buildOutside() {
+  const A = makeScene(0xbfe9ff); A.w = OUT.w; A.d = OUT.d;
+  A.scene.fog = new THREE.Fog(0xbfe9ff, 30, 70);
+  const gt = grassTexture(); gt.repeat.set(40, 40);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshBasicMaterial({ map: gt }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(OUT.w * TILE / 2, 0, OUT.d * TILE / 2); A.root.add(ground); A.ground = ground;
+  // dirt path from the porch to the campfire
+  for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.CircleGeometry(.55 + hashF(i, 9) * .25, 14), new THREE.MeshBasicMaterial({ color: 0xa88458 }));
+    m.rotation.x = -Math.PI / 2; m.position.set((CAB.x + 1.5 + (hashF(i, 3) - .5) * .5) * TILE, .01, (CAB.z + CAB.d + .4 + i * .45) * TILE); A.root.add(m); }
+  // cabin
+  const cab = buildParts(HS.cabin_outside); cab.position.set(CAB.x * TILE, 0, CAB.z * TILE); A.root.add(cab);
+  const door = new THREE.Group(), dmesh = buildParts(HS.door); door.add(dmesh);
+  door.position.set((CAB.x + CAB.door_x - .45) * TILE, 0, (CAB.z + CAB.d + .02) * TILE); A.root.add(door); A.door = door;
+  // trees (instanced per tree part)
+  const kinds = HS.tree_kinds.map(() => []);
+  HS.trees.forEach((t, i) => kinds[t[2]].push({ x: i < HS.inner_trees ? t[0] + .5 : t[0], z: i < HS.inner_trees ? t[1] + .5 : t[1], s: t[3] }));
+  HS.tree_kinds.forEach((parts, k) => parts.forEach(p => {
+    const list = kinds[k], im = new THREE.InstancedMesh(PartGeo[p.t], instMat(p.col), list.length), proto = partMesh(p), M = new THREE.Matrix4();
+    list.forEach((tr, i) => { const o = new THREE.Object3D(); o.position.set(tr.x * TILE, 0, tr.z * TILE); o.scale.setScalar(tr.s); o.updateMatrix(); proto.updateMatrix(); M.multiplyMatrices(o.matrix, proto.matrix); im.setMatrixAt(i, M); });
+    im.frustumCulled = false; A.root.add(im); }));
+  // low cobblestone wall round the 50 x 70 area
+  const stones = [];
+  const edge = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / .42); for (let i = 0; i < n; i++) for (let row = 0; row < 2; row++) {
+    const u = (i + (row ? .5 : 0)) / n; if (u > 1) continue; const k = stones.length; stones.push({ x: x0 + (x1 - x0) * u + (hashF(k, 1) - .5) * .08, z: z0 + (z1 - z0) * u + (hashF(k, 2) - .5) * .08, y: .12 + row * .2, s: .2 + hashF(k, 3) * .06, c: hashF(k, 4) }); } };
+  const W = OUT.w, D = OUT.d; edge(-.25, -.25, W + .25, -.25); edge(W + .25, -.25, W + .25, D + .25); edge(W + .25, D + .25, -.25, D + .25); edge(-.25, D + .25, -.25, -.25);
+  const sm = new THREE.InstancedMesh(PartGeo.ell, instMat("#ffffff"), stones.length), o = new THREE.Object3D(), c = new THREE.Color();
+  stones.forEach((s, i) => { o.position.set(s.x * TILE, s.y * TILE, s.z * TILE); o.scale.set(s.s * TILE * 1.15, s.s * TILE * .8, s.s * TILE); o.rotation.y = s.c * 3; o.updateMatrix(); sm.setMatrixAt(i, o.matrix);
+    c.set(["#9a9892", "#85837d", "#aeaba3", "#77756f"][Math.floor(s.c * 4)]); sm.setColorAt(i, c); });
+  sm.frustumCulled = false; A.root.add(sm);
+  return A;
+}
+function buildInside() {
+  const A = makeScene(0x241a14); A.w = INS.w; A.d = INS.d;
+  const room = buildParts(HS.cabin_inside); A.root.add(room);
+  const door = new THREE.Group(); door.add(buildParts(HS.door)); door.position.set((INS.door_x - .45) * TILE, 0, (INS.d + .05) * TILE); A.root.add(door); A.door = door;
+  return A;
+}
+// blocked tiles (for walking) and reserved ones (no building)
+function areaBlocked(where, ignore) {
+  const b = new Set(), A = Game.scenes[where];
+  if (where === "outside") {
+    for (let x = CAB.x; x < CAB.x + CAB.w; x++) for (let z = CAB.z; z < CAB.z + CAB.d; z++) b.add(x + "," + z);
+    for (let i = 0; i < HS.inner_trees; i++) b.add(HS.trees[i][0] + "," + HS.trees[i][1]);
+  }
+  for (const o of Game.state.placed[where]) { if (o === ignore || HS.objects[o.id].mount) continue; const [w, h] = objSize(o.id, o.rot); for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) b.add(x + "," + z); }
+  return b;
+}
+const reservedTiles = where => where === "outside" ? [[CAB.x + Math.floor(CAB.door_x), CAB.z + CAB.d]] : [[Math.floor(INS.door_x), INS.d - 1]];
+function placeError(o, ignore) {
+  const def = HS.objects[o.id], A = Game.scenes[Game.where], [w, h] = objSize(o.id, o.rot);
+  if (def.where !== "both" && def.where !== Game.where) return def.name + " can only go " + def.where + ".";
+  if (o.x < 0 || o.z < 0 || o.x + w > A.w || o.z + h > A.d) return "Out of bounds.";
+  if (def.mount === "wall") {
+    if (!(o.z === 0 || o.x === 0 || o.x + w === A.w)) return "Hang it on a wall.";
+    for (const p of Game.state.placed[Game.where]) if (p !== ignore && HS.objects[p.id].mount && p.x === o.x && p.z === o.z) return "Something is already hanging there.";
+    return "";
+  }
+  const blocked = areaBlocked(Game.where, ignore), res = reservedTiles(Game.where), pt = playerTile();
+  for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) {
+    if (blocked.has(x + "," + z)) return "Something is in the way.";
+    if (res.some(r => r[0] === x && r[1] === z)) return "Keep the doorway clear.";
+    if (pt[0] === x && pt[1] === z) return "You're standing there.";
+  }
+  return "";
+}
+function wallRot(o) { const A = Game.scenes[Game.where], [w] = objSize(o.id, 0); return o.z === 0 ? 0 : o.x === 0 ? 3 : o.x + w === A.w ? 1 : 0; }
+function rebuildObjects(where) {
+  const A = Game.scenes[where]; A.objects.clear(); A.nodes = []; A.glows = [];
+  for (const o of Game.state.placed[where]) { const n = objectNode(o); A.objects.add(n); A.nodes.push(n); n.traverse(m => { if (m.userData.glow) A.glows.push(m); }); }
+}
+
+// ---- state, saves and autosave
+function newGameState(uid) {
+  const S = HS.start;
+  return { v: 1, player: uid, where: "outside", pos: [CAB.x + CAB.door_x, CAB.z + CAB.d + .9], dir: 0, placed: JSON.parse(JSON.stringify({ outside: S.outside, inside: S.inside })),
+    storage: JSON.parse(JSON.stringify(S.storage)), playTime: 0, savedAt: 0 };
+}
+function gameSettings() { const d = HS.autosave_defaults, s = store.get(GSET_KEY) || {}; return Object.assign({}, d, s); }
+function snapshot() {
+  const s = Game.state, p = Game.player; if (p) { s.pos = [p.x / TILE, p.z / TILE]; s.dir = p.dir; }
+  s.where = Game.where; s.playTime = (s.playTime || 0) + (performance.now() - Game.playStart) / 1000; Game.playStart = performance.now();
+  s.savedAt = Date.now(); return JSON.parse(JSON.stringify(s));
+}
+function saveGame(key, quiet) { const ok = store.set(key, snapshot()); if (!quiet || !ok) toast(ok ? (key === GAUTO_KEY ? "Autosaved" : "Saved") : "Couldn't save: storage is full"); return ok; }
+function autosave(reason) { const st = Game.settings; if (!st.enabled) return; if (reason === "door" && !st.on_door) return; if (reason === "build" && !st.on_build) return; saveGame(GAUTO_KEY, true); toast("Autosaved"); Game.lastAuto = performance.now(); }
+function toast(t) { const el2 = $("gtoast"); el2.textContent = t; el2.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => el2.classList.remove("show"), 1600); }
+
+// ---- start / load
+function startGame(uid) {
+  const e = library()[uid]; if (!e) { openSelect(); return; }
+  const auto = store.get(GAUTO_KEY);
+  enterGame(auto && auto.player === uid ? auto : newGameState(uid), !(auto && auto.player === uid));
+}
+function enterGame(state, opening) {
+  $("app").hidden = true; $("field").hidden = true; $("select").hidden = true; Field.on = false;
+  $("game").hidden = false; Game.on = true; Game.state = state; Game.settings = gameSettings();
+  if (!Game.renderer) initGameRenderer();
+  if (!Game.scenes.outside) { Game.scenes.outside = buildOutside(); Game.scenes.inside = buildInside(); }
+  for (const w of ["outside", "inside"]) rebuildObjects(w);
+  // the player's character
+  const e = library()[state.player], d = validate(e.data);
+  if (Game.player) Game.player.ch.root.parent && Game.player.ch.root.parent.remove(Game.player.ch.root);
+  const ch = new Character(); ch.apply(d); ch.root.scale.setScalar(HS.character_scale);
+  Game.player = { ch, data: d, x: state.pos[0] * TILE, z: state.pos[1] * TILE, dir: state.dir || 0, t: 0, walk: 0 };
+  setArea(state.where);
+  closeBuild(); $("phone").hidden = true; $("gmenu").hidden = true;
+  Game.playStart = performance.now(); Game.lastAuto = performance.now(); Game.fit();
+  if (opening) playOpening(); else { Game.busy = false; toast("Welcome back, " + (d.name || "friend") + "!"); }
+  cancelAnimationFrame(Game.raf); Game.last = performance.now(); Game.raf = requestAnimationFrame(gameFrame);
+}
+function setArea(where) {
+  Game.where = where; const A = Game.scenes[where];
+  A.scene.add(Game.player.ch.root); Game.scene = A.scene;
+  if (Game.build.grid) { Game.build.grid.parent && Game.build.grid.parent.remove(Game.build.grid); Game.build.grid = null; }
+  $("gwhere").textContent = where === "outside" ? "SETTLEMENT" : "CABIN";
+}
+function leaveGame() {
+  saveGame(GAUTO_KEY, true); Game.on = false; cancelAnimationFrame(Game.raf); $("game").hidden = true; openField();
+}
+
+// ---- renderer, camera and the main loop
+function initGameRenderer() {
+  Game.renderer = new THREE.WebGLRenderer({ canvas: $("gameView"), antialias: true });
+  Game.camera = new THREE.PerspectiveCamera(45, 1, .1, 300);
+  Game.fit = () => { const r = $("game").getBoundingClientRect(); if (!r.width) return; Game.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); Game.renderer.setSize(r.width, r.height, false); Game.camera.aspect = r.width / Math.max(1, r.height);
+    Game.camera.fov = Game.camera.aspect < 1 ? Math.min(80, 45 / Math.pow(Math.max(Game.camera.aspect, .45), .75)) : 45; // portrait phones see as much width
+    Game.camera.updateProjectionMatrix(); };
+  new ResizeObserver(() => Game.fit()).observe($("game"));
+  addEventListener("keydown", e => { if (!Game.on) return; Game.keys[e.key.toLowerCase()] = true;
+    if (Game.build.ghost) { const g = Game.build.ghost.o, mv = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[e.key.toLowerCase()]; if (mv) { g.x += mv[0]; g.z += mv[1]; updateGhost(); e.preventDefault(); } if (e.key === "Enter") placeGhost(); if (e.key.toLowerCase() === "r") rotateGhost(); }
+    if (Game.opening && (e.key === "Enter" || e.key === " ")) Game.opening.skip = true; });
+  addEventListener("keyup", e => { Game.keys[e.key.toLowerCase()] = false; });
+  // on-screen stick
+  const joy = $("joy"), knob = $("joyKnob"); let jid = null;
+  const jmove = e => { const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R2 = r.width / 2; let dx = (e.clientX - cx) / R2, dy = (e.clientY - cy) / R2; const L = Math.hypot(dx, dy); if (L > 1) { dx /= L; dy /= L; }
+    Game.joy = { x: dx, y: dy }; knob.style.transform = `translate(${dx * R2 * .55}px, ${dy * R2 * .55}px)`; };
+  joy.addEventListener("pointerdown", e => { jid = e.pointerId; joy.setPointerCapture(jid); jmove(e); });
+  joy.addEventListener("pointermove", e => { if (e.pointerId === jid) jmove(e); });
+  const jend = e => { if (e.pointerId !== jid) return; jid = null; Game.joy = { x: 0, y: 0 }; knob.style.transform = ""; };
+  joy.addEventListener("pointerup", jend); joy.addEventListener("pointercancel", jend);
+  $("gameView").addEventListener("pointerdown", gameTap);
+  $("gBuild").onclick = () => Game.build.on ? closeBuild() : openBuild();
+  $("gPhone").onclick = () => openPhone();
+  $("gMenu").onclick = () => openMenu("settings");
+}
+const playerTile = () => [Math.floor(Game.player.x / TILE), Math.floor(Game.player.z / TILE)];
+function walkable(x, z, blocked) {
+  const A = Game.scenes[Game.where], r = .22;
+  if (x < r || z < r || x > A.w * TILE - r || z > A.d * TILE - r) return false;
+  for (const [dx, dz] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (blocked.has(Math.floor((x + dx) / TILE) + "," + Math.floor((z + dz) / TILE))) return false;
+  return true;
+}
+function gameFrame(now) {
+  if (!Game.on) return;
+  const dt = Math.min(.1, (now - Game.last) / 1000); Game.last = now; Game.t += dt;
+  const P = Game.player, A = Game.scenes[Game.where];
+  let mx = 0, mz = 0;
+  if (!Game.busy && !Game.build.ghost && $("phone").hidden && $("gmenu").hidden) {
+    const k = Game.keys; mx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0) + Game.joy.x; mz = (k.s || k.arrowdown ? 1 : 0) - (k.w || k.arrowup ? 1 : 0) + Game.joy.y;
+    const L = Math.hypot(mx, mz); if (L > 1) { mx /= L; mz /= L; }
+  }
+  const moving = Math.hypot(mx, mz) > .08;
+  if (moving) {
+    const sp = 3.0 * dt, nx = P.x + mx * sp, nz = P.z + mz * sp, blocked = areaBlocked(Game.where);
+    // doors: walking into the cabin's door (outside) or out of the doorway (inside)
+    if (Game.where === "outside") { const dX = (CAB.x + CAB.door_x) * TILE, front = (CAB.z + CAB.d) * TILE; if (mz < -.3 && Math.abs(P.x - dX) < .45 * TILE && nz < front + .3) { useDoor("inside"); } }
+    else { const dX = INS.door_x * TILE; if (mz > .3 && Math.abs(P.x - dX) < .45 * TILE && nz > (INS.d - .25) * TILE) { useDoor("outside"); } }
+    if (!Game.busy) {
+      if (walkable(nx, nz, blocked)) { P.x = nx; P.z = nz; } else if (walkable(nx, P.z, blocked)) P.x = nx; else if (walkable(P.x, nz, blocked)) P.z = nz;
+      P.dir = angTo(P.dir, Math.atan2(mx, mz), 1 - Math.exp(-dt * 12));
+    }
+  }
+  animatePlayer(P, dt, moving || !!(Game.opening && Game.opening.walking));
+  if (A.glows) for (const g of A.glows) { if (!g.userData.sy) g.userData.sy = g.scale.y; g.scale.y = g.userData.sy * (1 + .08 * Math.sin(Game.t * 23 + g.id) + .05 * Math.sin(Game.t * 13 + g.id * 2)); } // flicker
+  if (Game.opening) runOpening(dt); else followCamera(dt);
+  // timed autosave
+  if (Game.settings.enabled && now - Game.lastAuto > Game.settings.minutes * 60000 && !Game.busy) autosave("timer");
+  Game.renderer.render(Game.scene, Game.camera);
+  Game.raf = requestAnimationFrame(gameFrame);
+}
+function animatePlayer(P, dt, moving) {
+  const ch = P.ch, r = ch.rig, root = ch.root; root.position.set(P.x, 0, P.z); root.rotation.y = P.dir;
+  P.walk += (moving ? 1 : -1) * dt * 5; P.walk = clamp(P.walk, 0, 1); P.t += dt * (moving ? 9 : 1.4);
+  const ph = P.t, amt = P.walk, rest = n => r[n].userData.rest, hip = r.Hips.userData.restPos.y, lean = .06 * amt;
+  r.Hips.position.y = hip + Math.abs(Math.sin(ph)) * .07 * amt;
+  r.Chest.rotation.set(rest("Chest").x + lean, rest("Chest").y + Math.sin(ph) * .06 * amt, rest("Chest").z);
+  r.Head.rotation.set(rest("Head").x - lean - .06, rest("Head").y + Math.sin(Game.t * .7) * .1 * (1 - amt), rest("Head").z);
+  r.ShoulderL.rotation.set(rest("ShoulderL").x + Math.sin(ph) * .8 * amt, 0, rest("ShoulderL").z);
+  r.ShoulderR.rotation.set(rest("ShoulderR").x - Math.sin(ph) * .8 * amt, 0, rest("ShoulderR").z);
+  ch.animate(Game.t, dt, Game.scene);
+  if (Math.random() < dt * .35) { ch.setEyes("blink"); setTimeout(() => ch.setEyes("open"), 110); }
+}
+const CAM_OUT = new THREE.Vector3(0, 7.2, 7.8), CAM_IN = new THREE.Vector3(0, 7.6, 7.4);
+function followCamera(dt) {
+  const P = Game.player, cam = Game.camera; let target;
+  if (Game.where === "outside") target = new THREE.Vector3(P.x, .6, P.z);
+  else target = new THREE.Vector3(lerp(INS.w * TILE / 2, P.x, .35), .5, lerp(INS.d * TILE / 2, P.z, .35));
+  const want = target.clone().add(Game.where === "outside" ? CAM_OUT : CAM_IN);
+  if (!Game.camInit) { cam.position.copy(want); Game.camInit = true; } else cam.position.lerp(want, 1 - Math.exp(-dt * 6));
+  cam.lookAt(cam.position.clone().sub(Game.where === "outside" ? CAM_OUT : CAM_IN).add(new THREE.Vector3(0, 0, 0)));
+}
+
+// ---- doors
+function swingDoor(A, open, ms) { return new Promise(res => { const t0 = performance.now(), from = A.door.rotation.y, to = open ? Math.PI * .55 : 0;
+  const step = () => { const u = Math.min(1, (performance.now() - t0) / ms); A.door.rotation.y = lerp(from, to, u * u * (3 - 2 * u)); if (u < 1) requestAnimationFrame(step); else res(); }; step(); }); }
+const fade = (on, ms = 350) => new Promise(res => { const f = $("gfade"); f.style.transition = `opacity ${ms}ms`; f.style.opacity = on ? 1 : 0; setTimeout(res, ms); });
+async function useDoor(to) {
+  if (Game.busy) return; Game.busy = true; closeBuild();
+  const from = Game.scenes[Game.where]; await swingDoor(from, true, 380); await fade(true);
+  from.door.rotation.y = 0; setArea(to); const P = Game.player;
+  if (to === "inside") { P.x = INS.door_x * TILE; P.z = (INS.d - .75) * TILE; P.dir = Math.PI; }
+  else { P.x = (CAB.x + CAB.door_x) * TILE; P.z = (CAB.z + CAB.d + .85) * TILE; P.dir = 0; }
+  Game.camInit = false; followCamera(0); animatePlayer(P, 0, false);
+  const A = Game.scenes[to]; A.door.rotation.y = Math.PI * .55; await fade(false); await swingDoor(A, false, 380);
+  Game.busy = false; autosave("door");
+}
+
+// ---- opening sequence: the forest, the cabin, our character stepping out
+function playOpening() {
+  Game.busy = true; const P = Game.player, A = Game.scenes.outside;
+  P.x = (CAB.x + CAB.door_x) * TILE; P.z = (CAB.z + CAB.d - .3) * TILE; P.dir = 0; P.ch.root.visible = false;
+  Game.opening = { t: 0, skip: false, stage: 0 };
+  $("gcaption").textContent = (Game.player.data.name ? Game.player.data.name + "'s" : "Your") + " cabin in the woods"; $("gcaption").classList.add("show"); $("game").classList.add("cine");
+}
+function runOpening(dt) {
+  const O = Game.opening, P = Game.player, A = Game.scenes.outside, cam = Game.camera, cab = new THREE.Vector3((CAB.x + 1.5) * TILE, 1, (CAB.z + 2.5) * TILE);
+  O.t += dt; const T2 = O.t;
+  // camera: drift down from high over the trees to just behind the porch
+  const u = smoothstep(0, 6.5, T2), start = cab.clone().add(new THREE.Vector3(-9, 11, 18)), end = new THREE.Vector3(P.x, .6, (CAB.z + CAB.d + .9) * TILE).add(CAM_OUT);
+  cam.position.lerpVectors(start, end, u); const look = cab.clone().lerp(new THREE.Vector3(P.x, .6, (CAB.z + CAB.d + .9) * TILE), u); cam.lookAt(look);
+  if (O.stage === 0 && T2 > 2.2) { O.stage = 1; swingDoor(A, true, 500); }
+  if (O.stage === 1 && T2 > 2.8) { O.stage = 2; P.ch.root.visible = true; }
+  if (O.stage === 2) { const tz = (CAB.z + CAB.d + .9) * TILE; O.walking = P.z < tz; if (O.walking) P.z = Math.min(tz, P.z + 1.6 * dt); else { O.stage = 3; swingDoor(A, false, 500); } }
+  if (O.skip || T2 > 7) {
+    P.ch.root.visible = true; P.z = (CAB.z + CAB.d + .9) * TILE; A.door.rotation.y = 0;
+    Game.opening = null; Game.busy = false; Game.camInit = false; $("gcaption").classList.remove("show"); $("game").classList.remove("cine");
+  }
+}
+
+// ---- build mode (hammer)
+function openBuild() {
+  if (Game.busy) return; Game.build.on = true; $("gBuild").classList.add("on"); $("buildBar").hidden = false;
+  const A = Game.scenes[Game.where], pts = [];
+  for (let x = 0; x <= A.w; x++) pts.push(x * TILE, .02, 0, x * TILE, .02, A.d * TILE);
+  for (let z = 0; z <= A.d; z++) pts.push(0, .02, z * TILE, A.w * TILE, .02, z * TILE);
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+  Game.build.grid = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45 })); A.scene.add(Game.build.grid);
+  fillBuildBar();
+}
+function closeBuild() {
+  const B = Game.build; if (B.ghost) cancelGhost(); B.on = false; B.sel = null; $("gBuild").classList.remove("on"); $("buildBar").hidden = true;
+  if (B.grid) { B.grid.parent && B.grid.parent.remove(B.grid); B.grid = null; }
+  if (B.selBox) { B.selBox.parent && B.selBox.parent.remove(B.selBox); B.selBox = null; }
+}
+function storageList() { const out = []; for (const where of ["house", "settlement"]) for (const [id, n] of Object.entries(Game.state.storage[where])) if (n > 0) out.push({ id, n, where }); return out; }
+function fillBuildBar() {
+  const bar = $("buildBar"), B = Game.build; bar.innerHTML = "";
+  if (B.ghost) {
+    const def = HS.objects[B.ghost.o.id];
+    bar.append(el("span", "bname", def.name), el("span", "bmsg", B.ghost.err || "Tap a square (or use the arrow keys)."));
+    if (!def.mount) bar.append(btn("", "ROTATE", "Rotate (R)", rotateGhost));
+    const pl = btn("gold", "PLACE", "Place (Enter)", placeGhost); pl.disabled = !!B.ghost.err; bar.append(pl, btn("", "CANCEL", "Cancel", cancelGhost)); return;
+  }
+  if (B.sel) {
+    const o = B.sel.userData.obj, def = HS.objects[o.id];
+    bar.append(el("span", "bname", def.name), btn("on", "MOVE", "Move", () => startGhost({ ...o }, o)));
+    if (!def.mount) bar.append(btn("", "ROTATE", "Rotate", () => { const nr = { ...o, rot: (o.rot + 1) % 4 }; const err = placeError(nr, o); if (err) { toast(err); return; } o.rot = nr.rot; afterBuildChange(); selectObj(Game.scenes[Game.where].nodes.find(n => n.userData.obj === o)); }));
+    bar.append(btn("", "TO HOUSE", "Put in the house storage", () => storeObj(o, "house")), btn("", "TO SETTLEMENT", "Put in the settlement storage", () => storeObj(o, "settlement")), btn("", "DONE", "Deselect", () => selectObj(null)));
+    return;
+  }
+  const items = storageList();
+  bar.append(el("span", "bmsg", items.length ? "Tap something you've placed to move or store it, or place from storage:" : "Tap something you've placed to move it or put it in storage."));
+  for (const it of items) bar.append(btn("", HS.objects[it.id].name + " x" + it.n + (it.where === "house" ? " (House)" : " (Settlement)"), "Place " + HS.objects[it.id].name, () => {
+    const P = playerTile(), o = { id: it.id, x: P[0], z: P[1] - 2, rot: 0, from: it.where }; startGhost(o, null); }));
+  bar.append(btn("gold", "DONE", "Leave build mode", closeBuild));
+}
+function selectObj(n) {
+  const B = Game.build; B.sel = n; if (B.selBox) { B.selBox.parent && B.selBox.parent.remove(B.selBox); B.selBox = null; }
+  if (n) { const o = n.userData.obj, [w, h] = objSize(o.id, o.rot), m = new THREE.Mesh(new THREE.PlaneGeometry(w * TILE, h * TILE), new THREE.MeshBasicMaterial({ color: 0x2aa7f2, transparent: true, opacity: .4, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set((o.x + w / 2) * TILE, .03, (o.z + h / 2) * TILE); Game.scenes[Game.where].scene.add(m); B.selBox = m; }
+  fillBuildBar();
+}
+function startGhost(o, original) {
+  const B = Game.build; selectObj(null);
+  if (original) { const list = Game.state.placed[Game.where]; list.splice(list.indexOf(original), 1); rebuildObjects(Game.where); }
+  B.ghost = { o, original, node: null }; if (HS.objects[o.id].mount) o.rot = wallRot(o); updateGhost();
+}
+function updateGhost() {
+  const B = Game.build, g = B.ghost, A = Game.scenes[Game.where]; if (!g) return;
+  if (HS.objects[g.o.id].mount) g.o.rot = wallRot(g.o);
+  g.err = placeError(g.o, null);
+  if (g.node) A.scene.remove(g.node);
+  const mat = new THREE.MeshBasicMaterial({ color: g.err ? 0xff5a4a : 0x5ee07a, transparent: true, opacity: .6 });
+  g.node = objectNode(g.o, mat); const [w, h] = objSize(g.o.id, g.o.rot);
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(w * TILE, h * TILE), new THREE.MeshBasicMaterial({ color: g.err ? 0xff5a4a : 0x5ee07a, transparent: true, opacity: .35, depthWrite: false }));
+  pad.rotation.x = -Math.PI / 2; pad.position.set((g.o.x + w / 2) * TILE, .03, (g.o.z + h / 2) * TILE); const grp = new THREE.Group(); grp.add(g.node, pad); g.node = grp; A.scene.add(grp);
+  fillBuildBar();
+}
+function rotateGhost() { const g = Game.build.ghost; if (!g || HS.objects[g.o.id].mount) return; g.o.rot = (g.o.rot + 1) % 4; updateGhost(); }
+function placeGhost() {
+  const B = Game.build, g = B.ghost; if (!g || g.err) return;
+  const o = { id: g.o.id, x: g.o.x, z: g.o.z, rot: g.o.rot };
+  if (!g.original) { const st = Game.state.storage[g.o.from]; st[o.id] = (st[o.id] || 1) - 1; if (st[o.id] <= 0) delete st[o.id]; }
+  Game.state.placed[Game.where].push(o); Game.scenes[Game.where].scene.remove(g.node); B.ghost = null; afterBuildChange();
+}
+function cancelGhost() {
+  const B = Game.build, g = B.ghost; if (!g) return; Game.scenes[Game.where].scene.remove(g.node);
+  if (g.original) Game.state.placed[Game.where].push(g.original); B.ghost = null; rebuildObjects(Game.where); fillBuildBar();
+}
+function storeObj(o, where) {
+  const list = Game.state.placed[Game.where]; list.splice(list.indexOf(o), 1); const st = Game.state.storage[where]; st[o.id] = (st[o.id] || 0) + 1;
+  toast(HS.objects[o.id].name + " put in the " + (where === "house" ? "house" : "settlement") + " storage"); selectObj(null); afterBuildChange();
+}
+function afterBuildChange() { rebuildObjects(Game.where); fillBuildBar(); autosave("build"); }
+function gameTap(e) {
+  if (!Game.build.on || Game.busy) return;
+  const r = $("gameView").getBoundingClientRect(), ndc = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, Game.camera); const A = Game.scenes[Game.where];
+  if (Game.build.ghost) { const p = new THREE.Vector3(); if (rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) { const g = Game.build.ghost.o, [w, h] = objSize(g.id, g.rot);
+    g.x = Math.round(p.x / TILE - w / 2); g.z = Math.round(p.z / TILE - h / 2); updateGhost(); } return; }
+  const hit = rc.intersectObjects(A.nodes, true)[0];
+  if (hit) { let n = hit.object; while (n && !n.userData.obj) n = n.parent; selectObj(n || null); } else selectObj(null);
+}
+
+// ---- the TouchAble phone and its Inventory app
+const Phone = { app: null, store: "house", tab: "items" };
+function openPhone() { if (Game.busy) return; closeBuild(); $("phone").hidden = false; Phone.app = null; drawPhone(); }
+function drawPhone() {
+  const scr = $("phoneScreen"); scr.innerHTML = "";
+  const top = el("div", "pstatus"); const d = new Date(); top.append(el("span", null, String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")), el("span", null, "TouchAble"), el("span", null, "\u25AE\u25AE\u25AE 100%")); scr.append(top);
+  if (!Phone.app) {
+    const home = el("div", "phome"), app = el("button", "papp"); app.type = "button"; app.innerHTML = '<span class="pico">' + ICON_SVG.box + "</span><span>Inventory</span>"; app.onclick = () => { Phone.app = "inventory"; drawPhone(); };
+    home.append(app); scr.append(home);
+  } else {
+    const head = el("div", "phead"); head.append(btn("", "\u2039", "Home", () => { Phone.app = null; drawPhone(); }), el("span", null, "Inventory")); scr.append(head);
+    const seg = el("div", "pseg"); for (const [k, lab] of [["house", "HOUSE"], ["settlement", "SETTLEMENT"]]) seg.append(btn(Phone.store === k ? "on" : "", lab, lab + " storage", () => { Phone.store = k; drawPhone(); })); scr.append(seg);
+    const tabs = el("div", "pseg"); for (const [k, lab] of HS.tabs) tabs.append(btn(Phone.tab === k ? "on" : "", lab, lab, () => { Phone.tab = k; drawPhone(); })); scr.append(tabs);
+    const list = el("div", "plist"), st = Game.state.storage[Phone.store];
+    const rows = Object.entries(st).filter(([id, n]) => n > 0 && HS.objects[id] && HS.objects[id].tab === Phone.tab);
+    if (!rows.length) list.append(el("div", "pempty", "Nothing in " + (Phone.store === "house" ? "the house" : "the settlement") + " storage here yet."));
+    for (const [id, n] of rows) { const row = el("div", "prow"), im = el("img"); im.src = objectThumb(id); im.alt = ""; row.append(im, el("span", "pname", HS.objects[id].name), el("span", "pcount", "x" + n)); list.append(row); }
+    scr.append(list);
+  }
+  const bar = el("div", "pbar"), hb = el("button", "phomebtn"); hb.type = "button"; hb.setAttribute("aria-label", "Home"); hb.onclick = () => { if (Phone.app) { Phone.app = null; drawPhone(); } else $("phone").hidden = true; }; bar.append(hb); scr.append(bar);
+}
+const thumbCache = {};
+function objectThumb(id) {
+  if (thumbCache[id]) return thumbCache[id];
+  if (!Game.thumbR) { Game.thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); Game.thumbR.setSize(96, 96); }
+  const sc = new THREE.Scene(), n = objectNode({ id, x: 0, z: 0, rot: 0 }), box = new THREE.Box3().setFromObject(n), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).length();
+  sc.add(n); const cam = new THREE.PerspectiveCamera(35, 1, .01, 100); cam.position.copy(c).add(new THREE.Vector3(.7, .65, 1).normalize().multiplyScalar(s * 1.55)); cam.lookAt(c);
+  Game.thumbR.render(sc, cam); return (thumbCache[id] = Game.thumbR.domElement.toDataURL());
+}
+const ICON_SVG = {
+  box: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 7l9-4 9 4v10l-9 4-9-4z" fill="#f2c27a" stroke="#7a4a1c" stroke-width="1.3"/><path d="M3 7l9 4 9-4M12 11v10" fill="none" stroke="#7a4a1c" stroke-width="1.3"/></svg>',
+};
+
+// ---- the menu: settings, saves, return to menu
+function openMenu(tab) {
+  if (Game.busy) return; closeBuild(); const m = $("gmenu"); m.hidden = false; m.innerHTML = "";
+  const head = el("div", "row ghead"); head.append(el("div", "header", "MENU"), btn("", "\u2715", "Close", () => { m.hidden = true; })); m.append(head);
+  const tabs = el("div", "pseg"); for (const [k, lab] of [["settings", "SETTINGS"], ["saves", "SAVES"]]) tabs.append(btn(tab === k ? "on" : "", lab, lab, () => openMenu(k))); m.append(tabs);
+  const body = el("div", "gbody"); m.append(body);
+  if (tab === "settings") {
+    const S = Game.settings, save = () => { store.set(GSET_KEY, S); };
+    const tog = (label, key) => { const r = el("div", "grow"); r.append(el("span", null, label)); const b = btn(S[key] ? "on" : "", S[key] ? "ON" : "OFF", label, () => { S[key] = !S[key]; save(); openMenu("settings"); }); r.append(b); body.append(r); };
+    tog("Autosave", "enabled");
+    const r = el("div", "grow"); r.append(el("span", null, "Autosave every")); const seg = el("div", "pseg"); for (const n of [1, 2, 5, 10, 15]) seg.append(btn(S.minutes === n ? "on" : "", n + " min", n + " minutes", () => { S.minutes = n; save(); openMenu("settings"); })); r.append(seg); body.append(r);
+    tog("Autosave when using doors", "on_door"); tog("Autosave after building", "on_build");
+    body.append(el("div", "muted", "Autosaves go in the AUTOSAVE slot. Manual saves are under SAVES."));
+  } else {
+    const slot = (key, label, canSave) => { const s = store.get(key), r = el("div", "grow"); const info = s ? label + "  -  " + new Date(s.savedAt).toLocaleString() + "  -  " + ((library()[s.player] || {}).data || {}).name : label + "  -  empty";
+      r.append(el("span", null, info));
+      if (canSave) r.append(btn("on", "SAVE", "Save here", () => { saveGame(key); openMenu("saves"); }));
+      const lb = btn("gold", "LOAD", "Load", () => { if (!s) return; if (!library()[s.player]) { toast("That character was deleted"); return; } enterGame(s, false); }); lb.disabled = !s; r.append(lb);
+      if (canSave) { const db = btn("red", "DELETE", "Delete this save", () => { localStorage.removeItem(key); openMenu("saves"); }); db.disabled = !s; r.append(db); }
+      body.append(r); };
+    slot(GAUTO_KEY, "AUTOSAVE", false); for (const n of [1, 2, 3]) slot(GSLOT(n), "SLOT " + n, true);
+  }
+  const back = btn("red", "RETURN TO MENU", "Save and return to the menu", () => { m.hidden = true; leaveGame(); }); back.style.marginTop = "auto"; m.append(back);
+}
+$("startGame").title = "Start the game"; $("startGame").onclick = () => { const p = Pool.player(); if (p && library()[p]) startGame(p); else openSelect(); };
+
 // brown woven pattern for the menu background (same as the Godot UI texture)
 (() => { const cv = new PC(16, 16, hex("#7a4f2e")); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.abs(x - 8) + Math.abs(y - 8); if (d === 6 || d === 7) cv.px(x, y, hex("#6a4227")); if ((x + y) % 8 === 0 && (x - y) % 8 === 0) cv.px(x, y, hex("#94653d")); if (hashF(x, y) > .93) cv.px(x, y, darken(hex("#6a4227"), .15)); }
   $("panel").style.setProperty("--pattern", `url(${cv.canvas().toDataURL()})`); })();

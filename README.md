@@ -165,3 +165,15 @@ The whole UI (creator, traits, field, cards, cinematic) uses a Frutiger Aero sty
 - Saved characters are unlimited. Each one is either **on the field** or **in the saves**. On the field, **CHARACTERS** opens the manager: search by name or trait, PUT ON FIELD / TO SAVES, EDIT, DELETE (press twice to confirm). The character card also has TO SAVES.
 - Everyone on the field is in the game's **character pool**: `CharacterPool.pool()` returns their `CharacterData` (web: `Pool.pool()`). The chosen character is `CharacterPool.player_uid()` and always stays in the pool. State lives in `user://pool.json` (web: `localStorage` key `cc_pool`).
 - On the web, characters are stored in the browser (`localStorage`) with small jpeg thumbnails; if the browser's storage ever fills up you are told so and can delete some.
+
+
+## The game: your cabin in the woods
+PLAY AS ... (after choosing your character) or START GAME on the field opens the homestead (`scenes/game/Homestead.tscn`; web: the `Game` module).
+- **Opening** (new game): the camera drifts over the forest to a small log cabin and your character steps out of the door. Press Enter to skip.
+- **Walking**: WASD / arrow keys or the on-screen stick, anywhere inside the 50 x 70 tile area bounded by a low cobblestone wall. The cabin takes up 3 x 5 tiles.
+- **Door**: walk into the cabin door and it swings open, the screen fades and you are inside the 5 x 7 cabin. Walk out of the doorway to go back outside.
+- **Hammer (build mode)**: shows the grid. Tap something you've placed to MOVE, ROTATE or put it in the house or settlement storage (TO HOUSE / TO SETTLEMENT). Place things from either storage; the ghost turns green where it fits. Arrow keys move it, R rotates and Enter places it. Wall items (the deer head) hang on walls. Works both inside and outside.
+- **Starting items**: inside you have 2 beds, a deer head, a table, 2 chairs and a radio; outside you have a campfire, a lantern and 2 log seats.
+- **TouchAble phone**: the Inventory app shows what's in storage (house or settlement) under three tabs: Buildings, Food and Items.
+- **Menu (three lines)**: SETTINGS (autosave on/off; every 1/2/5/10/15 minutes; autosave on doors and after building), SAVES (autosave plus 3 manual slots: save, load, delete) and RETURN TO MENU (autosaves first).
+- Models and layout are data: `tools/make_game.py` writes `data/game/homestead.json`, which both builds read. `scripts/game/WorldBuilder.gd` turns the parts into meshes; saves live in `user://game/` (web: localStorage).

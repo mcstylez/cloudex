@@ -5,6 +5,7 @@ extends Control
 ## (so they are in the game's character pool) and becomes the player.
 
 const FIELD_SCENE := "res://scenes/field/CharacterField.tscn"
+const GAME_SCENE := "res://scenes/game/Homestead.tscn"
 const CREATOR_SCENE := "res://scenes/creator/CharacterCreator.tscn"
 
 var entries: Array = []
@@ -121,4 +122,4 @@ func _confirm() -> void:
 	if _chosen == "":
 		return
 	CharacterPool.set_player(_chosen)  # also puts them on the field / in the pool
-	get_tree().change_scene_to_file(FIELD_SCENE)
+	get_tree().change_scene_to_file(GAME_SCENE)  # the game begins

@@ -193,6 +193,18 @@ out = {
                    ["trait_charming", "trait_shy"], ["trait_lazy", "trait_workaholic"], ["trait_monk", "trait_polygamist"], ["trait_ace", "trait_polygamist"],
                    ["trait_ironstomach", "trait_metabolism"], ["trait_animallover", "trait_animalhater"]],
     "items": T,
+    # plain-English lines shown at the bottom of a character card (TraitSystem.notes)
+    "flag_text": {
+        "charm_immune": "Cannot be charmed.", "hooks_up_with_everyone": "Hooks up with everyone.",
+        "lectures_others": "Lectures everyone.", "befriends_animals": "Animals love them.",
+        "scares_animals": "Animals avoid them.", "talks_to_trees": "Talks to trees.",
+        "alien_contact": "Has met aliens.", "spreads_rumours": "Spreads rumours.",
+        "causes_drama": "Causes drama.", "sees_ghosts": "Sees ghosts.", "pranks_others": "Pranks people.",
+        "falls_in_love": "Falls in love easily.", "challenges_others": "Challenges everyone.",
+        "accepts_dares": "Accepts any dare.", "hunts_treasure": "Hunts for treasure.",
+        "investigates": "Investigates everything.", "plays_music": "Plays music.",
+    },
+    "no_fertility_text": "Cannot create offspring.",
 }
 p = pathlib.Path(__file__).resolve().parent.parent / "data" / "feature_definitions" / "traits.json"
 p.write_text(json.dumps(out, indent=1))

@@ -78,6 +78,22 @@ static func has_flag(traits: PackedStringArray, flag: String) -> bool:
 			return true
 	return false
 
+## Plain-English limits/quirks for a set of traits, e.g. ["Cannot be charmed.",
+## "Cannot create offspring."] (shown at the bottom of character cards).
+static func notes(traits: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	var ft: Dictionary = FeatureDB.traits().get("flag_text", {})
+	for id in traits:
+		if id == "":
+			continue
+		for fl in def(id).get("flags", []):
+			var line: String = ft.get(fl, "")
+			if line != "" and not out.has(line):
+				out.append(line)
+	if totals(traits)["fertility"] <= -999:
+		out.append(String(FeatureDB.traits().get("no_fertility_text", "Cannot create offspring.")))
+	return out
+
 ## "+2 SOCIAL  -1 COMBAT" style summary (fertility -999 shows as STERILE).
 static func stat_text(stats: Dictionary) -> String:
 	var parts := []

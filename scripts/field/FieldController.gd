@@ -40,8 +40,6 @@ func respawn() -> void:
 			continue
 		_spawn(d, i)
 		i += 1
-	if pool_label:
-		pool_label.text = "POOL: %d" % walkers.size()
 	if walkers.is_empty():
 		_show_message("Nobody on the field. Press CHARACTERS to put someone here, or NEW CHARACTER to make someone.")
 
@@ -160,19 +158,17 @@ func _build_ui() -> void:
 	bar.add_child(hint)
 	var start := Button.new()
 	start.text = "START GAME"
-	start.tooltip_text = "Coming soon!"
+	start.tooltip_text = "Start the game"
+	start.pressed.connect(func():
+		var p := CharacterPool.player_uid()
+		get_tree().change_scene_to_file("res://scenes/game/Homestead.tscn" if p != "" and FileAccess.file_exists(CharacterSaveManager.DIR + p + ".json") else "res://scenes/game/CharacterSelect.tscn"))
 	start.focus_mode = Control.FOCUS_NONE
 	start.add_theme_stylebox_override("normal", RetroTheme.gold_box())
 	start.add_theme_stylebox_override("hover", RetroTheme.gold_box())
 	for _k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		start.add_theme_color_override(_k, RetroTheme.ON_COLOR)
 	start.add_theme_stylebox_override("pressed", RetroTheme.gold_box_pressed())
-	# The game itself isn't built yet, so this button intentionally does nothing.
 	bar.add_child(start)
-	pool_label = Label.new()
-	pool_label.tooltip_text = "Everyone on the field is in the game's character pool"
-	pool_label.add_theme_color_override("font_color", Color("0b5a8e"))
-	bar.add_child(pool_label)
 	bar.add_child(AeroUI.button("CHARACTERS", "blue", func(): _open_manager()))
 	var new_btn := Button.new()
 	new_btn.text = "NEW CHARACTER"
@@ -346,9 +342,9 @@ func _open_card(w: FieldWalker) -> void:
 		l.custom_minimum_size = Vector2(96, 0)
 		grid.add_child(l)
 	vb.add_child(grid)
-	if TraitSystem.has_flag(d.traits, "charm_immune"):
+	for line in TraitSystem.notes(d.traits):  # e.g. Cannot be charmed. / Cannot create offspring.
 		var ci := Label.new()
-		ci.text = "Cannot be charmed."
+		ci.text = line
 		ci.add_theme_color_override("font_color", Color("0b6aa8"))
 		vb.add_child(ci)
 	var spacer := Control.new()
