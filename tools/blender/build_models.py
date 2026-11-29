@@ -769,7 +769,36 @@ def tree_birch():
     blobs(M, [('BALL', (0, 0, 2.0), .5), ('BALL', (.2, .15, 1.7), .35), ('BALL', (-.18, -.1, 2.3), .32)], "#9ccc5a", res=.05)
     return M
 
-BUILD = {"bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
+def fence():
+    """One tile of tall palisade: sharpened log posts on two rails (x 0..1, along the wall)."""
+    M = Model()
+    for i in range(3):
+        x, h = .17 + i * .33, 2.1 + (i % 2) * .12
+        lathe(M, (x, 0, 0), [(.0001, 0), (.16, 0), (.155, h * .5), (.15, h), (.0001, h + .22)], "#8a5a32" if i % 2 else "#7a4c28", 10)
+    for z in (.5, 1.6):
+        rbox(M, (.5, -.16, z), (1.02, .07, .12), "#5e3a1c", .02)
+    return M
+
+def gate_frame():
+    """Gateway 3 tiles wide: two tall posts and a crossbeam with a little roof."""
+    M = Model()
+    for x in (-.08, 3.08):
+        lathe(M, (x, 0, 0), [(.0001, 0), (.2, 0), (.19, 2.9), (.0001, 3.0)], "#6e4424", 12)
+    rbox(M, (1.5, 0, 2.75), (3.6, .26, .22), "#5e3a1c", .04)
+    rbox(M, (1.5, 0, 3.0), (3.9, .7, .08), "#4a3122", .03, rot=(0, 0, 0))
+    return M
+
+def gate_leaf():
+    """One gate door, 1.5 tiles wide, hinged at x=0: planks with a Z brace."""
+    M = Model()
+    for i in range(5):
+        lathe(M, (.15 + i * .3, 0, 0), [(.0001, 0), (.13, 0), (.13, 2.0), (.0001, 2.15)], "#8a5a32" if i % 2 else "#7a4c28", 8)
+    for z in (.45, 1.6):
+        rbox(M, (.75, .14, z), (1.5, .06, .14), "#5e3a1c", .02)
+    rbox(M, (.75, .15, 1.02), (.1, .05, 1.3), "#5e3a1c", .015, rot=(0, 48, 0))
+    return M
+
+BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "rug": rug,
          "flowers0": lambda: flowers(0), "flowers1": lambda: flowers(1), "flowers2": lambda: flowers(2), "flowers3": lambda: flowers(3), "tree0": tree_pine, "tree1": tree_round, "tree2": tree_birch}

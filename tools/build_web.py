@@ -36,6 +36,7 @@ data["intro"] = intro
 data["wallpapers"] = {w[0]: "data:image/jpeg;base64," + base64.b64encode((root / "assets" / "wallpapers" / (w[0] + ".jpg")).read_bytes()).decode()
                       for w in json.loads((root / "data" / "game" / "homestead.json").read_text())["wallpapers"]}
 data["meshes"] = json.loads((root / "data" / "game" / "meshes.json").read_text())
+data["visitors"] = json.loads((root / "data" / "game" / "visitors.json").read_text())
 data["homestead"] = json.loads((root / "data" / "game" / "homestead.json").read_text())
 data["palettes"] = json.loads((root / "data" / "palettes" / "palettes.json").read_text())
 tpl = (root / "web" / "template.html").read_text()

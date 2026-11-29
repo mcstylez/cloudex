@@ -109,6 +109,12 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .gsit { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); min-width: 92px; height: 56px; border-radius: 28px; font-family: var(--font); font-weight: 800; font-size: 15px; color: #fff; cursor: pointer;
   border: 1px solid #1c8a3c; background: linear-gradient(#aef3be, #55d675 47%, #2db552 53%, #5bd97b); box-shadow: 0 4px 12px rgba(20,100,50,.4), inset 0 1px 0 rgba(255,255,255,.9); text-shadow: 0 1px 1px rgba(0,80,30,.55); }
 .gsit[hidden] { display: none !important; }
+.garrow { position: absolute; z-index: 3; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 900 24px var(--font); color: #7a2a00; background: radial-gradient(circle at 50% 30%, #fff6a0, #ffc81a 60%, #e08a00); border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.4); pointer-events: none; }
+.garrow[hidden] { display: none !important; }
+.gtalk { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(620px, calc(100% - 24px)); z-index: 4; padding: 12px 14px; border-radius: 18px; display: flex; flex-direction: column; gap: 8px;
+  background: linear-gradient(rgba(255,255,255,.94), rgba(225,245,255,.9)); border: 1px solid #fff; box-shadow: 0 10px 30px rgba(0,50,100,.35); }
+.gtalk[hidden] { display: none !important; } .tkhead b { font-size: 15px; color: #0b5a8e; } .tkline { font-size: 15px; font-weight: 600; } .tkinfo { color: #4a6a80; font-size: 12px; }
+.tkbtns { display: flex; flex-wrap: wrap; gap: 6px; } .tkbtns .btn { padding: 8px 12px; }
 #game.cine .gsit { display: none; }
 .gbtn.on { background: radial-gradient(circle at 50% 28%, rgba(255,255,255,.9) 0 22%, rgba(255,255,255,0) 48%), radial-gradient(circle at 50% 75%, #8fe6a2, #2db552 72%); border-color: #1c8a3c; }
 .gbtn:active { transform: translateY(1px); }
@@ -199,6 +205,7 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .otable { display: flex; flex-direction: column; gap: 2px; }
 .otr { display: flex; gap: 2px; } .otk { flex: 0 0 32%; padding: 4px 6px; font-weight: bold; color: #1a2a9a; border: 1px solid #9ccdec; border-radius: 3px; background: linear-gradient(#f4fbff, #d6eefc); }
 .otv { flex: 1; padding: 4px 6px; border: 1px solid #c4e2f4; border-radius: 3px; background: #fff; color: #2a2a5a; }
+.ohome { font: inherit; font-size: 10px; color: #12305a; border: 1px solid #7cbde6; border-radius: 3px; background: linear-gradient(#fff, #e2f3fd); padding: 1px 2px; }
 .otraits { display: flex; flex-direction: column; gap: 3px; } .otrait { display: flex; gap: 6px; align-items: flex-start; padding: 3px 4px; border: 1px solid #c4e2f4; border-radius: 3px; } .otrait img { width: 22px; height: 22px; flex: 0 0 22px; }
 .otrait b { color: #1a2a9a; } .otdesc { color: #3a4a6a; } .otstat { color: #c03a2a; font-size: 9px; margin-top: 1px; }
 .obars { display: flex; flex-direction: column; gap: 3px; padding: 2px 4px; } .obar { display: flex; align-items: center; gap: 6px; } .obar span { width: 52px; font-weight: bold; color: #1a2a9a; } .obar b { width: 22px; text-align: right; }
@@ -410,6 +417,9 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
     <button class="gbtn" id="gMenu" type="button" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
   <div class="joy" id="joy" aria-label="Move"><div class="joyknob" id="joyKnob"></div></div>
   <button class="gsit" id="gSit" type="button" hidden>SIT</button>
+  <button class="gsit" id="gGate" type="button" hidden>GATE</button>
+  <div class="garrow" id="gArrow" hidden>!</div>
+  <div class="gtalk" id="gtalk" hidden></div>
   <div class="buildbar" id="buildBar" hidden></div>
   <div class="gcaption" id="gcaption"></div>
   <div class="gtoast" id="gtoast" role="status"></div>
@@ -440,7 +450,7 @@ const DATA = /*__DATA__*/null;
 // ======================================================================
 const DB = {};
 for (const k of Object.keys(DATA)) {
-  if (k === "palettes" || k === "icons" || k === "intro" || k === "homestead" || k === "wallpapers" || k === "meshes") continue;
+  if (["palettes", "icons", "intro", "homestead", "wallpapers", "meshes", "visitors"].includes(k)) continue;
   const lib = DATA[k];
   DB[k] = { def: lib.default, items: lib.items, index: Object.fromEntries(lib.items.map(i => [i.id, i])) };
 }
@@ -2468,15 +2478,13 @@ function buildOutside() {
     for (const part of meshGeos("flowers" + v)) { const im = new THREE.InstancedMesh(part.geo, vcMat("matte"), list.length), o = new THREE.Object3D();
       list.forEach((f, i) => { o.position.set(f[0] * TILE + (f[3] === 1 || f[3] === 2 ? TILE : 0), 0, f[1] * TILE + (f[3] >= 2 ? TILE : 0)); o.rotation.y = -f[3] * Math.PI / 2; o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
       im.frustumCulled = false; A.root.add(im); } }
-  // low cobblestone wall round the 50 x 70 area
-  const stones = [];
-  const edge = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / .42); for (let i = 0; i < n; i++) for (let row = 0; row < 2; row++) {
-    const u = (i + (row ? .5 : 0)) / n; if (u > 1) continue; const k = stones.length; stones.push({ x: x0 + (x1 - x0) * u + (hashF(k, 1) - .5) * .08, z: z0 + (z1 - z0) * u + (hashF(k, 2) - .5) * .08, y: .12 + row * .2, s: .2 + hashF(k, 3) * .06, c: hashF(k, 4) }); } };
-  const W = OUT.w, D = OUT.d; edge(-.25, -.25, W + .25, -.25); edge(W + .25, -.25, W + .25, D + .25); edge(W + .25, D + .25, -.25, D + .25); edge(-.25, D + .25, -.25, -.25);
-  const sm = new THREE.InstancedMesh(PartGeo.ell, instMat("#ffffff"), stones.length), o = new THREE.Object3D(), c = new THREE.Color();
-  stones.forEach((s, i) => { o.position.set(s.x * TILE, s.y * TILE, s.z * TILE); o.scale.set(s.s * TILE * 1.15, s.s * TILE * .8, s.s * TILE); o.rotation.y = s.c * 3; o.updateMatrix(); sm.setMatrixAt(i, o.matrix);
-    c.set(["#9a9892", "#85837d", "#aeaba3", "#77756f"][Math.floor(s.c * 4)]); sm.setColorAt(i, c); });
-  sm.frustumCulled = false; A.root.add(sm);
+  // high wooden palisade round the 50 x 70 area, with the gate in the north wall
+  if (hasMesh("fence")) { const segs = [], W = OUT.w, D = OUT.d;
+    for (let x = 0; x < W; x++) { if (x < GATE.x || x >= GATE.x + GATE.w) segs.push([x, -.25, 0]); segs.push([x + 1, D + .25, Math.PI]); }
+    for (let z = 0; z < D; z++) { segs.push([-.25, z + 1, Math.PI / 2]); segs.push([W + .25, z, -Math.PI / 2]); }
+    for (const part of meshGeos("fence")) { const im = new THREE.InstancedMesh(part.geo, vcMat("matte"), segs.length), o = new THREE.Object3D();
+      segs.forEach((sg, i) => { o.position.set(sg[0] * TILE, 0, sg[1] * TILE); o.rotation.y = sg[2]; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.frustumCulled = false; A.root.add(im); } }
+  buildGate(A);
   return A;
 }
 function buildInside() {
@@ -2547,7 +2555,7 @@ function startGame(uid) {
 }
 function enterGame(state, opening) {
   $("app").hidden = true; $("field").hidden = true; $("select").hidden = true; Field.on = false;
-  $("game").hidden = false; Game.on = true; Game.state = state; Game.settings = gameSettings(); Settlement.ensure(state); Oral.tabs = []; Oral.active = "home";
+  $("game").hidden = false; Game.on = true; Game.state = state; Game.settings = gameSettings(); Settlement.ensure(state); Game.npcs = Game.npcs || []; Game.leavers = Game.leavers || []; Oral.tabs = []; Oral.active = "home";
   if (!Game.renderer) initGameRenderer();
   if (!Game.scenes.outside) { Game.scenes.outside = buildOutside(); Game.scenes.inside = buildInside(); }
   for (const w of ["outside", "inside"]) rebuildObjects(w);
@@ -2557,7 +2565,8 @@ function enterGame(state, opening) {
   const ch = new Character(); ch.apply(d); ch.root.scale.setScalar(HS.character_scale);
   Game.player = { ch, data: d, x: state.pos[0] * TILE, z: state.pos[1] * TILE, dir: state.dir || 0, t: 0, walk: 0, run: 0 }; Game.sit = null;
   setArea(state.where);
-  closeBuild(); $("phone").hidden = true; $("gmenu").hidden = true;
+  closeBuild(); $("phone").hidden = true; $("gmenu").hidden = true; $("gtalk").hidden = true; Game.peek = false;
+  Game.playStart = performance.now(); Homes.refresh(); { const me = Settlement.find(state.player); if (me && me.bed === undefined) Homes.autoAssign(me); } spawnResidents();
   Game.playStart = performance.now(); Game.lastAuto = performance.now(); Game.fit();
   if (opening) playOpening(); else { Game.busy = false; toast("Welcome back, " + (d.name || "friend") + "!"); }
   cancelAnimationFrame(Game.raf); Game.last = performance.now(); Game.raf = requestAnimationFrame(gameFrame);
@@ -2595,6 +2604,7 @@ function initGameRenderer() {
   $("gameView").addEventListener("pointerdown", gameTap);
   $("gBuild").onclick = () => Game.build.on ? closeBuild() : openBuild();
   $("gSit").onclick = () => startSit();
+  $("gGate").onclick = () => openGateTalk();
   $("phoneHome").onclick = () => phoneHome();
   $("phone").addEventListener("click", e => { if (e.target.id === "phone") closePhone(); });
   addEventListener("keydown", e => { if (Game.on && e.key.toLowerCase() === "e" && !Game.build.ghost) startSit(); });
@@ -2699,6 +2709,145 @@ function runSit(dt) {
   }
   return false;
 }
+// ======================================================================
+// Visitors: every few days someone turns up at the gate (north wall) and
+// asks to join. A "!" floats over the gate while they wait. At the gate you
+// can see them, ask if they're infected, let them in or turn them away; their
+// lines depend on their traits. Presets: data/game/visitors.json.
+// Visitors.arrive(presetId) forces an arrival (for testing / later events).
+// ======================================================================
+const VIS = DATA.visitors, GATE = { x: 24, w: 3, z: 0 };   // gate tiles x 24-26 on the north wall
+const gameSeconds = () => (Game.state.playTime || 0) + (performance.now() - Game.playStart) / 1000;
+const gameDay = () => 1 + Math.floor(gameSeconds() / 1200);
+const Visitors = {
+  st() { const s = Game.state; if (!s.visitors) s.visitors = { next: gameDay() + 1, current: null, seen: [] }; return s.visitors; },
+  line(kind, p) { const D = VIS.dialogue[kind] || {}; for (const t of p.traits) if (D[t]) return D[t]; return D.default || ""; },
+  arrive(id) {
+    const S = Visitors.st(); if (S.current) return false;
+    const taken = new Set(Settlement.get().residents.map(r => r.uid));
+    const pool = VIS.presets.filter(p => !taken.has(p.character.uid) && (id ? p.id === id : !S.seen.includes(p.id)));
+    const list = pool.length ? pool : VIS.presets.filter(p => !taken.has(p.character.uid));
+    if (!list.length) return false;
+    const p = list[Math.floor(Math.random() * list.length)];
+    S.current = { id: p.id, infected: Math.random() < VIS.infected_chance, asked: false, seen: false }; S.seen.push(p.id);
+    spawnVisitorNPC(); toast("Someone is at the gate!"); return true;
+  },
+  preset() { const c = Visitors.st().current; return c && VIS.presets.find(p => p.id === c.id); },
+  tick() { const S = Visitors.st(); if (!S.current && gameDay() >= S.next) { Visitors.arrive(); S.next = gameDay() + VIS.visit_every_days[0] + Math.floor(Math.random() * (VIS.visit_every_days[1] - VIS.visit_every_days[0] + 1)); } },
+  accept() {
+    const p = Visitors.preset(), S = Visitors.st(); if (!p) return;
+    const lib = library(); if (!lib[p.character.uid]) { lib[p.character.uid] = { data: validate(p.character), thumb: "", visitor: p.id }; store.set("cc_library", lib); }
+    Settlement.join(p.character.uid, "Settler", p.name + " was let in at the gate.");
+    const r = Settlement.find(p.character.uid); r.infected = S.current.infected; Homes.autoAssign(r);
+    Gate.open = true; const npc = Game.visitorNPC; S.current = null; Game.visitorNPC = null;
+    if (npc) { npc.uid = p.character.uid; npc.walkIn = true; npc.target = { x: (GATE.x + 1.5) * TILE, z: 4 * TILE }; Game.npcs.push(npc); }
+    setTimeout(() => Gate.open = false, 4000);
+  },
+  reject() {
+    const p = Visitors.preset(), S = Visitors.st(); if (!p) return;
+    Settlement.get().log.push({ day: gameDay(), text: p.name + " was turned away at the gate." }); S.current = null;
+    const npc = Game.visitorNPC; Game.visitorNPC = null; if (npc) { npc.leaving = true; npc.target = { x: npc.x + 6 * TILE, z: -12 * TILE }; Game.leavers.push(npc); }
+  },
+};
+window.Visitors = Visitors;
+
+// ---- housing: homes and their beds. The cabin is the only home for now;
+// later buildings register with Homes.add({id, name, area}). Beds are the
+// placed "bed" objects in a home's area (each has a stable oid).
+const Homes = {
+  extra: [],
+  list() { return [{ id: "cabin", name: "Cabin", area: "inside" }, ...Homes.extra]; },
+  add(h) { if (!Homes.extra.some(x => x.id === h.id)) Homes.extra.push(h); },
+  beds(homeId) { const h = Homes.list().find(x => x.id === homeId); if (!h) return []; const placed = Game.state.placed[h.area] || [];
+    let n = 0; return placed.filter(o => o.id === "bed").map(o => { if (!o.oid) o.oid = "b" + Math.random().toString(36).slice(2, 8); return { oid: o.oid, label: "Bed " + (++n) }; }); },
+  owner(oid) { return Settlement.get().residents.find(r => r.bed === oid); },
+  assign(r, homeId) { r.home = homeId; r.bed = null; if (homeId === "none") return; const free = Homes.beds(homeId).find(b => !Homes.owner(b.oid)); if (free) r.bed = free.oid; },
+  autoAssign(r) { for (const h of Homes.list()) { if (Homes.beds(h.id).some(b => !Homes.owner(b.oid))) { Homes.assign(r, h.id); return; } } r.home = r.home || "cabin"; r.bed = null; },
+  // beds that were stored or moved away free their owners; homeless residents grab free beds
+  refresh() { const all = new Set(); for (const h of Homes.list()) Homes.beds(h.id).forEach(b => all.add(b.oid));
+    for (const r of Settlement.get().residents) { if (r.bed && !all.has(r.bed)) r.bed = null; if (!r.bed && r.home !== "none") { const h = r.home || "cabin", free = Homes.beds(h).find(b => !Homes.owner(b.oid)); if (free) { r.home = h; r.bed = free.oid; } } } },
+  describe(r) { const h = Homes.list().find(x => x.id === (r.home || "cabin")); if (r.home === "none") return ["No home", "Sleeps rough"]; const b = Homes.beds(r.home || "cabin").find(x => x.oid === r.bed); return [h ? h.name : "?", b ? b.label : "No bed free"]; },
+};
+window.Homes = Homes;
+
+// ---- residents walking around the settlement (everyone except you)
+function makeNPC(data, x, z) { const ch = new Character(); ch.apply(validate(data)); ch.root.scale.setScalar(HS.character_scale); Game.scenes.outside.scene.add(ch.root);
+  return { ch, x, z, dir: Math.PI, t: Math.random() * 9, walk: 0, run: 0, target: null, wait: Math.random() * 3 }; }
+function spawnResidents() {
+  for (const n of (Game.npcs || []).concat(Game.leavers || [])) n.ch.root.parent && n.ch.root.parent.remove(n.ch.root);
+  Game.npcs = []; Game.leavers = [];
+  for (const r of Settlement.residents()) { if (r.uid === Game.state.player) continue;
+    const n = makeNPC(r.data, (CAB.x + 1.5 + (Math.random() - .5) * 8) * TILE, (CAB.z + CAB.d + 3 + Math.random() * 4) * TILE); n.uid = r.uid; Game.npcs.push(n); }
+  if (Game.visitorNPC) Game.visitorNPC.ch.root.parent && Game.visitorNPC.ch.root.parent.remove(Game.visitorNPC.ch.root);
+  Game.visitorNPC = null; if (Visitors.st().current) spawnVisitorNPC();
+}
+function spawnVisitorNPC() { const p = Visitors.preset(); if (!p || !Game.scenes.outside) return; const n = makeNPC(p.character, (GATE.x + 1.5) * TILE, -1.4 * TILE); n.dir = 0; n.waiting = true; Game.visitorNPC = n; }
+function npcWalk(n, dt, speed) {
+  if (!n.target) return false; const dx = n.target.x - n.x, dz = n.target.z - n.z, d = Math.hypot(dx, dz);
+  if (d < .1) { n.target = null; return false; } const st = Math.min(d, speed * dt); n.x += dx / d * st; n.z += dz / d * st; n.dir = angTo(n.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * 8)); return true;
+}
+function updateNPCs(dt) {
+  const blocked = areaBlocked("outside");
+  for (const n of Game.npcs) {
+    let moving = false;
+    if (n.walkIn) { moving = npcWalk(n, dt, 1.8); if (!moving) n.walkIn = false; }
+    else if (n.target) { moving = npcWalk(n, dt, 1.5); }
+    else if ((n.wait -= dt) <= 0) {   // wander near the campfire, avoiding things in the way
+      for (let k = 0; k < 8; k++) { const tx = (CAB.x + 1.5 + (Math.random() - .5) * 16) * TILE, tz = (CAB.z + CAB.d + 2 + Math.random() * 9) * TILE;
+        if (walkable(tx, tz, blocked)) { n.target = { x: tx, z: tz }; break; } }
+      n.wait = 2 + Math.random() * 5;
+    }
+    animateNPC(n, dt, moving);
+  }
+  if (Game.visitorNPC) animateNPC(Game.visitorNPC, dt, false);
+  Game.leavers = Game.leavers.filter(n => { const m = npcWalk(n, dt, 1.6); animateNPC(n, dt, m); if (!m) { n.ch.root.parent && n.ch.root.parent.remove(n.ch.root); return false; } return true; });
+  // the gate swings, the ! bobs over it while someone waits
+  const G = Game.scenes.outside.gate; if (G) { const want = Gate.open ? 1.4 : 0; G.l.rotation.y += (want - G.l.rotation.y) * Math.min(1, dt * 4); G.r.rotation.y = -G.l.rotation.y;
+    G.bang.visible = !!Visitors.st().current; G.bang.position.y = 4.4 * TILE + Math.sin(Game.t * 3) * .25; G.bang.lookAt(Game.camera.position.x, G.bang.getWorldPosition(new THREE.Vector3()).y, Game.camera.position.z); }
+}
+function animateNPC(n, dt, moving) { const P = { ...n }; animatePlayer(n, dt, moving, false); }
+const Gate = { open: false };
+function buildGate(A) {
+  const g = new THREE.Group(); g.position.set(GATE.x * TILE, 0, -.25 * TILE); A.root.add(g);
+  if (hasMesh("gate_frame")) g.add(meshNode("gate_frame", "matte"));
+  const l = new THREE.Group(), r = new THREE.Group(); if (hasMesh("gate_leaf")) { l.add(meshNode("gate_leaf", "matte")); const rl = meshNode("gate_leaf", "matte"); rl.scale.x = -1; r.add(rl); }
+  r.position.x = 3 * TILE; g.add(l, r);
+  // a big glowing ! that can be seen from far away
+  const bang = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xffd23a }), edge = new THREE.MeshBasicMaterial({ color: 0xd04a10 });
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(.22, .12, 1.1, 12), mat); bar.position.y = .45; const dot = new THREE.Mesh(new THREE.SphereGeometry(.2, 14, 10), mat); dot.position.y = -.4;
+  const o1 = new THREE.Mesh(new THREE.CylinderGeometry(.27, .16, 1.18, 12), edge); o1.position.y = .45; o1.scale.z = .6; const o2 = new THREE.Mesh(new THREE.SphereGeometry(.25, 14, 10), edge); o2.position.y = -.4; o2.scale.z = .6;
+  bang.add(o1, o2, bar, dot); bang.position.set(1.5 * TILE, 4.4 * TILE, 0); bang.scale.setScalar(1.6); bang.visible = false; g.add(bang);
+  A.gate = { l, r, bang };
+}
+// HUD arrow pointing at the gate while a visitor waits and the gate is off screen
+function updateGateArrow() {
+  const a = $("gArrow"), show = Game.where === "outside" && Visitors.st().current && !Game.opening;
+  if (!show) { a.hidden = true; return; }
+  const v = new THREE.Vector3((GATE.x + 1.5) * TILE, 4 * TILE, -.25 * TILE).project(Game.camera);
+  if (Math.abs(v.x) < .92 && Math.abs(v.y) < .9 && v.z < 1) { a.hidden = true; return; }
+  const r = $("game").getBoundingClientRect(), ang = Math.atan2(-v.y * (v.z > 1 ? -1 : 1), v.x * (v.z > 1 ? -1 : 1)), R = Math.min(r.width, r.height) * .42;
+  a.hidden = false; a.style.left = (r.width / 2 + Math.cos(ang) * R) + "px"; a.style.top = (r.height / 2 + Math.sin(ang) * R) + "px"; a.style.transform = "translate(-50%,-50%) rotate(" + ang + "rad)";
+}
+// ---- the gate conversation
+function nearGate() { const P = Game.player; return Game.where === "outside" && Visitors.st().current && Math.abs(P.x / TILE - (GATE.x + 1.5)) < 2.6 && P.z / TILE < 2.4; }
+function openGateTalk(msg) {
+  const p = Visitors.preset(); if (!p) return; const box = $("gtalk"); box.hidden = false; box.innerHTML = "";
+  const c = Visitors.st().current, known = c.seen;
+  const head = el("div", "tkhead"); head.append(el("b", null, known ? p.name : "Someone at the gate")); box.append(head);
+  box.append(el("div", "tkline", "“" + (msg || Visitors.line("greet", p)) + "”"));
+  if (known) box.append(el("div", "tkinfo", p.carries ? "Carrying: " + p.carries : ""));
+  const row = el("div", "tkbtns");
+  const b = (t, cls, f) => { const x = btn(cls, t, t, f); row.append(x); };
+  b("See them", "", () => { c.seen = true; peekVisitor(); });
+  b("Are you infected?", "", () => { c.asked = true; openGateTalk(Visitors.line(c.infected ? "infected_lie" : "infected", p)); });
+  b("Let them in", "gold", () => { const l = Visitors.line("accept", p); box.hidden = true; endPeek(); Visitors.accept(); toast(p.name + ": “" + l + "”"); });
+  b("Turn away", "red", () => { const l = Visitors.line("reject", p); box.hidden = true; endPeek(); Visitors.reject(); toast(p.name + ": “" + l + "”"); });
+  b("Leave", "", () => { box.hidden = true; endPeek(); });
+  box.append(row);
+}
+// "See them": the view from outside the gate, looking at the visitor's face
+function peekVisitor() { const n = Game.visitorNPC; if (!n) return; Game.peek = true; const c = Game.camera; c.position.set(n.x, 1.25, n.z + 1.6); c.lookAt(n.x, .75, n.z); openGateTalk(Visitors.line("see", Visitors.preset())); }
+function endPeek() { Game.peek = false; Game.camInit = false; }
 function gameFrame(now) {
   if (!Game.on) return;
   const dt = Math.min(.1, (now - Game.last) / 1000); Game.last = now; Game.t += dt;
@@ -2727,7 +2876,9 @@ function gameFrame(now) {
   if (!sitting) animatePlayer(P, dt, moving || !!(Game.opening && Game.opening.walking), running);
   updateSitButton();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
-  if (Game.opening) runOpening(dt); else followCamera(dt);
+  Visitors.tick(); updateNPCs(dt); updateGateArrow();
+  $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on);
+  if (Game.opening) runOpening(dt); else if (!Game.peek) followCamera(dt);
   // timed autosave
   if (Game.settings.enabled && now - Game.lastAuto > Game.settings.minutes * 60000 && !Game.busy) autosave();
   Game.renderer.render(Game.scene, Game.camera);
@@ -2868,7 +3019,7 @@ function storeObj(o, where) {
   const list = Game.state.placed[Game.where]; list.splice(list.indexOf(o), 1); const st = Game.state.storage[where]; st[o.id] = (st[o.id] || 0) + 1;
   toast(HS.objects[o.id].name + " stored"); selectObj(null); afterBuildChange();
 }
-function afterBuildChange() { rebuildObjects(Game.where); fillBuildBar(); }
+function afterBuildChange() { rebuildObjects(Game.where); fillBuildBar(); Homes.refresh(); }
 function gameTap(e) {
   if (!Game.build.on || Game.busy) return;
   const r = $("gameView").getBoundingClientRect(), ndc = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -3043,6 +3194,13 @@ function drawOral(scr) {
   const table = (title, rows) => { page.append(el("div", "osec", title)); const t = el("div", "otable"); for (const [k, v] of rows) { const r = el("div", "otr"), kc = el("div", "otk", k), vc = el("div", "otv"); if (typeof v === "string") vc.textContent = v; else vc.append(v); r.append(kc, vc); t.append(r); } page.append(t); };
   const hat = getDef("hats", F.hat.id), glasses = getDef("glasses", F.glasses.id), mask = getDef("masks", F.mask.id);
   const h = d.body.height || 0;
+  const pre = VIS.presets.find(v => v.character.uid === p.uid);
+  if (pre) table("Who they are", [["About", pre.bio], ["Carries", pre.carries]]);
+  // home and bed; you can move them to another home (only the cabin exists for now)
+  const sel = el("select", "ohome"); for (const h of [...Homes.list(), { id: "none", name: "No home" }]) { const o = el("option", null, h.name); o.value = h.id; if ((p.home || "cabin") === h.id) o.selected = true; sel.append(o); }
+  sel.onchange = () => { const r = Settlement.find(p.uid); Homes.assign(r, sel.value); drawPhone(); };
+  const hd = Homes.describe(p);
+  table("Home", [["Lives in", sel], ["Bed", hd[1]]]);
   table("About", [["Gender", d.gender === "female" ? "Female" : "Male"], ["Role", p.role + (me ? " (you)" : "")], ["Joined", "Day " + p.joined],
     ["Wearing", getDef("tops", F.top.id).name + (getDef("tops", F.top.id).outfit ? "" : ", " + getDef("bottoms", F.bottom.id).name)],
     [hat.kind !== "none" ? "Hat" : "Hair", hat.kind !== "none" ? hat.name : getDef("hairstyles", F.hair.id).name],

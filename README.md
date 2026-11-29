@@ -195,3 +195,6 @@ Who lives in your settlement is stored with the game (`state.settlement`): resid
 - Godot: `homestead.join_resident(uid, "Settler")` (or `Settlement.join(state, uid, role)`), `Settlement.leave`, `Settlement.relate(state, a, b, 10)`, `Settlement.add_mission(state, uid, {"id": "wood", "title": "Gather wood"})`, `Settlement.finish_mission(...)`; listen with `Settlement.listeners`.
 - Web: `Settlement.join(uid, role)`, `Settlement.leave`, `Settlement.relate`, `Settlement.addMission`, `Settlement.finishMission`, `Settlement.listeners`.
 A newcomer pops up in Oral straight away with a NEW tag, a badge on the app icon and an alert.
+
+## Visitors at the gate
+Every 2-4 in-game days someone from `data/game/visitors.json` (10 presets, made by `tools/make_visitors.py`) waits at the gate in the north wall of the tall wooden fence. A "!" floats over the gate, and an on-screen arrow points to it when it's off screen. Walk up and press GATE: **See them** (the view from outside), **Are you infected?**, **Let them in** or **Turn away**. Their lines come from their traits. Accepted visitors join the settlement, wander about and take a free bed; Oral shows their bio, what they carry and their home, and you can move them to another home (`Homes.add({id, name, area})` registers new homes later). Web only for now; `Visitors.arrive("nell")` forces an arrival.
