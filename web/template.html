@@ -142,8 +142,17 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .gday svg { flex: 0 0 auto; }
 #gSleep { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); border-color: #3a4aa8; background: linear-gradient(#c8d0ff, #6a7ae8 47%, #4a5ad0 53%, #7484ec); box-shadow: 0 4px 12px rgba(30,40,120,.4), inset 0 1px 0 rgba(255,255,255,.9); text-shadow: 0 1px 1px rgba(10,20,80,.55); }
 #gListen { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); border-color: #2a6aa8; background: linear-gradient(#bfe6ff, #4aa8ec 47%, #2a8ad8 53%, #5ab4f0); }
-#gTalk { bottom: calc(158px + env(safe-area-inset-bottom, 0px)); border-color: #b02a5a; background: linear-gradient(#ffc8dc, #f06a9a 47%, #e04a80 53%, #f27aa6); }
+#gTalkBtn { bottom: calc(158px + env(safe-area-inset-bottom, 0px)); border-color: #b02a5a; background: linear-gradient(#ffc8dc, #f06a9a 47%, #e04a80 53%, #f27aa6); }
 #gconvo { bottom: auto; top: calc(64px + env(safe-area-inset-top, 0px)); }
+.tkwant { color: #d81e2a; font-weight: 800; white-space: nowrap; } .tkwant img { width: 22px; height: 22px; vertical-align: -6px; margin: 0 2px; }
+.iboost { display: inline-block; margin-left: 5px; vertical-align: -2px; } .iboost svg { display: block; }
+.imcard { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-top: 1px solid #d9e6f0; background: linear-gradient(#fff, #f2f9ff); } .imcard:first-child { border-top: 0; }
+.imcard > img { width: 40px; height: 40px; border-radius: 8px; background: linear-gradient(#e8f6ff, #c8e8fa); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0,60,120,.2); flex: 0 0 auto; }
+.imtext { flex: 1; min-width: 0; } .imtext b { display: block; font-size: 14px; color: #0b3a5e; } .imtext span { display: block; font-size: 12px; color: #4a6a80; }
+.imfood { display: inline-flex; align-items: center; gap: 2px; color: #d81e2a; font-weight: 800; } .imfood img { width: 20px; height: 20px; }
+.imstate { width: 22px; height: 22px; flex: 0 0 auto; } .imbtn { height: 30px; padding: 0 10px; border-radius: 15px; border: 1px solid #0a72b8; color: #fff; font: 800 12px var(--font); cursor: pointer;
+  background: linear-gradient(#8fd6ff, #2a9ae8 50%, #0a82d8 51%, #3aa8f0); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 2px 4px rgba(0,60,120,.3); text-shadow: 0 -1px 0 #0a5a9a; }
+.imbtn.green { border-color: #1c8a3c; background: linear-gradient(#aef3be, #55d675 50%, #2db552 51%, #5bd97b); text-shadow: 0 -1px 0 #1a7a3a; }
 .cvline { font-size: 14px; } .cvwho { color: #0b5a8e; } .cvname { font-weight: 800; padding: 0 2px; border-radius: 4px; }
 .cvname.good { color: #fff; background: #2a7ae0; } .cvname.bad { color: #fff; background: #d83a3a; }
 .olove { display: flex; flex-wrap: wrap; gap: 6px; } .olove .ofriend b { display: block; font-size: 10px; color: #8a3a5a; }
@@ -208,8 +217,7 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .oleft { flex: 0 0 31%; display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 5px; border-radius: 6px; background: linear-gradient(#f4fbff, #dcf1fd); border: 1px solid #8cc8ec; box-shadow: inset 0 1px 0 #fff; overflow-y: auto; }
 .oright { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .ologo { position: relative; height: 34px; display: flex; align-items: center; justify-content: center; }
-.obubble { position: absolute; left: 6px; top: 2px; width: 34px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fff6a0, #ffc81a 60%, #e09a00); box-shadow: 0 1px 2px rgba(0,0,0,.35); }
-.obubble::after { content: ""; position: absolute; left: 6px; bottom: -6px; border: 6px solid transparent; border-top-color: #f0b000; border-left-width: 3px; }
+.obubble { position: absolute; left: 2px; top: -2px; width: 38px; height: 38px; } .obubble svg { width: 38px; height: 38px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
 .otext { position: relative; font-family: "Arial Black", "Trebuchet MS", sans-serif; font-style: italic; font-weight: 900; font-size: 25px; letter-spacing: -1px; color: #1a5ad8;
   text-shadow: -1.5px -1.5px 0 #fff, 1.5px -1.5px 0 #fff, -1.5px 1.5px 0 #fff, 1.5px 1.5px 0 #fff, 0 3px 3px rgba(0,30,90,.5); background: none; }
 .oname { padding: 4px; border-radius: 6px; text-align: center; font-weight: bold; font-size: 11px; color: #fff; text-shadow: 0 1px 1px #0a3a7a; border: 1px solid #1a6ab8; background: linear-gradient(#8fd6ff, #3aa0ea 50%, #1a84d8 51%, #48aef0); }
@@ -448,7 +456,7 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
   <button class="gsit" id="gGate" type="button" hidden>GATE</button>
   <button class="gsit" id="gSleep" type="button" hidden>SLEEP</button>
   <button class="gsit" id="gListen" type="button" hidden>LISTEN</button>
-  <button class="gsit" id="gTalk" type="button" hidden>TALK</button>
+  <button class="gsit" id="gTalkBtn" type="button" hidden>TALK</button>
   <div class="gtalk" id="gconvo" hidden></div>
   <div class="gtalk" id="greport" hidden></div>
   <div class="garrow" id="gArrow" hidden>!</div>
@@ -2652,7 +2660,7 @@ function initGameRenderer() {
   addEventListener("keydown", e => { if (Game.on && e.key.toLowerCase() === "e" && !Game.build.ghost) startSit(); if (Game.on && e.key.toLowerCase() === "z" && !Game.build.ghost) startSleep(); });
   $("gSleep").onclick = () => startSleep();
   $("gListen").onclick = () => { Social.listening = Social.nearConvo; drawConvo(); };
-  $("gTalk").onclick = () => openSettlerTalk();
+  $("gTalkBtn").onclick = () => openSettlerTalk();
   $("gDay").onclick = () => toast(Clock.isNight() ? "Night. Sleep in a bed to wake up to a new day." : "Sleep in a bed to pass the time (" + Clock.phaseName().toLowerCase() + " \u2192 " + PHASES[(Game.state.phase + 1) % PHASES.length][1].toLowerCase() + ").");
   $("gPhone").onclick = () => openPhone();
   $("gMenu").onclick = () => openMenu("settings");
@@ -3383,7 +3391,7 @@ const Social = {
     const near = free && Social.convos.find(C => C.i >= 0 && Math.hypot(P.x - C.x, P.z - C.z) < 2.6 * TILE);
     $("gListen").hidden = !near || Social.listening === near; Social.nearConvo = near;
     const tn = free && Game.npcs.find(n => n.uid && n.ch.root.visible && !n.convo && Math.hypot(P.x - n.x, P.z - n.z) < 1.5 * TILE && (Settlement.find(n.uid).ask || Settlement.find(n.uid).want || Social.messageFor(n.uid)));
-    $("gTalk").hidden = !tn || !$("gconvo").hidden; Social.talkTo = tn;
+    $("gTalkBtn").hidden = !tn || !$("gconvo").hidden; Social.talkTo = tn;
     if (Social.listening && Social.listening.i >= 0 && Math.hypot(P.x - Social.listening.x, P.z - Social.listening.z) > 5 * TILE) { $("gconvo").hidden = true; Social.listening = null; }
   },
   messageFor(uid) { const me = Settlement.find(Game.state.player); return me && me.missions.active.find(m => m.kind === "love" && m.to === uid); },
@@ -3441,11 +3449,11 @@ function openSettlerTalk() {
     Settlement.finishMission(Game.state.player, m.id, true); Settlement.get().log.push({ day: Clock.day(), text: "You gave " + Work.name(r) + " a love message from " + Work.name(from) + (ok ? ". It went well." : ". It didn't go well.") });
     row.append(btn("gold", "OK", "Close", () => { box.hidden = true; }));
   } else if (r.want && !r.ask) { const W2 = r.want, fn = foodName(W2.food, W2.qty), have = Work.stock(W2.food), mis = Food.wantMission(r.uid);
-    box.append(el("div", "tkline", "\u201C" + (mis ? "Did you find the " + fn + "?" : "I'm sick of eating the same thing. Could you get me " + W2.qty + " " + fn + "? I'd work twice as hard.") + "\u201D"),
-      el("div", "tkinfo", "Storage has " + have + " " + fn + ". Bringing it makes " + Work.name(r) + " work harder for " + WK.requests.boost_days + " days."));
+    const ask2 = el("div", "tkline"); ask2.append("\u201C" + (mis ? "Did you find the " : "I'm sick of eating the same thing. Could you get me "));
+    const want2 = el("span", "tkwant"), im3 = el("img"); im3.src = resThumb(W2.food); im3.alt = ""; want2.append(im3, (mis ? "" : W2.qty + " ") + fn); ask2.append(want2, (mis ? "?" : "?") + "\u201D"); box.append(ask2);
     const g = btn("gold", "Give " + W2.qty + " " + fn, "Give it", () => { Food.give(r); box.hidden = true; toast(Work.name(r) + " is fired up!"); }); g.disabled = have < W2.qty; row.append(g);
     if (!mis) row.append(btn("", "I'll find some", "Take the request", () => { Settlement.addMission(Game.state.player, { id: "food_" + r.uid + "_" + Date.now(), kind: "food", to: r.uid, title: "Bring " + Work.name(r) + " " + W2.qty + " " + fn }); box.hidden = true; }));
-    row.append(btn("", "Not now", "Say no", () => { if (!mis) r.want = null; box.hidden = true; }));
+    row.append(btn("", "Not now", "Say no", () => { box.hidden = true; }));
   } else if (r.ask) { const to = Settlement.find(r.ask.to);
     box.append(el("div", "tkline", "“" + r.ask.line.replace(/\{b\}/g, Work.name(to)) + "”"), el("div", "tkinfo", "The message: “" + r.ask.msg + "”"));
     row.append(btn("gold", "I'll tell them", "Take the message", () => { Settlement.addMission(Game.state.player, { id: "love_" + r.uid + "_" + Date.now(), kind: "love", from: r.uid, to: r.ask.to, msg: r.ask.msg, title: "Give " + Work.name(to) + " a love message from " + Work.name(r) }); r.ask = null; box.hidden = true; toast("Find " + Work.name(to) + " and tell them"); }),
@@ -3488,7 +3496,9 @@ const Food = {
     const d = Food.daysLeft(); lines.push(Food.eaters().length + (Food.eaters().length === 1 ? " person" : " people") + " ate. Food left: " + Food.total() + " nutrition, about " + d + (d === 1 ? " day." : " days."));
     if (d <= 3) toast("Food is running low!");
     // new food requests
-    for (const r of Work.settlers()) if (!r.want && Math.random() < WK.requests.chance) { const opts = Food.foods().filter(k => k !== "raw_meat"); r.want = { food: pick(opts), qty: rnd(WK.requests.qty[0], WK.requests.qty[1]) }; }
+    for (const r of Work.settlers()) if (!r.want && Math.random() < WK.requests.chance) {   // a different food every time, until they've asked for them all
+      const all = Food.foods().filter(k => k !== "raw_meat"); r.asked = (r.asked || []).filter(k => all.includes(k)); if (r.asked.length >= all.length) r.asked = r.asked.slice(-1);
+      const food = pick(all.filter(k => !r.asked.includes(k))); r.asked.push(food); r.want = { food, qty: rnd(WK.requests.qty[0], WK.requests.qty[1]), day: Clock.day() }; }
   },
   die(r, lines) {
     const nm = Work.name(r), uid = r.uid; lines.push("☠ " + nm + " starved to death.");
@@ -3892,7 +3902,8 @@ function openPhone() { if (Game.busy) return; closeBuild(); $("phone").hidden = 
 function closePhone() { $("phone").hidden = true; }
 function phoneHome() { if (Phone.app) { Phone.app = null; drawPhone(); } else closePhone(); }
 const APPS = [
-  { id: "oral", name: "Oral", icon: () => ICON_SVG.oral, bg: "linear-gradient(#ffb44a, #ff7a14)" },
+  { id: "oral", name: "Oral", icon: () => ICON_SVG.oral, bg: "linear-gradient(#bfeaff, #4ab4f0 55%, #0a88d8)" },
+  { id: "missionary", name: "Missionary", icon: () => ICON_SVG.scroll, bg: "linear-gradient(#b8f0b0, #4ac84a 55%, #22a03a)" },
   { id: "work", name: "Work", icon: () => ICON_SVG.axe, bg: "linear-gradient(#ffd27a, #d8781e)" },
   { id: "inventory", name: "Inventory", icon: () => ICON_SVG.box, bg: "linear-gradient(#8ed06a, #3a9a2a)" },
   { id: "settings", name: "Settings", icon: () => ICON_SVG.gear, bg: "linear-gradient(#b8c0c8, #6a7480)" },
@@ -3901,6 +3912,7 @@ function appIcon(a, small) {
   const b = el("button", "iapp" + (small ? " small" : "")); b.type = "button"; b.setAttribute("aria-label", a.name);
   const ic = el("span", "iicon"); ic.style.background = a.bg; ic.innerHTML = a.icon(); b.append(ic, el("span", "ilabel", a.name));
   if (a.id === "oral" && Settlement.get().unseen.length) { const bd = el("span", "ibadge", String(Settlement.get().unseen.length)); ic.append(bd); }
+  if (a.id === "missionary") { const n = Mission.requests().length; if (n) ic.append(el("span", "ibadge", String(n))); }
   b.onclick = () => { Phone.app = a.id; if (a.id === "oral") Oral.active = Oral.active || "home"; drawPhone(); }; return b;
 }
 function drawPhone() {
@@ -3915,9 +3927,10 @@ function drawPhone() {
   }
   if (Phone.app === "oral") { drawOral(scr); return; }
   const nav = el("div", "inav"), back = el("button", "iback", "Home"); back.type = "button"; back.onclick = phoneHome;
-  nav.append(back, el("span", "ititle", { settings: "Settings", work: "Work", inventory: "Inventory" }[Phone.app]), el("span", "inavsp")); scr.append(nav);
+  nav.append(back, el("span", "ititle", { settings: "Settings", work: "Work", inventory: "Inventory", missionary: "Missionary" }[Phone.app]), el("span", "inavsp")); scr.append(nav);
   const pane = el("div", "ipane"); scr.append(pane);
   if (Phone.app === "work") { drawWork(pane); return; }
+  if (Phone.app === "missionary") { drawMissionary(pane); return; }
   if (Phone.app === "settings") {
     pane.append(el("div", "igrouphd", "Wallpaper"));
     const grid = el("div", "iwalls");
@@ -3951,7 +3964,7 @@ function drawWork(pane) {
   if (!sv.length) g.append(el("div", "irow iempty", "No settlers yet. Let visitors in at the gate."));
   for (const r of sv) {
     const row = el("div", "iwork"), im = el("img"); im.src = characterPortrait(r.uid); im.alt = "";
-    const info = el("div", "iwinfo"); info.append(el("b", null, Work.name(r)), el("span", null, Food.state(r) + " \u00B7 works at " + Math.round(Work.mult(r) * 100) + "%" + ((r.boostUntil || 0) >= Clock.day() ? " (fired up!)" : "") + (r.want ? " \u00B7 wants " + RES[r.want.food].name.toLowerCase() : "")), el("span", null, Settlement.status(r).act));
+    const info = el("div", "iwinfo"); info.append(el("b", null, Work.name(r)), el("span", null, Food.state(r) + (r.want ? " \u00B7 wants " + foodName(r.want.food, r.want.qty) : "")), el("span", null, Settlement.status(r).act));
     const sels = el("div", "iwsel"), js = el("select"); js.setAttribute("aria-label", "Job for " + Work.name(r));
     for (const j of WK.jobs) { const o = el("option", null, j.name); o.value = j.id; if ((r.job || "none") === j.id) o.selected = true; js.append(o); }
     js.onchange = () => { Work.assign(r.uid, js.value); Work.refreshWorld(); drawPhone(); }; sels.append(js);
@@ -3961,6 +3974,7 @@ function drawWork(pane) {
     if (r.job === "cook") { const bs = el("select"); bs.setAttribute("aria-label", "Bill for " + Work.name(r));
       for (const [id, B] of Object.entries(WK.bills)) { const o = el("option", null, B.name); o.value = id; if ((r.bill || "meat") === id) o.selected = true; bs.append(o); }
       bs.onchange = () => { r.bill = bs.value; Work.refreshWorld(); drawPhone(); }; sels.append(bs); }
+    if ((r.boostUntil || 0) >= Clock.day()) { const bz = el("span", "iboost"); bz.title = "Fired up"; bz.innerHTML = ICON_SVG.boost; info.querySelector("b").append(bz); }
     row.append(im, info, sels); g.append(row);
   }
   pane.append(g);
@@ -4004,6 +4018,35 @@ function resThumb(id) {
   sc.add(n); const cam = new THREE.PerspectiveCamera(35, 1, .01, 100); cam.position.copy(c).add(new THREE.Vector3(.7, .75, 1).normalize().multiplyScalar(sz * 1.45)); cam.lookAt(c);
   const dt0 = DAY_TINT.value.clone(); DAY_TINT.value.set(1, 1, 1); Game.thumbR.render(sc, cam); DAY_TINT.value.copy(dt0); return (resThumbCache[id] = Game.thumbR.domElement.toDataURL());
 }
+
+// ---- Missionary: the quest tracker. Requests settlers have made (food they'd
+// love, love messages to pass on), the ones you've taken on, and finished ones.
+const Mission = {
+  requests() { if (!Game.state) return []; return Work.settlers().filter(r => (r.want && !Food.wantMission(r.uid)) || r.ask); },
+  me() { return Settlement.find(Game.state.player); },
+};
+const STATE_SVG = { ok: '<svg viewBox="0 0 22 22" class="imstate"><circle cx="11" cy="11" r="10" fill="#4ad060" stroke="#1a8a2a"/><path d="M6 11.5l3.2 3.2L16 8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  short: '<svg viewBox="0 0 22 22" class="imstate"><circle cx="11" cy="11" r="10" fill="#ff5a4a" stroke="#b02020"/><path d="M7 7l8 8M15 7l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  heart: '<svg viewBox="0 0 22 22" class="imstate"><circle cx="11" cy="11" r="10" fill="#ff8ab0" stroke="#c03a6a"/><path d="M11 16s-5-3-5-6.2A2.6 2.6 0 0 1 11 8.4a2.6 2.6 0 0 1 5 1.4C16 13 11 16 11 16z" fill="#fff"/></svg>',
+  fail: '<svg viewBox="0 0 22 22" class="imstate"><circle cx="11" cy="11" r="10" fill="#a0a8b0" stroke="#5a6470"/><path d="M7 7l8 8M15 7l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>' };
+function drawMissionary(pane) {
+  const me = Mission.me(), card = (uid, title, sub, state, food, actions) => { const c = el("div", "imcard"), im = el("img"); im.src = uid && library()[uid] ? characterPortrait(uid) : ""; im.alt = "";
+    const tx = el("div", "imtext"); tx.append(el("b", null, title)); if (food) { const f = el("span", "imfood"), fi = el("img"); fi.src = resThumb(food.food); fi.alt = ""; f.append(fi, food.qty + " " + foodName(food.food, food.qty)); tx.append(f); } if (sub) tx.append(el("span", null, sub));
+    c.append(im, tx); if (state) c.insertAdjacentHTML("beforeend", STATE_SVG[state]); for (const a of actions || []) c.append(a); return c; };
+  const find = uid => { const b = el("button", "imbtn", "Find"); b.type = "button"; b.onclick = () => { const r = Settlement.find(uid); if (r) findResident({ uid, data: library()[uid].data }); }; return b; };
+  const group = (title, items, empty) => { pane.append(el("div", "igrouphd", title)); const g = el("div", "igroup"); if (!items.length) g.append(el("div", "irow iempty", empty)); items.forEach(i => g.append(i)); pane.append(g); };
+  group("Requests", Mission.requests().map(r => r.ask && !Social.messageFor(r.ask.to)
+      ? card(r.uid, Work.name(r) + " has a love message", "for " + Work.name(Settlement.find(r.ask.to)), "heart", null, [find(r.uid)])
+      : card(r.uid, Work.name(r) + " would love", "", Work.stock(r.want.food) >= r.want.qty ? "ok" : "short", r.want, [find(r.uid)])), "Nobody is asking for anything. Food bubbles and hearts over settlers' heads mean they want something: TALK to them.");
+  const active = (me ? me.missions.active : []).filter(m => library()[m.to]);
+  group("On the go", active.map(m => { const r = Settlement.find(m.to);
+    if (m.kind === "food" && r && r.want) return card(m.to, "Bring " + Work.name(r), "", Work.stock(r.want.food) >= r.want.qty ? "ok" : "short", r.want, [find(m.to)]);
+    if (m.kind === "love") return card(m.from, "Love message for " + Work.name(Settlement.find(m.to) || { uid: m.to }), "from " + Work.name(Settlement.find(m.from) || { uid: m.from }), "heart", null, [find(m.to)]);
+    return card(m.to, m.title, "", null, null, [find(m.to)]); }), "Nothing taken on yet.");
+  const done = me ? me.missions.completed.slice(-8).reverse() : [], failed = me ? me.missions.failed.slice(-5).reverse() : [];
+  group("Done", done.map(m => card(m.to || m.from, m.title, "Day " + (m.ended || m.day), "ok")), "None yet.");
+  if (failed.length) group("Failed", failed.map(m => card(m.to || m.from, m.title, "Day " + (m.ended || m.day), "fail")), "");
+}
 // ---- Oral: the settlement social page (mid-2000s glossy web style)
 function drawOral(scr) {
   const S = Settlement.get(), people = Settlement.residents();
@@ -4011,7 +4054,7 @@ function drawOral(scr) {
   Oral.tabs = Oral.tabs.filter(u => people.some(p => p.uid === u));
   const app = el("div", "oral"); scr.append(app);
   const left = el("div", "oleft"), right = el("div", "oright"); app.append(left, right);
-  const logo = el("div", "ologo"); logo.innerHTML = '<span class="obubble"></span><span class="otext">Oral</span>'; left.append(logo);
+  const logo = el("div", "ologo"); logo.innerHTML = '<span class="obubble">' + ICON_SVG.oral + '</span><span class="otext">Oral</span>'; left.append(logo);
   const tabrow = el("div", "otabrow"), tabs = el("div", "otabs"); tabrow.append(tabs); right.append(tabrow);
   const mkTab = (id, label, img, closable) => { const t = el("button", "otab" + (Oral.active === id ? " on" : "")); t.type = "button";
     if (img) { const i = el("img"); i.src = img; i.alt = ""; t.append(i); } else t.insertAdjacentHTML("beforeend", ICON_SVG.house);
@@ -4087,7 +4130,7 @@ function drawOral(scr) {
   table("Love & friends", loveRows);
   { const st2 = k => Work.stat(p.uid, k), pc = v => (v >= 0 ? "+" : "") + Math.round(v * 100) + "%", SE = WK.stat_effects;
     table("Food & work", [["Hunger", Food.state(rec) + (rec.ate && rec.ate.length ? " \u00B7 last ate " + rec.ate.join(", ") : "")], ["Eats", Food.need(p.uid) + " nutrition a day (hunger " + (st2("hunger") > 0 ? "+" : "") + st2("hunger") + ")"],
-      ...(rec.want ? [["Would love", rec.want.qty + " " + foodName(rec.want.food, rec.want.qty)]] : []), ...(me ? [] : [["Works at", Math.round(Work.mult(rec) * 100) + "% (drive " + (st2("drive") > 0 ? "+" : "") + st2("drive") + ((rec.boostUntil || 0) >= Clock.day() ? ", fired up by food" : "") + ((rec.hungry || 0) > 0 ? ", hungry" : "") + ")"]]),
+      ...(rec.want ? [["Would love", rec.want.qty + " " + foodName(rec.want.food, rec.want.qty)]] : []), ...(me ? [] : [["Works at", Math.round(Work.mult(rec) * 100) + "% (drive " + (st2("drive") > 0 ? "+" : "") + st2("drive")  + ((rec.hungry || 0) > 0 ? ", hungry" : "") + ")"]]),
       ["Talking", "social " + (st2("social") > 0 ? "+" : "") + st2("social") + ": " + pc(st2("social") * SE.social_talk / 10) + " on every chat, " + (st2("social") > 0 ? "chats more often" : st2("social") < 0 ? "chats less often" : "chats now and then")],
       ["Romance", "looks " + (st2("looks") > 0 ? "+" : "") + st2("looks") + ": others fall for them " + pc(st2("looks") * SE.looks_love) + ", first impressions " + (st2("looks") * SE.looks_first > 0 ? "+" : "") + st2("looks") * SE.looks_first]]); }
   const others = Settlement.residents().filter(q => q.uid !== p.uid);
@@ -4111,13 +4154,16 @@ function drawOral(scr) {
 // Find: close the phone and point them out with a bouncing marker
 function findResident(p) {
   closePhone();
-  if (p.uid !== Game.state.player) { toast((p.data.name || "They") + " is " + Settlement.status(p).place.toLowerCase()); return; }
-  const P = Game.player, m = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xff3a3a });
+  let P = Game.player;
+  if (p.uid !== Game.state.player) { const n = Game.npcs.find(q => q.uid === p.uid), r = Settlement.find(p.uid);
+    if (!n || !n.ch.root.visible || Game.where !== "outside") { toast((p.data.name || "They") + " is " + Settlement.status(r || p).place.toLowerCase() + (r && r.activity ? " (" + r.activity.toLowerCase() + ")" : "")); return; }
+    P = { ch: n.ch }; }
+  const m = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xff3a3a });
   const cone = new THREE.Mesh(new THREE.ConeGeometry(.16, .32, 16), mat); cone.rotation.x = Math.PI; const ball = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), mat); ball.position.y = .26; m.add(cone, ball);
   Game.scene.add(m); const t0 = performance.now();
   const step = () => { const u = (performance.now() - t0) / 1000; m.position.set(P.ch.root.position.x, P.ch.root.position.y + 2.0 + Math.abs(Math.sin(u * 5)) * .25, P.ch.root.position.z); m.rotation.y = u * 3;
     if (u < 3.2 && Game.on) requestAnimationFrame(step); else m.parent && m.parent.remove(m); };
-  step(); toast("There you are!");
+  step(); toast(P === Game.player ? "There you are!" : "There they are!");
 }
 
 const thumbCache = {};
@@ -4129,10 +4175,12 @@ function objectThumb(id) {
   const dt0 = DAY_TINT.value.clone(); DAY_TINT.value.set(1, 1, 1); Game.thumbR.render(sc, cam); DAY_TINT.value.copy(dt0); return (thumbCache[id] = Game.thumbR.domElement.toDataURL());
 }
 const ICON_SVG = {
-  oral: '<svg viewBox="0 0 32 32" width="36" height="36"><ellipse cx="17" cy="14" rx="12" ry="9.5" fill="#fff"/><path d="M9 20l-3 7 8-5z" fill="#fff"/><circle cx="12.5" cy="12.5" r="2.4" fill="#ff8a1a"/><circle cx="20.5" cy="12.5" r="2.4" fill="#ff8a1a"/><path d="M9.5 18c1.2-2.4 4.8-2.4 6 0M17.5 18c1.2-2.4 4.8-2.4 6 0" stroke="#ff8a1a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  oral: '<svg viewBox="0 0 40 40" width="40" height="40"><defs><linearGradient id="olu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a9a"/><stop offset="1" stop-color="#e0204a"/></linearGradient><linearGradient id="oll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0305a"/><stop offset="1" stop-color="#b0102e"/></linearGradient></defs><path d="M4 20c4-6 8-9 11-9 2 0 4 1.6 5 3 1-1.4 3-3 5-3 3 0 7 3 11 9-5 .8-11 1.2-16 1.2S9 20.8 4 20z" fill="url(#olu)" stroke="#8a0a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M4 20c5 .8 11 1.2 16 1.2s11-.4 16-1.2c-3 6-9 10-16 10S7 26 4 20z" fill="url(#oll)" stroke="#8a0a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M9 21.6c3.5.5 7 .7 11 .7s7.5-.2 11-.7c-1 1.6-2.4 2.2-11 2.2s-10-.6-11-2.2z" fill="#fff"/><path d="M11 15.5c2-2 4-2.6 5.6-2" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".85" fill="none"/><ellipse cx="22" cy="26.5" rx="5" ry="1.4" fill="#fff" opacity=".55"/></svg>',
   house: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="#f2c27a" stroke="#8a4a1c" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 11.5L12 3.5l10 8" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round"/></svg>',
+  boost: '<svg viewBox="0 0 16 16" width="15" height="15"><circle cx="8" cy="8" r="7.2" fill="#4ad060" stroke="#1a8a2a"/><path d="M4.5 9.5L8 5.5l3.5 4M4.5 12L8 8l3.5 4" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   pin: '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 22s7-7.5 7-12.5A7 7 0 0 0 5 9.5C5 14.5 12 22 12 22z" fill="#e0302a" stroke="#8a1010" stroke-width="1.2"/><circle cx="12" cy="9.5" r="2.6" fill="#fff"/></svg>',
   gear: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 2.8l1.6 2.3 2.7-.6.6 2.7 2.4 1.4-1 2.5 1 2.5-2.4 1.4-.6 2.7-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.6-2.7-2.4-1.4 1-2.5-1-2.5 2.4-1.4.6-2.7 2.7.6z" fill="#b8c8d8" stroke="#4a5a6a" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.3" fill="#fff" stroke="#4a5a6a" stroke-width="1.2"/></svg>',
+  scroll: '<svg viewBox="0 0 24 24" width="32" height="32"><path d="M6 3.5h11a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4.6" fill="#fffbe8" stroke="#2a7a2a" stroke-width="1.3"/><path d="M4 4.5a1.5 1.5 0 0 1 3 0v2H4z" fill="#f2e2b0" stroke="#2a7a2a" stroke-width="1.1"/><path d="M8.5 9l1.6 1.6 3-3.2M8.5 14.5l1.6 1.6 3-3.2" stroke="#22a03a" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 10h2.5M14.5 15.5h2.5" stroke="#7a8a7a" stroke-width="1.4" stroke-linecap="round"/></svg>',
   axe: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M6 21L16.5 7.5" stroke="#7a4a1c" stroke-width="2.6" stroke-linecap="round"/><path d="M13.2 4.2c2.6-1.8 6.2-1.2 7.6 1.4l-3.4 4.2c-1.2-1.6-3-2.4-4.8-2.2z" fill="#e8eef2" stroke="#4a5a6a" stroke-width="1.2" stroke-linejoin="round"/></svg>',
   box: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 7l9-4 9 4v10l-9 4-9-4z" fill="#f2c27a" stroke="#7a4a1c" stroke-width="1.3"/><path d="M3 7l9 4 9-4M12 11v10" fill="none" stroke="#7a4a1c" stroke-width="1.3"/></svg>',
 };
