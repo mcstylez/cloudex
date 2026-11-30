@@ -81,6 +81,69 @@ L = {
   "deliver_no": ["Oh. That's sweet, but I don't feel that way about {a}.", "Please tell {a} I'm flattered. Just... no.", "I like {a}, but not like that."],
 }
 
+
+# Back-and-forth chats. Each is a list of [speaker, line]: "a" starts the topic, "b" answers.
+# In a line, {a} is whoever says it and {b} whoever hears it.
+CHATS = [
+  [["a", "Do you remember what rain sounded like on a car roof?"], ["b", "Ugh, yes. Best sound in the world."], ["a", "I'd sit in the car park just to listen."], ["b", "That's oddly beautiful, {b}."]],
+  [["a", "If you could have one thing back from before, what would it be?"], ["b", "Hot showers. No contest."], ["a", "I'd have said my dog."], ["b", "...Okay, the dog. The dog wins."]],
+  [["a", "I tried to whistle at a bird this morning."], ["b", "And?"], ["a", "It whistled back. I think we're friends now."], ["b", "Don't get attached. Birds are fickle."]],
+  [["a", "Who do you think snores the loudest in the cabin?"], ["b", "Not me."], ["a", "It's definitely you."], ["b", "Lies. Slander."]],
+  [["a", "I counted the logs in the fence. Four hundred and twelve."], ["b", "Why would you do that?"], ["a", "Couldn't sleep."], ["b", "Next time wake me. I'll tell you a boring story."]],
+  [["a", "What was your first job?"], ["b", "Paper round. Got chased by a goose every Tuesday."], ["a", "Every Tuesday?"], ["b", "Same goose. We had history."]],
+  [["a", "Sometimes I forget what day it is."], ["b", "Does it matter any more?"], ["a", "I suppose not. It's just... Tuesday used to mean something."], ["b", "Make it mean something again. Tuesday is now pancake day."], ["a", "We don't have pancakes."], ["b", "Then it's pretend pancake day."]],
+  [["a", "I found a book in the old shed. Half the pages are missing."], ["b", "What's it about?"], ["a", "A man who loses everything and builds a boat."], ["b", "How does it end?"], ["a", "Those are the missing pages."]],
+  [["a", "Do you think there are other settlements out there?"], ["b", "There have to be."], ["a", "I hope they've got a doctor. And a piano."], ["b", "A piano? Priorities, {b}."]],
+  [["a", "My hands have so many blisters."], ["b", "Let me see. ...Yeah, wrap those tonight."], ["a", "You sound like my mum."], ["b", "Your mum sounds sensible."]],
+  [["a", "I had a dream we were all at the seaside."], ["b", "Was it nice?"], ["a", "Lovely. Then the sea started humming."], ["b", "Right. Never tell me your dreams again."]],
+  [["a", "What's the first thing you'll do when this is over?"], ["b", "Sleep for a week."], ["a", "Then?"], ["b", "Eat for a week. Then sleep again."]],
+  [["a", "I think the fox by the fence is getting braver."], ["b", "Don't feed it."], ["a", "I haven't. Much."], ["b", "{b}!"]],
+  [["a", "Be honest. Am I a good cook?"], ["b", "...You're a brave cook."], ["a", "That's not the same thing."], ["b", "No. No it isn't."]],
+  [["a", "Look at the sky tonight. You can see every star."], ["b", "No streetlights any more."], ["a", "The world ended and the sky got better."], ["b", "Funny how that works."]],
+  [["a", "Want to hear a joke?"], ["b", "Is it the one about the chicken?"], ["a", "...No."], ["b", "It is, isn't it."], ["a", "It's a different chicken."]],
+  [["a", "I miss music. Real music, loud."], ["b", "I can hum."], ["a", "Please don't."], ["b", "Too late. Hmm hmm hmmm..."]],
+  [["a", "How long have you been out here now?"], ["b", "Lost count. You?"], ["a", "Long enough to stop flinching at every noise."], ["b", "That's progress, I suppose."]],
+  [["a", "I'm going to plant flowers by the gate."], ["b", "Flowers? We need food."], ["a", "We need something to look at too."], ["b", "...Fine. Plant yellow ones."]],
+  [["a", "Did you hear something last night? Past the wall."], ["b", "Just the wind."], ["a", "The wind doesn't hum."], ["b", "Let's not do this before breakfast."]],
+  [["a", "What did you want to be when you were little?"], ["b", "An astronaut. You?"], ["a", "A dinosaur."], ["b", "A dinosaur isn't a job."], ["a", "Not with that attitude."]],
+  [["a", "I made a list of everyone's birthdays."], ["b", "Why?"], ["a", "So we don't forget we're people."], ["b", "...Put mine down for a cake."]],
+]
+# small talk that uses what they actually do: {j} = their job, {f} = something they ate today
+JOB_TALK = [
+  [["a", "How's the {j} going?"], ["b", "Hard work. Good work, though."], ["a", "You're doing well. Everyone says so."]],
+  [["a", "My back's killing me from all the {j}."], ["b", "Stretch before you start. Trust me."]],
+  [["a", "We had {f} again."], ["b", "Better than nothing."], ["a", "I suppose. I'd kill for something different."]],
+  [["a", "That {f} this morning wasn't bad, was it?"], ["b", "Honestly? I've had worse. Much worse."]],
+]
+# romance, by how far along they are
+ROMANCE = {
+  # one of them is falling for the other, the other doesn't know yet
+  "crush": [
+    [["a", "I, um. I saved you a seat by the fire. If you want it."], ["b", "Oh! Thanks, {b}."], ["a", "No reason. Just... it's warm there."]],
+    [["a", "You've got something on your cheek. No, other side. ...There."], ["b", "Thanks."], ["a", "*clears throat* Right. Work. Lots of work to do."]],
+    [["a", "Do you like stars? I know all the constellations. Well, three of them."], ["b", "Show me sometime."], ["a", "Really? I mean. Yes. Sure. Whenever."]],
+    [["a", "I picked these flowers. For the table. For everyone. Not for anyone in particular."], ["b", "They're pretty."], ["a", "You think so? Good. Great. For the table."]],
+  ],
+  # both like each other
+  "mutual": [
+    [["a", "I keep finding excuses to work near you."], ["b", "I'd noticed."], ["a", "Is that... okay?"], ["b", "It's more than okay, {b}."]],
+    [["a", "When I can't sleep, I think about you."], ["b", "What do you think about?"], ["a", "Your laugh, mostly."], ["b", "Then I'll laugh more. Just for you."]],
+    [["a", "Walk with me along the fence tonight?"], ["b", "Just us?"], ["a", "Just us."], ["b", "I'd like that."]],
+    [["a", "You look really nice today."], ["b", "I look the same as every day."], ["a", "Then you look nice every day."], ["b", "Stop it, you're making me blush."]],
+    [["a", "Can I hold your hand? Just for a bit."], ["b", "...Okay."], ["a", "Your hands are cold."], ["b", "Then hold them longer."]],
+  ],
+  # partners: deeper talks
+  "partners": [
+    [["a", "Do you ever think about the future? Like, a real one?"], ["b", "With you? All the time."], ["a", "A little house. A garden. No fence."], ["b", "A dog that steals socks."], ["a", "Two dogs."], ["b", "Deal."]],
+    [["a", "I'm scared of losing you. Out there."], ["b", "Hey. Look at me. I'm not going anywhere."], ["a", "You can't promise that."], ["b", "Then I promise I'll try. Every day."]],
+    [["a", "I never told anyone this, but before all this I was so lonely."], ["b", "And now?"], ["a", "Now I've got you."], ["b", "Now you've got me. Always."]],
+    [["a", "Good morning, love."], ["b", "Morning. You stole the blanket again."], ["a", "I was cold."], ["b", "You were a burrito. A blanket burrito."]],
+    [["a", "Tell me something about you I don't know yet."], ["b", "I used to sing in a choir."], ["a", "No! Sing for me."], ["b", "Only if you never tell anyone."], ["a", "Your secret's safe with me, {b}."]],
+    [["a", "If the hive ever... If I start changing..."], ["b", "Don't."], ["a", "I need to know you'd do what you have to."], ["b", "...I would. And then I'd never forgive the world."]],
+    [["a", "I made you something. It's a ring. Out of wire. It's terrible."], ["b", "It's perfect."], ["a", "You don't have to wear it."], ["b", "Try and stop me."]],
+  ],
+}
+
 out = {
     "note": "Generated by tools/make_social.py.",
     "talk_every": [18, 40],          # seconds between a settler looking for someone to talk to
@@ -89,7 +152,7 @@ out = {
     "friend": 20, "best_friend": 50, "enemy": -20,
     "crush": 30, "partner": 60, "ask_chance": .35, "note_chance": .2,
     "pairs": PAIRS,
-    "lines": L,
+    "lines": L, "chats": CHATS, "job_talk": JOB_TALK, "romance": ROMANCE,
 }
 p = root / "data" / "game" / "social.json"
 p.write_text(json.dumps(out, ensure_ascii=True, separators=(",", ":")))

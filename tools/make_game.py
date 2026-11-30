@@ -538,6 +538,8 @@ WORK = {
     "projects": {
         # placed with the hammer from the Work app; builders then put them up over "days" builder-days
         "log_cabin": {"name": "Log cabin", "cost": {"timber": 100}, "days": 2, "beds": 2, "size": [3, 5]},
+        # crafted, not built: ready after one time skip (one sleep), no builders needed. Cooks work here.
+        "cooking_station": {"name": "Cooking station", "cost": {"timber": 20}, "skips": 1, "days": 1, "beds": 0, "size": [2, 1]},
         "farm_field": {"name": "Farm field", "cost": {"timber": 10}, "days": 1, "beds": 0, "size": [6, 4], "field": True},
     },
     # what a settlement starts with (also given once to saves from before work existed)
@@ -559,7 +561,21 @@ def field_parts(w, d):
             for fz in (.28, .72):
                 p.append(box([x + .5, .075, z + fz], [.86, .05, .16], "#5e3e24"))
     return p
+def cooking_station():
+    """A wooden counter with a cutting board (left) and a stone stove with a pot and a chimney pipe (right). Front = +z."""
+    p = [box([.5, .2, .5], [.92, .4, .82], WOOD), box([.5, .42, .5], [.98, .05, .9], WOOD_L), box([.42, .455, .52], [.42, .025, .32], "#d8b080"),
+         box([.5, .2, .92], [.84, .3, .02], WOOD_D), rod([.72, .47, .45], [.86, .5, .62], .012, "#b8c0c8"), rod([.68, .47, .4], [.72, .47, .45], .02, "#5a3a20")]
+    p += [box([1.5, .26, .5], [.92, .52, .86], "#8e8a84"), box([1.5, .54, .5], [.96, .05, .9], "#5a5650")]
+    for i in range(5):
+        p.append(box([1.1 + i * .2, .1 + (i % 2) * .2, .935], [.17, .16, .02], "#a8a49c" if i % 2 else "#7e7a74"))
+    p += [box([1.5, .16, .93], [.36, .2, .03], "#2a1a12")]
+    p += flame([1.5, .06, .9], .07, .12, .2)
+    p += [rod([1.45, .57, .45], [1.45, .78, .45], .19, "#3a3a40"), ell([1.45, .77, .45], [.17, .02, .17], "#b0602a"), rod([1.25, .76, .45], [1.17, .8, .45], .02, "#3a3a40"),
+          rod([1.82, .57, .2], [1.82, 1.5, .2], .06, "#4a4a50"), ell([1.82, 1.52, .2], [.08, .03, .08], "#3a3a40")]
+    return p
+
 BLUEPRINTS = {
+    "cooking_station": {"name": "Cooking station", "tab": "buildings", "size": [2, 1], "where": "outside", "project": True, "parts": cooking_station()},
     "log_cabin": {"name": "Log cabin", "tab": "buildings", "size": [3, 5], "where": "outside", "project": True, "model": "cabin_outside", "parts": []},
     "farm_field": {"name": "Farm field", "tab": "buildings", "size": [6, 4], "where": "outside", "project": True, "floor_like": True, "parts": field_parts(6, 4)},
 }

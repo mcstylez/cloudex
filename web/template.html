@@ -122,6 +122,7 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .joy { position: absolute; left: max(18px, env(safe-area-inset-left, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 116px; height: 116px; border-radius: 50%; touch-action: none;
   background: radial-gradient(circle, rgba(255,255,255,.18), rgba(255,255,255,.35)); border: 1px solid rgba(255,255,255,.8); box-shadow: inset 0 0 12px rgba(0,60,120,.25); display: grid; place-items: center; }
 .joyknob { width: 50px; height: 50px; border-radius: 50%; border: 1px solid #0a72b8; pointer-events: none; background: radial-gradient(circle at 50% 28%, rgba(255,255,255,.9) 0 22%, rgba(255,255,255,0) 48%), radial-gradient(circle at 50% 75%, #5ec4ff, #0b8ad6 72%); box-shadow: 0 3px 8px rgba(0,60,120,.4); }
+@media (hover: hover) and (pointer: fine) { .joy { display: none !important; } .buildbar { left: max(12px, env(safe-area-inset-left, 0px)); } }
 #game.cine .ghud, #game.cine .joy { opacity: 0; pointer-events: none; }
 #game.cine::before, #game.cine::after { content: ""; position: absolute; left: 0; right: 0; height: 9%; background: #000; z-index: 2; }
 #game.cine::before { top: 0; } #game.cine::after { bottom: 0; }
@@ -2872,6 +2873,9 @@ const Clock = {
     s.phase = (s.phase + 1) % PHASES.length; let out = report;
     if (s.phase === 0) { s.day++; const lines = []; Food.morning(lines); for (const l of lines) Settlement.get().log.push({ day: s.day, text: l }); out = { day: s.day, lines, title: "Morning of day " + s.day }; }
     for (const C of Social.convos.slice()) Social.finish(C);
+    for (const st of Work.st().sites) { const P = WK.projects[st.kind]; if (P.skips && !st.done && ++st.progress >= P.skips) { st.done = true; const t = st.name + " is ready.";
+      Settlement.get().log.push({ day: s.day, text: t }); if (out) out.lines.push(t); else out = { day: s.day, lines: [t], title: Clock.label() }; } }
+    Work.refreshWorld();
     Clock.apply(); Social.newPhase(); return out;
   },
 };
@@ -2978,6 +2982,7 @@ const Work = {
   // how hard someone works: drive, a food request met lately (+), going hungry (-)
   mult(r) { const SE = WK.stat_effects, boost = (r.boostUntil || 0) >= Clock.day() ? WK.requests.boost : 0;
     return clamp(1 + SE.drive_work * Work.stat(r.uid, "drive") + boost - .25 * (r.hungry || 0), .1, 2.6); },
+  stations() { return Work.st().sites.filter(st => st.kind === "cooking_station" && st.done); },
   fields() { return Work.st().sites.filter(st => st.kind === "farm_field" && st.done); },
   onField(x, z) { return ((Game.state.work && Game.state.work.sites) || []).some(st => { const [w, d] = WK.projects[st.kind].size; return WK.projects[st.kind].field && x >= st.x && x < st.x + w && z >= st.z && z < st.z + d; }); },
   treePos(i) { const t = HS.trees[i]; return { x: (t[0] + .5) * TILE, z: (t[1] + .5) * TILE }; },
@@ -3026,14 +3031,14 @@ const Work = {
       else { F.stage++; lines.push(who + (step === "sow" ? " sowed " + fd.name.toLowerCase() + " with " + crop.name.toLowerCase() + "." : " watered the " + crop.name.toLowerCase() + ".")); }
       F.today = []; });
     const builders = sv.filter(q => q.job === "build");
-    if (builders.length) { const site = W.sites.find(st => !st.done), who = list(builders.map(nm));
+    if (builders.length) { const site = W.sites.find(st => !st.done && !WK.projects[st.kind].skips), who = list(builders.map(nm));
       if (!site) lines.push(who + (builders.length > 1 ? " had" : " had") + " nothing to build. Start a project in the Work app.");
       else { const P = WK.projects[site.kind]; site.progress = Math.min(P.days, Math.round((site.progress + builders.reduce((a2, q) => a2 + Work.mult(q), 0)) * 10) / 10);
         if (site.progress >= P.days) { site.done = true; lines.push(who + " finished " + site.name.toLowerCase() + "!" + (P.beds ? " It has " + P.beds + " beds." : " It's ready to sow.")); Homes.refresh(); }
         else lines.push(who + " worked on " + site.name.toLowerCase() + " (" + site.progress + "/" + P.days + ")."); } }
     for (const r of sv.filter(q => q.job === "cook")) {
       const B = WK.bills[r.bill || "meat"], out = RES[B.makes];
-      if (!Work.campfire()) { lines.push(nm(r) + " had no campfire to cook at."); continue; }
+      if (!Work.stations().length) { lines.push(nm(r) + " had no cooking station. Craft one in the Work app."); continue; }
       let n = Math.max(1, Math.round(B.per_day * Work.mult(r))); for (const [k, q] of Object.entries(B.uses)) n = Math.min(n, Math.floor(Work.stock(k) / q));
       if (n <= 0) { lines.push(nm(r) + " had nothing to cook (" + Object.entries(B.uses).map(([k, q]) => q + " " + RES[k].name.toLowerCase()).join(", ") + " each)."); continue; }
       for (const [k, q] of Object.entries(B.uses)) Work.add(k, -q * n); Work.add(B.makes, n);
@@ -3062,17 +3067,17 @@ const Work = {
       return { x: (fd.x + col + .5) * TILE, z: (fd.z + row + .05) * TILE, face: 0, anim: step[0], label: step[1] + " the " + WK.crops[F.crop].name.toLowerCase(), farm: true, field: fd };
     }
     if (job === "build") {
-      const site = W.sites.find(st => !st.done); if (!site) return { idle: "Waiting for a building project" };
+      const site = W.sites.find(st => !st.done && !WK.projects[st.kind].skips); if (!site) return { idle: "Waiting for a building project" };
       const [w, d] = WK.projects[site.kind].size, spots = [[-.6, 1.2, Math.PI / 2], [-.6, 3.6, Math.PI / 2], [w + .6, 1.4, -Math.PI / 2], [w + .6, 3.4, -Math.PI / 2], [.8, d + .6, Math.PI], [2.2, d + .6, Math.PI]];
       const k = Math.abs(idx * 2 + Math.floor((Game.t + idx * 3) / 9)) % spots.length, sp = spots[k];
       return { x: (site.x + sp[0]) * TILE, z: (site.z + sp[1]) * TILE, face: sp[2], anim: "hammer", label: "Building " + site.name.toLowerCase(), site };
     }
     if (job === "cook") {
-      const cf = Work.campfire(); if (!cf) return { idle: "No campfire to cook at" };
+      const sts = Work.stations(); if (!sts.length) return { idle: "No cooking station" };
       const B = WK.bills[r.bill || "meat"]; let have = B.per_day; for (const [k2, q] of Object.entries(B.uses)) have = Math.min(have, Math.floor(Work.stock(k2) / q));
       if (have <= 0) return { idle: "Nothing to cook (" + B.name.toLowerCase() + ")" };
-      if (r.bill === "bread") { const tb = Work.prepTable(cf); return { x: tb.x + (idx % 2 ? .5 : -.4) * TILE, z: tb.z + .78 * TILE, face: Math.PI, anim: "knead", label: "Baking bread" }; }
-      const a = (idx % 2 ? 1 : -1) * Math.ceil(idx / 2) * .7; return { x: cf.x + Math.sin(a) * 1.45 * TILE, z: cf.z + Math.cos(a) * 1.45 * TILE, face: a + Math.PI, anim: "roast", label: "Cooking meat" };
+      const st = sts[idx % sts.length], bread = r.bill === "bread", lx = bread ? .45 : 1.45;   // bread at the counter, meat and stew at the stove
+      return { x: (st.x + lx) * TILE, z: (st.z + 1.42) * TILE, face: Math.PI, anim: bread ? "knead" : r.bill === "stew" ? "stir" : "roast", label: bread ? "Baking bread" : r.bill === "stew" ? "Making stew" : "Cooking meat", station: st };
     }
     if (job === "research") {
       const home = r.home || "cabin"; if (home === "none") return { idle: "No home to study in" };
@@ -3080,7 +3085,6 @@ const Work = {
     }
     return null;
   },
-  prepTable(cf) { return { x: cf.x + 2.4 * TILE, z: cf.z + 1.75 * TILE }; },
   // drives one settler NPC; returns true when their job handled them this frame
   drive(n, dt) {
     const r = Settlement.find(n.uid); n.ch.root.visible = true; if (!r) return false;
@@ -3102,12 +3106,15 @@ const Work = {
     const A = Game.scenes.outside; if (!A || !A.trees) return; const W = Work.st();
     const felled = new Set(W.felled);
     for (let i = 0; i < HS.inner_trees; i++) Work.setTree(i, felled.has(i) ? null : [0, 0]);
-    if (A.work) A.work.parent.remove(A.work); A.work = new THREE.Group(); A.root.add(A.work);
+    if (A.work) A.work.parent.remove(A.work); A.work = new THREE.Group(); A.root.add(A.work); A.doughs = {};
     const add = (parts, x, z, s = 1, ry = 0) => { const g = buildParts(parts); g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = ry; A.work.add(g); return g; };
     for (const i of W.felled) { const p = Work.treePos(i), s = HS.trees[i][3]; add([{ t: "rod", a: [0, 0, 0], b: [0, .2, 0], r: .13, col: "#6a4424" }, { t: "ell", c: [0, .2, 0], r: [.12, .015, .12], col: "#e2c08a" }, { t: "ell", c: [0, .2, 0], r: [.06, .017, .06], col: "#c49a62" },
       { t: "rod", a: [.08, .02, 0], b: [.2, 0, .04], r: .035, col: "#5a3a1e" }, { t: "rod", a: [-.06, .02, .06], b: [-.16, 0, .16], r: .03, col: "#5a3a1e" }], p.x, p.z, s, i); }
     // building sites: a foundation, walls that rise as the work goes on, a timber pile and scaffold posts
     for (const st of W.sites) { const P = WK.projects[st.kind], [w, d] = P.size, g = new THREE.Group(); if (P.field) continue; g.position.set(st.x * TILE, 0, st.z * TILE); A.work.add(g);
+      if (st.kind === "cooking_station") { const sp = buildParts(HS.objects.cooking_station.parts); g.add(sp); if (!st.done) { sp.scale.y = .3; const pile = buildParts(RES.timber.parts); pile.position.set(2.5 * TILE, 0, .5 * TILE); g.add(pile); }
+        else if (Work.settlers().some(q => q.job === "cook" && q.bill === "bread")) { const dough = buildParts([{ t: "ell", c: [.42, .5, .52], r: [.13, .055, .1], col: "#f2dcae" }]); g.add(dough); A.doughs[st.id] = dough.children[0]; }
+        continue; }
       const cab = hasMesh("cabin_outside") ? meshNode("cabin_outside", "matte") : buildParts(HS.cabin_outside);
       if (st.done) { g.add(cab); const dr = hasMesh("door") ? meshNode("door", "satin") : buildParts(HS.door); dr.position.set((CAB.door_x - .45) * TILE, 0, (CAB.d + .02) * TILE); g.add(dr); continue; }
       const f = st.progress / P.days; cab.scale.y = Math.max(.1, f * .85 + .05); g.add(cab);
@@ -3116,11 +3123,6 @@ const Work = {
       g.add(buildParts([{ t: "rod", a: [-.15, 1.4, -.15], b: [w + .15, 1.4, -.15], r: .035, col: "#c8a070" }, { t: "rod", a: [-.15, 1.4, d + .15], b: [w + .15, 1.4, d + .15], r: .035, col: "#c8a070" }]));
       const pile = buildParts(RES.timber.parts); pile.position.set((w + 1.1) * TILE, 0, (d - .8) * TILE); pile.scale.setScalar(1.6); g.add(pile); }
     Work.buildFarm();
-    // the bread table next to the campfire (only while someone bakes)
-    const cf = Work.campfire(), baker = cf && Work.settlers().some(q => q.job === "cook" && q.bill === "bread");
-    if (baker) { const tb = Work.prepTable(cf), t = objectNode({ id: "table", x: 0, z: 0, rot: 0 }); t.position.set(tb.x, 0, tb.z); A.work.add(t);
-      const dough = buildParts([{ t: "ell", c: [0, 0, 0], r: [.16, .07, .12], col: "#f2dcae" }, { t: "box", c: [0, -.06, 0], s: [.6, .03, .4], col: "#b88a5a" }]); dough.position.set(tb.x, .52 * TILE, tb.z + .08 * TILE); A.work.add(dough); A.dough = dough.children[0]; }
-    else A.dough = null;
   },
   buildFarm() {
     const A = Game.scenes.outside; if (!A) return; if (A.farm) A.farm.parent.remove(A.farm); A.farm = new THREE.Group(); A.root.add(A.farm);
@@ -3181,10 +3183,11 @@ const Props = {
     wheat: [{ t: "rod", a: [0, -.02, 0], b: [0, -.3, .05], r: .02, col: "#d8b24a" }, { t: "ell", c: [0, -.32, .06], r: [.04, .07, .04], col: "#f0cc5a" }],
     potato: [{ t: "ell", c: [0, -.07, .02], r: [.06, .045, .05], col: "#b8864a" }],
     carrot: [{ t: "cone", c: [0, -.02, .02], r: .035, h: .2, col: "#f07a1a" }, { t: "ell", c: [0, .19, .02], r: [.03, .05, .03], col: "#3aa040" }],
+    spoon: [{ t: "rod", a: [0, .03, 0], b: [0, -.5, 0], r: .014, col: "#a87040" }, { t: "ell", c: [0, -.52, 0], r: [.04, .02, .05], col: "#a87040" }],
     lettuce: [{ t: "ell", c: [0, -.09, .02], r: [.08, .07, .08], col: "#7ac84a" }], corn: [{ t: "ell", c: [0, -.12, .02], r: [.035, .1, .035], col: "#f2cc3a" }], pumpkin: [{ t: "ell", c: [0, -.13, .03], r: [.11, .09, .11], col: "#f08a1a" }],
   },
   scale: { axe: 1.8, hammer: 2.0, can: 1.8, skewer: 1.7, bag: 1.8, basket: 1.8 },   // chunky, so they read on big-headed settlers
-  hand: { axe: "HandR", hammer: "HandR", can: "HandR", bag: "HandL", skewer: "HandR", basket: "HandL", wheat: "HandR", potato: "HandR", carrot: "HandR", lettuce: "HandR", corn: "HandR", pumpkin: "HandR" },
+  hand: { spoon: "HandR", axe: "HandR", hammer: "HandR", can: "HandR", bag: "HandL", skewer: "HandR", basket: "HandL", wheat: "HandR", potato: "HandR", carrot: "HandR", lettuce: "HandR", corn: "HandR", pumpkin: "HandR" },
   make(n) {
     n.props = {}; for (const [k, parts] of Object.entries(Props.defs)) { const g = new THREE.Group();
       for (const p of parts) { const m = partMesh(p); m.position.divideScalar(TILE); m.scale.divideScalar(TILE); g.add(m); }
@@ -3256,9 +3259,13 @@ const Anim = {
       const meat = n.props.skewer.children[1], k = clamp(.25 + (t % 40) / 40, 0, 1); meat.material = matte(toHex(lerpC(hex("#c8404a"), hex("#7a3a1a"), k)));
       if ((n.fxT = (n.fxT || 0) - dt) <= 0) { n.fxT = .35 + Math.random() * .4; FX.spawn(scene, wpos(n.props.skewer, [0, -.45, 0]), Math.random() < .6 ? "smoke" : "ember"); }
     }
+    if (T.anim === "stir") { Props.show(n, ["spoon"]); const a2 = t * 3.2;
+      set("ShoulderR", -1.0 + Math.sin(a2) * .18, 0, .25 + Math.cos(a2) * .2); set("ElbowR", -.7); set("ShoulderL", -.6, 0, -.3); set("ElbowL", -.9); set("Chest", .22); set("Head", .2, Math.sin(t * .7) * .1);
+      if ((n.fxT = (n.fxT || 0) - dt) <= 0) { n.fxT = .45; const st = T.station; FX.spawn(scene, new THREE.Vector3((st.x + 1.45) * TILE, .82 * TILE, (st.z + .45) * TILE), "smoke"); }
+    }
     if (T.anim === "knead") { const L = .9, u = (t % L) / L, pL = Math.max(0, Math.sin(u * Math.PI * 2)), pR = Math.max(0, -Math.sin(u * Math.PI * 2));
       set("ShoulderL", -.75 + pL * .25, 0, -.25); set("ShoulderR", -.75 + pR * .25, 0, .25); set("ElbowL", -.55 + pL * .3); set("ElbowR", -.55 + pR * .3); set("Chest", .35 + (pL + pR) * .06); set("Head", .1);
-      const A = Game.scenes.outside; if (A.dough) A.dough.scale.set(.16 * TILE * (1 + (pL + pR) * .12), .07 * TILE * (1 - (pL + pR) * .25), .12 * TILE);
+      const A = Game.scenes.outside, dough = T.station && A.doughs && A.doughs[T.station.id]; if (dough) dough.scale.set(.16 * TILE * (1 + (pL + pR) * .12), .07 * TILE * (1 - (pL + pR) * .25), .12 * TILE);
       if (crossed(L, .25) && Math.random() < .5) FX.spawn(scene, wpos(r.HandL), "flour");
     }
   },
@@ -3307,22 +3314,33 @@ const Social = {
   script(a, b) {
     const L = [], say = (who, tpl, c) => L.push({ who, parts: Social.line(tpl, who ? b : a, who ? a : b, c), mood: "talk" }), others = Settlement.get().residents.map(r => r.uid).filter(u => u !== a && u !== b && library()[u]);
     say(0, pick(SL.greet)); say(1, pick(SL.greet_back));
-    const fx = { delta: 0 }, A = Settlement.find(a), topic = (who) => {
-      const s = who ? b : a, l = who ? a : b, sr = Settlement.find(s);
-      if (sr.partner === l && Math.random() < .5) { say(who, pick(SL.partner)); L[L.length - 1].mood = "heart"; say(1 - who, pick(SL.partner_reply)); L[L.length - 1].mood = "heart"; fx.delta += 3; return; }
+    const fx = { delta: 0, romance: [] }, A = Settlement.find(a);
+    // a back-and-forth: [["a", line], ["b", line], ...]; "a" is whoever starts this topic
+    const exch = (who, list, mood, sub) => { for (const [sp, txt] of list) { const w = sp === "a" ? who : 1 - who; say(w, sub ? txt.replace("{j}", sub.j).replace("{f}", sub.f) : txt); L[L.length - 1].mood = mood || "talk"; } };
+    const JOBV = { lumber: "chopping", farm: "farming", build: "building", research: "studying", cook: "cooking" };
+    const topic = (who) => {
+      const s = who ? b : a, l = who ? a : b, sr = Settlement.find(s), att = Social.attracted(s, l) && Social.attracted(l, s);
+      // romance first, deeper the further along they are
+      if (sr.partner === l && Math.random() < .75) { exch(who, pick(SOC.romance.partners), "heart"); fx.delta += 4; fx.romance.push([s, l, 3], [l, s, 3]); return; }
+      if (att && Social.love(s, l) >= 25 && Social.love(l, s) >= 25 && Math.random() < .7) { exch(who, pick(SOC.romance.mutual), "heart"); fx.delta += 3; fx.romance.push([s, l, 4], [l, s, 4]); return; }
+      if (Social.love(s, l) >= 25 && Math.random() < .35) { exch(who, pick(SOC.romance.crush), "heart"); if (Social.attracted(l, s)) fx.romance.push([l, s, 2]); return; }
       if (Social.love(s, l) >= 25 && Math.random() < .6) { say(who, pick(SL.flirt)); L[L.length - 1].mood = "heart";
         const lk = Work.stat(s, "looks") + Work.stat(s, "social") * .5;   // looks (and charm) decide how flirting lands
         const yes = Social.attracted(l, s) && (Social.love(l, s) + lk * 4 >= 15 || Social.rel(l, s) >= 30) && Math.random() > -lk * .12; say(1 - who, pick(yes ? SL.flirt_yes : SL.flirt_no)); L[L.length - 1].mood = yes ? "heart" : "talk";
         fx.flirt = fx.flirt || []; fx.flirt.push([s, l, yes]); return; }
       const roll = Math.random();
-      if (others.length && roll < .45) { const c = pick(others), v = Social.rel(s, c), kind = v >= 10 ? "good" : v <= -10 ? "bad" : "neutral";
+      if (roll >= .3 && roll < .62) { exch(who, pick(SOC.chats)); fx.delta += 1; return; }                  // everyday chat
+      if (roll >= .62 && roll < .74) { const j = JOBV[sr.job], f = (sr.ate || [])[0];                       // their own day: work and food
+        const opts = SOC.job_talk.filter(c => (!/\{j\}/.test(JSON.stringify(c)) || j) && (!/\{f\}/.test(JSON.stringify(c)) || f));
+        if (opts.length) { exch(who, pick(opts), "talk", { j: j || "", f: f ? f.replace(/^\d+ /, "") : "" }); return; } }
+      if (others.length && roll < .3) { const c = pick(others), v = Social.rel(s, c), kind = v >= 10 ? "good" : v <= -10 ? "bad" : "neutral";
         say(who, pick(SL[kind]), c); L[L.length - 1].mood = kind === "good" ? "heart" : kind === "bad" ? "angry" : "talk";
         const lv = Social.rel(l, c), ls = Work.stat(l, "social"); let agree = kind === "neutral" ? true : (kind === "good") === (lv >= 0);
         if (Math.random() < Math.min(.6, Math.abs(ls) * .12)) agree = ls > 0;   // sociable listeners go along with it, prickly ones argue
         say(1 - who, kind === "bad" && agree ? pick(SL.agree_bad) : pick(agree ? SL.agree : SL.disagree), c);
         fx.delta += agree ? 3 : -3; if (kind === "bad" && lv >= SOC.friend) fx.slight = [l, s];
         if (Social.has(l, "trait_gossip") && kind !== "neutral") fx.gossip = [l, c, kind === "good" ? 2 : -2]; return; }
-      if (roll < .72) { const mine = Social.traits(s).flatMap(t => SL.lore_by_trait[t] || []); say(who, pick(mine.length && Math.random() < .6 ? mine : SL.lore)); L[L.length - 1].mood = "lore"; say(1 - who, pick(SL.lore_reply)); return; }
+      if (roll < .9) { const mine = Social.traits(s).flatMap(t => SL.lore_by_trait[t] || []); say(who, pick(mine.length && Math.random() < .6 ? mine : SL.lore)); L[L.length - 1].mood = "lore"; say(1 - who, pick(SL.lore_reply)); return; }
       const mine = Social.traits(s).flatMap(t => SL.small_by_trait[t] || []); say(who, pick(mine.length && Math.random() < .5 ? mine : SL.small)); say(1 - who, pick(SL.small_reply));
     };
     topic(0); topic(1); say(0, pick(SL.bye));
@@ -3342,6 +3360,7 @@ const Social = {
       if (f.gossip) { const r = Settlement.find(f.gossip[0]); r.relations[f.gossip[1]] = clamp((r.relations[f.gossip[1]] || 0) + f.gossip[2], -100, 100); }
       for (const [x, y] of [[a, b], [b, a]]) if (Social.attracted(x, y) && Social.rel(x, y) >= 10) Social.addLove(x, y, Math.round((rnd(2, 6) + (Social.has(x, "trait_romantic") ? 3 : 0)) * clamp(1 + WK.stat_effects.looks_love * Work.stat(y, "looks"), .15, 2.6)));
       for (const [s, l, yes] of (f.flirt || [])) { if (yes) Social.addLove(l, s, 6); else Social.addLove(s, l, -4); }
+      for (const [x, y, v] of (f.romance || [])) Social.addLove(x, y, v);
       Social.checkPartner(a, b);
     }
     for (const n of [C.a, C.b]) { n.convo = null; n.talkT = rnd(SOC.talk_every[0], SOC.talk_every[1]) * clamp(1 - WK.stat_effects.social_often * Work.stat(n.uid, "social"), .35, 2.2); if (n.bubble) n.bubble.visible = false; }
@@ -3444,18 +3463,18 @@ function openSettlerTalk() {
   const head = el("div", "tkhead"); head.append(el("b", null, Work.name(r))); box.append(head); const row = el("div", "tkbtns");
   const m = Social.messageFor(n.uid);
   if (m) { const ok = Social.deliver(m.from, n.uid), from = Settlement.find(m.from);
-    box.append(el("div", "tkinfo", "You pass on " + Work.name(from) + "'s message: “" + m.msg + "”"));
-    box.append(el("div", "tkline", "“" + pick(ok ? SL.deliver_yes : SL.deliver_no).replace(/\{a\}/g, Work.name(from)) + "”"));
+    box.append(el("div", "tkinfo", "You pass on " + Work.name(from) + "'s message: " + m.msg));
+    box.append(el("div", "tkline", pick(ok ? SL.deliver_yes : SL.deliver_no).replace(/\{a\}/g, Work.name(from))));
     Settlement.finishMission(Game.state.player, m.id, true); Settlement.get().log.push({ day: Clock.day(), text: "You gave " + Work.name(r) + " a love message from " + Work.name(from) + (ok ? ". It went well." : ". It didn't go well.") });
     row.append(btn("gold", "OK", "Close", () => { box.hidden = true; }));
   } else if (r.want && !r.ask) { const W2 = r.want, fn = foodName(W2.food, W2.qty), have = Work.stock(W2.food), mis = Food.wantMission(r.uid);
-    const ask2 = el("div", "tkline"); ask2.append("\u201C" + (mis ? "Did you find the " : "I'm sick of eating the same thing. Could you get me "));
-    const want2 = el("span", "tkwant"), im3 = el("img"); im3.src = resThumb(W2.food); im3.alt = ""; want2.append(im3, (mis ? "" : W2.qty + " ") + fn); ask2.append(want2, (mis ? "?" : "?") + "\u201D"); box.append(ask2);
+    const ask2 = el("div", "tkline"); ask2.append(mis ? "Did you find the " : "I'm sick of eating the same thing. Could you get me ");
+    const want2 = el("span", "tkwant", (mis ? "" : W2.qty + " ") + fn); ask2.append(want2, "?"); box.append(ask2);
     const g = btn("gold", "Give " + W2.qty + " " + fn, "Give it", () => { Food.give(r); box.hidden = true; toast(Work.name(r) + " is fired up!"); }); g.disabled = have < W2.qty; row.append(g);
     if (!mis) row.append(btn("", "I'll find some", "Take the request", () => { Settlement.addMission(Game.state.player, { id: "food_" + r.uid + "_" + Date.now(), kind: "food", to: r.uid, title: "Bring " + Work.name(r) + " " + W2.qty + " " + fn }); box.hidden = true; }));
     row.append(btn("", "Not now", "Say no", () => { box.hidden = true; }));
   } else if (r.ask) { const to = Settlement.find(r.ask.to);
-    box.append(el("div", "tkline", "“" + r.ask.line.replace(/\{b\}/g, Work.name(to)) + "”"), el("div", "tkinfo", "The message: “" + r.ask.msg + "”"));
+    box.append(el("div", "tkline", r.ask.line.replace(/\{b\}/g, Work.name(to))), el("div", "tkinfo", "The message: " + r.ask.msg));
     row.append(btn("gold", "I'll tell them", "Take the message", () => { Settlement.addMission(Game.state.player, { id: "love_" + r.uid + "_" + Date.now(), kind: "love", from: r.uid, to: r.ask.to, msg: r.ask.msg, title: "Give " + Work.name(to) + " a love message from " + Work.name(r) }); r.ask = null; box.hidden = true; toast("Find " + Work.name(to) + " and tell them"); }),
       btn("", "Not now", "Say no", () => { r.ask = null; box.hidden = true; }));
   }
@@ -3628,14 +3647,14 @@ function openGateTalk(msg) {
   const p = Visitors.preset(); if (!p) return; const box = $("gtalk"); box.hidden = false; box.innerHTML = "";
   const c = Visitors.st().current, known = c.seen;
   const head = el("div", "tkhead"); head.append(el("b", null, known ? p.name : "Someone at the gate")); box.append(head);
-  box.append(el("div", "tkline", "“" + (msg || Visitors.line("greet", p)) + "”"));
+  box.append(el("div", "tkline", msg || Visitors.line("greet", p)));
   if (known) box.append(el("div", "tkinfo", p.carries ? "Carrying: " + p.carries : ""));
   const row = el("div", "tkbtns");
   const b = (t, cls, f) => { const x = btn(cls, t, t, f); row.append(x); };
   b("See them", "", () => { c.seen = true; peekVisitor(); });
   b("Are you infected?", "", () => { c.asked = true; openGateTalk(Visitors.line(c.infected ? "infected_lie" : "infected", p)); });
-  b("Let them in", "gold", () => { const l = Visitors.line("accept", p); box.hidden = true; endPeek(); Visitors.accept(); toast(p.name + ": “" + l + "”"); });
-  b("Turn away", "red", () => { const l = Visitors.line("reject", p); box.hidden = true; endPeek(); Visitors.reject(); toast(p.name + ": “" + l + "”"); });
+  b("Let them in", "gold", () => { const l = Visitors.line("accept", p); box.hidden = true; endPeek(); Visitors.accept(); toast(p.name + ": " + l); });
+  b("Turn away", "red", () => { const l = Visitors.line("reject", p); box.hidden = true; endPeek(); Visitors.reject(); toast(p.name + ": " + l); });
   b("Leave", "", () => { box.hidden = true; endPeek(); });
   box.append(row);
 }
@@ -3969,7 +3988,7 @@ function drawWork(pane) {
     for (const j of WK.jobs) { const o = el("option", null, j.name); o.value = j.id; if ((r.job || "none") === j.id) o.selected = true; js.append(o); }
     js.onchange = () => { Work.assign(r.uid, js.value); Work.refreshWorld(); drawPhone(); }; sels.append(js);
     const hs = el("select"); hs.setAttribute("aria-label", "Home for " + Work.name(r));
-    for (const h of [...Homes.list(), { id: "none", name: "No home" }]) { const o = el("option", null, "\u2302 " + h.name); o.value = h.id; if ((r.home || "cabin") === h.id) o.selected = true; hs.append(o); }
+    for (const h of [...Homes.list(), { id: "none", name: "No home" }]) { const o = el("option", null, h.name); o.value = h.id; if ((r.home || "cabin") === h.id) o.selected = true; hs.append(o); }
     hs.onchange = () => { Homes.assign(r, hs.value); if (hs.value !== "none" && !r.bed) toast("No free bed there"); drawPhone(); }; sels.append(hs);
     if (r.job === "cook") { const bs = el("select"); bs.setAttribute("aria-label", "Bill for " + Work.name(r));
       for (const [id, B] of Object.entries(WK.bills)) { const o = el("option", null, B.name); o.value = id; if ((r.bill || "meat") === id) o.selected = true; bs.append(o); }
@@ -3997,9 +4016,9 @@ function drawWork(pane) {
     const occ = P.beds ? Settlement.get().residents.filter(r => r.home === st.id).map(r => Work.name(r)) : [];
     row.append(el("span", "irowname", st.name), st.done ? el("span", "irowv", P.beds ? (occ.length ? occ.join(" & ") : "Empty") + " \u00B7 " + P.beds + " beds" : "Ready") : bar, st.done ? "" : el("span", "irowv", st.progress + "/" + P.days)); bg.append(row); }
   for (const [id, P] of Object.entries(WK.projects)) { const cost = Object.entries(P.cost), row = el("div", "ibtnrow");
-    const b = el("button", null, "Build a " + P.name.toLowerCase() + " \u2014 " + cost.map(([k, n]) => n + " " + RES[k].name.toLowerCase()).join(", ")); b.type = "button"; b.disabled = !Work.canAfford(id);
+    const b = el("button", null, (P.skips ? "Craft a " : "Build a ") + P.name.toLowerCase() + " \u2014 " + cost.map(([k, n]) => n + " " + RES[k].name.toLowerCase()).join(", ")); b.type = "button"; b.disabled = !Work.canAfford(id);
     b.onclick = () => Work.beginProject(id); row.append(b); bg.append(row);
-    bg.append(el("div", "irow iempty", P.days + (P.days === 1 ? " builder-day" : " builder-days") + " of work." + (P.beds ? " A home with " + P.beds + " beds: settlers who share a home get on better." : " Farmers sow, water and harvest it."))); }
+    bg.append(el("div", "irow iempty", P.skips ? "Crafted: ready after " + P.skips + (P.skips === 1 ? " sleep" : " sleeps") + ". Cooks work here." : P.days + (P.days === 1 ? " builder-day" : " builder-days") + " of work." + (P.beds ? " A home with " + P.beds + " beds: settlers who share a home get on better." : " Farmers sow, water and harvest it."))); }
   bg.append(el("div", "irow iempty", "You have " + Work.stock("timber") + " timber. Tap a button, then place it with the hammer."));
   pane.append(bg);
   // supplies
@@ -4031,7 +4050,7 @@ const STATE_SVG = { ok: '<svg viewBox="0 0 22 22" class="imstate"><circle cx="11
   fail: '<svg viewBox="0 0 22 22" class="imstate"><circle cx="11" cy="11" r="10" fill="#a0a8b0" stroke="#5a6470"/><path d="M7 7l8 8M15 7l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>' };
 function drawMissionary(pane) {
   const me = Mission.me(), card = (uid, title, sub, state, food, actions) => { const c = el("div", "imcard"), im = el("img"); im.src = uid && library()[uid] ? characterPortrait(uid) : ""; im.alt = "";
-    const tx = el("div", "imtext"); tx.append(el("b", null, title)); if (food) { const f = el("span", "imfood"), fi = el("img"); fi.src = resThumb(food.food); fi.alt = ""; f.append(fi, food.qty + " " + foodName(food.food, food.qty)); tx.append(f); } if (sub) tx.append(el("span", null, sub));
+    const tx = el("div", "imtext"); tx.append(el("b", null, title)); if (food) tx.append(el("span", "imfood", food.qty + " " + foodName(food.food, food.qty))); if (sub) tx.append(el("span", null, sub));
     c.append(im, tx); if (state) c.insertAdjacentHTML("beforeend", STATE_SVG[state]); for (const a of actions || []) c.append(a); return c; };
   const find = uid => { const b = el("button", "imbtn", "Find"); b.type = "button"; b.onclick = () => { const r = Settlement.find(uid); if (r) findResident({ uid, data: library()[uid].data }); }; return b; };
   const group = (title, items, empty) => { pane.append(el("div", "igrouphd", title)); const g = el("div", "igroup"); if (!items.length) g.append(el("div", "irow iempty", empty)); items.forEach(i => g.append(i)); pane.append(g); };
