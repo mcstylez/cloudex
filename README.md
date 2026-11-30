@@ -220,6 +220,18 @@ Work happens in the morning and at midday and is counted when you sleep through 
 - **Oral** profiles show their partner, who they're in love with, their best friend, who they can't stand, and a bar for every relationship.
 Lines and rules: `data/game/social.json` (`tools/make_social.py`).
 
+## Food, hunger and stats
+- **Eating**: every morning everyone (you included) eats from settlement storage, mixing what they eat. A person needs 10 nutrition a day, scaled by their **hunger** stat. A new game starts with 300 nutrition of mixed food: 30 days for one person. Half rations count half a day toward starving; settlers who go **4 days without food die** (you can't die yet, but you'll be warned). A morning report shows who ate and how many days of food are left.
+- **Crops**: lettuce (3 days), wheat (3), carrots (4), potatoes (5), corn (6), pumpkins (8). The more nutritious a crop, the longer it takes (2 + its nutrition in days), and each has its own yield. Pick the crop per field in the Work app. Cooks can also make **vegetable stew** (2 carrots + 2 potatoes, nutrition 18).
+- **Food requests**: settlers sometimes want a particular food (a bubble with it over their head). TALK to them and give it (or take it on as a mission): they work 60% harder for 3 days.
+- **Stats** (totals of a settler's traits) all count:
+  - **Drive**: how much and how fast they work (+/-18% a point; very low drive means days where nothing gets done; their work animations speed up or slow down too). Going hungry also slows them.
+  - **Social**: every conversation moves relationships by +/-1.6 a point, sociable settlers chat more often and go along with others, prickly ones argue.
+  - **Looks**: how fast others fall for them (+/-18% a point), how well flirting lands, and the first impression when they arrive (+/-3 a point).
+  - **Hunger**: how much they eat (+/-18% a point).
+  - **Sexuality**: who they're attracted to and can date (no trait: the opposite gender).
+  Oral shows each settler's hunger, what they last ate, their work rate and what their stats do.
+
 ## Body proportions
 Characters default to a smaller head on a taller body with longer legs (`BODY_PROP` in the web build). When seated they fold at the hips with their legs out in front.
 

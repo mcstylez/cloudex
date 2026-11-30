@@ -476,6 +476,12 @@ def res_parts(kind):
         return [ell([-.08, .1, 0], [.14, .1, .1], "#b8864a"), ell([.1, .09, .06], [.12, .09, .09], "#c49456"), ell([0, .17, -.06], [.1, .08, .08], "#a87840")]
     if kind == "carrot":
         return [cone([dx, .05, i * .05], .05, .34, "#f07a1a") for i, dx in enumerate((-.1, .02, .14))] + [ell([dx, .4, i * .05], [.05, .08, .05], "#3aa040") for i, dx in enumerate((-.1, .02, .14))]
+    if kind == "lettuce":
+        return [ell([0, .12, 0], [.2, .12, .2], "#7ac84a"), ell([.05, .16, .04], [.13, .1, .12], "#9ad860"), ell([-.06, .17, -.03], [.1, .08, .1], "#6ab83a")]
+    if kind == "corn":
+        return [ell([0, .1, 0], [.07, .2, .07], "#f2cc3a"), ell([.05, .08, 0], [.04, .19, .07], "#8ac04a"), ell([-.05, .08, 0], [.04, .18, .07], "#7ab03a")]
+    if kind == "pumpkin":
+        return [ell([0, .16, 0], [.24, .16, .24], "#f08a1a"), ell([.1, .16, 0], [.13, .15, .2], "#e07a10"), ell([-.1, .16, 0], [.13, .15, .2], "#e07a10"), rod([0, .3, 0], [.02, .38, .01], .025, "#6a8a2a")]
     if kind == "raw_meat":
         return [ell([0, .08, 0], [.22, .07, .15], "#c8404a"), ell([.05, .12, .02], [.12, .03, .08], "#e0707a"), rod([.18, .08, 0], [.3, .08, 0], .025, "#f4ead8"), ell([.31, .08, 0], [.04, .04, .04], "#f4ead8")]
     if kind == "bread":
@@ -491,9 +497,13 @@ RESOURCES = {
     # nutrition: how much a settler gets from eating one. Cooked meals give more than their raw ingredients.
     "timber":      {"name": "Timber", "tab": "materials", "nutrition": 0, "parts": res_parts("timber")},
     "wheat":       {"name": "Wheat", "tab": "food", "nutrition": 1, "parts": res_parts("wheat")},
-    "potato":      {"name": "Potato", "tab": "food", "nutrition": 3, "parts": res_parts("potato")},
-    "carrot":      {"name": "Carrot", "tab": "food", "nutrition": 2, "parts": res_parts("carrot")},
+    "potato":      {"plural": "Potatoes", "name": "Potato", "tab": "food", "nutrition": 3, "parts": res_parts("potato")},
+    "carrot":      {"plural": "Carrots", "name": "Carrot", "tab": "food", "nutrition": 2, "parts": res_parts("carrot")},
     "raw_meat":    {"name": "Raw meat", "tab": "food", "nutrition": 4, "parts": res_parts("raw_meat")},
+    "lettuce":     {"name": "Lettuce", "tab": "food", "nutrition": 1, "parts": res_parts("lettuce")},
+    "corn":        {"name": "Corn", "tab": "food", "nutrition": 4, "parts": res_parts("corn")},
+    "pumpkin":     {"plural": "Pumpkins", "name": "Pumpkin", "tab": "food", "nutrition": 6, "parts": res_parts("pumpkin")},
+    "stew":        {"name": "Vegetable stew", "tab": "food", "nutrition": 18, "meal": True, "parts": res_parts("stew")},
     "bread":       {"name": "Bread", "tab": "food", "nutrition": 10, "meal": True, "parts": res_parts("bread")},
     "cooked_meat": {"name": "Cooked meat", "tab": "food", "nutrition": 12, "meal": True, "parts": res_parts("cooked_meat")},
 }
@@ -509,16 +519,21 @@ WORK = {
     "timber": [25, 75],
     # where old saves (from before fields were built) get their field
     "legacy_farm": {"x": 21, "z": 41},
-    "crops": {
-        "wheat":  {"name": "Wheat", "yield": [12, 20], "colors": ["#7aa83a", "#e0c050"]},
-        "potato": {"name": "Potatoes", "yield": [8, 14], "colors": ["#3a8a34", "#5aa848"]},
-        "carrot": {"name": "Carrots", "yield": [8, 14], "colors": ["#3aa040", "#f07a1a"]},
-    },
-    # the steps the field goes through; each work day one step is done
-    "farm_steps": [["sow", "Sowing"], ["water", "Watering"], ["water", "Watering"], ["harvest", "Harvesting"]],
+    # crops: the more nutritious, the longer they take (days = 2 + nutrition): sow, water every day between, harvest.
+    # Each has its own yield per harvest. Crop ids are the resource ids they produce.
+    "crops": {k: {"name": n, "days": 2 + RESOURCES[k]["nutrition"], "yield": y, "colors": c} for k, n, y, c in [
+        ("lettuce", "Lettuce", [28, 40], ["#6ab83a", "#9ad860"]),
+        ("wheat", "Wheat", [24, 36], ["#7aa83a", "#e0c050"]),
+        ("carrot", "Carrots", [18, 26], ["#3aa040", "#f07a1a"]),
+        ("potato", "Potatoes", [14, 20], ["#3a8a34", "#5aa848"]),
+        ("corn", "Corn", [11, 16], ["#5a9a3a", "#f2cc3a"]),
+        ("pumpkin", "Pumpkins", [8, 12], ["#4a8a2a", "#f08a1a"]),
+    ]},
+    "step_names": {"sow": "Sowing", "water": "Watering", "harvest": "Harvesting"},
     "bills": {
         "bread": {"name": "Bake bread", "makes": "bread", "uses": {"wheat": 3}, "per_day": 4},
         "meat":  {"name": "Cook meat", "makes": "cooked_meat", "uses": {"raw_meat": 1}, "per_day": 4},
+        "stew":  {"name": "Make stew", "makes": "stew", "uses": {"carrot": 2, "potato": 2}, "per_day": 3},
     },
     "projects": {
         # placed with the hammer from the Work app; builders then put them up over "days" builder-days
@@ -526,7 +541,14 @@ WORK = {
         "farm_field": {"name": "Farm field", "cost": {"timber": 10}, "days": 1, "beds": 0, "size": [6, 4], "field": True},
     },
     # what a settlement starts with (also given once to saves from before work existed)
-    "supplies": {"raw_meat": 8, "wheat": 9, "potato": 6, "timber": 20},
+    # 300 nutrition of mixed food: 30 days for one person
+    "supplies": {"bread": 6, "cooked_meat": 5, "raw_meat": 6, "potato": 12, "carrot": 20, "wheat": 12, "lettuce": 20, "corn": 6, "pumpkin": 4, "timber": 20},
+    # everyone eats from settlement storage each morning; "need" is nutrition a day, scaled by the hunger stat
+    "hunger": {"need": 10, "per_hunger": 0.18, "starve_days": 4},
+    # settlers sometimes ask for a food; bringing it makes them work harder for a few days
+    "requests": {"chance": 0.22, "qty": [3, 6], "boost_days": 3, "boost": 0.6},
+    # how strongly trait stats count (per point of the stat)
+    "stat_effects": {"drive_work": 0.18, "social_talk": 1.6, "social_often": 0.1, "looks_love": 0.18, "looks_first": 3},
 }
 
 def field_parts(w, d):

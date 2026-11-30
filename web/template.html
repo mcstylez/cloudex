@@ -2861,9 +2861,10 @@ const Clock = {
   // one step on; returns the day's work report when the work day ends
   advance() {
     const s = Game.state, report = Clock.phaseId() === HS.time.work_ends ? Work.endOfDay() : null;
-    s.phase = (s.phase + 1) % PHASES.length; if (s.phase === 0) s.day++;
+    s.phase = (s.phase + 1) % PHASES.length; let out = report;
+    if (s.phase === 0) { s.day++; const lines = []; Food.morning(lines); for (const l of lines) Settlement.get().log.push({ day: s.day, text: l }); out = { day: s.day, lines, title: "Morning of day " + s.day }; }
     for (const C of Social.convos.slice()) Social.finish(C);
-    Clock.apply(); Social.newPhase(); return report;
+    Clock.apply(); Social.newPhase(); return out;
   },
 };
 window.Clock = Clock;
@@ -2928,7 +2929,7 @@ async function sleepThrough() {
 }
 function showReport(rep) {
   const box = $("greport"); box.innerHTML = ""; box.hidden = false;
-  const head = el("div", "tkhead"); head.append(el("b", null, "End of day " + rep.day)); box.append(head);
+  const head = el("div", "tkhead"); head.append(el("b", null, rep.title || "End of day " + rep.day)); box.append(head);
   const list = el("div", "rplines"); for (const l of rep.lines) list.append(el("div", null, l)); box.append(list);
   const row = el("div", "tkbtns"); row.append(btn("gold", "OK", "Close", () => { box.hidden = true; }), btn("", "WORK APP", "Open the Work app", () => { box.hidden = true; openPhone(); Phone.app = "work"; drawPhone(); })); box.append(row);
 }
@@ -2963,6 +2964,12 @@ const Work = {
   stock(id) { return Game.state.storage.settlement[id] || 0; },
   add(id, n) { const st = Game.state.storage.settlement; st[id] = (st[id] || 0) + n; if (st[id] <= 0) delete st[id]; },
   // ---- places
+  steps(crop) { const d = WK.crops[crop].days, k = ["sow", ...Array(Math.max(0, d - 2)).fill("water"), "harvest"]; return k.map(x => [x, WK.step_names[x]]); },
+  // trait stats: totals over a settler's traits (social, drive, looks, hunger, ...)
+  stat(uid, s2) { const d = (library()[uid] || {}).data; return d ? (Traits.totals(d.traits)[s2] || 0) : 0; },
+  // how hard someone works: drive, a food request met lately (+), going hungry (-)
+  mult(r) { const SE = WK.stat_effects, boost = (r.boostUntil || 0) >= Clock.day() ? WK.requests.boost : 0;
+    return clamp(1 + SE.drive_work * Work.stat(r.uid, "drive") + boost - .25 * (r.hungry || 0), .1, 2.6); },
   fields() { return Work.st().sites.filter(st => st.kind === "farm_field" && st.done); },
   onField(x, z) { return ((Game.state.work && Game.state.work.sites) || []).some(st => { const [w, d] = WK.projects[st.kind].size; return WK.projects[st.kind].field && x >= st.x && x < st.x + w && z >= st.z && z < st.z + d; }); },
   treePos(i) { const t = HS.trees[i]; return { x: (t[0] + .5) * TILE, z: (t[1] + .5) * TILE }; },
@@ -2997,26 +3004,29 @@ const Work = {
     for (const r of sv.filter(q => q.job === "lumber")) {
       if (r.tree == null || felled.has(r.tree)) Work.pickTree(r);
       if (r.tree == null) { lines.push(nm(r) + " found no trees left inside the fence."); continue; }
-      const n = rnd(WK.timber[0], WK.timber[1]); W.felled.push(r.tree); felled.add(r.tree); Work.add("timber", n); r.tree = null;
+      const m = Work.mult(r); if (Math.random() > m) { lines.push(nm(r) + " couldn't be bothered to chop anything today."); continue; }
+      const n = Math.round(rnd(WK.timber[0], WK.timber[1]) * clamp(m, .4, 1.8)); W.felled.push(r.tree); felled.add(r.tree); Work.add("timber", n); r.tree = null;
       lines.push(nm(r) + " felled a tree: +" + n + " timber.");
     }
     const fields = Work.fields(), farmers = sv.filter(q => q.job === "farm");
     if (farmers.length && !fields.length) lines.push(list(farmers.map(nm)) + " had no field to work. Build a farm field from the Work app.");
     if (fields.length) fields.forEach((fd, fi) => { const crew = farmers.filter((q, k) => k % fields.length === fi); if (!crew.length) return;
-      const F = fd.farm, step = WK.farm_steps[F.stage][0], crop = WK.crops[F.crop], who = list(crew.map(nm)), farmers2 = crew;
-      if (step === "harvest") { const n = Math.round(rnd(crop.yield[0], crop.yield[1]) * (1 + .5 * (farmers2.length - 1))); Work.add(F.crop, n); lines.push(who + " harvested " + fd.name.toLowerCase() + ": +" + n + " " + crop.name.toLowerCase() + "."); F.stage = 0; if (F.next) { F.crop = F.next; F.next = null; } }
+      const F = fd.farm, steps = Work.steps(F.crop), step = steps[Math.min(F.stage, steps.length - 1)][0], crop = WK.crops[F.crop], who = list(crew.map(nm)), farmers2 = crew;
+      const effort = crew.reduce((a2, q) => a2 + Work.mult(q), 0), avg = effort / crew.length;
+      if (Math.random() > effort) { lines.push(who + " dawdled and didn't get round to " + fd.name.toLowerCase() + "."); return; }   // low drive: some days nothing gets done
+      if (step === "harvest") { const n = Math.round(rnd(crop.yield[0], crop.yield[1]) * (1 + .5 * (farmers2.length - 1)) * clamp(avg, .4, 1.8)); Work.add(F.crop, n); lines.push(who + " harvested " + fd.name.toLowerCase() + ": +" + n + " " + crop.name.toLowerCase() + "."); F.stage = 0; if (F.next) { F.crop = F.next; F.next = null; } }
       else { F.stage++; lines.push(who + (step === "sow" ? " sowed " + fd.name.toLowerCase() + " with " + crop.name.toLowerCase() + "." : " watered the " + crop.name.toLowerCase() + ".")); }
       F.today = []; });
     const builders = sv.filter(q => q.job === "build");
     if (builders.length) { const site = W.sites.find(st => !st.done), who = list(builders.map(nm));
       if (!site) lines.push(who + (builders.length > 1 ? " had" : " had") + " nothing to build. Start a project in the Work app.");
-      else { const P = WK.projects[site.kind]; site.progress = Math.min(P.days, site.progress + builders.length);
+      else { const P = WK.projects[site.kind]; site.progress = Math.min(P.days, Math.round((site.progress + builders.reduce((a2, q) => a2 + Work.mult(q), 0)) * 10) / 10);
         if (site.progress >= P.days) { site.done = true; lines.push(who + " finished " + site.name.toLowerCase() + "!" + (P.beds ? " It has " + P.beds + " beds." : " It's ready to sow.")); Homes.refresh(); }
         else lines.push(who + " worked on " + site.name.toLowerCase() + " (" + site.progress + "/" + P.days + ")."); } }
     for (const r of sv.filter(q => q.job === "cook")) {
       const B = WK.bills[r.bill || "meat"], out = RES[B.makes];
       if (!Work.campfire()) { lines.push(nm(r) + " had no campfire to cook at."); continue; }
-      let n = B.per_day; for (const [k, q] of Object.entries(B.uses)) n = Math.min(n, Math.floor(Work.stock(k) / q));
+      let n = Math.max(1, Math.round(B.per_day * Work.mult(r))); for (const [k, q] of Object.entries(B.uses)) n = Math.min(n, Math.floor(Work.stock(k) / q));
       if (n <= 0) { lines.push(nm(r) + " had nothing to cook (" + Object.entries(B.uses).map(([k, q]) => q + " " + RES[k].name.toLowerCase()).join(", ") + " each)."); continue; }
       for (const [k, q] of Object.entries(B.uses)) Work.add(k, -q * n); Work.add(B.makes, n);
       lines.push(nm(r) + " made " + n + " " + out.name.toLowerCase() + " (nutrition " + out.nutrition + " each).");
@@ -3037,7 +3047,7 @@ const Work = {
     }
     if (job === "farm") {
       const fields = Work.fields(); if (!fields.length) return { idle: "No field to work" };
-      const fd = fields[idx % fields.length], [fw, fdp] = WK.projects.farm_field.size, F = fd.farm, step = WK.farm_steps[F.stage], N = fw * fdp;
+      const fd = fields[idx % fields.length], [fw, fdp] = WK.projects.farm_field.size, F = fd.farm, stp = Work.steps(F.crop), step = stp[Math.min(F.stage, stp.length - 1)], N = fw * fdp;
       if (n.fieldId !== fd.id) { n.fieldId = fd.id; n.ft = (idx * 7) % N; n.ftT = 0; }
       if ((n.ftT = (n.ftT || 0)) > (step[0] === "harvest" ? 6.6 : step[0] === "water" ? 4.2 : 3.2)) { if (!F.today.includes(n.ft)) { F.today.push(n.ft); Work.buildFarm(); } n.ft = (n.ft + 1) % N; n.ftT = 0; }
       const row = Math.floor(n.ft / fw), col = row % 2 ? fw - 1 - n.ft % fw : n.ft % fw;
@@ -3077,7 +3087,7 @@ const Work = {
     const dx = T.x - n.x, dz = T.z - n.z, d = Math.hypot(dx, dz);
     if (d > .12) { n.target = { x: T.x, z: T.z }; npcWalk(n, dt, d > 3 ? 1.9 : 1.4); animateNPC(n, dt, true); r.activity = "On the way: " + T.label.toLowerCase(); n.wt = 0; return true; }
     n.target = null; n.x = T.x; n.z = T.z; n.dir = angTo(n.dir, T.face, 1 - Math.exp(-dt * 8)); if (T.farm) n.ftT += dt;
-    animateNPC(n, dt, false); Anim.work(n, T, dt); r.activity = T.label; return true;
+    animateNPC(n, dt, false); Anim.work(n, T, dt * clamp(Work.mult(r), .35, 1.8)); r.activity = T.label; return true;
   },
   // ---- the world: stumps, hidden trees, the field, building sites, the bread table
   refreshWorld() {
@@ -3115,10 +3125,11 @@ const Work = {
         for (let x = 0; x < Math.max(1, Math.round(fw * (fd.progress + .3) / WK.projects[fd.kind].days)); x++) parts.push({ t: "box", c: [fd.x + x + .5, .02, fd.z + .5], s: [.96, .04, .96], col: "#6e4a2c" });
         continue;
       }
-      const S = fd.farm, step = WK.farm_steps[S.stage][0], C = WK.crops[S.crop];
+      const S = fd.farm, stp = Work.steps(S.crop), step = stp[Math.min(S.stage, stp.length - 1)][0], C = WK.crops[S.crop], last = stp.length - 1;
       for (let i = 0; i < fw * fdp; i++) {
         const row = Math.floor(i / fw), col = row % 2 ? fw - 1 - i % fw : i % fw, x0 = fd.x + col, z0 = fd.z + row, done = S.today.includes(i);
-        const stage = done && step === "sow" ? 1 : done && step === "harvest" ? 0 : S.stage, wet = done && step === "water";
+        const real = done && step === "sow" ? 1 : done && step === "harvest" ? 0 : S.stage, wet = done && step === "water";
+        const stage = real === 0 ? 0 : real === 1 && last > 1 ? 1 : real >= last ? 3 : 2;   // looks: bare, seeds, sprouts, ripe
         parts.push({ t: "box", c: [x0 + .5, .03, z0 + .5], s: [.96, .06, .96], col: wet ? "#4a2e1a" : "#6e4a2c" });
         for (const fz of [.28, .72]) parts.push({ t: "box", c: [x0 + .5, .075, z0 + fz], s: [.86, .05, .16], col: wet ? "#40281a" : "#5e3e24" });
         for (const [fx, fz] of [[.25, .28], [.75, .28], [.25, .72], [.75, .72]]) { const x = x0 + fx + (hashF(i, fx * 9) - .5) * .06, z = z0 + fz;
@@ -3126,6 +3137,9 @@ const Work = {
           if (stage === 2) parts.push({ t: "cone", c: [x, .09, z], r: .05, h: .14, col: "#6ac04a" }, { t: "ell", c: [x + .03, .2, z], r: [.04, .015, .025], col: "#7ad05a" });
           if (stage === 3 && S.crop === "wheat") for (let k = 0; k < 3; k++) { const ox = (k - 1) * .07; parts.push({ t: "rod", a: [x + ox, .1, z], b: [x + ox * 1.3, .55, z + .02], r: .012, col: C.colors[0] }, { t: "ell", c: [x + ox * 1.3, .6, z + .02], r: [.025, .07, .025], col: C.colors[1] }); }
           if (stage === 3 && S.crop === "potato") parts.push({ t: "ell", c: [x, .2, z], r: [.15, .12, .14], col: C.colors[0] }, { t: "ell", c: [x + .06, .28, z - .04], r: [.09, .08, .09], col: C.colors[1] }, { t: "ell", c: [x - .04, .33, z + .03], r: [.025, .02, .025], col: "#f4f0f8" });
+          if (stage === 3 && S.crop === "lettuce") parts.push({ t: "ell", c: [x, .12, z], r: [.13, .1, .13], col: C.colors[0] }, { t: "ell", c: [x + .03, .16, z], r: [.08, .07, .08], col: C.colors[1] });
+          if (stage === 3 && S.crop === "corn") parts.push({ t: "rod", a: [x, .08, z], b: [x, .8, z], r: .025, col: C.colors[0] }, { t: "ell", c: [x + .05, .5, z], r: [.035, .1, .035], col: C.colors[1] }, { t: "ell", c: [x - .06, .65, z], r: [.09, .02, .03], col: C.colors[0] }, { t: "ell", c: [x + .06, .35, z], r: [.09, .02, .03], col: C.colors[0] });
+          if (stage === 3 && S.crop === "pumpkin" && (fx < .5) === (fz < .5)) parts.push({ t: "ell", c: [x + .1, .14, z], r: [.18, .13, .18], col: C.colors[1] }, { t: "ell", c: [x - .1, .1, z - .1], r: [.14, .06, .12], col: C.colors[0] });
           if (stage === 3 && S.crop === "carrot") parts.push({ t: "ell", c: [x, .1, z], r: [.045, .03, .045], col: C.colors[1] }, { t: "cone", c: [x, .1, z], r: .07, h: .3, col: C.colors[0] }, { t: "cone", c: [x + .04, .1, z - .02], r: .04, h: .22, col: "#5ab84a" });
         }
       }
@@ -3159,9 +3173,10 @@ const Props = {
     wheat: [{ t: "rod", a: [0, -.02, 0], b: [0, -.3, .05], r: .02, col: "#d8b24a" }, { t: "ell", c: [0, -.32, .06], r: [.04, .07, .04], col: "#f0cc5a" }],
     potato: [{ t: "ell", c: [0, -.07, .02], r: [.06, .045, .05], col: "#b8864a" }],
     carrot: [{ t: "cone", c: [0, -.02, .02], r: .035, h: .2, col: "#f07a1a" }, { t: "ell", c: [0, .19, .02], r: [.03, .05, .03], col: "#3aa040" }],
+    lettuce: [{ t: "ell", c: [0, -.09, .02], r: [.08, .07, .08], col: "#7ac84a" }], corn: [{ t: "ell", c: [0, -.12, .02], r: [.035, .1, .035], col: "#f2cc3a" }], pumpkin: [{ t: "ell", c: [0, -.13, .03], r: [.11, .09, .11], col: "#f08a1a" }],
   },
   scale: { axe: 1.8, hammer: 2.0, can: 1.8, skewer: 1.7, bag: 1.8, basket: 1.8 },   // chunky, so they read on big-headed settlers
-  hand: { axe: "HandR", hammer: "HandR", can: "HandR", bag: "HandL", skewer: "HandR", basket: "HandL", wheat: "HandR", potato: "HandR", carrot: "HandR" },
+  hand: { axe: "HandR", hammer: "HandR", can: "HandR", bag: "HandL", skewer: "HandR", basket: "HandL", wheat: "HandR", potato: "HandR", carrot: "HandR", lettuce: "HandR", corn: "HandR", pumpkin: "HandR" },
   make(n) {
     n.props = {}; for (const [k, parts] of Object.entries(Props.defs)) { const g = new THREE.Group();
       for (const p of parts) { const m = partMesh(p); m.position.divideScalar(TILE); m.scale.divideScalar(TILE); g.add(m); }
@@ -3288,12 +3303,14 @@ const Social = {
       const s = who ? b : a, l = who ? a : b, sr = Settlement.find(s);
       if (sr.partner === l && Math.random() < .5) { say(who, pick(SL.partner)); L[L.length - 1].mood = "heart"; say(1 - who, pick(SL.partner_reply)); L[L.length - 1].mood = "heart"; fx.delta += 3; return; }
       if (Social.love(s, l) >= 25 && Math.random() < .6) { say(who, pick(SL.flirt)); L[L.length - 1].mood = "heart";
-        const yes = Social.attracted(l, s) && (Social.love(l, s) >= 15 || Social.rel(l, s) >= 30); say(1 - who, pick(yes ? SL.flirt_yes : SL.flirt_no)); L[L.length - 1].mood = yes ? "heart" : "talk";
+        const lk = Work.stat(s, "looks") + Work.stat(s, "social") * .5;   // looks (and charm) decide how flirting lands
+        const yes = Social.attracted(l, s) && (Social.love(l, s) + lk * 4 >= 15 || Social.rel(l, s) >= 30) && Math.random() > -lk * .12; say(1 - who, pick(yes ? SL.flirt_yes : SL.flirt_no)); L[L.length - 1].mood = yes ? "heart" : "talk";
         fx.flirt = fx.flirt || []; fx.flirt.push([s, l, yes]); return; }
       const roll = Math.random();
       if (others.length && roll < .45) { const c = pick(others), v = Social.rel(s, c), kind = v >= 10 ? "good" : v <= -10 ? "bad" : "neutral";
         say(who, pick(SL[kind]), c); L[L.length - 1].mood = kind === "good" ? "heart" : kind === "bad" ? "angry" : "talk";
-        const lv = Social.rel(l, c), agree = kind === "neutral" ? true : (kind === "good") === (lv >= 0);
+        const lv = Social.rel(l, c), ls = Work.stat(l, "social"); let agree = kind === "neutral" ? true : (kind === "good") === (lv >= 0);
+        if (Math.random() < Math.min(.6, Math.abs(ls) * .12)) agree = ls > 0;   // sociable listeners go along with it, prickly ones argue
         say(1 - who, kind === "bad" && agree ? pick(SL.agree_bad) : pick(agree ? SL.agree : SL.disagree), c);
         fx.delta += agree ? 3 : -3; if (kind === "bad" && lv >= SOC.friend) fx.slight = [l, s];
         if (Social.has(l, "trait_gossip") && kind !== "neutral") fx.gossip = [l, c, kind === "good" ? 2 : -2]; return; }
@@ -3311,14 +3328,15 @@ const Social = {
   finish(C) {
     const a = C.a.uid, b = C.b.uid, f = C.fx, A = Settlement.find(a), B = Settlement.find(b);
     if (A && B) {
-      Settlement.relate(a, b, Math.round(Social.compat(a, b) * .5 + rnd(-2, 5) + f.delta + (A.home && A.home === B.home && A.home !== "none" ? 2 : 0)));
+      const soc = (Work.stat(a, "social") + Work.stat(b, "social")) / 2 * WK.stat_effects.social_talk;   // good talkers get on, awkward ones rub each other up the wrong way
+      Settlement.relate(a, b, Math.round(Social.compat(a, b) * .5 + rnd(-2, 5) + f.delta + soc + (A.home && A.home === B.home && A.home !== "none" ? 2 : 0)));
       if (f.slight) { const r = Settlement.find(f.slight[0]); r.relations[f.slight[1]] = clamp((r.relations[f.slight[1]] || 0) - 3, -100, 100); }
       if (f.gossip) { const r = Settlement.find(f.gossip[0]); r.relations[f.gossip[1]] = clamp((r.relations[f.gossip[1]] || 0) + f.gossip[2], -100, 100); }
-      for (const [x, y] of [[a, b], [b, a]]) if (Social.attracted(x, y) && Social.rel(x, y) >= 10) Social.addLove(x, y, rnd(2, 6) + (Social.has(y, "trait_charming") || Social.has(y, "trait_gorgeous") ? 3 : 0) + (Social.has(x, "trait_romantic") ? 3 : 0));
+      for (const [x, y] of [[a, b], [b, a]]) if (Social.attracted(x, y) && Social.rel(x, y) >= 10) Social.addLove(x, y, Math.round((rnd(2, 6) + (Social.has(x, "trait_romantic") ? 3 : 0)) * clamp(1 + WK.stat_effects.looks_love * Work.stat(y, "looks"), .15, 2.6)));
       for (const [s, l, yes] of (f.flirt || [])) { if (yes) Social.addLove(l, s, 6); else Social.addLove(s, l, -4); }
       Social.checkPartner(a, b);
     }
-    for (const n of [C.a, C.b]) { n.convo = null; n.talkT = rnd(SOC.talk_every[0], SOC.talk_every[1]); if (n.bubble) n.bubble.visible = false; }
+    for (const n of [C.a, C.b]) { n.convo = null; n.talkT = rnd(SOC.talk_every[0], SOC.talk_every[1]) * clamp(1 - WK.stat_effects.social_often * Work.stat(n.uid, "social"), .35, 2.2); if (n.bubble) n.bubble.visible = false; }
     Social.convos = Social.convos.filter(x => x !== C); if (Social.listening === C) drawConvo(true);
   },
   // called by Work.drive for a settler who is in a conversation
@@ -3354,6 +3372,9 @@ const Social = {
       Social.start(n, m);
     }
     // the heart over settlers who want you to pass on a message
+    for (const n of Game.npcs) { const r = n.uid && Settlement.find(n.uid), hungry = r && r.want && !r.ask && n.ch.root.visible && !n.convo;   // a bubble with the food they'd like
+      if (hungry && !n.food) { n.food = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false })); n.food.scale.setScalar(.34); n.food.renderOrder = 5; Game.scenes.outside.scene.add(n.food); }
+      if (n.food) { n.food.visible = !!hungry; if (hungry) { n.food.material.map = Food.tex(r.want.food); const hp = new THREE.Vector3(); n.ch.rig.Head.getWorldPosition(hp); n.food.position.set(hp.x, hp.y + .55 + Math.sin(Game.t * 3) * .05, hp.z); } } }
     for (const n of Game.npcs) { const r = n.uid && Settlement.find(n.uid), want = r && r.ask && n.ch.root.visible && !n.convo;
       if (want && !n.heart) { n.heart = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTex("ask"), transparent: true, depthTest: false })); n.heart.scale.setScalar(.34); n.heart.renderOrder = 5; Game.scenes.outside.scene.add(n.heart); }
       if (n.heart) { n.heart.visible = !!want; if (want) { const hp = new THREE.Vector3(); n.ch.rig.Head.getWorldPosition(hp); n.heart.position.set(hp.x, hp.y + .55 + Math.sin(Game.t * 3) * .05, hp.z); } } }
@@ -3361,7 +3382,7 @@ const Social = {
     const P = Game.player, free = Game.where === "outside" && !Game.busy && !Game.build.on && !Game.sit && $("phone").hidden && $("gtalk").hidden;
     const near = free && Social.convos.find(C => C.i >= 0 && Math.hypot(P.x - C.x, P.z - C.z) < 2.6 * TILE);
     $("gListen").hidden = !near || Social.listening === near; Social.nearConvo = near;
-    const tn = free && Game.npcs.find(n => n.uid && n.ch.root.visible && !n.convo && Math.hypot(P.x - n.x, P.z - n.z) < 1.5 * TILE && (Settlement.find(n.uid).ask || Social.messageFor(n.uid)));
+    const tn = free && Game.npcs.find(n => n.uid && n.ch.root.visible && !n.convo && Math.hypot(P.x - n.x, P.z - n.z) < 1.5 * TILE && (Settlement.find(n.uid).ask || Settlement.find(n.uid).want || Social.messageFor(n.uid)));
     $("gTalk").hidden = !tn || !$("gconvo").hidden; Social.talkTo = tn;
     if (Social.listening && Social.listening.i >= 0 && Math.hypot(P.x - Social.listening.x, P.z - Social.listening.z) > 5 * TILE) { $("gconvo").hidden = true; Social.listening = null; }
   },
@@ -3419,6 +3440,12 @@ function openSettlerTalk() {
     box.append(el("div", "tkline", "“" + pick(ok ? SL.deliver_yes : SL.deliver_no).replace(/\{a\}/g, Work.name(from)) + "”"));
     Settlement.finishMission(Game.state.player, m.id, true); Settlement.get().log.push({ day: Clock.day(), text: "You gave " + Work.name(r) + " a love message from " + Work.name(from) + (ok ? ". It went well." : ". It didn't go well.") });
     row.append(btn("gold", "OK", "Close", () => { box.hidden = true; }));
+  } else if (r.want && !r.ask) { const W2 = r.want, fn = foodName(W2.food, W2.qty), have = Work.stock(W2.food), mis = Food.wantMission(r.uid);
+    box.append(el("div", "tkline", "\u201C" + (mis ? "Did you find the " + fn + "?" : "I'm sick of eating the same thing. Could you get me " + W2.qty + " " + fn + "? I'd work twice as hard.") + "\u201D"),
+      el("div", "tkinfo", "Storage has " + have + " " + fn + ". Bringing it makes " + Work.name(r) + " work harder for " + WK.requests.boost_days + " days."));
+    const g = btn("gold", "Give " + W2.qty + " " + fn, "Give it", () => { Food.give(r); box.hidden = true; toast(Work.name(r) + " is fired up!"); }); g.disabled = have < W2.qty; row.append(g);
+    if (!mis) row.append(btn("", "I'll find some", "Take the request", () => { Settlement.addMission(Game.state.player, { id: "food_" + r.uid + "_" + Date.now(), kind: "food", to: r.uid, title: "Bring " + Work.name(r) + " " + W2.qty + " " + fn }); box.hidden = true; }));
+    row.append(btn("", "Not now", "Say no", () => { if (!mis) r.want = null; box.hidden = true; }));
   } else if (r.ask) { const to = Settlement.find(r.ask.to);
     box.append(el("div", "tkline", "“" + r.ask.line.replace(/\{b\}/g, Work.name(to)) + "”"), el("div", "tkinfo", "The message: “" + r.ask.msg + "”"));
     row.append(btn("gold", "I'll tell them", "Take the message", () => { Settlement.addMission(Game.state.player, { id: "love_" + r.uid + "_" + Date.now(), kind: "love", from: r.uid, to: r.ask.to, msg: r.ask.msg, title: "Give " + Work.name(to) + " a love message from " + Work.name(r) }); r.ask = null; box.hidden = true; toast("Find " + Work.name(to) + " and tell them"); }),
@@ -3426,6 +3453,67 @@ function openSettlerTalk() {
   }
   box.append(row);
 }
+
+// ======================================================================
+// Food. Every morning everyone (you too) eats from settlement storage:
+// they need WK.hunger.need nutrition a day, more or less with their hunger
+// stat. They mix what they eat. A day with no food (or half rations) counts
+// toward starving; settlers who go 4 days without food die. Settlers also
+// ask for particular foods now and then; bringing it (TALK) makes them work
+// harder for a few days (Work.mult).
+// ======================================================================
+const foodName = (k, n) => ((n === 1 ? RES[k].name : RES[k].plural || RES[k].name)).toLowerCase();
+const Food = {
+  need(uid) { return Math.round(WK.hunger.need * clamp(1 + WK.hunger.per_hunger * Work.stat(uid, "hunger"), .3, 2.6) * 10) / 10; },
+  eaters() { return Settlement.get().residents.filter(r => library()[r.uid]); },
+  foods() { return Object.keys(RES).filter(k => RES[k].nutrition > 0); },
+  total() { return Food.foods().reduce((a, k) => a + Work.stock(k) * RES[k].nutrition, 0); },
+  daily() { return Food.eaters().reduce((a, r) => a + Food.need(r.uid), 0); },
+  daysLeft() { const d = Food.daily(); return d ? Math.floor(Food.total() / d) : 99; },
+  state(r) { const h = r.hungry || 0, left = WK.hunger.starve_days - h; return h <= 0 ? "Fed" : h < 2 ? "Hungry" : "Starving (" + Math.max(0, Math.ceil(left)) + (Math.ceil(left) === 1 ? " day" : " days") + " left)"; },
+  eat(r) {   // a varied plate: never the same food twice in a row while there's a choice
+    const need = Food.need(r.uid), ate = {}; let got = 0, last = null;
+    while (got < need) { const have = Food.foods().filter(k => Work.stock(k) > 0); if (!have.length) break;
+      const choice = have.filter(k => k !== last), pool2 = choice.length ? choice : have; pool2.sort((a, b) => (ate[a] || 0) - (ate[b] || 0) || RES[b].nutrition - RES[a].nutrition);
+      const k = pool2[0]; Work.add(k, -1); got += RES[k].nutrition; ate[k] = (ate[k] || 0) + 1; last = k; }
+    r.ate = Object.entries(ate).map(([k, n]) => n + " " + foodName(k, n));
+    r.hungry = got >= need ? 0 : got >= need / 2 ? (r.hungry || 0) + .5 : (r.hungry || 0) + 1;
+    return got;
+  },
+  morning(lines) {
+    const me = Game.state.player;
+    for (const r of Food.eaters()) { Food.eat(r); const nm = Work.name(r);
+      if (r.hungry >= WK.hunger.starve_days) { if (r.uid === me) { r.hungry = WK.hunger.starve_days - .5; lines.push("You are starving! Find food."); } else Food.die(r, lines); }
+      else if (r.hungry > 0) { const left = Math.ceil(WK.hunger.starve_days - r.hungry); lines.push((r.uid === me ? "You" : nm) + (r.hungry >= 2 ? (r.uid === me ? " are" : " is") + " starving: " + left + (left === 1 ? " day" : " days") + " left without food." : " went hungry.")); } }
+    const d = Food.daysLeft(); lines.push(Food.eaters().length + (Food.eaters().length === 1 ? " person" : " people") + " ate. Food left: " + Food.total() + " nutrition, about " + d + (d === 1 ? " day." : " days."));
+    if (d <= 3) toast("Food is running low!");
+    // new food requests
+    for (const r of Work.settlers()) if (!r.want && Math.random() < WK.requests.chance) { const opts = Food.foods().filter(k => k !== "raw_meat"); r.want = { food: pick(opts), qty: rnd(WK.requests.qty[0], WK.requests.qty[1]) }; }
+  },
+  die(r, lines) {
+    const nm = Work.name(r), uid = r.uid; lines.push("☠ " + nm + " starved to death.");
+    for (const q of Settlement.get().residents) { if (q.partner === uid) q.partner = null; if (q.ask && q.ask.to === uid) q.ask = null; }
+    const me = Settlement.find(Game.state.player); if (me) me.missions.active.filter(m => m.to === uid || m.from === uid).forEach(m => Settlement.finishMission(Game.state.player, m.id, false));
+    Settlement.leave(uid, nm + " starved to death."); toast(nm + " starved to death");
+    const n = Game.npcs.find(q => q.uid === uid); if (n) { n.convo && Social.finish(n.convo); for (const x of [n.ch.root, n.bubble, n.heart, n.food]) x && x.parent && x.parent.remove(x); Game.npcs = Game.npcs.filter(q => q !== n); }
+  },
+  wantMission(uid) { const me = Settlement.find(Game.state.player); return me && me.missions.active.find(m => m.kind === "food" && m.to === uid); },
+  give(r) { const W2 = r.want; Work.add(W2.food, -W2.qty); r.want = null; r.boostUntil = Clock.day() + WK.requests.boost_days; r.hungry = Math.max(0, (r.hungry || 0) - 1);
+    const m = Food.wantMission(r.uid); if (m) Settlement.finishMission(Game.state.player, m.id, true);
+    Settlement.get().log.push({ day: Clock.day(), text: "You brought " + Work.name(r) + " " + W2.qty + " " + foodName(W2.food, W2.qty) + ". They're working harder." }); },
+  texCache: {},
+  tex(id) { if (!Food.texCache[id]) { Food.texCache[id] = new THREE.Texture(); const im = new Image(); im.onload = () => {   // a bubble with the food in it
+      const c = document.createElement("canvas"); c.width = c.height = 96; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.strokeStyle = "#d8781e"; g.lineWidth = 4;
+      g.beginPath(); g.ellipse(48, 42, 40, 36, 0, 0, Math.PI * 2); g.moveTo(32, 70); g.lineTo(26, 92); g.lineTo(50, 76); g.fill(); g.stroke(); g.drawImage(im, 18, 12, 60, 60);
+      Food.texCache[id].image = c; Food.texCache[id].needsUpdate = true; }; im.src = resThumb(id); } return Food.texCache[id]; },
+};
+window.Food = Food;
+const firstImpression = (uid) => {   // when someone joins: traits and looks decide how everyone first sees each other
+  const SE = WK.stat_effects;
+  for (const r of Settlement.get().residents) { if (r.uid === uid || r.uid === Game.state.player) continue; const c = Social.compat(uid, r.uid), me = Settlement.find(uid);
+    me.relations[r.uid] = clamp((me.relations[r.uid] || 0) + c + Math.round(SE.looks_first * Work.stat(r.uid, "looks")), -100, 100);
+    r.relations[uid] = clamp((r.relations[uid] || 0) + c + Math.round(SE.looks_first * Work.stat(uid, "looks")), -100, 100); }
+};
 
 // ---- inside the cabin: settlers researching at a chair, and settlers asleep in their beds
 const Indoor = {
@@ -3779,7 +3867,7 @@ const Settlement = {
 };
 window.Settlement = Settlement;
 Settlement.listeners.push((ev, uid) => { if (ev !== "join" || typeof Social === "undefined") return;   // first impressions come from traits
-  for (const r of Settlement.get().residents) if (r.uid !== uid && r.uid !== Game.state.player) Settlement.relate(uid, r.uid, Social.compat(uid, r.uid)); });
+  firstImpression(uid); });
 
 // big portrait of a character's head, rendered once with the 3D character
 const portraitCache = {};
@@ -3863,7 +3951,7 @@ function drawWork(pane) {
   if (!sv.length) g.append(el("div", "irow iempty", "No settlers yet. Let visitors in at the gate."));
   for (const r of sv) {
     const row = el("div", "iwork"), im = el("img"); im.src = characterPortrait(r.uid); im.alt = "";
-    const info = el("div", "iwinfo"); info.append(el("b", null, Work.name(r)), el("span", null, Work.job(r.job || "none").desc), el("span", null, Settlement.status(r).act));
+    const info = el("div", "iwinfo"); info.append(el("b", null, Work.name(r)), el("span", null, Food.state(r) + " \u00B7 works at " + Math.round(Work.mult(r) * 100) + "%" + ((r.boostUntil || 0) >= Clock.day() ? " (fired up!)" : "") + (r.want ? " \u00B7 wants " + RES[r.want.food].name.toLowerCase() : "")), el("span", null, Settlement.status(r).act));
     const sels = el("div", "iwsel"), js = el("select"); js.setAttribute("aria-label", "Job for " + Work.name(r));
     for (const j of WK.jobs) { const o = el("option", null, j.name); o.value = j.id; if ((r.job || "none") === j.id) o.selected = true; js.append(o); }
     js.onchange = () => { Work.assign(r.uid, js.value); Work.refreshWorld(); drawPhone(); }; sels.append(js);
@@ -3881,10 +3969,10 @@ function drawWork(pane) {
   const fg = el("div", "igroup"), fields = Work.fields(), nf = sv.filter(r => r.job === "farm").length;
   if (!fields.length) fg.append(el("div", "irow iempty", "No farm field yet. Build one below, then give someone the Farming job."));
   for (const fd of fields) { const F = fd.farm, cr = el("div", "irow"), cs = el("select"); cs.setAttribute("aria-label", "Crop for " + fd.name);
-    for (const [id, C] of Object.entries(WK.crops)) { const o = el("option", null, C.name); o.value = id; if ((F.next || F.crop) === id) o.selected = true; cs.append(o); }
+    for (const [id, C] of Object.entries(WK.crops)) { const o = el("option", null, C.name + " \u00B7 " + C.days + " days \u00B7 " + C.yield[0] + "-" + C.yield[1] + " (nutr. " + RES[id].nutrition + ")"); o.value = id; if ((F.next || F.crop) === id) o.selected = true; cs.append(o); }
     cs.onchange = () => { if (F.stage === 0) { F.crop = cs.value; F.next = null; } else F.next = cs.value === F.crop ? null : cs.value; Work.buildFarm(); drawPhone(); };
     cr.append(el("span", "irowname", fd.name), cs); fg.append(cr);
-    const steps = WK.farm_steps, sr = el("div", "irow"); sr.append(el("span", "irowname", "Next step"), el("span", "irowv", steps[F.stage][1] + " (" + (F.stage + 1) + " of " + steps.length + ")")); fg.append(sr);
+    const steps = Work.steps(F.crop), sr = el("div", "irow"); sr.append(el("span", "irowname", "Next step"), el("span", "irowv", steps[F.stage][1] + " (" + (F.stage + 1) + " of " + steps.length + ")")); fg.append(sr);
     if (F.next) fg.append(el("div", "irow iempty", "Switches to " + WK.crops[F.next].name.toLowerCase() + " after this harvest.")); }
   if (fields.length) fg.append(el("div", "irow iempty", nf ? nf + (nf === 1 ? " farmer" : " farmers") + " share the fields. Extra farmers on a field add half again to its harvest." : "Nobody is farming."));
   pane.append(fg);
@@ -3902,7 +3990,7 @@ function drawWork(pane) {
   pane.append(bg);
   // supplies
   pane.append(el("div", "igrouphd", "Supplies"));
-  const sg = el("div", "igroup");
+  const sg = el("div", "igroup"), fd2 = el("div", "irow"); fd2.append(el("span", "irowname", "Food"), el("span", "irowv", Food.total() + " nutrition \u00B7 " + Food.daily() + " eaten a day \u00B7 ~" + Food.daysLeft() + " days")); sg.append(fd2);
   for (const [id, R2] of Object.entries(RES)) { const n = Work.stock(id); if (!n && id !== "timber") continue; const row = el("div", "irow"), im = el("img"); im.src = resThumb(id); im.alt = "";
     const nm = el("span", "irowname", R2.name); if (R2.nutrition) nm.append(el("small", "inutri", (R2.meal ? "Meal \u00B7 " : "") + "nutrition " + R2.nutrition));
     row.append(im, nm, el("span", "irowv", "×" + n)); sg.append(row); }
@@ -3997,6 +4085,11 @@ function drawOral(scr) {
     ["Best friend", cell(bf)], ["Can't stand", cell(foe)]);
   if (rec.ask) loveRows.push(["Wants", "you to pass a love message to " + library()[rec.ask.to].data.name]);
   table("Love & friends", loveRows);
+  { const st2 = k => Work.stat(p.uid, k), pc = v => (v >= 0 ? "+" : "") + Math.round(v * 100) + "%", SE = WK.stat_effects;
+    table("Food & work", [["Hunger", Food.state(rec) + (rec.ate && rec.ate.length ? " \u00B7 last ate " + rec.ate.join(", ") : "")], ["Eats", Food.need(p.uid) + " nutrition a day (hunger " + (st2("hunger") > 0 ? "+" : "") + st2("hunger") + ")"],
+      ...(rec.want ? [["Would love", rec.want.qty + " " + foodName(rec.want.food, rec.want.qty)]] : []), ...(me ? [] : [["Works at", Math.round(Work.mult(rec) * 100) + "% (drive " + (st2("drive") > 0 ? "+" : "") + st2("drive") + ((rec.boostUntil || 0) >= Clock.day() ? ", fired up by food" : "") + ((rec.hungry || 0) > 0 ? ", hungry" : "") + ")"]]),
+      ["Talking", "social " + (st2("social") > 0 ? "+" : "") + st2("social") + ": " + pc(st2("social") * SE.social_talk / 10) + " on every chat, " + (st2("social") > 0 ? "chats more often" : st2("social") < 0 ? "chats less often" : "chats now and then")],
+      ["Romance", "looks " + (st2("looks") > 0 ? "+" : "") + st2("looks") + ": others fall for them " + pc(st2("looks") * SE.looks_love) + ", first impressions " + (st2("looks") * SE.looks_first > 0 ? "+" : "") + st2("looks") * SE.looks_first]]); }
   const others = Settlement.residents().filter(q => q.uid !== p.uid);
   if (others.length) { page.append(el("div", "osec", "Relationships")); const box2 = el("div", "obars");
     for (const q of others) { const v = Social.rel(p.uid, q.uid), row = el("div", "orel"), im2 = el("img"); im2.src = characterPortrait(q.uid); im2.alt = "";
