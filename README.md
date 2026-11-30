@@ -213,6 +213,9 @@ Settlers (everyone but you) get jobs in the **Work** app on the TouchAble:
 - **Cooking**: at a **cooking station** (crafted from the Work app for 20 timber, placed with the hammer, ready after one sleep, no builders needed; a counter and a stone stove with a pot). From the assigned bill: bake bread (3 wheat each, kneading at the counter), cook meat (1 raw meat each, on a skewer over the stove) or make stew (stirring the pot). Meals feed more than their ingredients (nutrition is shown in Inventory).
 Work happens in the morning and at midday and is counted when you sleep through midday into the night; an end-of-day report lists what everyone did. Data: `homestead.json` -> `work` and `resources` (`tools/make_game.py`).
 
+## Item pictures
+Food, timber and furniture are shown as 2D pictures: real public-domain photos and illustrations (CC0 / Public Domain Mark, found through Openverse) with the background removed and pixelated to 32 x 32, like handheld-game item sprites. They're in `assets/items/`, credited in `docs/item-images/CREDITS.md`, and made with `tools/item_images/` + `tools/make_item_images.py` (picks in `tools/item_images/picks.json`).
+
 ## Doing the work yourself
 Walk up to a tree, a farm field, a building site or a cooking station and press the orange action button (or F): **CHOP** (timing: hit Space when the marker is in the green, three good hits fell the tree for 25-75 timber depending on accuracy), **FARM** (mash Space to fill the bar: does the field's step for the day), **BUILD** (rhythm: hit when the ring meets the circle, up to +0.5 progress each part of the day) and **COOK** (pick a recipe, then timing: up to 3 batches each part of the day). Your character chops, sows, waters, harvests, hammers, kneads, stirs and roasts while you play.
 
