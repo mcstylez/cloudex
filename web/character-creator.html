@@ -494,7 +494,7 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
 </section>
 <section id="field" hidden aria-label="The field">
   <canvas id="fieldView" aria-label="Your characters wandering around. Tap one."></canvas>
-  <div class="fbar"><span class="plaque" style="position:static">THE FIELD</span><span class="fhint">tap someone!</span><button class="btn gold" id="startGame" type="button" title="Coming soon!">START GAME</button><button class="btn on" id="mgrOpen" type="button">CHARACTERS</button><button class="btn" id="newChar" type="button">NEW CHARACTER</button></div>
+  <div class="fbar"><span class="plaque" style="position:static">THE FIELD</span><span class="fhint">tap someone to choose who you play as</span><button class="btn gold" id="startGame" type="button" title="Coming soon!">START GAME</button><button class="btn on" id="mgrOpen" type="button">CHARACTERS</button><button class="btn" id="newChar" type="button">NEW CHARACTER</button></div>
   <div class="mgr" id="mgr" hidden>
     <div class="row mgrhead"><div class="header" style="flex:1">YOUR CHARACTERS</div><button class="btn gold" id="mgrDone" type="button">DONE</button></div>
     <input type="text" id="mgrSearch" placeholder="Search by name or trait..." aria-label="Search characters">
@@ -2098,8 +2098,8 @@ const Pool = {
     return list.filter(e => (e.data.name || "").toLowerCase().includes(q) || (e.data.traits || []).some(t => t && Traits.def(t).name.toLowerCase().includes(q))); },
 };
 function goToField(add) {
-  // the Name step's NEXT: save, play the intro, then choose your character
-  if (add) { storeCharacter(); Pool.setOnField(state.uid, true); Intro.play(() => openSelect()); return; }
+  // the Name step's NEXT: save the character and put them on the field (the first one you make is who you play as)
+  if (add) { storeCharacter(); Pool.setOnField(state.uid, true); if (!Pool.player() || !library()[Pool.player()]) Pool.setPlayer(state.uid); }
   openField();
 }
 const Sel = { chosen: "" };
@@ -2246,7 +2246,8 @@ function openCard(w) {
   const edit = btn("gold", "EDIT", "Edit " + (d.name || "this character"), () => { begin(); state = validate(d); leaveField(); changed("all", true); showPage(0, 0); });
   const close = btn("", "CLOSE", "Close", () => { card.hidden = true; });
   const toSaves = btn("", "TO SAVES", "Return to saves", () => { Pool.setOnField(d.uid, false); openField(); });
-  edit.style.flex = close.style.flex = toSaves.style.flex = "1"; row.append(edit, toSaves, close); card.append(row);
+  const me = Pool.player() === d.uid, play = btn(me ? "on" : "gold", me ? "YOU PLAY AS THEM" : "PLAY AS", "Play as " + (d.name || "this character"), () => { Pool.setPlayer(d.uid); openCard(w); });
+  edit.className = "btn"; edit.style.flex = close.style.flex = toSaves.style.flex = play.style.flex = "1"; row.append(play, edit, toSaves, close); card.append(row);
   card.hidden = false;
 }
 function buildBody(content) {
@@ -3859,6 +3860,7 @@ function makeInfected(x, z) {
 }
 
 // ---- the double-barrelled shotgun: holstered on your back, drawn over the shoulder, aims and fires itself
+const AIM_Z = 0;   // right arm straight ahead when aiming, so the barrels point where you face
 const Gun = {
   state: "holstered", t: 0, shells: CB.shotgun.shells, target: null, gap: 0, recoil: 0, idle: 0, model: null,
   make() {
@@ -3884,9 +3886,9 @@ const Gun = {
     if (Gun.state === "holstered" && Gun.target) { Gun.state = "drawing"; Gun.t = 0; }
     if ((Gun.state === "aimed" || Gun.state === "reloading") && Gun.idle > S.holster_after) { Gun.state = "holstering"; Gun.t = 0; }
     const aimPose = (k) => {   // both arms up, stock to the shoulder
-      r.ShoulderR.rotation.set(R("ShoulderR").x - 1.45 * k + Gun.recoil * .5, R("ShoulderR").y, R("ShoulderR").z + .05 * k); r.ElbowR.rotation.x = R("ElbowR").x - .15 * k;
+      r.ShoulderR.rotation.set(R("ShoulderR").x - 1.45 * k + Gun.recoil * .5, R("ShoulderR").y, R("ShoulderR").z * (1 - k) + AIM_Z * k); r.ElbowR.rotation.x = R("ElbowR").x - .15 * k;
       r.ShoulderL.rotation.set(R("ShoulderL").x - 1.5 * k + Gun.recoil * .4, 0, R("ShoulderL").z - .55 * k); r.ElbowL.rotation.x = R("ElbowL").x - .35 * k;
-      r.Chest.rotation.y = R("Chest").y + .15 * k; r.Chest.rotation.x = R("Chest").x - Gun.recoil * .15; r.Head.rotation.x = R("Head").x - .05 * k; r.HandR.rotation.x = R("HandR").x - Gun.recoil * .35;
+      r.Chest.rotation.y = R("Chest").y; r.Chest.rotation.x = R("Chest").x - Gun.recoil * .15; r.Head.rotation.x = R("Head").x - .05 * k; r.HandR.rotation.x = R("HandR").x - Gun.recoil * .35;
     };
     const face = () => { if (!Gun.target) return; P.dir = angTo(P.dir, Math.atan2(Gun.target.x - P.x, Gun.target.z - P.z), 1 - Math.exp(-dt * 14)); P.ch.root.rotation.y = P.dir; };
     if (Gun.state === "drawing" || Gun.state === "holstering") {
@@ -3901,7 +3903,9 @@ const Gun = {
       return;
     }
     if (Gun.state === "aimed") { aimPose(1); face();
-      const T = Gun.target; if (T && Gun.gap <= 0 && Gun.shells > 0) { const want = Math.atan2(T.x - P.x, T.z - P.z), off = Math.abs(Math.atan2(Math.sin(want - P.dir), Math.cos(want - P.dir))); if (off < .2) Gun.fire(T); }
+      const T = Gun.target; if (T) { const want = Math.atan2(T.x - P.x, T.z - P.z), off = Math.abs(Math.atan2(Math.sin(want - P.dir), Math.cos(want - P.dir)));
+        Gun.facing = off < .08 ? (Gun.facing || 0) + dt : 0;   // turn round to face them first, settle, then fire
+        if (Gun.gap <= 0 && Gun.shells > 0 && Gun.facing > .18) Gun.fire(T); }
       if (Gun.shells <= 0 && Gun.gap <= 0) { Gun.state = "reloading"; Gun.t = 0; }
       return;
     }
@@ -4076,7 +4080,7 @@ function gameFrame(now) {
     else { const dX = INS.door_x * TILE; if (mz > .3 && Math.abs(P.x - dX) < .45 * TILE && nz > (INS.d - .25) * TILE) { useDoor("outside"); } }
     if (!Game.busy) {
       if (walkable(nx, nz, blocked)) { P.x = nx; P.z = nz; } else if (walkable(nx, P.z, blocked)) P.x = nx; else if (walkable(P.x, nz, blocked)) P.z = nz;
-      P.dir = angTo(P.dir, Math.atan2(mx, mz), 1 - Math.exp(-dt * 12));
+      if (!(Gun.target && Gun.state !== "holstered")) P.dir = angTo(P.dir, Math.atan2(mx, mz), 1 - Math.exp(-dt * 12));   // with the gun up you strafe and keep facing them
     }
   }
   if (!sitting) animatePlayer(P, dt, moving || !!(Game.opening && Game.opening.walking), running);
@@ -4624,7 +4628,10 @@ function openMenu(tab) {
   }
   const back = btn("red", "RETURN TO MENU", "Save and return to the menu", () => { m.hidden = true; leaveGame(); }); back.style.marginTop = "auto"; m.append(back);
 }
-$("startGame").title = "Start the game"; $("startGame").onclick = () => { const p = Pool.player(); if (p && library()[p]) startGame(p); else if (Pool.fieldEntries().length) openSelect(); else $("newChar").click(); };
+$("startGame").title = "Start the game"; $("startGame").onclick = () => {   // START GAME: the intro plays, then the game starts as your chosen character
+  let p = Pool.player(); const field = Pool.fieldEntries(); if (!field.length) { $("newChar").click(); return; }
+  if (!p || !library()[p] || !Pool.onField(p)) { p = field[0].data.uid; Pool.setPlayer(p); }
+  Field.on = false; $("field").hidden = true; Intro.play(() => startGame(p)); };
 
 // brown woven pattern for the menu background (same as the Godot UI texture)
 (() => { const cv = new PC(16, 16, hex("#7a4f2e")); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.abs(x - 8) + Math.abs(y - 8); if (d === 6 || d === 7) cv.px(x, y, hex("#6a4227")); if ((x + y) % 8 === 0 && (x - y) % 8 === 0) cv.px(x, y, hex("#94653d")); if (hashF(x, y) > .93) cv.px(x, y, darken(hex("#6a4227"), .15)); }
