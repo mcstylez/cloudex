@@ -5589,6 +5589,45 @@
    "fx_text": "Works 35% harder sharing a home, 35% less when homeless."
   },
   {
+   "id": "trait_married",
+   "category": "misc",
+   "name": "Married",
+   "desc": "Already spoken for. Comes as a pair, with twice the mouths to feed.",
+   "icon": [
+    [
+     "ring",
+     6,
+     9,
+     3.6,
+     1.2,
+     "#e6b52c"
+    ],
+    [
+     "ring",
+     10,
+     9,
+     3.6,
+     1.2,
+     "#f2d870"
+    ],
+    [
+     "star",
+     8,
+     3.5,
+     1.8,
+     0.7,
+     4,
+     "#ffffff"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "married": 1,
+    "love_gain": 0.3
+   },
+   "fx_text": "You start the game with your spouse (from your field if possible). Rarely falls for anyone else."
+  },
+  {
    "id": "trait_lighteater",
    "category": "misc",
    "name": "Light Eater",

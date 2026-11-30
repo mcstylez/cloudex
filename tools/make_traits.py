@@ -211,6 +211,8 @@ add("misc", "trait_survivalist", "Survivalist", "Has eaten bark, beetles and boo
     [poly([[8, 2], [13, 13], [3, 13]], "#4a7a3a"), poly([[8, 6], [10.5, 13], [5.5, 13]], "#2a4a22"), rect(7.3, 13, 1.4, 1.2, "#8a5a2a")])
 add("misc", "trait_homebody", "Homebody", "Happiest at home with someone to share it. Miserable sleeping rough.",
     [poly([[2.5, 8], [8, 3], [13.5, 8]], RED), rect(4, 8, 8, 6, "#f2c27a"), rect(7, 10, 2, 4, "#8a5a2a"), heart(8, 5.5, 2, PINK)])
+add("misc", "trait_married", "Married", "Already spoken for. Comes as a pair, with twice the mouths to feed.",
+    [ring(6, 9, 3.6, 1.2, GOLD), ring(10, 9, 3.6, 1.2, "#f2d870"), star(8, 3.5, 1.8, .7, 4, WHITE)])
 add("misc", "trait_lighteater", "Light Eater", "Picks at their food like a sparrow. Somehow never seems to need more.",
     [ell(8, 10, 6, 3, 0, 0, WHITE), ell(8, 10, 6, 3, 0, .7, INK), circ(8, 9.5, 1, "#f28a1c"), line([[12.5, 3], [12.5, 8]], .8, "#9a9a9a"), line([[3.5, 3], [3.5, 8]], .8, "#9a9a9a")])
 
@@ -302,6 +304,7 @@ FX = {
  "trait_survivalist": ({"starve": 2}, "Lasts 2 days longer without food."),
  "trait_homebody": ({"home": .35}, "Works 35% harder sharing a home, 35% less when homeless."),
  "trait_lighteater": ({"eat": .7}, "Eats 30% less."),
+ "trait_married": ({"married": 1, "love_gain": .3}, "You start the game with your spouse (from your field if possible). Rarely falls for anyone else."),
 }
 for t in T:
     f, txt = FX[t["id"]]; t["fx"] = f; t["fx_text"] = txt
@@ -312,7 +315,7 @@ def score(st):
 
 bad = [(t["id"], score(t["stats"])) for t in T if score(t["stats"]) != 0]
 assert not bad, f"unbalanced traits: {bad}"
-assert len(T) == 80, len(T)
+assert len(T) == 81, len(T)
 assert all(t["fx_text"] for t in T)
 assert not [t["id"] for t in T if t["category"] == "misc" and t["id"] in NEW_MISC and t["stats"]]
 for t in T:
