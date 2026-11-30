@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Pocket Character Creator</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -133,6 +134,32 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .gtoast { position: absolute; left: 50%; top: 70px; transform: translateX(-50%) translateY(-8px); padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.92); border: 1px solid #8fcbeb; color: #0b5a8e; font-weight: 700; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; box-shadow: var(--aero-shadow); }
 .gtoast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .gfade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 5; }
+/* time of day and work */
+.gtint { position: absolute; inset: 0; pointer-events: none; transition: background 1s; }
+.gday { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px 0 8px; border-radius: 19px; border: 1px solid #fff; cursor: pointer; font: 800 14px var(--font); color: #0b5a8e;
+  background: linear-gradient(rgba(255,255,255,.92), rgba(215,240,255,.85)); box-shadow: 0 3px 10px rgba(0,60,120,.3); }
+.gday.night { color: #e8eeff; border-color: #8aa0e0; background: linear-gradient(rgba(60,80,150,.92), rgba(20,30,80,.9)); }
+.gday svg { flex: 0 0 auto; }
+#gSleep { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); border-color: #3a4aa8; background: linear-gradient(#c8d0ff, #6a7ae8 47%, #4a5ad0 53%, #7484ec); box-shadow: 0 4px 12px rgba(30,40,120,.4), inset 0 1px 0 rgba(255,255,255,.9); text-shadow: 0 1px 1px rgba(10,20,80,.55); }
+#gListen { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); border-color: #2a6aa8; background: linear-gradient(#bfe6ff, #4aa8ec 47%, #2a8ad8 53%, #5ab4f0); }
+#gTalk { bottom: calc(158px + env(safe-area-inset-bottom, 0px)); border-color: #b02a5a; background: linear-gradient(#ffc8dc, #f06a9a 47%, #e04a80 53%, #f27aa6); }
+#gconvo { bottom: auto; top: calc(64px + env(safe-area-inset-top, 0px)); }
+.cvline { font-size: 14px; } .cvwho { color: #0b5a8e; } .cvname { font-weight: 800; padding: 0 2px; border-radius: 4px; }
+.cvname.good { color: #fff; background: #2a7ae0; } .cvname.bad { color: #fff; background: #d83a3a; }
+.olove { display: flex; flex-wrap: wrap; gap: 6px; } .olove .ofriend b { display: block; font-size: 10px; color: #8a3a5a; }
+.orel { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 2px 0; } .orel img { width: 22px; height: 22px; border-radius: 4px; } .orel span:first-of-type { flex: 0 0 80px; }
+.orel .otrack { flex: 1; } .orel em { font-style: normal; color: #6a6a7a; flex: 0 0 90px; text-align: right; }
+.gsleepcap { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; text-align: center; color: #fff; pointer-events: none; opacity: 0; transition: opacity .6s; font: 800 clamp(26px, 5vw, 46px) var(--font); text-shadow: 0 2px 10px rgba(0,0,0,.6); }
+.gsleepcap.show { opacity: 1; } .gsleepcap small { display: block; font-size: .45em; font-weight: 700; opacity: .85; margin-top: 6px; }
+.rplines { display: flex; flex-direction: column; gap: 3px; max-height: 38vh; overflow-y: auto; font-size: 14px; } .rplines div { padding: 3px 0; border-bottom: 1px dotted #b8dcf0; }
+.inutri { display: block; font-size: 11px; font-weight: normal; color: #6a7a8a; }
+.iwork { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-top: 1px solid #d9d9d9; } .iwork:first-child { border-top: 0; }
+.iwork img { width: 40px; height: 40px; border-radius: 6px; background: #e8f2fa; flex: 0 0 auto; } .iwinfo { flex: 1; min-width: 0; } .iwinfo b { display: block; font-size: 15px; }
+.iwinfo span { display: block; font-size: 12px; color: #5a6a7a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.iwsel { display: flex; flex-direction: column; gap: 4px; flex: 0 0 auto; } .iwsel select, .irow select { font: 600 13px var(--font); padding: 3px 4px; border-radius: 6px; border: 1px solid #8a98ac; background: linear-gradient(#fff, #e8ecf0); max-width: 128px; }
+.inote { font-size: 12px; color: #4c566c; margin: 2px 8px 6px; } .ibar { height: 8px; border-radius: 4px; background: #dfe6ee; overflow: hidden; flex: 1; } .ibar i { display: block; height: 100%; background: linear-gradient(#9ee07a, #3aa82a); }
+.ibtnrow { padding: 8px 10px; } .ibtnrow button { width: 100%; height: 36px; border-radius: 8px; border: 1px solid #2a6a1a; font: 800 14px var(--font); color: #fff; cursor: pointer; background: linear-gradient(#a8e08a, #4aa83a 50%, #3a9a2a 51%, #5ab84a); text-shadow: 0 -1px 0 #2a5a1a; }
+.ibtnrow button:disabled { opacity: .5; cursor: default; }
 /* ---- the TouchAble: early iPhone styling */
 .phone { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,10,25,.5); z-index: 4; }
 .phone[hidden] { display: none !important; }
@@ -411,13 +438,19 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
 </section>
 <section id="game" hidden aria-label="Your cabin">
   <canvas id="gameView" aria-label="Your cabin in the woods"></canvas>
-  <div class="ghud"><span class="gsp"></span>
+  <div class="gtint" id="gtint"></div>
+  <div class="ghud"><button class="gday" id="gDay" type="button" aria-label="Time of day"></button><span class="gsp"></span>
     <button class="gbtn" id="gBuild" type="button" title="Build (hammer)" aria-label="Build"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M13.5 3.5l3 0 4 4-2.2 2.2-2.4-2.4-1.3 1.3 1.6 1.6-9.5 9.5a1.6 1.6 0 0 1-2.3-2.3l9.5-9.5-1.6-1.6z" fill="#fff" stroke="#0a5a96" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
     <button class="gbtn" id="gPhone" type="button" title="TouchAble phone" aria-label="TouchAble phone"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="#fff" stroke="#0a5a96" stroke-width="1.3"/><rect x="8.3" y="5" width="7.4" height="12" rx="1" fill="#7cc8f4"/><circle cx="12" cy="19.2" r=".9" fill="#0a5a96"/></svg></button>
     <button class="gbtn" id="gMenu" type="button" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
   <div class="joy" id="joy" aria-label="Move"><div class="joyknob" id="joyKnob"></div></div>
   <button class="gsit" id="gSit" type="button" hidden>SIT</button>
   <button class="gsit" id="gGate" type="button" hidden>GATE</button>
+  <button class="gsit" id="gSleep" type="button" hidden>SLEEP</button>
+  <button class="gsit" id="gListen" type="button" hidden>LISTEN</button>
+  <button class="gsit" id="gTalk" type="button" hidden>TALK</button>
+  <div class="gtalk" id="gconvo" hidden></div>
+  <div class="gtalk" id="greport" hidden></div>
   <div class="garrow" id="gArrow" hidden>!</div>
   <div class="gtalk" id="gtalk" hidden></div>
   <div class="buildbar" id="buildBar" hidden></div>
@@ -426,6 +459,7 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
   <div class="phone" id="phone" hidden><div class="iphone" id="iphone"><span class="ispk"></span><div class="iscreen" id="phoneScreen"></div><button class="ihomebtn" id="phoneHome" type="button" aria-label="Home button"></button></div></div>
   <div class="gmenu" id="gmenu" hidden></div>
   <div class="gfade" id="gfade"></div>
+  <div class="gsleepcap" id="gsleepcap"></div>
 </section>
 <section id="field" hidden aria-label="The field">
   <canvas id="fieldView" aria-label="Your characters wandering around. Tap one."></canvas>
@@ -450,7 +484,7 @@ const DATA = /*__DATA__*/null;
 // ======================================================================
 const DB = {};
 for (const k of Object.keys(DATA)) {
-  if (["palettes", "icons", "intro", "homestead", "wallpapers", "meshes", "visitors"].includes(k)) continue;
+  if (["palettes", "icons", "intro", "homestead", "wallpapers", "meshes", "visitors", "social"].includes(k)) continue;
   const lib = DATA[k];
   DB[k] = { def: lib.default, items: lib.items, index: Object.fromEntries(lib.items.map(i => [i.id, i])) };
 }
@@ -1037,12 +1071,13 @@ Hair.build = (id, head, flip) => {
 // ======================================================================
 // Materials: one matte lighting model shared by face, hair and body
 // ======================================================================
+const DAY_TINT = { value: new THREE.Vector3(1, 1, 1) };  // time-of-day light colour (homestead), shared by every lit material
 const LIGHT = `
-uniform vec3 lightDir;
+uniform vec3 lightDir; uniform vec3 dayTint;
 vec3 shade(vec3 albedo, vec3 n) {
   float ndl = dot(normalize(n), normalize(lightDir));
   float wrap = (ndl + 1.0) * 0.5;           // soft wrap lighting, no specular
-  return albedo * (0.58 + 0.50 * wrap * wrap);
+  return albedo * (0.58 + 0.50 * wrap * wrap) * dayTint;
 }`;
 const LIGHT_DIR = new THREE.Vector3(0.45, 0.65, 0.9);
 const BASIC_VS = `
@@ -1052,7 +1087,7 @@ const matCache = new Map();
 function matte(hexc, useVC = false) {
   const k = hexc + useVC; if (matCache.has(k)) return matCache.get(k);
   const m = new THREE.ShaderMaterial({
-    uniforms: { col: { value: new THREE.Color(hexc) }, useVC: { value: useVC ? 1 : 0 }, lightDir: { value: LIGHT_DIR } },
+    uniforms: { col: { value: new THREE.Color(hexc) }, useVC: { value: useVC ? 1 : 0 }, lightDir: { value: LIGHT_DIR }, dayTint: DAY_TINT },
     vertexShader: BASIC_VS,
     fragmentShader: LIGHT + `uniform vec3 col; uniform float useVC; varying vec3 vN; varying vec3 vC;
       void main() { vec3 n = gl_FrontFacing ? vN : -vN; vec3 a = col * mix(vec3(1.0), vC, useVC); gl_FragColor = vec4(shade(a, n), 1.0); }`,
@@ -1088,7 +1123,7 @@ Cloth.iconURL = (def, isTop, col, col2, skin) => {
 };
 function texturedMat(tex) {
   const k = "tex" + tex.uuid; if (matCache.has(k)) return matCache.get(k);
-  const m = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, lightDir: { value: LIGHT_DIR } },
+  const m = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, lightDir: { value: LIGHT_DIR }, dayTint: DAY_TINT },
     vertexShader: `varying vec3 vN; varying vec2 vUv; void main() { vN = normalize(mat3(modelMatrix) * normal); vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: LIGHT + `uniform sampler2D map; varying vec3 vN; varying vec2 vUv; void main() { gl_FragColor = vec4(shade(texture2D(map, vUv).rgb, vN), 1.0); }` });
   matCache.set(k, m); return m;
@@ -1146,7 +1181,7 @@ Mask.texture = (def, col, holes) => { const k = def.id + col + JSON.stringify(ho
   if (!Mask.texCache.has(k)) { const t = new THREE.CanvasTexture(Mask.canvas(def, col, holes).canvas()); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.flipY = false; Mask.texCache.set(k, t); }
   return Mask.texCache.get(k); };
 Mask.material = tex => { const k = "mask" + tex.uuid; if (matCache.has(k)) return matCache.get(k);
-  const m = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, lightDir: { value: LIGHT_DIR } }, side: THREE.DoubleSide,
+  const m = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, lightDir: { value: LIGHT_DIR }, dayTint: DAY_TINT }, side: THREE.DoubleSide,
     vertexShader: `varying vec3 vN; varying vec2 vUv; void main() { vN = normalize(mat3(modelMatrix) * normal); vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: LIGHT + `uniform sampler2D map; varying vec3 vN; varying vec2 vUv; void main() { vec4 c = texture2D(map, vUv); if (c.a < 0.5) discard; gl_FragColor = vec4(shade(c.rgb, gl_FrontFacing ? vN : -vN), 1.0); }` });
   matCache.set(k, m); return m; };
@@ -1378,7 +1413,7 @@ void main() {
 const FACE_VS = `varying vec3 lp; varying vec3 ln; varying vec3 vN;
 void main() { lp = position; ln = normal; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 function faceMaterial() {
-  const u = { lightDir: { value: LIGHT_DIR } };
+  const u = { lightDir: { value: LIGHT_DIR }, dayTint: DAY_TINT };
   for (const k of ["skin", "browCol", "noseCol", "hairCol", "beardCol"]) u[k] = { value: new THREE.Color() };
   for (const k of ["eyeT", "browT", "noseT", "mouthT", "glassT", "mustT", "beardT", "cheekT", "tatT", "markT", "wrinT"]) u[k] = { value: null };
   for (const k of ["eyeXf", "browXf", "noseXf", "mouthXf", "glassXf", "mustXf", "beardXf", "cheekXf", "moleXf", "tatXf", "markXf", "wrinXf"]) u[k] = { value: new THREE.Vector4() };
@@ -1387,6 +1422,9 @@ function faceMaterial() {
   return new THREE.ShaderMaterial({ uniforms: u, vertexShader: FACE_VS, fragmentShader: FACE_FS });
 }
 
+// Default body proportions: a smaller head on a taller body with real legs
+// (1 = the original chibi build: big head, stubby body).
+const BODY_PROP = { head: .72, leg: 1.9, torso: 1.15, arm: 1.25 };
 // ======================================================================
 // Character: rig hierarchy + builders (ports of BodyBuilder / CharacterBuilder)
 // ======================================================================
@@ -1409,9 +1447,9 @@ class Character {
     this.data = c; for (const m of this.meshes) m.parent.remove(m); this.meshes = [];
     const F = c.features, head = HeadShape.get(F.head.id); this.head = head;
     const hs = 1 + .055 * c.body.height, ws = 1 + .07 * c.body.width, ds = 1 + .08 * (c.body.depth || 0);
-    const leg = .24 * hs, torso = .80 * hs, upper = .30 * hs, fore = .26 * hs, r = this.rig;
+    const B = BODY_PROP, leg = .24 * B.leg * hs, torso = .80 * B.torso * hs, upper = .30 * B.arm * hs, fore = .26 * B.arm * hs, r = this.rig;
     for (const k in r) r[k].rotation.set(0, 0, 0); // never bake idle-animation rotation into the rest pose
-    r.Hips.position.set(0, leg, 0); r.Chest.position.set(0, torso * .55, 0); r.Neck.position.set(0, torso * .45, 0); r.Head.position.set(0, head.H + .16, 0);
+    r.Hips.position.set(0, leg, 0); r.Chest.position.set(0, torso * .55, 0); r.Neck.position.set(0, torso * .45, 0); r.Head.position.set(0, head.H * B.head + .16, 0); r.Head.scale.setScalar(B.head);
     for (const [s, sg] of [["L", 1], ["R", -1]]) {
       r["Shoulder" + s].position.set(sg * .33 * ws * (c.gender === "female" ? .94 : 1), torso * .45 - .11, 0); r["Shoulder" + s].rotation.set(0, 0, sg * .30);
       r["Elbow" + s].position.set(0, -upper, 0); r["Elbow" + s].rotation.set(-.12, 0, 0); r["Hand" + s].position.set(0, -fore, 0);
@@ -1525,7 +1563,7 @@ class Character {
   }
   isAttacking() { return this.atk > 0; }
   setEyes(state) { if (state !== this.eyeState) { this.eyeState = state; if (this.data) this.updateFace(); } }
-  height() { return this.rig.Hips.position.y + this.rig.Chest.position.y + this.rig.Neck.position.y + this.rig.Head.position.y + this.head.H; }
+  height() { return this.rig.Hips.position.y + this.rig.Chest.position.y + this.rig.Neck.position.y + this.rig.Head.position.y + this.head.H * BODY_PROP.head; }
   idle(t) {
     const r = this.rig, b = Math.sin(t * 2.2), add = (n, x, y, z) => r[n].rotation.set(r[n].userData.rest.x + x, r[n].userData.rest.y + y, r[n].userData.rest.z + z);
     r.Hips.position.y = r.Hips.userData.restPos.y + b * .006;
@@ -2309,7 +2347,7 @@ function roundedBoxGeo(sx, sy, sz, r) {
 const satinCache = new Map();
 function satin(hexc) {
   if (satinCache.has(hexc)) return satinCache.get(hexc);
-  const m = new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(hexc) }, lightDir: { value: LIGHT_DIR } },
+  const m = new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(hexc) }, lightDir: { value: LIGHT_DIR }, dayTint: DAY_TINT },
     vertexShader: `varying vec3 vN; varying vec3 vV; void main() { vN = normalize(mat3(modelMatrix) * normal); vec4 wp = modelMatrix * vec4(position, 1.0); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
     fragmentShader: LIGHT + `uniform vec3 col; varying vec3 vN; varying vec3 vV;
       void main() { vec3 n = normalize(gl_FrontFacing ? vN : -vN), l = normalize(lightDir), h = normalize(l + vV);
@@ -2371,7 +2409,7 @@ function vcMat(kind) { // "satin" (furniture), "matte" (buildings, trees), "glow
         vec3 c = shade(vC, n); c *= mix(vec3(.92, .9, .95), vec3(1.06, 1.04, 1.0), n.y * .5 + .5);
         ${kind === "satin" ? "c += vec3(1.0, .97, .9) * pow(max(dot(n, h), 0.0), 28.0) * .2; c += vec3(.9, .95, 1.0) * pow(1.0 - max(dot(n, vV), 0.0), 3.0) * .1;" : ""}
         gl_FragColor = vec4(c, 1.0); }`;
-  return (vcMats[kind] = new THREE.ShaderMaterial({ uniforms: { lightDir: { value: LIGHT_DIR } }, vertexShader: VC_VS, fragmentShader: frag, side: THREE.DoubleSide }));
+  return (vcMats[kind] = new THREE.ShaderMaterial({ uniforms: { lightDir: { value: LIGHT_DIR }, dayTint: DAY_TINT }, vertexShader: VC_VS, fragmentShader: frag, side: THREE.DoubleSide }));
 }
 // ---- particle fire: soft additive sprites that rise, sway, shrink and cool
 // from white-yellow to orange to red before fading out (see def.fire)
@@ -2420,7 +2458,7 @@ function buildParts(parts, mat, fine) { const g = new THREE.Group(); for (const 
 const objSize = (id, rot) => { const s = HS.objects[id].size; return rot % 2 ? [s[1], s[0]] : [s[0], s[1]]; };
 function objectNode(o, mat) {
   const def = HS.objects[o.id], [w, h] = def.size, [ew, eh] = objSize(o.id, o.rot);
-  const outer = new THREE.Group(), inner = hasMesh(o.id) ? meshNode(o.id, "satin", mat) : buildParts(def.parts, mat, !!def.satin);
+  const outer = new THREE.Group(), inner = def.model && hasMesh(def.model) ? meshNode(def.model, "matte", mat) : hasMesh(o.id) ? meshNode(o.id, "satin", mat) : buildParts(def.parts, mat, !!def.satin);
   inner.position.set(-w / 2 * TILE, 0, -h / 2 * TILE); outer.add(inner);
   if (def.fire && !mat) { const f = fireNode(def.fire); inner.add(f); outer.userData.fires = [f]; }
   outer.position.set((o.x + ew / 2) * TILE, 0, (o.z + eh / 2) * TILE); outer.rotation.y = -o.rot * Math.PI / 2;
@@ -2428,7 +2466,7 @@ function objectNode(o, mat) {
 }
 // instanced matte material (trees, stones)
 function instMat(col, perInstance) {
-  return new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(col || "#ffffff") }, lightDir: { value: LIGHT_DIR } },
+  return new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(col || "#ffffff") }, lightDir: { value: LIGHT_DIR }, dayTint: DAY_TINT },
     vertexShader: `varying vec3 vN; varying vec3 vC; void main() { vec4 p = vec4(position, 1.0); vec3 n = normal; vC = vec3(1.0);
       #ifdef USE_INSTANCING
       p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
@@ -2462,17 +2500,17 @@ function buildOutside() {
   const cab = hasMesh("cabin_outside") ? meshNode("cabin_outside", "matte") : buildParts(HS.cabin_outside); cab.position.set(CAB.x * TILE, 0, CAB.z * TILE); A.root.add(cab);
   const door = new THREE.Group(), dmesh = hasMesh("door") ? meshNode("door", "satin") : buildParts(HS.door); door.add(dmesh);
   door.position.set((CAB.x + CAB.door_x - .45) * TILE, 0, (CAB.z + CAB.d + .02) * TILE); A.root.add(door); A.door = door;
-  // trees (instanced per tree part)
-  const kinds = HS.tree_kinds.map(() => []);
-  HS.trees.forEach((t, i) => kinds[t[2]].push({ x: i < HS.inner_trees ? t[0] + .5 : t[0], z: i < HS.inner_trees ? t[1] + .5 : t[1], s: t[3] }));
-  if (hasMesh("tree0")) HS.tree_kinds.forEach((_, k) => meshGeos("tree" + k).forEach(part => {
-    const list = kinds[k], im = new THREE.InstancedMesh(part.geo, vcMat("matte"), list.length), o = new THREE.Object3D();
-    list.forEach((tr, i) => { o.position.set(tr.x * TILE, 0, tr.z * TILE); o.scale.setScalar(tr.s); o.rotation.y = (tr.x * 7.3 + tr.z * 3.1) % 6.28; o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
-    im.frustumCulled = false; A.root.add(im); }));
-  else HS.tree_kinds.forEach((parts, k) => parts.forEach(p => {
-    const list = kinds[k], im = new THREE.InstancedMesh(PartGeo[p.t], instMat(p.col), list.length), proto = partMesh(p), M = new THREE.Matrix4();
-    list.forEach((tr, i) => { const o = new THREE.Object3D(); o.position.set(tr.x * TILE, 0, tr.z * TILE); o.scale.setScalar(tr.s); o.updateMatrix(); proto.updateMatrix(); M.multiplyMatrices(o.matrix, proto.matrix); im.setMatrixAt(i, M); });
-    im.frustumCulled = false; A.root.add(im); }));
+  // trees (instanced per tree part). A.trees keeps where each tree lives in the instanced meshes,
+  // so felled trees can be hidden (Work) and the one being chopped can shake.
+  const kinds = HS.tree_kinds.map(() => []), useMesh = hasMesh("tree0"); A.trees = { ims: [], slot: [], shake: {} };
+  HS.trees.forEach((t, i) => { A.trees.slot[i] = [t[2], kinds[t[2]].length]; kinds[t[2]].push({ i, x: i < HS.inner_trees ? t[0] + .5 : t[0], z: i < HS.inner_trees ? t[1] + .5 : t[1], s: t[3] }); });
+  A.trees.base = (tr, tx = 0, tz = 0) => { const o = new THREE.Object3D(); o.position.set(tr.x * TILE, 0, tr.z * TILE); o.scale.setScalar(tr.s);
+    o.rotation.set(tx, useMesh ? (tr.x * 7.3 + tr.z * 3.1) % 6.28 : 0, tz); o.updateMatrix(); return o.matrix; };
+  A.trees.kinds = kinds;
+  const addIm = (k, geo, mat, proto) => { const list = kinds[k], im = new THREE.InstancedMesh(geo, mat, list.length), M = new THREE.Matrix4();
+    im.userData = { kind: k, proto }; list.forEach((tr, j) => { M.multiplyMatrices(A.trees.base(tr), proto); im.setMatrixAt(j, M); }); im.frustumCulled = false; A.root.add(im); A.trees.ims.push(im); };
+  if (useMesh) HS.tree_kinds.forEach((_, k) => meshGeos("tree" + k).forEach(part => addIm(k, part.geo, vcMat("matte"), new THREE.Matrix4())));
+  else HS.tree_kinds.forEach((parts, k) => parts.forEach(p => { const proto = partMesh(p); proto.updateMatrix(); addIm(k, PartGeo[p.t], instMat(p.col), proto.matrix.clone()); }));
   // flower patches (one tile each), instanced per variant
   if (hasMesh("flowers0")) for (let v = 0; v < 4; v++) { const list = HS.flowers.filter(f => f[2] === v); if (!list.length) continue;
     for (const part of meshGeos("flowers" + v)) { const im = new THREE.InstancedMesh(part.geo, vcMat("matte"), list.length), o = new THREE.Object3D();
@@ -2498,7 +2536,9 @@ function areaBlocked(where, ignore) {
   const b = new Set(), A = Game.scenes[where];
   if (where === "outside") {
     for (let x = CAB.x; x < CAB.x + CAB.w; x++) for (let z = CAB.z; z < CAB.z + CAB.d; z++) b.add(x + "," + z);
-    for (let i = 0; i < HS.inner_trees; i++) b.add(HS.trees[i][0] + "," + HS.trees[i][1]);
+    const felled = new Set((Game.state.work && Game.state.work.felled) || []);
+    for (let i = 0; i < HS.inner_trees; i++) if (!felled.has(i)) b.add(HS.trees[i][0] + "," + HS.trees[i][1]);
+    for (const st of ((Game.state.work && Game.state.work.sites) || [])) if (!WK.projects[st.kind].field) for (const k of Work.siteTiles(st)) b.add(k);
   }
   for (const o of Game.state.placed[where]) { if (o === ignore || HS.objects[o.id].mount || HS.objects[o.id].floor) continue; const [w, h] = objSize(o.id, o.rot); for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) b.add(x + "," + z); }
   return b;
@@ -2519,6 +2559,7 @@ function placeError(o, ignore) {
   }
   const blocked = areaBlocked(Game.where, ignore), res = reservedTiles(Game.where), pt = playerTile();
   for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) {
+    if (Game.where === "outside" && Work.onField(x, z)) return "That's the field.";
     if (blocked.has(x + "," + z)) return "Something is in the way.";
     if (res.some(r => r[0] === x && r[1] === z)) return "Keep the doorway clear.";
     if (pt[0] === x && pt[1] === z) return "You're standing there.";
@@ -2566,6 +2607,7 @@ function enterGame(state, opening) {
   Game.player = { ch, data: d, x: state.pos[0] * TILE, z: state.pos[1] * TILE, dir: state.dir || 0, t: 0, walk: 0, run: 0 }; Game.sit = null;
   setArea(state.where);
   closeBuild(); $("phone").hidden = true; $("gmenu").hidden = true; $("gtalk").hidden = true; Game.peek = false;
+  Clock.ensure(state); Work.ensure(state); Clock.apply(); Work.refreshWorld(); Game.sleep = null; $("greport").hidden = true;
   Game.playStart = performance.now(); Homes.refresh(); { const me = Settlement.find(state.player); if (me && me.bed === undefined) Homes.autoAssign(me); } spawnResidents();
   Game.playStart = performance.now(); Game.lastAuto = performance.now(); Game.fit();
   if (opening) playOpening(); else { Game.busy = false; toast("Welcome back, " + (d.name || "friend") + "!"); }
@@ -2573,12 +2615,12 @@ function enterGame(state, opening) {
 }
 function setArea(where) {
   Game.where = where; const A = Game.scenes[where];
-  A.scene.add(Game.player.ch.root); Game.scene = A.scene;
+  A.scene.add(Game.player.ch.root); Game.scene = A.scene; if (Game.state.day != null) Clock.apply();
   if (Game.build.grid) { Game.build.grid.parent && Game.build.grid.parent.remove(Game.build.grid); Game.build.grid = null; }
 
 }
 function leaveGame() {
-  saveGame(GAUTO_KEY, true); Game.on = false; cancelAnimationFrame(Game.raf); $("game").hidden = true; openField();
+  saveGame(GAUTO_KEY, true); Game.on = false; cancelAnimationFrame(Game.raf); $("game").hidden = true; DAY_TINT.value.set(1, 1, 1); openField();
 }
 
 // ---- renderer, camera and the main loop
@@ -2607,7 +2649,11 @@ function initGameRenderer() {
   $("gGate").onclick = () => openGateTalk();
   $("phoneHome").onclick = () => phoneHome();
   $("phone").addEventListener("click", e => { if (e.target.id === "phone") closePhone(); });
-  addEventListener("keydown", e => { if (Game.on && e.key.toLowerCase() === "e" && !Game.build.ghost) startSit(); });
+  addEventListener("keydown", e => { if (Game.on && e.key.toLowerCase() === "e" && !Game.build.ghost) startSit(); if (Game.on && e.key.toLowerCase() === "z" && !Game.build.ghost) startSleep(); });
+  $("gSleep").onclick = () => startSleep();
+  $("gListen").onclick = () => { Social.listening = Social.nearConvo; drawConvo(); };
+  $("gTalk").onclick = () => openSettlerTalk();
+  $("gDay").onclick = () => toast(Clock.isNight() ? "Night. Sleep in a bed to wake up to a new day." : "Sleep in a bed to pass the time (" + Clock.phaseName().toLowerCase() + " \u2192 " + PHASES[(Game.state.phase + 1) % PHASES.length][1].toLowerCase() + ").");
   $("gPhone").onclick = () => openPhone();
   $("gMenu").onclick = () => openMenu("settings");
 }
@@ -2661,7 +2707,7 @@ function runSit(dt) {
     r.ShoulderL.rotation.set(rest("ShoulderL").x - .55 * lap, 0, rest("ShoulderL").z - .18 * lap);
     r.ShoulderR.rotation.set(rest("ShoulderR").x - .55 * lap, 0, rest("ShoulderR").z + .18 * lap);
     r.Chest.rotation.set(rest("Chest").x + lean, rest("Chest").y, rest("Chest").z); r.Head.rotation.set(rest("Head").x - lean, rest("Head").y, rest("Head").z);
-    r.Hips.position.y = hip;
+    r.Hips.position.y = hip; sitPose(P, lap);
   };
   if (S.phase === "approach") {           // walk to the front of the seat, then turn round
     const dx = s.fx - P.x, dz = s.fz - P.z, d = Math.hypot(dx, dz);
@@ -2669,7 +2715,7 @@ function runSit(dt) {
     else { S.phase = s.kind === "jump" ? "jump" : "lower"; S.t = 0; S.x0 = P.x; S.z0 = P.z; S.d0 = P.dir; }
     return true;
   }
-  const seatedY = s.y - .04 * TILE;
+  const seatedY = s.y - hip * HS.character_scale;
   if (S.phase === "jump" || S.phase === "lower") {
     const dur = S.phase === "jump" ? .55 : .5, u = Math.min(1, S.t / dur), e = easeInOut(u);
     P.x = lerp(S.x0, s.x, e); P.z = lerp(S.z0, s.z, e); P.dir = S.d0 + Math.atan2(Math.sin(s.dir - S.d0), Math.cos(s.dir - S.d0)) * Math.min(1, u * 1.6);
@@ -2704,7 +2750,7 @@ function runSit(dt) {
     P.x = lerp(s.x, s.fx, e); P.z = lerp(s.z, s.fz, e);
     const y = seatedY * (1 - e) + (s.kind === "jump" ? Math.sin(u * Math.PI) * .18 * TILE : 0);
     pose(1 - e, -.06 * (1 - e)); P.ch.root.position.set(P.x, y, P.z); P.ch.root.rotation.y = P.dir;
-    if (u >= 1) { Game.sit = null; P.ch.root.position.y = 0; }
+    if (u >= 1) { Game.sit = null; P.ch.root.position.y = 0; sitPose(P, 0); }
     return true;
   }
   return false;
@@ -2718,25 +2764,35 @@ function runSit(dt) {
 // ======================================================================
 const VIS = DATA.visitors, GATE = { x: 24, w: 3, z: 0 };   // gate tiles x 24-26 on the north wall
 const gameSeconds = () => (Game.state.playTime || 0) + (performance.now() - Game.playStart) / 1000;
-const gameDay = () => 1 + Math.floor(gameSeconds() / 1200);
+const gameDay = () => Clock.day();
 const Visitors = {
   st() { const s = Game.state; if (!s.visitors) s.visitors = { next: gameDay() + 1, current: null, seen: [] }; return s.visitors; },
   line(kind, p) { const D = VIS.dialogue[kind] || {}; for (const t of p.traits) if (D[t]) return D[t]; return D.default || ""; },
+  // everyone (field character or preset) visits once per save, tracked by uid in S.seen
+  fieldVisitor(d) { const tn = (d.traits || []).map(t => t && Traits.def(t) && Traits.def(t).name).filter(Boolean).map(n => n.toLowerCase()), nm = d.name || "A stranger";
+    return { id: null, uid: d.uid, name: nm, traits: (d.traits || []).filter(Boolean), character: d,
+      bio: tn.length ? "Known for being " + tn.slice(0, 3).join(", ") + "." : "Keeps to themselves.", carries: tn.length ? "A worn pack, and a habit of being " + tn[0] : "Only the clothes on their back" }; },
   arrive(id) {
     const S = Visitors.st(); if (S.current) return false;
-    const taken = new Set(Settlement.get().residents.map(r => r.uid));
-    const pool = VIS.presets.filter(p => !taken.has(p.character.uid) && (id ? p.id === id : !S.seen.includes(p.id)));
-    const list = pool.length ? pool : VIS.presets.filter(p => !taken.has(p.character.uid));
+    const taken = new Set(Settlement.get().residents.map(r => r.uid)), me = Game.state.player, seen = new Set(S.seen);
+    const ok = p => p.uid !== me && !taken.has(p.uid) && !seen.has(p.uid) && !(p.id && seen.has(p.id));
+    const presets = VIS.presets.map(p => ({ ...p, uid: p.character.uid })).filter(ok);
+    const field = Pool.pool().map(d => Visitors.fieldVisitor(d)).filter(ok);
+    let list;
+    if (id) list = presets.filter(p => p.id === id).concat(field.filter(p => p.uid === id));
+    else list = field.length && (!presets.length || Math.random() < .7) ? field : presets;
     if (!list.length) return false;
     const p = list[Math.floor(Math.random() * list.length)];
-    S.current = { id: p.id, infected: Math.random() < VIS.infected_chance, asked: false, seen: false }; S.seen.push(p.id);
+    S.current = { uid: p.uid, id: p.id, infected: Math.random() < VIS.infected_chance, asked: false, seen: false }; S.seen.push(p.uid);
     spawnVisitorNPC(); toast("Someone is at the gate!"); return true;
   },
-  preset() { const c = Visitors.st().current; return c && VIS.presets.find(p => p.id === c.id); },
+  preset() { const c = Visitors.st().current; if (!c) return null;
+    if (c.id) { const p = VIS.presets.find(p => p.id === c.id); return p && { ...p, uid: p.character.uid }; }
+    const e = library()[c.uid]; return e ? Visitors.fieldVisitor(validate(e.data)) : null; },
   tick() { const S = Visitors.st(); if (!S.current && gameDay() >= S.next) { Visitors.arrive(); S.next = gameDay() + VIS.visit_every_days[0] + Math.floor(Math.random() * (VIS.visit_every_days[1] - VIS.visit_every_days[0] + 1)); } },
   accept() {
     const p = Visitors.preset(), S = Visitors.st(); if (!p) return;
-    const lib = library(); if (!lib[p.character.uid]) { lib[p.character.uid] = { data: validate(p.character), thumb: "", visitor: p.id }; store.set("cc_library", lib); }
+    if (p.id) { const lib = library(); if (!lib[p.character.uid]) { lib[p.character.uid] = { data: validate(p.character), thumb: "", visitor: p.id }; store.set("cc_library", lib); } }
     Settlement.join(p.character.uid, "Settler", p.name + " was let in at the gate.");
     const r = Settlement.find(p.character.uid); r.infected = S.current.infected; Homes.autoAssign(r);
     Gate.open = true; const npc = Game.visitorNPC; S.current = null; Game.visitorNPC = null;
@@ -2756,9 +2812,11 @@ window.Visitors = Visitors;
 // placed "bed" objects in a home's area (each has a stable oid).
 const Homes = {
   extra: [],
-  list() { return [{ id: "cabin", name: "Cabin", area: "inside" }, ...Homes.extra]; },
+  list() { return [{ id: "cabin", name: "Cabin", area: "inside" }, ...Work.homes(), ...Homes.extra]; },
   add(h) { if (!Homes.extra.some(x => x.id === h.id)) Homes.extra.push(h); },
-  beds(homeId) { const h = Homes.list().find(x => x.id === homeId); if (!h) return []; const placed = Game.state.placed[h.area] || [];
+  beds(homeId) { const h = Homes.list().find(x => x.id === homeId); if (!h) return [];
+    if (h.beds) return Array.from({ length: h.beds }, (_, k) => ({ oid: h.id + "_bed" + (k + 1), label: "Bed " + (k + 1) }));   // built log cabins
+    const placed = Game.state.placed[h.area] || [];
     let n = 0; return placed.filter(o => o.id === "bed").map(o => { if (!o.oid) o.oid = "b" + Math.random().toString(36).slice(2, 8); return { oid: o.oid, label: "Bed " + (++n) }; }); },
   owner(oid) { return Settlement.get().residents.find(r => r.bed === oid); },
   assign(r, homeId) { r.home = homeId; r.bed = null; if (homeId === "none") return; const free = Homes.beds(homeId).find(b => !Homes.owner(b.oid)); if (free) r.bed = free.oid; },
@@ -2769,6 +2827,642 @@ const Homes = {
   describe(r) { const h = Homes.list().find(x => x.id === (r.home || "cabin")); if (r.home === "none") return ["No home", "Sleeps rough"]; const b = Homes.beds(r.home || "cabin").find(x => x.oid === r.bed); return [h ? h.name : "?", b ? b.label : "No bed free"]; },
 };
 window.Homes = Homes;
+
+// ======================================================================
+// Time of day. Sleeping in a bed moves the clock on one step:
+// morning -> midday -> night -> the next morning (HS.time.phases). The light
+// of each part of the day is DAY_LOOK: a tint on every lit material
+// (DAY_TINT), the sky and the ground. The day's work (Work.endOfDay) is
+// counted when you sleep through midday into the night.
+// ======================================================================
+const PHASES = HS.time.phases, RES = HS.resources, WK = HS.work;
+const DAY_LOOK = {
+  morning: { tint: [1.0, .9, .78], sky: "#ffd9b8", ground: "#ffe6cc", inside: [1.0, .94, .86], veil: "radial-gradient(ellipse at 20% 0%, rgba(255,200,140,.18), rgba(255,170,110,.08) 60%, rgba(0,0,0,0))" },
+  midday:  { tint: [1, 1, 1], sky: "#bfe9ff", ground: "#ffffff", inside: [1, 1, 1], veil: "none" },
+  night:   { tint: [.36, .42, .72], sky: "#0c1430", ground: "#4a5a9a", inside: [.72, .62, .66], veil: "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 45%, rgba(4,8,30,.45))" },
+};
+const Clock = {
+  ensure(s) { if (s.day == null) { s.day = 1 + Math.floor((s.playTime || 0) / 1200); s.phase = 0; } return s; },  // older saves: days came from play time
+  ph() { return PHASES[(Game.state && Game.state.phase) || 0]; },
+  day() { return Game.state ? (Game.state.day || 1) : 1; },
+  phaseId() { return Clock.ph()[0]; }, phaseName() { return Clock.ph()[1]; }, time() { return Clock.ph()[2]; },
+  isNight() { return Clock.phaseId() === "night"; },
+  label() { return "Day " + Clock.day() + " \u00B7 " + Clock.phaseName(); },
+  apply() {
+    const L = DAY_LOOK[Clock.phaseId()], A = Game.scenes.outside;
+    DAY_TINT.value.set(...(Game.where === "inside" ? L.inside : L.tint));
+    if (A) { A.scene.background.set(L.sky); A.scene.fog.color.set(L.sky); A.ground.material.color.set(L.ground); }
+    $("gtint").style.background = Game.where === "inside" ? "none" : L.veil;
+    const b = $("gDay"), night = Clock.isNight(); b.classList.toggle("night", night);
+    b.innerHTML = (night ? '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 15 7 7 0 0 1-5-15z" fill="#ffe680" stroke="#c8a020" stroke-width="1.2"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="5" fill="#ffc81a" stroke="#e08a00" stroke-width="1.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="#e8a010" stroke-width="1.8" stroke-linecap="round"/></svg>')
+      + "<span>" + Clock.label() + "</span>";
+  },
+  // one step on; returns the day's work report when the work day ends
+  advance() {
+    const s = Game.state, report = Clock.phaseId() === HS.time.work_ends ? Work.endOfDay() : null;
+    s.phase = (s.phase + 1) % PHASES.length; if (s.phase === 0) s.day++;
+    for (const C of Social.convos.slice()) Social.finish(C);
+    Clock.apply(); Social.newPhase(); return report;
+  },
+};
+window.Clock = Clock;
+
+// ---- sleeping: walk up to a bed indoors and press SLEEP (or Z). You climb
+// in, lie down, the screen fades, the clock moves on, and you get back up.
+function bedSpots() {
+  if (Game.where !== "inside") return [];
+  const blocked = areaBlocked("inside"), [w, h] = HS.objects.bed.size;
+  return Game.state.placed.inside.filter(o => o.id === "bed").map(o => {
+    const [ew, eh] = objSize("bed", o.rot), th = -o.rot * Math.PI / 2;
+    const at = (lx, lz) => { const x = lx - w / 2, z = lz - h / 2; return [(o.x + ew / 2 + x * Math.cos(th) + z * Math.sin(th)) * TILE, (o.z + eh / 2 - x * Math.sin(th) + z * Math.cos(th)) * TILE]; };
+    let side = null; for (const [lx, lz] of [[w + .5, 1.1], [-.5, 1.1], [.5, h + .5]]) { const q = at(lx, lz); if (walkable(q[0], q[1], blocked)) { side = q; break; } }
+    return side && { o, th, at, fx: side[0], fz: side[1] };
+  }).filter(Boolean);
+}
+function nearestBed() { const P = Game.player; let best = null, bd = 1.7 * TILE; for (const b of bedSpots()) { const d = Math.hypot(P.x - b.fx, P.z - b.fz); if (d < bd) { bd = d; best = b; } } return best; }
+function updateSleepButton() {
+  const can = !Game.sleep && !Game.sit && !Game.busy && !Game.build.on && $("phone").hidden && $("gmenu").hidden && $("greport").hidden && nearestBed();
+  $("gSleep").hidden = !can;
+}
+function startSleep() {
+  if (Game.sleep || Game.sit || Game.busy || Game.build.on) return; const b = nearestBed(); if (!b) return;
+  const P = Game.player, Hc = P.ch.height() * HS.character_scale, foot = b.at(.5, Math.min(1.9, .16 + Hc / TILE));
+  Game.busy = true; Game.sleep = { b, phase: "approach", t: 0, lx: foot[0], lz: foot[1], ly: .44 * TILE + .03, zz: [] };
+}
+function zzz(scene) {   // a "z" that floats up and fades out
+  if (!zzz.tex) { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); g.font = "900 54px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.lineWidth = 8; g.strokeStyle = "#2a3a8a"; g.strokeText("z", 32, 34); g.fillStyle = "#ffffff"; g.fillText("z", 32, 34); zzz.tex = new THREE.CanvasTexture(c); }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: zzz.tex, transparent: true, depthWrite: false })); s.scale.setScalar(.22); scene.add(s); return s;
+}
+function runSleep(dt) {
+  const S = Game.sleep; if (!S) return false;
+  const P = Game.player, root = P.ch.root, r = P.ch.rig, b = S.b; S.t += dt; root.rotation.order = "YXZ";
+  const lie = e => { root.position.set(lerp(b.fx, S.lx, e), S.ly * e + Math.sin(e * Math.PI) * .2, lerp(b.fz, S.lz, e)); root.rotation.x = -Math.PI / 2 * e;
+    P.dir = angTo(P.dir, b.th, Math.min(1, e * 2)); root.rotation.y = P.dir; P.x = root.position.x; P.z = root.position.z; };
+  if (S.phase === "approach") {
+    const dx = b.fx - P.x, dz = b.fz - P.z, d = Math.hypot(dx, dz);
+    if (d > .05) { const st = Math.min(d, 3 * dt); P.x += dx / d * st; P.z += dz / d * st; P.dir = angTo(P.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * 14)); animatePlayer(P, dt, true); }
+    else { S.phase = "lie"; S.t = 0; }
+    return true;
+  }
+  if (S.phase === "lie" || S.phase === "rise") {
+    const u = Math.min(1, S.t / .75), e = easeInOut(S.phase === "lie" ? u : 1 - u); animatePlayer(P, 0, false); lie(e);
+    if (u >= 1) { if (S.phase === "lie") { S.phase = "asleep"; S.t = 0; P.ch.setEyes("blink"); sleepThrough(); } else { Game.sleep = null; root.rotation.x = 0; root.position.y = 0; P.x = b.fx; P.z = b.fz; Game.busy = false; } }
+    return true;
+  }
+  // asleep: breathing, eyes shut, z's drifting up
+  lie(1); r.Chest.rotation.x = r.Chest.userData.rest.x + Math.sin(Game.t * 1.6) * .04; P.ch.setEyes("blink");
+  if ((S.zt = (S.zt || 0) - dt) <= 0) { S.zt = .8; const z = zzz(Game.scene), hp = new THREE.Vector3(); r.Head.getWorldPosition(hp); z.position.copy(hp).add(new THREE.Vector3(0, .25, 0)); S.zz.push({ s: z, t: 0, x0: z.position.x }); }
+  S.zz = S.zz.filter(z => { z.t += dt; z.s.position.y += dt * .35; z.s.position.x = z.x0 + Math.sin(z.t * 3) * .08; z.s.material.opacity = 1 - z.t / 2.2; z.s.scale.setScalar(.18 + z.t * .08); if (z.t > 2.2) { z.s.parent && z.s.parent.remove(z.s); return false; } return true; });
+  return true;
+}
+async function sleepThrough() {
+  const S = Game.sleep, wait = ms => new Promise(r => setTimeout(r, ms));
+  await wait(1100); await fade(true, 900);
+  const report = Clock.advance(), cap = $("gsleepcap");
+  cap.innerHTML = (Clock.phaseId() === "morning" ? "Day " + Clock.day() : Clock.phaseName()) + "<small>" + (Clock.phaseId() === "morning" ? "Good morning!" : Clock.time()) + "</small>"; cap.classList.add("show");
+  await wait(1300); cap.classList.remove("show"); for (const z of S.zz) z.s.parent && z.s.parent.remove(z.s); S.zz = [];
+  await fade(false, 900); Game.player.ch.setEyes("open"); S.phase = "rise"; S.t = 0;
+  if (report) showReport(report);
+}
+function showReport(rep) {
+  const box = $("greport"); box.innerHTML = ""; box.hidden = false;
+  const head = el("div", "tkhead"); head.append(el("b", null, "End of day " + rep.day)); box.append(head);
+  const list = el("div", "rplines"); for (const l of rep.lines) list.append(el("div", null, l)); box.append(list);
+  const row = el("div", "tkbtns"); row.append(btn("gold", "OK", "Close", () => { box.hidden = true; }), btn("", "WORK APP", "Open the Work app", () => { box.hidden = true; openPhone(); Phone.app = "work"; drawPhone(); })); box.append(row);
+}
+
+// ======================================================================
+// Work. Settlers (everyone but you) can be given a job in the Work app:
+//   lumber   fells one tree inside the fence per day: 25-75 timber
+//   farm     one step a day on the field: sow, water, water, harvest
+//   build    puts up projects (log cabins) that were paid for in timber
+//   research studies at home (no research system yet)
+//   cook     cooks meals at the campfire from their bill (bread / meat);
+//            meals feed more than their raw ingredients (RES[id].nutrition)
+// Data: HS.work (tools/make_game.py). State: Game.state.work; jobs live in
+// each settler's settlement record (r.job, r.bill, r.tree).
+// ======================================================================
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const Work = {
+  ensure(s) {
+    if (!s.work) { s.work = { felled: [], sites: [], made: 0 };
+      const st = s.storage.settlement; for (const [k, n] of Object.entries(WK.supplies)) st[k] = (st[k] || 0) + n; }
+    const W = s.work;
+    if (W.farm) {   // saves from before fields were built: their field becomes a finished one
+      const L = WK.legacy_farm; W.sites.push({ id: "farm_field_" + (++W.made), kind: "farm_field", name: "Farm field 1", x: L.x, z: L.z, progress: 1, done: true, farm: W.farm }); delete W.farm; }
+    return W;
+  },
+  st() { return Work.ensure(Game.state); },
+  settlers() { return Settlement.get().residents.filter(r => r.uid !== Game.state.player && library()[r.uid]); },
+  name(r) { return (library()[r.uid] || { data: {} }).data.name || "Someone"; },
+  job(id) { return WK.jobs.find(j => j.id === id) || WK.jobs[0]; },
+  jobName(r) { if (!r) return ""; const j = Work.job(r.job || "none"); return j.name + (r.job === "cook" ? " (" + WK.bills[r.bill || "meat"].name.toLowerCase() + ")" : ""); },
+  assign(uid, job) { const r = Settlement.find(uid); if (!r) return; r.job = job; r.tree = null; if (job === "cook" && !r.bill) r.bill = "meat"; },
+  stock(id) { return Game.state.storage.settlement[id] || 0; },
+  add(id, n) { const st = Game.state.storage.settlement; st[id] = (st[id] || 0) + n; if (st[id] <= 0) delete st[id]; },
+  // ---- places
+  fields() { return Work.st().sites.filter(st => st.kind === "farm_field" && st.done); },
+  onField(x, z) { return ((Game.state.work && Game.state.work.sites) || []).some(st => { const [w, d] = WK.projects[st.kind].size; return WK.projects[st.kind].field && x >= st.x && x < st.x + w && z >= st.z && z < st.z + d; }); },
+  treePos(i) { const t = HS.trees[i]; return { x: (t[0] + .5) * TILE, z: (t[1] + .5) * TILE }; },
+  campfire() { const o = Game.state.placed.outside.find(q => q.id === "campfire"); return o && { o, x: (o.x + 1) * TILE, z: (o.z + 1) * TILE }; },
+  siteTiles(st) { const [w, d] = WK.projects[st.kind].size, out = []; for (let x = st.x; x < st.x + w; x++) for (let z = st.z; z < st.z + d; z++) out.push(x + "," + z); return out; },
+  homes() { return ((Game.state && Game.state.work && Game.state.work.sites) || []).filter(st => st.done && WK.projects[st.kind].beds).map(st => ({ id: st.id, name: st.name, beds: WK.projects[st.kind].beds })); },
+  pickTree(r) {
+    const W = Work.st(), felled = new Set(W.felled), claimed = new Set(Work.settlers().filter(q => q !== r && q.job === "lumber" && q.tree != null).map(q => q.tree));
+    const cx = (CAB.x + 1.5) * TILE, cz = (CAB.z + CAB.d + 4) * TILE; let best = null, bd = 1e9;
+    for (let i = 0; i < HS.inner_trees; i++) { if (felled.has(i) || claimed.has(i)) continue; const p = Work.treePos(i), d = Math.hypot(p.x - cx, p.z - cz); if (d < bd) { bd = d; best = i; } }
+    r.tree = best; return best;
+  },
+  canAfford(kind) { return Object.entries(WK.projects[kind].cost).every(([k, n]) => Work.stock(k) >= n); },
+  // from the Work app: pick a spot with the hammer (build mode shows a ghost of the building)
+  beginProject(kind) {
+    if (!Work.canAfford(kind)) { toast("Not enough timber"); return; }
+    closePhone(); if (Game.where !== "outside") { toast("Go outside to mark out a " + WK.projects[kind].name.toLowerCase()); return; }
+    openBuild(); const P = playerTile(), [w, d] = WK.projects[kind].size; startGhost({ id: kind, x: P[0] - Math.floor(w / 2), z: P[1] - d - 1, rot: 0, project: true }, null);
+  },
+  placeProject(o) {
+    const P = WK.projects[o.id]; if (!Work.canAfford(o.id)) { toast("Not enough timber"); return false; }
+    for (const [k, n] of Object.entries(P.cost)) Work.add(k, -n);
+    const W = Work.st(), num = W.sites.filter(st => st.kind === o.id).length + 1;
+    const st = { id: o.id + "_" + (++W.made), kind: o.id, name: P.name + " " + num, x: o.x, z: o.z, progress: 0, done: false };
+    if (P.field) st.farm = { stage: 0, crop: "wheat", next: null, today: [] };
+    W.sites.push(st); Settlement.get().log.push({ day: Clock.day(), text: "Work started on " + st.name.toLowerCase() + "." }); Work.refreshWorld(); toast(st.name + " marked out. Builders will put it up."); return true;
+  },
+  // ---- the day's results (sleeping through midday into the night)
+  endOfDay() {
+    const W = Work.st(), sv = Work.settlers(), lines = [], day = Clock.day(), nm = Work.name, list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+    const felled = new Set(W.felled);
+    for (const r of sv.filter(q => q.job === "lumber")) {
+      if (r.tree == null || felled.has(r.tree)) Work.pickTree(r);
+      if (r.tree == null) { lines.push(nm(r) + " found no trees left inside the fence."); continue; }
+      const n = rnd(WK.timber[0], WK.timber[1]); W.felled.push(r.tree); felled.add(r.tree); Work.add("timber", n); r.tree = null;
+      lines.push(nm(r) + " felled a tree: +" + n + " timber.");
+    }
+    const fields = Work.fields(), farmers = sv.filter(q => q.job === "farm");
+    if (farmers.length && !fields.length) lines.push(list(farmers.map(nm)) + " had no field to work. Build a farm field from the Work app.");
+    if (fields.length) fields.forEach((fd, fi) => { const crew = farmers.filter((q, k) => k % fields.length === fi); if (!crew.length) return;
+      const F = fd.farm, step = WK.farm_steps[F.stage][0], crop = WK.crops[F.crop], who = list(crew.map(nm)), farmers2 = crew;
+      if (step === "harvest") { const n = Math.round(rnd(crop.yield[0], crop.yield[1]) * (1 + .5 * (farmers2.length - 1))); Work.add(F.crop, n); lines.push(who + " harvested " + fd.name.toLowerCase() + ": +" + n + " " + crop.name.toLowerCase() + "."); F.stage = 0; if (F.next) { F.crop = F.next; F.next = null; } }
+      else { F.stage++; lines.push(who + (step === "sow" ? " sowed " + fd.name.toLowerCase() + " with " + crop.name.toLowerCase() + "." : " watered the " + crop.name.toLowerCase() + ".")); }
+      F.today = []; });
+    const builders = sv.filter(q => q.job === "build");
+    if (builders.length) { const site = W.sites.find(st => !st.done), who = list(builders.map(nm));
+      if (!site) lines.push(who + (builders.length > 1 ? " had" : " had") + " nothing to build. Start a project in the Work app.");
+      else { const P = WK.projects[site.kind]; site.progress = Math.min(P.days, site.progress + builders.length);
+        if (site.progress >= P.days) { site.done = true; lines.push(who + " finished " + site.name.toLowerCase() + "!" + (P.beds ? " It has " + P.beds + " beds." : " It's ready to sow.")); Homes.refresh(); }
+        else lines.push(who + " worked on " + site.name.toLowerCase() + " (" + site.progress + "/" + P.days + ")."); } }
+    for (const r of sv.filter(q => q.job === "cook")) {
+      const B = WK.bills[r.bill || "meat"], out = RES[B.makes];
+      if (!Work.campfire()) { lines.push(nm(r) + " had no campfire to cook at."); continue; }
+      let n = B.per_day; for (const [k, q] of Object.entries(B.uses)) n = Math.min(n, Math.floor(Work.stock(k) / q));
+      if (n <= 0) { lines.push(nm(r) + " had nothing to cook (" + Object.entries(B.uses).map(([k, q]) => q + " " + RES[k].name.toLowerCase()).join(", ") + " each)."); continue; }
+      for (const [k, q] of Object.entries(B.uses)) Work.add(k, -q * n); Work.add(B.makes, n);
+      lines.push(nm(r) + " made " + n + " " + out.name.toLowerCase() + " (nutrition " + out.nutrition + " each).");
+    }
+    for (const r of sv.filter(q => q.job === "research")) lines.push(nm(r) + " studied at home. (Research isn't in the game yet.)");
+    Social.endOfDay(lines);
+    if (!lines.length) return null;
+    const S = Settlement.get(); for (const l of lines) S.log.push({ day, text: l });
+    Work.refreshWorld(); return { day, lines };
+  },
+  // ---- what a settler should be doing right now (null = nothing: they wander)
+  task(r, n) {
+    const job = r.job || "none", W = Work.st(), idx = Math.max(0, Work.settlers().filter(q => q.job === job).indexOf(r));
+    if (job === "lumber") {
+      if (r.tree == null || W.felled.includes(r.tree)) Work.pickTree(r); if (r.tree == null) return { idle: "No trees left to fell" };
+      const tp = Work.treePos(r.tree), cx = (CAB.x + 1.5) * TILE, cz = (CAB.z + 2.5) * TILE, a = Math.atan2(cx - tp.x, cz - tp.z), D = .62 * TILE * HS.trees[r.tree][3];
+      return { x: tp.x + Math.sin(a) * D, z: tp.z + Math.cos(a) * D, face: a + Math.PI, anim: "chop", label: "Chopping a tree", tree: r.tree };
+    }
+    if (job === "farm") {
+      const fields = Work.fields(); if (!fields.length) return { idle: "No field to work" };
+      const fd = fields[idx % fields.length], [fw, fdp] = WK.projects.farm_field.size, F = fd.farm, step = WK.farm_steps[F.stage], N = fw * fdp;
+      if (n.fieldId !== fd.id) { n.fieldId = fd.id; n.ft = (idx * 7) % N; n.ftT = 0; }
+      if ((n.ftT = (n.ftT || 0)) > (step[0] === "harvest" ? 6.6 : step[0] === "water" ? 4.2 : 3.2)) { if (!F.today.includes(n.ft)) { F.today.push(n.ft); Work.buildFarm(); } n.ft = (n.ft + 1) % N; n.ftT = 0; }
+      const row = Math.floor(n.ft / fw), col = row % 2 ? fw - 1 - n.ft % fw : n.ft % fw;
+      return { x: (fd.x + col + .5) * TILE, z: (fd.z + row + .05) * TILE, face: 0, anim: step[0], label: step[1] + " the " + WK.crops[F.crop].name.toLowerCase(), farm: true, field: fd };
+    }
+    if (job === "build") {
+      const site = W.sites.find(st => !st.done); if (!site) return { idle: "Waiting for a building project" };
+      const [w, d] = WK.projects[site.kind].size, spots = [[-.6, 1.2, Math.PI / 2], [-.6, 3.6, Math.PI / 2], [w + .6, 1.4, -Math.PI / 2], [w + .6, 3.4, -Math.PI / 2], [.8, d + .6, Math.PI], [2.2, d + .6, Math.PI]];
+      const k = Math.abs(idx * 2 + Math.floor((Game.t + idx * 3) / 9)) % spots.length, sp = spots[k];
+      return { x: (site.x + sp[0]) * TILE, z: (site.z + sp[1]) * TILE, face: sp[2], anim: "hammer", label: "Building " + site.name.toLowerCase(), site };
+    }
+    if (job === "cook") {
+      const cf = Work.campfire(); if (!cf) return { idle: "No campfire to cook at" };
+      const B = WK.bills[r.bill || "meat"]; let have = B.per_day; for (const [k2, q] of Object.entries(B.uses)) have = Math.min(have, Math.floor(Work.stock(k2) / q));
+      if (have <= 0) return { idle: "Nothing to cook (" + B.name.toLowerCase() + ")" };
+      if (r.bill === "bread") { const tb = Work.prepTable(cf); return { x: tb.x + (idx % 2 ? .5 : -.4) * TILE, z: tb.z + .78 * TILE, face: Math.PI, anim: "knead", label: "Baking bread" }; }
+      const a = (idx % 2 ? 1 : -1) * Math.ceil(idx / 2) * .7; return { x: cf.x + Math.sin(a) * 1.45 * TILE, z: cf.z + Math.cos(a) * 1.45 * TILE, face: a + Math.PI, anim: "roast", label: "Cooking meat" };
+    }
+    if (job === "research") {
+      const home = r.home || "cabin"; if (home === "none") return { idle: "No home to study in" };
+      return { hidden: true, label: home === "cabin" ? "Researching in the cabin" : "Researching at home", inCabin: home === "cabin" };
+    }
+    return null;
+  },
+  prepTable(cf) { return { x: cf.x + 2.4 * TILE, z: cf.z + 1.75 * TILE }; },
+  // drives one settler NPC; returns true when their job handled them this frame
+  drive(n, dt) {
+    const r = Settlement.find(n.uid); n.ch.root.visible = true; if (!r) return false;
+    if (!Social.awake(r)) { if (n.convo) Social.finish(n.convo); n.ch.root.visible = false; n.work = null; n.target = null; Props.show(n, null); if (n.bubble) n.bubble.visible = false; const h = r.home || "cabin";
+      r.activity = h === "none" ? "Asleep under the stars" : r.bed ? "Asleep in bed" : "Asleep on the floor (no free bed)"; r.where = h === "cabin" ? "inside" : "home"; return true; }
+    if (n.convo) return Social.drive(n, dt);
+    const day = !Clock.isNight(), T = day && (r.job || "none") !== "none" ? Work.task(r, n) : null;
+    Props.show(n, null);
+    if (!T || T.idle) { r.activity = T ? T.idle : (Clock.isNight() ? (r.job && r.job !== "none" ? "Resting after work" : "Resting by the fire") : ""); r.where = "outside"; n.work = null; return false; }
+    if (T.hidden) { n.ch.root.visible = false; r.activity = T.label; r.where = T.inCabin ? "inside" : "home"; n.work = T; return true; }
+    r.where = "outside"; n.work = T;
+    const dx = T.x - n.x, dz = T.z - n.z, d = Math.hypot(dx, dz);
+    if (d > .12) { n.target = { x: T.x, z: T.z }; npcWalk(n, dt, d > 3 ? 1.9 : 1.4); animateNPC(n, dt, true); r.activity = "On the way: " + T.label.toLowerCase(); n.wt = 0; return true; }
+    n.target = null; n.x = T.x; n.z = T.z; n.dir = angTo(n.dir, T.face, 1 - Math.exp(-dt * 8)); if (T.farm) n.ftT += dt;
+    animateNPC(n, dt, false); Anim.work(n, T, dt); r.activity = T.label; return true;
+  },
+  // ---- the world: stumps, hidden trees, the field, building sites, the bread table
+  refreshWorld() {
+    const A = Game.scenes.outside; if (!A || !A.trees) return; const W = Work.st();
+    const felled = new Set(W.felled);
+    for (let i = 0; i < HS.inner_trees; i++) Work.setTree(i, felled.has(i) ? null : [0, 0]);
+    if (A.work) A.work.parent.remove(A.work); A.work = new THREE.Group(); A.root.add(A.work);
+    const add = (parts, x, z, s = 1, ry = 0) => { const g = buildParts(parts); g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = ry; A.work.add(g); return g; };
+    for (const i of W.felled) { const p = Work.treePos(i), s = HS.trees[i][3]; add([{ t: "rod", a: [0, 0, 0], b: [0, .2, 0], r: .13, col: "#6a4424" }, { t: "ell", c: [0, .2, 0], r: [.12, .015, .12], col: "#e2c08a" }, { t: "ell", c: [0, .2, 0], r: [.06, .017, .06], col: "#c49a62" },
+      { t: "rod", a: [.08, .02, 0], b: [.2, 0, .04], r: .035, col: "#5a3a1e" }, { t: "rod", a: [-.06, .02, .06], b: [-.16, 0, .16], r: .03, col: "#5a3a1e" }], p.x, p.z, s, i); }
+    // building sites: a foundation, walls that rise as the work goes on, a timber pile and scaffold posts
+    for (const st of W.sites) { const P = WK.projects[st.kind], [w, d] = P.size, g = new THREE.Group(); if (P.field) continue; g.position.set(st.x * TILE, 0, st.z * TILE); A.work.add(g);
+      const cab = hasMesh("cabin_outside") ? meshNode("cabin_outside", "matte") : buildParts(HS.cabin_outside);
+      if (st.done) { g.add(cab); const dr = hasMesh("door") ? meshNode("door", "satin") : buildParts(HS.door); dr.position.set((CAB.door_x - .45) * TILE, 0, (CAB.d + .02) * TILE); g.add(dr); continue; }
+      const f = st.progress / P.days; cab.scale.y = Math.max(.1, f * .85 + .05); g.add(cab);
+      g.add(buildParts([{ t: "box", c: [w / 2, .03, d / 2], s: [w + .3, .06, d + .3], col: "#9a948a" }]));
+      for (const [x, z] of [[-.15, -.15], [w + .15, -.15], [-.15, d + .15], [w + .15, d + .15]]) g.add(buildParts([{ t: "rod", a: [x, 0, z], b: [x, 2.3, z], r: .05, col: "#c8a070" }]));
+      g.add(buildParts([{ t: "rod", a: [-.15, 1.4, -.15], b: [w + .15, 1.4, -.15], r: .035, col: "#c8a070" }, { t: "rod", a: [-.15, 1.4, d + .15], b: [w + .15, 1.4, d + .15], r: .035, col: "#c8a070" }]));
+      const pile = buildParts(RES.timber.parts); pile.position.set((w + 1.1) * TILE, 0, (d - .8) * TILE); pile.scale.setScalar(1.6); g.add(pile); }
+    Work.buildFarm();
+    // the bread table next to the campfire (only while someone bakes)
+    const cf = Work.campfire(), baker = cf && Work.settlers().some(q => q.job === "cook" && q.bill === "bread");
+    if (baker) { const tb = Work.prepTable(cf), t = objectNode({ id: "table", x: 0, z: 0, rot: 0 }); t.position.set(tb.x, 0, tb.z); A.work.add(t);
+      const dough = buildParts([{ t: "ell", c: [0, 0, 0], r: [.16, .07, .12], col: "#f2dcae" }, { t: "box", c: [0, -.06, 0], s: [.6, .03, .4], col: "#b88a5a" }]); dough.position.set(tb.x, .52 * TILE, tb.z + .08 * TILE); A.work.add(dough); A.dough = dough.children[0]; }
+    else A.dough = null;
+  },
+  buildFarm() {
+    const A = Game.scenes.outside; if (!A) return; if (A.farm) A.farm.parent.remove(A.farm); A.farm = new THREE.Group(); A.root.add(A.farm);
+    const parts = [];
+    for (const fd of Work.st().sites.filter(st => WK.projects[st.kind].field)) {
+      const [fw, fdp] = WK.projects[fd.kind].size;
+      if (!fd.done) {   // marked out: stakes and string round the plot, a few tiles dug
+        for (const [x, z] of [[0, 0], [fw, 0], [0, fdp], [fw, fdp]]) parts.push({ t: "rod", a: [fd.x + x, 0, fd.z + z], b: [fd.x + x, .45, fd.z + z], r: .03, col: "#c8a070" });
+        for (const [a2, b2] of [[[0, 0], [fw, 0]], [[fw, 0], [fw, fdp]], [[fw, fdp], [0, fdp]], [[0, fdp], [0, 0]]]) parts.push({ t: "rod", a: [fd.x + a2[0], .38, fd.z + a2[1]], b: [fd.x + b2[0], .38, fd.z + b2[1]], r: .008, col: "#f4f0e0" });
+        for (let x = 0; x < Math.max(1, Math.round(fw * (fd.progress + .3) / WK.projects[fd.kind].days)); x++) parts.push({ t: "box", c: [fd.x + x + .5, .02, fd.z + .5], s: [.96, .04, .96], col: "#6e4a2c" });
+        continue;
+      }
+      const S = fd.farm, step = WK.farm_steps[S.stage][0], C = WK.crops[S.crop];
+      for (let i = 0; i < fw * fdp; i++) {
+        const row = Math.floor(i / fw), col = row % 2 ? fw - 1 - i % fw : i % fw, x0 = fd.x + col, z0 = fd.z + row, done = S.today.includes(i);
+        const stage = done && step === "sow" ? 1 : done && step === "harvest" ? 0 : S.stage, wet = done && step === "water";
+        parts.push({ t: "box", c: [x0 + .5, .03, z0 + .5], s: [.96, .06, .96], col: wet ? "#4a2e1a" : "#6e4a2c" });
+        for (const fz of [.28, .72]) parts.push({ t: "box", c: [x0 + .5, .075, z0 + fz], s: [.86, .05, .16], col: wet ? "#40281a" : "#5e3e24" });
+        for (const [fx, fz] of [[.25, .28], [.75, .28], [.25, .72], [.75, .72]]) { const x = x0 + fx + (hashF(i, fx * 9) - .5) * .06, z = z0 + fz;
+          if (stage === 1) parts.push({ t: "ell", c: [x, .11, z], r: [.035, .02, .035], col: "#d8c08a" });
+          if (stage === 2) parts.push({ t: "cone", c: [x, .09, z], r: .05, h: .14, col: "#6ac04a" }, { t: "ell", c: [x + .03, .2, z], r: [.04, .015, .025], col: "#7ad05a" });
+          if (stage === 3 && S.crop === "wheat") for (let k = 0; k < 3; k++) { const ox = (k - 1) * .07; parts.push({ t: "rod", a: [x + ox, .1, z], b: [x + ox * 1.3, .55, z + .02], r: .012, col: C.colors[0] }, { t: "ell", c: [x + ox * 1.3, .6, z + .02], r: [.025, .07, .025], col: C.colors[1] }); }
+          if (stage === 3 && S.crop === "potato") parts.push({ t: "ell", c: [x, .2, z], r: [.15, .12, .14], col: C.colors[0] }, { t: "ell", c: [x + .06, .28, z - .04], r: [.09, .08, .09], col: C.colors[1] }, { t: "ell", c: [x - .04, .33, z + .03], r: [.025, .02, .025], col: "#f4f0f8" });
+          if (stage === 3 && S.crop === "carrot") parts.push({ t: "ell", c: [x, .1, z], r: [.045, .03, .045], col: C.colors[1] }, { t: "cone", c: [x, .1, z], r: .07, h: .3, col: C.colors[0] }, { t: "cone", c: [x + .04, .1, z - .02], r: .04, h: .22, col: "#5ab84a" });
+        }
+      }
+    }
+    if (parts.length) A.farm.add(buildParts(parts));
+  },
+  // hide (m = null) or tilt a tree's instances
+  setTree(i, m) {
+    const A = Game.scenes.outside, T = A.trees, [k, j] = T.slot[i], tr = T.kinds[k][j], M = new THREE.Matrix4();
+    const base = m ? T.base(tr, m[0], m[1]) : new THREE.Matrix4().makeScale(0, 0, 0);
+    for (const im of T.ims) if (im.userData.kind === k) { M.multiplyMatrices(base, im.userData.proto); im.setMatrixAt(j, M); im.instanceMatrix.needsUpdate = true; }
+  },
+  update(dt) {
+    const A = Game.scenes.outside; if (!A || !A.trees) return;
+    for (const [i, sh] of Object.entries(A.trees.shake)) { sh.t -= dt; const a = Math.max(0, sh.t) * Math.sin(sh.t * 40) * .05; Work.setTree(+i, [Math.cos(sh.d) * a, -Math.sin(sh.d) * a]); if (sh.t <= 0) delete A.trees.shake[i]; }
+    FX.update(dt); Social.update(dt); Indoor.update(dt);
+  },
+};
+window.Work = Work;
+
+// ---- props settlers hold while they work (made of the same parts as the furniture,
+// in the character's own units; the hand points down its -y axis, +z is forward)
+const Props = {
+  defs: {
+    axe: [{ t: "rod", a: [0, .05, 0], b: [0, -.72, 0], r: .024, col: "#8a5a30" }, { t: "box", c: [0, -.66, -.08], s: [.035, .13, .15], col: "#8a9098" }, { t: "box", c: [0, -.66, -.165], s: [.025, .17, .03], col: "#dfe4e8" }, { t: "box", c: [0, -.66, .03], s: [.045, .08, .05], col: "#6a7078" }],
+    hammer: [{ t: "rod", a: [0, .04, 0], b: [0, -.34, 0], r: .02, col: "#a87040" }, { t: "box", c: [0, -.34, 0], s: [.06, .065, .17], col: "#5a6068" }],
+    can: [{ t: "rod", a: [0, -.12, 0], b: [0, -.3, 0], r: .1, col: "#4a8ac8" }, { t: "rod", a: [0, -.02, 0], b: [0, -.13, 0], r: .015, col: "#3a6a9a" }, { t: "rod", a: [0, -.26, .08], b: [0, -.14, .3], r: .016, col: "#4a8ac8" }, { t: "ell", c: [0, -.13, .31], r: [.035, .02, .035], col: "#6aaae0" }],
+    bag: [{ t: "ell", c: [0, -.13, 0], r: [.09, .11, .08], col: "#c8a86a" }, { t: "rod", a: [0, -.02, 0], b: [0, -.05, 0], r: .03, col: "#8a6a3a" }],
+    skewer: [{ t: "rod", a: [0, .03, 0], b: [0, -.6, 0], r: .011, col: "#8a6a40" }, { t: "ell", c: [0, -.4, 0], r: [.055, .06, .05], col: "#c8404a" }, { t: "ell", c: [0, -.5, 0], r: [.05, .05, .045], col: "#b8383e" }],
+    basket: [{ t: "rod", a: [0, -.1, 0], b: [0, -.22, 0], r: .1, col: "#b08850" }, { t: "rod", a: [0, -.03, -.09], b: [0, -.1, -.09], r: .01, col: "#8a6a3a" }, { t: "rod", a: [0, -.03, .09], b: [0, -.1, .09], r: .01, col: "#8a6a3a" }, { t: "rod", a: [0, -.03, -.09], b: [0, -.03, .09], r: .01, col: "#8a6a3a" }],
+    wheat: [{ t: "rod", a: [0, -.02, 0], b: [0, -.3, .05], r: .02, col: "#d8b24a" }, { t: "ell", c: [0, -.32, .06], r: [.04, .07, .04], col: "#f0cc5a" }],
+    potato: [{ t: "ell", c: [0, -.07, .02], r: [.06, .045, .05], col: "#b8864a" }],
+    carrot: [{ t: "cone", c: [0, -.02, .02], r: .035, h: .2, col: "#f07a1a" }, { t: "ell", c: [0, .19, .02], r: [.03, .05, .03], col: "#3aa040" }],
+  },
+  scale: { axe: 1.8, hammer: 2.0, can: 1.8, skewer: 1.7, bag: 1.8, basket: 1.8 },   // chunky, so they read on big-headed settlers
+  hand: { axe: "HandR", hammer: "HandR", can: "HandR", bag: "HandL", skewer: "HandR", basket: "HandL", wheat: "HandR", potato: "HandR", carrot: "HandR" },
+  make(n) {
+    n.props = {}; for (const [k, parts] of Object.entries(Props.defs)) { const g = new THREE.Group();
+      for (const p of parts) { const m = partMesh(p); m.position.divideScalar(TILE); m.scale.divideScalar(TILE); g.add(m); }
+      if (k === "carrot") g.children.forEach(c => { c.position.y = -c.position.y; c.rotation.x = Math.PI; });
+      if (k === "can") { const tip = new THREE.Object3D(); tip.position.set(0, -.13, .33); g.add(tip); g.userData.tip = tip; }
+      g.scale.setScalar(Props.scale[k] || 1.7); g.visible = false; n.ch.rig[Props.hand[k]].add(g); n.props[k] = g; }
+  },
+  show(n, list) { if (!n.props) { if (!list) return; Props.make(n); } for (const [k, g] of Object.entries(n.props)) g.visible = !!(list && list.includes(k)); },
+};
+
+// ---- little particles: wood chips, seeds, water, dust, flour, embers, smoke
+const FX = {
+  list: [], geo: new THREE.SphereGeometry(1, 6, 5), box: new THREE.BoxGeometry(1, 1, 1),
+  K: { chips: { col: "#d8b080", n: 5, size: .035, up: 1.6, spread: 1.6, g: 6, life: .9, box: 1 }, seeds: { col: "#e8d8a0", n: 6, size: .02, up: .8, spread: .6, g: 5, life: .9 },
+       water: { col: "#7ac8ff", n: 2, size: .022, up: 0, spread: .15, g: 7, life: .6 }, dust: { col: "#d8c8a8", n: 3, size: .06, up: .3, spread: .5, g: -.2, life: 1.1, puff: 1 },
+       flour: { col: "#ffffff", n: 3, size: .045, up: .4, spread: .4, g: -.3, life: 1, puff: 1 }, ember: { col: "#ffb040", n: 2, size: .02, up: 1.2, spread: .4, g: -.4, life: 1.2, glow: 1 },
+       smoke: { col: "#b8b8c0", n: 1, size: .07, up: .45, spread: .15, g: -.15, life: 1.8, puff: 1 }, dirt: { col: "#6e4a2c", n: 4, size: .03, up: 1.1, spread: .9, g: 6, life: .7, box: 1 } },
+  spawn(scene, pos, kind, dir) {
+    const K = FX.K[kind], tint = K.glow ? new THREE.Color(1, 1, 1) : new THREE.Color(DAY_TINT.value.x, DAY_TINT.value.y, DAY_TINT.value.z);
+    for (let i = 0; i < K.n; i++) { const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(K.col).multiply(tint), transparent: true, depthWrite: false }), m = new THREE.Mesh(K.box ? FX.box : FX.geo, mat);
+      m.position.copy(pos); m.scale.setScalar(K.size * (.6 + Math.random() * .8)); scene.add(m);
+      const v = new THREE.Vector3((Math.random() - .5) * K.spread, K.up * (.4 + Math.random() * .8), (Math.random() - .5) * K.spread); if (dir) v.add(dir);
+      FX.list.push({ m, v, t: 0, K, s0: m.scale.x, spin: (Math.random() - .5) * 12 }); }
+  },
+  update(dt) {
+    FX.list = FX.list.filter(p => { p.t += dt; const u = p.t / p.K.life; p.v.y -= p.K.g * dt; p.m.position.addScaledVector(p.v, dt);
+      if (p.m.position.y < .01 && p.K.g > 0) { p.m.position.y = .01; p.v.set(0, 0, 0); }
+      if (p.K.box) p.m.rotation.x += p.spin * dt; p.m.scale.setScalar(p.s0 * (p.K.puff ? 1 + u * 2.2 : 1)); p.m.material.opacity = 1 - Math.max(0, u - .4) / .6;
+      if (u >= 1) { p.m.parent && p.m.parent.remove(p.m); p.m.material.dispose(); return false; } return true; });
+  },
+};
+
+// ---- work animations (on top of the standing pose). Each one is a loop;
+// the moments of impact throw particles and shake trees.
+const Anim = {
+  work(n, T, dt) {
+    const r = n.ch.rig, R = k => r[k].userData.rest, set = (k, x, y = 0, z = 0) => r[k].rotation.set(R(k).x + x, R(k).y + y, R(k).z + z);
+    n.wt = (n.wt || 0) + dt; const t = n.wt, scene = Game.scenes.outside.scene, crossed = (len, at) => { const a = ((t - dt) % len) / len, b = (t % len) / len; return t > dt && (b < a ? (a < at || b >= at) : (a < at && b >= at)); };
+    const wpos = (o, off) => { const v = new THREE.Vector3(...(off || [0, 0, 0])); return o.localToWorld(v); }, fwd = new THREE.Vector3(Math.sin(n.dir), 0, Math.cos(n.dir));
+    const hip = r.Hips.userData.restPos.y;
+    if (T.anim === "chop") { Props.show(n, ["axe"]); const L = 1.5, u = (t % L) / L; let a, lean;
+      if (u < .55) { const e = easeInOut(u / .55); a = lerp(-.7, -2.85, e); lean = lerp(.05, -.12, e); }           // wind up over the shoulder
+      else if (u < .66) { const e = ((u - .55) / .11) ** 2; a = lerp(-2.85, -1.15, e); lean = lerp(-.12, .32, e); } // swing
+      else { const e = easeInOut((u - .66) / .34); a = lerp(-1.15, -.7, e); lean = lerp(.32, .05, e); }         // pull the axe out
+      set("ShoulderL", a + .1, 0, -.45); set("ShoulderR", a, 0, .35); set("ElbowL", -.35); set("ElbowR", -.2); set("Chest", lean, -.15); set("Head", -lean * .6 + .08);
+      if (crossed(L, .66)) { const tp = Work.treePos(T.tree); FX.spawn(scene, new THREE.Vector3(tp.x - fwd.x * .12, .35, tp.z - fwd.z * .12), "chips", fwd.clone().multiplyScalar(-1.2));
+        Game.scenes.outside.trees.shake[T.tree] = { t: .45, d: n.dir }; }
+    }
+    if (T.anim === "sow") { Props.show(n, ["bag"]); const L = 1.7, u = (t % L) / L, e = Math.sin(u * Math.PI * 2);
+      set("ShoulderL", -.55, 0, -.1); set("ElbowL", -1.0); set("ShoulderR", -.9 - .55 * e, 0, .25 + .35 * Math.max(0, e)); set("ElbowR", -.35); set("Chest", .12, -.18 * e); set("Head", .15, .1 * e);
+      if (crossed(L, .2)) FX.spawn(scene, wpos(r.HandR), "seeds", fwd.clone().multiplyScalar(.9).add(new THREE.Vector3(-fwd.z, 0, fwd.x).multiplyScalar(.5)));
+    }
+    if (T.anim === "water") { Props.show(n, ["can"]); const s2 = Math.sin(t * 1.3);
+      set("ShoulderR", -.75 + s2 * .08, 0, .12); set("ElbowR", -.35); set("HandR", -.75 - .2 * (s2 * .5 + .5)); set("ShoulderL", -.1, 0, -.05); set("Chest", .16, .08 * s2); set("Head", .22, -.05 * s2);
+      if ((n.fxT = (n.fxT || 0) - dt) <= 0) { n.fxT = .07; FX.spawn(scene, wpos(n.props.can.userData.tip), "water", fwd.clone().multiplyScalar(.25)); }
+    }
+    if (T.anim === "harvest") { const crop = T.field.farm.crop, L = 2.2, u = (t % L) / L, reach = u < .45 ? easeInOut(u / .45) : u < .65 ? 1 - easeInOut((u - .45) / .2) * .9 : .1 * (1 - (u - .65) / .35);
+      Props.show(n, u > .45 && u < .8 ? ["basket", crop] : ["basket"]);
+      set("Chest", .25 + .45 * reach); set("Head", .1 - .15 * reach); set("ShoulderR", -.3 - 1.0 * reach - (u > .45 && u < .8 ? .6 : 0), 0, .15); set("ElbowR", -.3 - (u > .5 && u < .8 ? .8 : 0)); set("ShoulderL", -.25, 0, -.18); set("ElbowL", -.6);
+      r.Hips.position.y = hip - .03 * reach;
+      if (crossed(L, .47)) FX.spawn(scene, wpos(r.HandR), "dirt");
+    }
+    if (T.anim === "hammer") { Props.show(n, ["hammer"]); const L = .7, u = (t % L) / L, a = u < .6 ? lerp(-.9, -2.2, easeInOut(u / .6)) : lerp(-2.2, -.9, ((u - .6) / .4) ** 2);
+      set("ShoulderR", a, 0, .15); set("ElbowR", -.55 + (u < .6 ? -.3 : 0)); set("ShoulderL", -1.15, 0, -.2); set("ElbowL", -.35); set("Chest", .2, -.08); set("Head", .12);
+      if (crossed(L, .98)) { FX.spawn(scene, wpos(n.props.hammer, [0, -.34, 0]), "dust"); if (Math.random() < .3) FX.spawn(scene, wpos(n.props.hammer, [0, -.34, 0]), "chips"); }
+    }
+    if (T.anim === "roast") { Props.show(n, ["skewer"]); const s2 = Math.sin(t * .9);
+      set("ShoulderR", -1.05 + s2 * .05, 0, .2); set("ElbowR", -.15); r.HandR.rotation.y = R("HandR").y + t * 2.4; set("ShoulderL", -.35, 0, -.25); set("ElbowL", -.9); set("Chest", .1); set("Head", .15, .1 * s2);
+      const meat = n.props.skewer.children[1], k = clamp(.25 + (t % 40) / 40, 0, 1); meat.material = matte(toHex(lerpC(hex("#c8404a"), hex("#7a3a1a"), k)));
+      if ((n.fxT = (n.fxT || 0) - dt) <= 0) { n.fxT = .35 + Math.random() * .4; FX.spawn(scene, wpos(n.props.skewer, [0, -.45, 0]), Math.random() < .6 ? "smoke" : "ember"); }
+    }
+    if (T.anim === "knead") { const L = .9, u = (t % L) / L, pL = Math.max(0, Math.sin(u * Math.PI * 2)), pR = Math.max(0, -Math.sin(u * Math.PI * 2));
+      set("ShoulderL", -.75 + pL * .25, 0, -.25); set("ShoulderR", -.75 + pR * .25, 0, .25); set("ElbowL", -.55 + pL * .3); set("ElbowR", -.55 + pR * .3); set("Chest", .35 + (pL + pR) * .06); set("Head", .1);
+      const A = Game.scenes.outside; if (A.dough) A.dough.scale.set(.16 * TILE * (1 + (pL + pR) * .12), .07 * TILE * (1 - (pL + pR) * .25), .12 * TILE);
+      if (crossed(L, .25) && Math.random() < .5) FX.spawn(scene, wpos(r.HandL), "flour");
+    }
+  },
+};
+
+// ======================================================================
+// Social life. Settlers are awake in the morning and at midday and sleep at
+// night (night owls the other way round: they sleep through the morning and
+// are up at midday and at night). Awake settlers in the same place drift
+// together and talk; you can walk up and LISTEN. What they say moves their
+// relationships (-100..100, r.relations) and, between settlers who fancy each
+// other, love (r.love, 0..100). Crushes may ask you to pass on a love
+// message (a mission); sometimes they leave a note themselves. Two settlers
+// who both love each other become partners (r.partner). Sharing a home helps.
+// Lines and rules: data/game/social.json (tools/make_social.py).
+// ======================================================================
+const SOC = DATA.social, SL = SOC.lines;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const Social = {
+  convos: [], listening: null,
+  traits(uid) { return ((library()[uid] || {}).data || {}).traits || []; },
+  has(uid, t) { return Social.traits(uid).includes(t); },
+  gender(uid) { return ((library()[uid] || {}).data || {}).gender; },
+  awake(r) { const ph = Clock.phaseId(); return Social.has(r.uid, "trait_nightowl") ? ph !== "morning" : ph !== "night"; },
+  rel(a, b) { const r = Settlement.find(a); return (r && r.relations[b]) || 0; },
+  love(a, b) { const r = Settlement.find(a); return (r && r.love && r.love[b]) || 0; },
+  addLove(a, b, d) { const r = Settlement.find(a); if (!r) return; r.love = r.love || {}; r.love[b] = clamp((r.love[b] || 0) + d, 0, 100); },
+  attracted(a, b) { if (a === b || Social.has(a, "trait_ace")) return false; const same = Social.gender(a) === Social.gender(b);
+    return Social.has(a, "trait_bi") ? true : Social.has(a, "trait_gay") ? same : !same; },
+  compat(a, b) { const A = Social.traits(a), B = Social.traits(b); let v = 0;
+    for (const [x, y, m] of SOC.pairs) { if (y === "*") { if (A.includes(x)) v += m; if (B.includes(x)) v += m; } else if ((A.includes(x) && B.includes(y)) || (A.includes(y) && B.includes(x))) v += m; }
+    for (const t of A) if (t && B.includes(t)) v += SOC.same_trait; return v; },
+  bestFriend(uid) { const r = Settlement.find(uid); if (!r) return null; let best = null, bv = SOC.friend - 1; for (const [u, v] of Object.entries(r.relations)) if (v > bv && library()[u] && Settlement.find(u)) { bv = v; best = u; } return best; },
+  enemy(uid) { const r = Settlement.find(uid); if (!r) return null; let w = null, wv = SOC.enemy + 1; for (const [u, v] of Object.entries(r.relations)) if (v < wv && library()[u] && Settlement.find(u)) { wv = v; w = u; } return w; },
+  crush(uid) { const r = Settlement.find(uid); if (!r || !r.love) return null; let best = null, bv = SOC.crush - 1; for (const [u, v] of Object.entries(r.love)) if (v > bv && Settlement.find(u) && u !== r.partner) { bv = v; best = u; } return best; },
+  // relationship label from a's side, for the profile
+  label(a, b) { const v = Social.rel(a, b), r = Settlement.find(a); if (r && r.partner === b) return "Partner"; if (Social.love(a, b) >= SOC.crush) return "In love";
+    return v >= SOC.best_friend ? "Best of friends" : v >= SOC.friend ? "Friend" : v <= SOC.enemy * 2.5 ? "Enemy" : v <= SOC.enemy ? "Dislikes" : "Neutral"; },
+  checkPartner(a, b) {
+    const A = Settlement.find(a), B = Settlement.find(b); if (!A || !B || A.partner || B.partner) return;
+    if (Social.love(a, b) >= SOC.partner && Social.love(b, a) >= SOC.partner && Social.attracted(a, b) && Social.attracted(b, a)) {
+      A.partner = b; B.partner = a; const t = Work.name(A) + " and " + Work.name(B) + " are together now!"; Settlement.get().log.push({ day: Clock.day(), text: t }); toast(t); }
+  },
+  // ---- a line is a list of pieces: plain text or a name (coloured by how the speaker feels about them)
+  line(tpl, a, b, c) { const out = []; tpl.split(/(\{[abc]\})/).forEach(s => { if (s === "{a}") out.push({ n: a }); else if (s === "{b}") out.push({ n: b }); else if (s === "{c}") out.push({ n: c }); else if (s) out.push({ t: s }); }); return out; },
+  script(a, b) {
+    const L = [], say = (who, tpl, c) => L.push({ who, parts: Social.line(tpl, who ? b : a, who ? a : b, c), mood: "talk" }), others = Settlement.get().residents.map(r => r.uid).filter(u => u !== a && u !== b && library()[u]);
+    say(0, pick(SL.greet)); say(1, pick(SL.greet_back));
+    const fx = { delta: 0 }, A = Settlement.find(a), topic = (who) => {
+      const s = who ? b : a, l = who ? a : b, sr = Settlement.find(s);
+      if (sr.partner === l && Math.random() < .5) { say(who, pick(SL.partner)); L[L.length - 1].mood = "heart"; say(1 - who, pick(SL.partner_reply)); L[L.length - 1].mood = "heart"; fx.delta += 3; return; }
+      if (Social.love(s, l) >= 25 && Math.random() < .6) { say(who, pick(SL.flirt)); L[L.length - 1].mood = "heart";
+        const yes = Social.attracted(l, s) && (Social.love(l, s) >= 15 || Social.rel(l, s) >= 30); say(1 - who, pick(yes ? SL.flirt_yes : SL.flirt_no)); L[L.length - 1].mood = yes ? "heart" : "talk";
+        fx.flirt = fx.flirt || []; fx.flirt.push([s, l, yes]); return; }
+      const roll = Math.random();
+      if (others.length && roll < .45) { const c = pick(others), v = Social.rel(s, c), kind = v >= 10 ? "good" : v <= -10 ? "bad" : "neutral";
+        say(who, pick(SL[kind]), c); L[L.length - 1].mood = kind === "good" ? "heart" : kind === "bad" ? "angry" : "talk";
+        const lv = Social.rel(l, c), agree = kind === "neutral" ? true : (kind === "good") === (lv >= 0);
+        say(1 - who, kind === "bad" && agree ? pick(SL.agree_bad) : pick(agree ? SL.agree : SL.disagree), c);
+        fx.delta += agree ? 3 : -3; if (kind === "bad" && lv >= SOC.friend) fx.slight = [l, s];
+        if (Social.has(l, "trait_gossip") && kind !== "neutral") fx.gossip = [l, c, kind === "good" ? 2 : -2]; return; }
+      if (roll < .72) { const mine = Social.traits(s).flatMap(t => SL.lore_by_trait[t] || []); say(who, pick(mine.length && Math.random() < .6 ? mine : SL.lore)); L[L.length - 1].mood = "lore"; say(1 - who, pick(SL.lore_reply)); return; }
+      const mine = Social.traits(s).flatMap(t => SL.small_by_trait[t] || []); say(who, pick(mine.length && Math.random() < .5 ? mine : SL.small)); say(1 - who, pick(SL.small_reply));
+    };
+    topic(0); topic(1); say(0, pick(SL.bye));
+    return { lines: L, fx };
+  },
+  start(na, nb) {
+    const mx = (na.x + nb.x) / 2, mz = (na.z + nb.z) / 2, ang = Math.atan2(nb.x - na.x, nb.z - na.z), D = .42 * TILE, sc = Social.script(na.uid, nb.uid);
+    const C = { a: na, b: nb, lines: sc.lines, fx: sc.fx, i: -1, t: 0, spots: [{ x: mx - Math.sin(ang) * D, z: mz - Math.cos(ang) * D, face: ang }, { x: mx + Math.sin(ang) * D, z: mz + Math.cos(ang) * D, face: ang + Math.PI }], x: mx, z: mz };
+    na.convo = C; nb.convo = C; Social.convos.push(C); return C;
+  },
+  finish(C) {
+    const a = C.a.uid, b = C.b.uid, f = C.fx, A = Settlement.find(a), B = Settlement.find(b);
+    if (A && B) {
+      Settlement.relate(a, b, Math.round(Social.compat(a, b) * .5 + rnd(-2, 5) + f.delta + (A.home && A.home === B.home && A.home !== "none" ? 2 : 0)));
+      if (f.slight) { const r = Settlement.find(f.slight[0]); r.relations[f.slight[1]] = clamp((r.relations[f.slight[1]] || 0) - 3, -100, 100); }
+      if (f.gossip) { const r = Settlement.find(f.gossip[0]); r.relations[f.gossip[1]] = clamp((r.relations[f.gossip[1]] || 0) + f.gossip[2], -100, 100); }
+      for (const [x, y] of [[a, b], [b, a]]) if (Social.attracted(x, y) && Social.rel(x, y) >= 10) Social.addLove(x, y, rnd(2, 6) + (Social.has(y, "trait_charming") || Social.has(y, "trait_gorgeous") ? 3 : 0) + (Social.has(x, "trait_romantic") ? 3 : 0));
+      for (const [s, l, yes] of (f.flirt || [])) { if (yes) Social.addLove(l, s, 6); else Social.addLove(s, l, -4); }
+      Social.checkPartner(a, b);
+    }
+    for (const n of [C.a, C.b]) { n.convo = null; n.talkT = rnd(SOC.talk_every[0], SOC.talk_every[1]); if (n.bubble) n.bubble.visible = false; }
+    Social.convos = Social.convos.filter(x => x !== C); if (Social.listening === C) drawConvo(true);
+  },
+  // called by Work.drive for a settler who is in a conversation
+  drive(n, dt) {
+    const C = n.convo, k = C.a === n ? 0 : 1, sp = C.spots[k], d = Math.hypot(sp.x - n.x, sp.z - n.z), r = Settlement.find(n.uid);
+    Props.show(n, null); r.activity = "Talking with " + Work.name(Settlement.find(k ? C.a.uid : C.b.uid) || { uid: "" }); r.where = "outside";
+    if (d > .12) { n.target = { x: sp.x, z: sp.z }; npcWalk(n, dt, 1.5); animateNPC(n, dt, true); return true; }
+    n.target = null; n.x = sp.x; n.z = sp.z; n.dir = angTo(n.dir, sp.face, 1 - Math.exp(-dt * 8)); animateNPC(n, dt, false);
+    const other = k ? C.a : C.b, there = Math.hypot(C.spots[1 - k].x - other.x, C.spots[1 - k].z - other.z) < .15;
+    if (k === 0 && there) { C.t -= dt; if (C.t <= 0) { C.i++; C.t = SOC.line_seconds; if (C.i >= C.lines.length) { Social.finish(C); return true; } if (Social.listening === C) drawConvo(); } }
+    // talking: the speaker gestures, the listener nods
+    const cur = C.lines[C.i], speaking = cur && cur.who === k, rr = n.ch.rig, R = q => rr[q].userData.rest, t = Game.t + k * 1.3;
+    if (cur) { if (speaking) { rr.ShoulderR.rotation.set(R("ShoulderR").x - .7 - Math.sin(t * 5) * .25, 0, R("ShoulderR").z + .25); rr.ElbowR.rotation.x = R("ElbowR").x - .8; rr.Head.rotation.y = R("Head").y + Math.sin(t * 3) * .12; }
+      else rr.Head.rotation.x = R("Head").x + Math.max(0, Math.sin(t * 4)) * .12; }
+    Social.bubble(n, cur && speaking ? cur.mood : null);
+    return true;
+  },
+  bubble(n, mood) {
+    if (!mood) { if (n.bubble) n.bubble.visible = false; return; }
+    if (!n.bubble) { n.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false })); n.bubble.scale.setScalar(.36); n.bubble.renderOrder = 5; Game.scenes.outside.scene.add(n.bubble); }
+    n.bubble.material.map = bubbleTex(mood); n.bubble.visible = true; const hp = new THREE.Vector3(); n.ch.rig.Head.getWorldPosition(hp); n.bubble.position.set(hp.x, hp.y + .55, hp.z);
+  },
+  update(dt) {
+    const out = Game.npcs.filter(n => n.uid && !n.walkIn && n.ch.root.visible && Settlement.find(n.uid) && Social.awake(Settlement.find(n.uid)));
+    for (const n of out) {
+      if (n.convo) continue; if (n.talkT == null) n.talkT = rnd(4, SOC.talk_every[1]);
+      if ((n.talkT -= dt) > 0) continue; n.talkT = rnd(SOC.talk_every[0], SOC.talk_every[1]);
+      if (n.work && Math.random() < .55) continue;   // busy working
+      const r = Settlement.find(n.uid), cands = out.filter(m => m !== n && !m.convo && Math.hypot(m.x - n.x, m.z - n.z) < 14 * TILE);
+      if (!cands.length) continue;
+      const w = cands.map(m => { const q = Settlement.find(m.uid); return 1 + (q.home && q.home === r.home && r.home !== "none" ? 3 : 0) + Math.max(0, Social.rel(n.uid, m.uid)) / 25 + Social.love(n.uid, m.uid) / 20 + (r.partner === m.uid ? 3 : 0); });
+      let x = Math.random() * w.reduce((s2, v) => s2 + v, 0), m = cands[0]; for (let i = 0; i < cands.length; i++) { x -= w[i]; if (x <= 0) { m = cands[i]; break; } }
+      Social.start(n, m);
+    }
+    // the heart over settlers who want you to pass on a message
+    for (const n of Game.npcs) { const r = n.uid && Settlement.find(n.uid), want = r && r.ask && n.ch.root.visible && !n.convo;
+      if (want && !n.heart) { n.heart = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTex("ask"), transparent: true, depthTest: false })); n.heart.scale.setScalar(.34); n.heart.renderOrder = 5; Game.scenes.outside.scene.add(n.heart); }
+      if (n.heart) { n.heart.visible = !!want; if (want) { const hp = new THREE.Vector3(); n.ch.rig.Head.getWorldPosition(hp); n.heart.position.set(hp.x, hp.y + .55 + Math.sin(Game.t * 3) * .05, hp.z); } } }
+    // HUD: LISTEN near a conversation, TALK near someone with a request or a message waiting for them
+    const P = Game.player, free = Game.where === "outside" && !Game.busy && !Game.build.on && !Game.sit && $("phone").hidden && $("gtalk").hidden;
+    const near = free && Social.convos.find(C => C.i >= 0 && Math.hypot(P.x - C.x, P.z - C.z) < 2.6 * TILE);
+    $("gListen").hidden = !near || Social.listening === near; Social.nearConvo = near;
+    const tn = free && Game.npcs.find(n => n.uid && n.ch.root.visible && !n.convo && Math.hypot(P.x - n.x, P.z - n.z) < 1.5 * TILE && (Settlement.find(n.uid).ask || Social.messageFor(n.uid)));
+    $("gTalk").hidden = !tn || !$("gconvo").hidden; Social.talkTo = tn;
+    if (Social.listening && Social.listening.i >= 0 && Math.hypot(P.x - Social.listening.x, P.z - Social.listening.z) > 5 * TILE) { $("gconvo").hidden = true; Social.listening = null; }
+  },
+  messageFor(uid) { const me = Settlement.find(Game.state.player); return me && me.missions.active.find(m => m.kind === "love" && m.to === uid); },
+  // each new part of the day: crushes may ask you to pass on a message
+  newPhase() { for (const r of Work.settlers()) { if (r.ask || !Social.awake(r)) continue; const c = Social.crush(r.uid); if (!c || r.partner === c || Social.messageFor(c)) continue; if (Math.random() < SOC.ask_chance) r.ask = { to: c, msg: pick(SL.message), line: pick(SL.ask) }; } },
+  // end of each day: housemates bond; some crushes leave a note on their own
+  endOfDay(lines) {
+    const sv = Work.settlers();
+    for (let i = 0; i < sv.length; i++) for (let j = i + 1; j < sv.length; j++) { const a = sv[i], b = sv[j]; if (!a.home || a.home !== b.home || a.home === "none") continue;
+      Settlement.relate(a.uid, b.uid, SOC.housemates_daily); for (const [x, y] of [[a.uid, b.uid], [b.uid, a.uid]]) if (Social.attracted(x, y)) Social.addLove(x, y, SOC.housemates_love); }
+    for (const r of sv) { const c = Social.crush(r.uid); if (!c || r.ask || r.partner === c || Math.random() >= SOC.note_chance) continue;
+      const res = Social.deliver(r.uid, c); lines.push(Work.name(r) + " left a love note for " + Work.name(Settlement.find(c)) + (res ? ". They liked it!" : ". It wasn't returned.")); }
+  },
+  // a love message reaches its target; returns whether it was welcome
+  deliver(from, to) {
+    const yes = Social.attracted(to, from) && Social.rel(to, from) >= 0 && (Social.love(to, from) >= 10 || Social.rel(to, from) >= 25 || Math.random() < .35);
+    if (yes) { Social.addLove(to, from, 25); Social.addLove(from, to, 10); Settlement.relate(from, to, 8); } else { Social.addLove(from, to, -15); Settlement.relate(from, to, -2); }
+    Social.checkPartner(from, to); return yes;
+  },
+};
+window.Social = Social;
+function bubbleTex(kind) {
+  bubbleTex.c = bubbleTex.c || {}; if (bubbleTex.c[kind]) return bubbleTex.c[kind];
+  const c = document.createElement("canvas"); c.width = c.height = 96; const g = c.getContext("2d");
+  const heart = (x, y, s, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x, y + s * .35); g.bezierCurveTo(x, y, x - s * .5, y, x - s * .5, y + s * .35); g.bezierCurveTo(x - s * .5, y + s * .65, x, y + s * .8, x, y + s); g.bezierCurveTo(x, y + s * .8, x + s * .5, y + s * .65, x + s * .5, y + s * .35); g.bezierCurveTo(x + s * .5, y, x, y, x, y + s * .35); g.fill(); };
+  if (kind === "ask") { heart(48, 14, 70, "#ff5a8a"); g.lineWidth = 4; g.strokeStyle = "#fff"; g.stroke(); g.fillStyle = "#fff"; g.font = "900 38px sans-serif"; g.textAlign = "center"; g.fillText("!", 48, 62); }
+  else { g.fillStyle = kind === "angry" ? "#5a5a6a" : "#ffffff"; g.strokeStyle = kind === "angry" ? "#2a2a3a" : "#3a6a9a"; g.lineWidth = 4;
+    g.beginPath(); g.ellipse(48, 40, 40, 30, 0, 0, Math.PI * 2); g.moveTo(30, 62); g.lineTo(22, 86); g.lineTo(46, 68); g.fill(); g.stroke();
+    if (kind === "heart") heart(48, 20, 38, "#ff4a7a");
+    else if (kind === "angry") { g.strokeStyle = "#ffd23a"; g.lineWidth = 6; g.beginPath(); g.moveTo(52, 16); g.lineTo(40, 42); g.lineTo(56, 40); g.lineTo(44, 66); g.stroke(); }
+    else { g.fillStyle = kind === "lore" ? "#7a4ac8" : "#3a6a9a"; g.font = "900 40px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(kind === "lore" ? "?" : "…", 48, kind === "lore" ? 42 : 34); } }
+  return (bubbleTex.c[kind] = new THREE.CanvasTexture(c));
+}
+// a line of a conversation as DOM: names in blue (speaker likes them) or red (doesn't)
+function convoLine(L, C) {
+  const speaker = L.who ? C.b.uid : C.a.uid, row = el("div", "cvline"); row.append(el("b", "cvwho", Work.name(Settlement.find(speaker) || { uid: speaker }) + ": "));
+  for (const p of L.parts) { if (p.t) { row.append(p.t); continue; } const v = Social.rel(speaker, p.n), nm = el("span", "cvname" + (v >= 10 ? " good" : v <= -10 ? " bad" : ""), Work.name(Settlement.find(p.n) || { uid: p.n })); nm.title = Social.label(speaker, p.n); row.append(nm); }
+  return row;
+}
+function drawConvo(ended) {
+  const C = Social.listening, box = $("gconvo"); if (!C) return; box.hidden = false; box.innerHTML = "";
+  const head = el("div", "tkhead"); head.append(el("b", null, "Listening in: " + Work.name(Settlement.find(C.a.uid)) + " & " + Work.name(Settlement.find(C.b.uid)))); box.append(head);
+  const list = el("div", "rplines"); for (let i = 0; i <= Math.min(C.i, C.lines.length - 1); i++) list.append(convoLine(C.lines[i], C)); if (ended) list.append(el("div", "muted", "They've stopped talking.")); box.append(list); list.scrollTop = 1e6;
+  box.append(el("div", "tkinfo", "Blue names: the speaker likes them. Red: they don't."));
+  const row = el("div", "tkbtns"); row.append(btn("", "STOP LISTENING", "Stop listening", () => { box.hidden = true; Social.listening = null; })); box.append(row);
+}
+// TALK: take on (or hand over) a love message
+function openSettlerTalk() {
+  const n = Social.talkTo; if (!n) return; const r = Settlement.find(n.uid), box = $("gtalk"), me = Settlement.find(Game.state.player); box.hidden = false; box.innerHTML = "";
+  const head = el("div", "tkhead"); head.append(el("b", null, Work.name(r))); box.append(head); const row = el("div", "tkbtns");
+  const m = Social.messageFor(n.uid);
+  if (m) { const ok = Social.deliver(m.from, n.uid), from = Settlement.find(m.from);
+    box.append(el("div", "tkinfo", "You pass on " + Work.name(from) + "'s message: “" + m.msg + "”"));
+    box.append(el("div", "tkline", "“" + pick(ok ? SL.deliver_yes : SL.deliver_no).replace(/\{a\}/g, Work.name(from)) + "”"));
+    Settlement.finishMission(Game.state.player, m.id, true); Settlement.get().log.push({ day: Clock.day(), text: "You gave " + Work.name(r) + " a love message from " + Work.name(from) + (ok ? ". It went well." : ". It didn't go well.") });
+    row.append(btn("gold", "OK", "Close", () => { box.hidden = true; }));
+  } else if (r.ask) { const to = Settlement.find(r.ask.to);
+    box.append(el("div", "tkline", "“" + r.ask.line.replace(/\{b\}/g, Work.name(to)) + "”"), el("div", "tkinfo", "The message: “" + r.ask.msg + "”"));
+    row.append(btn("gold", "I'll tell them", "Take the message", () => { Settlement.addMission(Game.state.player, { id: "love_" + r.uid + "_" + Date.now(), kind: "love", from: r.uid, to: r.ask.to, msg: r.ask.msg, title: "Give " + Work.name(to) + " a love message from " + Work.name(r) }); r.ask = null; box.hidden = true; toast("Find " + Work.name(to) + " and tell them"); }),
+      btn("", "Not now", "Say no", () => { r.ask = null; box.hidden = true; }));
+  }
+  box.append(row);
+}
+
+// ---- inside the cabin: settlers researching at a chair, and settlers asleep in their beds
+const Indoor = {
+  npcs: {},
+  lieAt(n, o) {   // lie a character down in a bed object (head on the pillow)
+    const [w, h] = HS.objects.bed.size, [ew, eh] = objSize("bed", o.rot), th = -o.rot * Math.PI / 2, Hc = n.ch.height() * HS.character_scale, lz = Math.min(1.9, .16 + Hc / TILE);
+    const x = .5 - w / 2, z = lz - h / 2, root = n.ch.root; root.rotation.order = "YXZ";
+    root.position.set((o.x + ew / 2 + x * Math.cos(th) + z * Math.sin(th)) * TILE, .44 * TILE + .03, (o.z + eh / 2 - x * Math.sin(th) + z * Math.cos(th)) * TILE); root.rotation.set(-Math.PI / 2, th, 0);
+  },
+  update(dt) {
+    const want = {};
+    for (const r of Work.settlers()) { if ((r.home || "cabin") !== "cabin") continue;
+      if (!Social.awake(r)) { const bed = Game.state.placed.inside.find(o => o.id === "bed" && o.oid === r.bed); if (bed) want[r.uid] = { mode: "sleep", bed }; }
+      else if (r.job === "research" && !Clock.isNight()) want[r.uid] = { mode: "research" }; }
+    for (const uid of Object.keys(Indoor.npcs)) if (!want[uid]) { const n = Indoor.npcs[uid]; n.ch.root.parent && n.ch.root.parent.remove(n.ch.root); delete Indoor.npcs[uid]; }
+    const seats = seatSpots("inside").filter(s => s.kind !== "jump"); let k = 0;
+    for (const [uid, W2] of Object.entries(want)) {
+      let n = Indoor.npcs[uid]; if (!n) { const ch = new Character(); ch.apply(validate(library()[uid].data)); ch.root.scale.setScalar(HS.character_scale); Game.scenes.inside.scene.add(ch.root);
+        n = Indoor.npcs[uid] = { ch, uid, x: 0, z: 0, dir: 0, t: Math.random() * 9, walk: 0, run: 0, wt: 0 }; }
+      n.mode = W2.mode; animatePlayer(n, dt, false); const rr = n.ch.rig, R = q => rr[q].userData.rest, set = (q, x, y = 0, z = 0) => rr[q].rotation.set(R(q).x + x, R(q).y + y, R(q).z + z);
+      if (n.book) n.book.visible = W2.mode === "research";
+      if (W2.mode === "sleep") { Indoor.lieAt(n, W2.bed); n.ch.setEyes("blink"); rr.Chest.rotation.x = R("Chest").x + Math.sin(Game.t * 1.4 + k) * .04; k++; continue; }
+      if (!n.book) { const book = new THREE.Group(), page = matte("#f6f0e0"), cov = matte("#7a2a2a");
+        for (const s of [-1, 1]) { const c = new THREE.Mesh(PartGeo.box, cov); c.scale.set(.2, .012, .26); c.position.set(s * .1, 0, 0); c.rotation.z = -s * .18; book.add(c);
+          const pg = new THREE.Mesh(PartGeo.box, page); pg.scale.set(.18, .02, .24); pg.position.set(s * .095, .014, 0); pg.rotation.z = -s * .18; book.add(pg); }
+        const leaf = new THREE.Mesh(PartGeo.box, page); leaf.scale.set(.17, .006, .23); leaf.position.set(.085, .03, 0); const hinge = new THREE.Group(); hinge.add(leaf); book.add(hinge); n.leaf = hinge;
+        book.position.set(0, .12, .42); book.rotation.x = -1.0; rr.Chest.add(book); n.book = book; }
+      const s = seats[k++ % Math.max(1, seats.length)], root = n.ch.root; root.rotation.order = "XYZ"; root.rotation.x = 0;
+      sitPose(n, 1); root.position.set(s ? s.x : 2 * TILE, s ? s.y - rr.Hips.userData.restPos.y * HS.character_scale : 0, s ? s.z : 4 * TILE); root.rotation.y = s ? s.dir : Math.PI; n.wt += dt;
+      const turn = (n.wt % 6) / 6, flip = turn > .85 ? (turn - .85) / .15 : 0, nod = Math.sin(n.wt * 1.1) * .05;
+      set("ShoulderL", -1.05, 0, -.4); set("ShoulderR", -1.05 - (flip ? Math.sin(flip * Math.PI) * .35 : 0), 0, .4 + (flip ? Math.sin(flip * Math.PI) * .2 : 0)); set("ElbowL", -1.0); set("ElbowR", -1.0);
+      set("Chest", .14); set("Head", .32 + nod, Math.sin(n.wt * .5) * .12); n.leaf.rotation.z = flip * Math.PI;
+    }
+  },
+};
+// seated: legs out in front (the hips fold), so taller bodies sit on the seat instead of standing on it
+function sitPose(n, lap) { const r = n.ch.rig; r.Hips.rotation.x = r.Hips.userData.rest.x - Math.PI / 2 * lap; r.Spine.rotation.x = r.Spine.userData.rest.x + Math.PI / 2 * lap; }
 
 // ---- residents walking around the settlement (everyone except you)
 function makeNPC(data, x, z) { const ch = new Character(); ch.apply(validate(data)); ch.root.scale.setScalar(HS.character_scale); Game.scenes.outside.scene.add(ch.root);
@@ -2791,9 +3485,11 @@ function updateNPCs(dt) {
   for (const n of Game.npcs) {
     let moving = false;
     if (n.walkIn) { moving = npcWalk(n, dt, 1.8); if (!moving) n.walkIn = false; }
+    else if (Work.drive(n, dt)) continue;   // at work (moves and animates them itself)
     else if (n.target) { moving = npcWalk(n, dt, 1.5); }
     else if ((n.wait -= dt) <= 0) {   // wander near the campfire, avoiding things in the way
-      for (let k = 0; k < 8; k++) { const tx = (CAB.x + 1.5 + (Math.random() - .5) * 16) * TILE, tz = (CAB.z + CAB.d + 2 + Math.random() * 9) * TILE;
+      const night = Clock.isNight(), spread = night ? 7 : 16, deep = night ? 4 : 9;   // at night they stay near the fire
+      for (let k = 0; k < 8; k++) { const tx = (CAB.x + 1.5 + (Math.random() - .5) * spread) * TILE, tz = (CAB.z + CAB.d + 2 + Math.random() * deep) * TILE;
         if (walkable(tx, tz, blocked)) { n.target = { x: tx, z: tz }; break; } }
       n.wait = 2 + Math.random() * 5;
     }
@@ -2860,7 +3556,7 @@ function gameFrame(now) {
   let moving = Math.hypot(mx, mz) > .08;
   // seated: any movement input stands you up first
   if (Game.sit && Game.sit.phase === "seated" && moving) { Game.sit = { ...Game.sit, phase: "stand", t: 0 }; }
-  const sitting = runSit(dt); if (sitting) moving = false;
+  const sitting = runSit(dt) || runSleep(dt); if (sitting) moving = false;
   // run with Shift, or by pushing the stick right to its edge
   const running = moving && (Game.keys.shift || Math.hypot(Game.joy.x, Game.joy.y) > .92);
   if (moving) {
@@ -2874,9 +3570,9 @@ function gameFrame(now) {
     }
   }
   if (!sitting) animatePlayer(P, dt, moving || !!(Game.opening && Game.opening.walking), running);
-  updateSitButton();
+  updateSitButton(); updateSleepButton();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
-  Visitors.tick(); updateNPCs(dt); updateGateArrow();
+  Visitors.tick(); updateNPCs(dt); Work.update(dt); updateGateArrow();
   $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on);
   if (Game.opening) runOpening(dt); else if (!Game.peek) followCamera(dt);
   // timed autosave
@@ -2894,6 +3590,7 @@ function animatePlayer(P, dt, moving, running) {
   r.Head.rotation.set(rest("Head").x - lean - .06, rest("Head").y + Math.sin(Game.t * .7) * .1 * (1 - amt), rest("Head").z + Math.sin(ph) * .04 * rn);
   r.ShoulderL.rotation.set(rest("ShoulderL").x + Math.sin(ph) * swing, 0, rest("ShoulderL").z + .25 * rn);
   r.ShoulderR.rotation.set(rest("ShoulderR").x - Math.sin(ph) * swing, 0, rest("ShoulderR").z - .25 * rn);
+  for (const k of ["ElbowL", "ElbowR", "HandL", "HandR", "Hips", "Spine"]) r[k].rotation.copy(rest(k));
   ch.animate(Game.t, dt, Game.scene);
   if (Math.random() < dt * .35) { ch.setEyes("blink"); setTimeout(() => ch.setEyes("open"), 110); }
 }
@@ -2960,13 +3657,14 @@ function closeBuild() {
   if (B.grid) { B.grid.parent && B.grid.parent.remove(B.grid); B.grid = null; }
   if (B.selBox) { B.selBox.parent && B.selBox.parent.remove(B.selBox); B.selBox = null; }
 }
-function storageList() { const out = []; for (const where of ["house", "settlement"]) for (const [id, n] of Object.entries(Game.state.storage[where])) if (n > 0) out.push({ id, n, where }); return out; }
+function storageList() { const out = []; for (const where of ["house", "settlement"]) for (const [id, n] of Object.entries(Game.state.storage[where])) if (n > 0 && HS.objects[id]) out.push({ id, n, where }); return out; }
 function fillBuildBar() {
   const bar = $("buildBar"), B = Game.build; bar.innerHTML = "";
   if (B.ghost) {
     const def = HS.objects[B.ghost.o.id];
     bar.append(el("span", "bname", def.name), el("span", "bmsg", B.ghost.err || "Tap a square (or use the arrow keys)."));
-    if (!def.mount) bar.append(btn("", "ROTATE", "Rotate (R)", rotateGhost));
+    if (def.project) bar.append(el("span", "bmsg", "Costs " + Object.entries(WK.projects[B.ghost.o.id].cost).map(([k, n]) => n + " " + RES[k].name.toLowerCase()).join(", ") + "."));
+    if (!def.mount && !def.project) bar.append(btn("", "ROTATE", "Rotate (R)", rotateGhost));
     const pl = btn("gold", "PLACE", "Place (Enter)", placeGhost); pl.disabled = !!B.ghost.err; bar.append(pl, btn("", "CANCEL", "Cancel", cancelGhost)); return;
   }
   if (B.sel) {
@@ -3004,10 +3702,11 @@ function updateGhost() {
   pad.rotation.x = -Math.PI / 2; pad.position.set((g.o.x + w / 2) * TILE, .03, (g.o.z + h / 2) * TILE); const grp = new THREE.Group(); grp.add(g.node, pad); g.node = grp; A.scene.add(grp);
   fillBuildBar();
 }
-function rotateGhost() { const g = Game.build.ghost; if (!g || HS.objects[g.o.id].mount) return; g.o.rot = (g.o.rot + 1) % 4; updateGhost(); }
+function rotateGhost() { const g = Game.build.ghost; if (!g || HS.objects[g.o.id].mount || HS.objects[g.o.id].project) return; g.o.rot = (g.o.rot + 1) % 4; updateGhost(); }
 function placeGhost() {
   const B = Game.build, g = B.ghost; if (!g || g.err) return;
   const o = { id: g.o.id, x: g.o.x, z: g.o.z, rot: g.o.rot };
+  if (HS.objects[o.id].project) { Game.scenes[Game.where].scene.remove(g.node); B.ghost = null; Work.placeProject(o); fillBuildBar(); return; }
   if (!g.original) { const st = Game.state.storage[g.o.from]; st[o.id] = (st[o.id] || 1) - 1; if (st[o.id] <= 0) delete st[o.id]; }
   Game.state.placed[Game.where].push(o); Game.scenes[Game.where].scene.remove(g.node); B.ghost = null; afterBuildChange();
 }
@@ -3040,7 +3739,7 @@ function gameTap(e) {
 // ======================================================================
 const Settlement = {
   listeners: [],
-  day() { return 1 + Math.floor(((Game.state && Game.state.playTime) || 0) / 1200); },  // a day is 20 minutes of play
+  day() { return Clock.day(); },  // days pass by sleeping (see Clock)
   ensure(state) {
     if (state.settlement) return state.settlement;
     const e = library()[state.player], nm = e ? e.data.name || "Someone" : "Someone";
@@ -3055,7 +3754,7 @@ const Settlement = {
     const S = Settlement.get(); if (Settlement.find(uid) || !library()[uid]) return false;
     const day = Settlement.day(), nm = library()[uid].data.name || "Someone";
     S.residents.push(Settlement.record(uid, role, day)); S.log.push({ day, text: note || nm + " moved into the settlement." }); S.unseen.push(uid);
-    toast(nm + " moved into your settlement!"); Settlement.listeners.forEach(f => f("join", uid)); if (!$("phone").hidden) drawPhone(); return true;
+    toast(nm + " joined your settlers!"); Settlement.listeners.forEach(f => f("join", uid)); if (!$("phone").hidden) drawPhone(); return true;
   },
   leave(uid, note) {
     const S = Settlement.get(), r = Settlement.find(uid); if (!r || r.role === "Founder") return false;
@@ -3075,10 +3774,12 @@ const Settlement = {
       if (Game.build.on) act = "Building";
       return { place, act };
     }
-    return { place: r.where === "inside" ? "In the cabin" : "Out in the settlement", act: r.activity || "Getting on with things" };
+    return { place: r.where === "inside" ? "In the cabin" : r.where === "home" ? "At home" : "Out in the settlement", act: r.activity || "Getting on with things" };
   },
 };
 window.Settlement = Settlement;
+Settlement.listeners.push((ev, uid) => { if (ev !== "join" || typeof Social === "undefined") return;   // first impressions come from traits
+  for (const r of Settlement.get().residents) if (r.uid !== uid && r.uid !== Game.state.player) Settlement.relate(uid, r.uid, Social.compat(uid, r.uid)); });
 
 // big portrait of a character's head, rendered once with the 3D character
 const portraitCache = {};
@@ -3089,7 +3790,7 @@ function characterPortrait(uid) {
   const ch = new Character(); ch.apply(validate(e.data)); const sc = new THREE.Scene(); sc.add(ch.root); ch.root.updateMatrixWorld(true);
   const hp = new THREE.Vector3(); ch.rig.Head.getWorldPosition(hp);
   const cam = new THREE.PerspectiveCamera(30, 1, .01, 50); cam.position.set(hp.x + .25, hp.y + .1, hp.z + 5.2); cam.lookAt(hp.x, hp.y - .12, hp.z);
-  Game.portR.render(sc, cam); return (portraitCache[key] = Game.portR.domElement.toDataURL());
+  const dt0 = DAY_TINT.value.clone(); DAY_TINT.value.set(1, 1, 1); Game.portR.render(sc, cam); DAY_TINT.value.copy(dt0); return (portraitCache[key] = Game.portR.domElement.toDataURL());
 }
 
 // ======================================================================
@@ -3104,6 +3805,7 @@ function closePhone() { $("phone").hidden = true; }
 function phoneHome() { if (Phone.app) { Phone.app = null; drawPhone(); } else closePhone(); }
 const APPS = [
   { id: "oral", name: "Oral", icon: () => ICON_SVG.oral, bg: "linear-gradient(#ffb44a, #ff7a14)" },
+  { id: "work", name: "Work", icon: () => ICON_SVG.axe, bg: "linear-gradient(#ffd27a, #d8781e)" },
   { id: "inventory", name: "Inventory", icon: () => ICON_SVG.box, bg: "linear-gradient(#8ed06a, #3a9a2a)" },
   { id: "settings", name: "Settings", icon: () => ICON_SVG.gear, bg: "linear-gradient(#b8c0c8, #6a7480)" },
 ];
@@ -3116,7 +3818,7 @@ function appIcon(a, small) {
 function drawPhone() {
   const scr = $("phoneScreen"), body = $("iphone"); scr.innerHTML = "";
   body.classList.toggle("land", Phone.app === "oral"); // Oral turns the phone sideways, like early iPhone apps did
-  const sb = el("div", "istatus"); sb.append(el("span", "icarrier", "\u25AE\u25AE\u25AE\u25AE TouchAble"), el("span", "itime", "12:00"), el("span", "ibatt", "")); scr.append(sb);
+  const sb = el("div", "istatus"); sb.append(el("span", "icarrier", "\u25AE\u25AE\u25AE\u25AE TouchAble"), el("span", "itime", Clock.time()), el("span", "ibatt", "")); scr.append(sb);
   if (!Phone.app) {
     const home = el("div", "ihomescreen"); home.style.backgroundImage = "url(" + DATA.wallpapers[Game.settings.wallpaper || "meadow"] + ")";
     const grid = el("div", "igrid"); APPS.forEach(a => grid.append(appIcon(a)));
@@ -3125,8 +3827,9 @@ function drawPhone() {
   }
   if (Phone.app === "oral") { drawOral(scr); return; }
   const nav = el("div", "inav"), back = el("button", "iback", "Home"); back.type = "button"; back.onclick = phoneHome;
-  nav.append(back, el("span", "ititle", Phone.app === "settings" ? "Settings" : "Inventory"), el("span", "inavsp")); scr.append(nav);
+  nav.append(back, el("span", "ititle", { settings: "Settings", work: "Work", inventory: "Inventory" }[Phone.app]), el("span", "inavsp")); scr.append(nav);
   const pane = el("div", "ipane"); scr.append(pane);
+  if (Phone.app === "work") { drawWork(pane); return; }
   if (Phone.app === "settings") {
     pane.append(el("div", "igrouphd", "Wallpaper"));
     const grid = el("div", "iwalls");
@@ -3135,18 +3838,84 @@ function drawPhone() {
       b.append(el("span", null, name)); b.onclick = () => { Game.settings.wallpaper = id; store.set(GSET_KEY, Game.settings); drawPhone(); }; grid.append(b); }
     pane.append(grid);
     pane.append(el("div", "igrouphd", "About"));
-    const g = el("div", "igroup"); for (const [k, v] of [["Name", "TouchAble"], ["Carrier", "TouchAble"], ["Time", "12:00"]]) { const r = el("div", "irow"); r.append(el("span", null, k), el("span", "irowv", v)); g.append(r); } pane.append(g);
+    const g = el("div", "igroup"); for (const [k, v] of [["Name", "TouchAble"], ["Carrier", "TouchAble"], ["Time", Clock.time() + "  (" + Clock.label() + ")"]]) { const r = el("div", "irow"); r.append(el("span", null, k), el("span", "irowv", v)); g.append(r); } pane.append(g);
     return;
   }
   const seg = el("div", "iseg"); for (const [k, lab] of [["house", "House"], ["settlement", "Settlement"]]) { const b = el("button", Phone.store === k ? "on" : "", lab); b.type = "button"; b.onclick = () => { Phone.store = k; drawPhone(); }; seg.append(b); } pane.append(seg);
   const seg2 = el("div", "iseg"); for (const [k, lab] of HS.tabs) { const b = el("button", Phone.tab === k ? "on" : "", lab.charAt(0) + lab.slice(1).toLowerCase()); b.type = "button"; b.onclick = () => { Phone.tab = k; drawPhone(); }; seg2.append(b); } pane.append(seg2);
-  const st = Game.state.storage[Phone.store], rows = Object.entries(st).filter(([id, n]) => n > 0 && HS.objects[id] && HS.objects[id].tab === Phone.tab);
+  const st = Game.state.storage[Phone.store], rows = Object.entries(st).filter(([id, n]) => { const d = HS.objects[id] || RES[id]; return n > 0 && d && d.tab === Phone.tab; });
   const g = el("div", "igroup");
   if (!rows.length) g.append(el("div", "irow iempty", "Nothing in " + (Phone.store === "house" ? "the house" : "the settlement") + " storage here yet."));
-  for (const [id, n] of rows) { const r = el("div", "irow"), im = el("img"); im.src = objectThumb(id); im.alt = ""; r.append(im, el("span", "irowname", HS.objects[id].name), el("span", "irowv", "\u00D7" + n)); g.append(r); }
+  for (const [id, n] of rows) { const r = el("div", "irow"), im = el("img"), R2 = RES[id]; im.src = R2 ? resThumb(id) : objectThumb(id); im.alt = "";
+    const nm = el("span", "irowname", (HS.objects[id] || R2).name); if (R2 && R2.nutrition) nm.append(el("small", "inutri", (R2.meal ? "Meal \u00B7 " : "") + "nutrition " + R2.nutrition));
+    r.append(im, nm, el("span", "irowv", "\u00D7" + n)); g.append(r); }
   pane.append(g);
 }
 
+
+// ---- the Work app: give settlers jobs, pick the crop and the cook's bill, start buildings
+function drawWork(pane) {
+  const W = Work.st(), sv = Work.settlers();
+  pane.append(el("div", "igrouphd", Clock.label()));
+  pane.append(el("div", "inote", "Settlers work in the morning and at midday. The day's work is counted when you sleep through midday into the night."));
+  pane.append(el("div", "igrouphd", "Settlers"));
+  const g = el("div", "igroup");
+  if (!sv.length) g.append(el("div", "irow iempty", "No settlers yet. Let visitors in at the gate."));
+  for (const r of sv) {
+    const row = el("div", "iwork"), im = el("img"); im.src = characterPortrait(r.uid); im.alt = "";
+    const info = el("div", "iwinfo"); info.append(el("b", null, Work.name(r)), el("span", null, Work.job(r.job || "none").desc), el("span", null, Settlement.status(r).act));
+    const sels = el("div", "iwsel"), js = el("select"); js.setAttribute("aria-label", "Job for " + Work.name(r));
+    for (const j of WK.jobs) { const o = el("option", null, j.name); o.value = j.id; if ((r.job || "none") === j.id) o.selected = true; js.append(o); }
+    js.onchange = () => { Work.assign(r.uid, js.value); Work.refreshWorld(); drawPhone(); }; sels.append(js);
+    const hs = el("select"); hs.setAttribute("aria-label", "Home for " + Work.name(r));
+    for (const h of [...Homes.list(), { id: "none", name: "No home" }]) { const o = el("option", null, "\u2302 " + h.name); o.value = h.id; if ((r.home || "cabin") === h.id) o.selected = true; hs.append(o); }
+    hs.onchange = () => { Homes.assign(r, hs.value); if (hs.value !== "none" && !r.bed) toast("No free bed there"); drawPhone(); }; sels.append(hs);
+    if (r.job === "cook") { const bs = el("select"); bs.setAttribute("aria-label", "Bill for " + Work.name(r));
+      for (const [id, B] of Object.entries(WK.bills)) { const o = el("option", null, B.name); o.value = id; if ((r.bill || "meat") === id) o.selected = true; bs.append(o); }
+      bs.onchange = () => { r.bill = bs.value; Work.refreshWorld(); drawPhone(); }; sels.append(bs); }
+    row.append(im, info, sels); g.append(row);
+  }
+  pane.append(g);
+  // fields
+  pane.append(el("div", "igrouphd", "Fields"));
+  const fg = el("div", "igroup"), fields = Work.fields(), nf = sv.filter(r => r.job === "farm").length;
+  if (!fields.length) fg.append(el("div", "irow iempty", "No farm field yet. Build one below, then give someone the Farming job."));
+  for (const fd of fields) { const F = fd.farm, cr = el("div", "irow"), cs = el("select"); cs.setAttribute("aria-label", "Crop for " + fd.name);
+    for (const [id, C] of Object.entries(WK.crops)) { const o = el("option", null, C.name); o.value = id; if ((F.next || F.crop) === id) o.selected = true; cs.append(o); }
+    cs.onchange = () => { if (F.stage === 0) { F.crop = cs.value; F.next = null; } else F.next = cs.value === F.crop ? null : cs.value; Work.buildFarm(); drawPhone(); };
+    cr.append(el("span", "irowname", fd.name), cs); fg.append(cr);
+    const steps = WK.farm_steps, sr = el("div", "irow"); sr.append(el("span", "irowname", "Next step"), el("span", "irowv", steps[F.stage][1] + " (" + (F.stage + 1) + " of " + steps.length + ")")); fg.append(sr);
+    if (F.next) fg.append(el("div", "irow iempty", "Switches to " + WK.crops[F.next].name.toLowerCase() + " after this harvest.")); }
+  if (fields.length) fg.append(el("div", "irow iempty", nf ? nf + (nf === 1 ? " farmer" : " farmers") + " share the fields. Extra farmers on a field add half again to its harvest." : "Nobody is farming."));
+  pane.append(fg);
+  // building: projects are placed with the hammer, then builders put them up
+  pane.append(el("div", "igrouphd", "Building"));
+  const bg = el("div", "igroup");
+  for (const st of W.sites) { const P = WK.projects[st.kind], row = el("div", "irow"), bar = el("div", "ibar"), fill = el("i"); fill.style.width = (st.progress / P.days * 100) + "%"; bar.append(fill);
+    const occ = P.beds ? Settlement.get().residents.filter(r => r.home === st.id).map(r => Work.name(r)) : [];
+    row.append(el("span", "irowname", st.name), st.done ? el("span", "irowv", P.beds ? (occ.length ? occ.join(" & ") : "Empty") + " \u00B7 " + P.beds + " beds" : "Ready") : bar, st.done ? "" : el("span", "irowv", st.progress + "/" + P.days)); bg.append(row); }
+  for (const [id, P] of Object.entries(WK.projects)) { const cost = Object.entries(P.cost), row = el("div", "ibtnrow");
+    const b = el("button", null, "Build a " + P.name.toLowerCase() + " \u2014 " + cost.map(([k, n]) => n + " " + RES[k].name.toLowerCase()).join(", ")); b.type = "button"; b.disabled = !Work.canAfford(id);
+    b.onclick = () => Work.beginProject(id); row.append(b); bg.append(row);
+    bg.append(el("div", "irow iempty", P.days + (P.days === 1 ? " builder-day" : " builder-days") + " of work." + (P.beds ? " A home with " + P.beds + " beds: settlers who share a home get on better." : " Farmers sow, water and harvest it."))); }
+  bg.append(el("div", "irow iempty", "You have " + Work.stock("timber") + " timber. Tap a button, then place it with the hammer."));
+  pane.append(bg);
+  // supplies
+  pane.append(el("div", "igrouphd", "Supplies"));
+  const sg = el("div", "igroup");
+  for (const [id, R2] of Object.entries(RES)) { const n = Work.stock(id); if (!n && id !== "timber") continue; const row = el("div", "irow"), im = el("img"); im.src = resThumb(id); im.alt = "";
+    const nm = el("span", "irowname", R2.name); if (R2.nutrition) nm.append(el("small", "inutri", (R2.meal ? "Meal \u00B7 " : "") + "nutrition " + R2.nutrition));
+    row.append(im, nm, el("span", "irowv", "×" + n)); sg.append(row); }
+  pane.append(sg);
+}
+const resThumbCache = {};
+function resThumb(id) {
+  if (resThumbCache[id]) return resThumbCache[id];
+  if (!Game.thumbR) { Game.thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); Game.thumbR.setSize(96, 96); }
+  const sc = new THREE.Scene(), n = buildParts(RES[id].parts), box = new THREE.Box3().setFromObject(n), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()).length();
+  sc.add(n); const cam = new THREE.PerspectiveCamera(35, 1, .01, 100); cam.position.copy(c).add(new THREE.Vector3(.7, .75, 1).normalize().multiplyScalar(sz * 1.45)); cam.lookAt(c);
+  const dt0 = DAY_TINT.value.clone(); DAY_TINT.value.set(1, 1, 1); Game.thumbR.render(sc, cam); DAY_TINT.value.copy(dt0); return (resThumbCache[id] = Game.thumbR.domElement.toDataURL());
+}
 // ---- Oral: the settlement social page (mid-2000s glossy web style)
 function drawOral(scr) {
   const S = Settlement.get(), people = Settlement.residents();
@@ -3169,10 +3938,10 @@ function drawOral(scr) {
   if (Oral.active === "home") {
     // left: your settlement at a glance
     left.append(el("div", "oname", "Your settlement"));
-    const box = el("div", "obox"); box.append(el("div", "odark", people.length + (people.length === 1 ? " resident" : " residents")));
-    for (const [k, v] of [["Day", String(Settlement.day())], ["Founded", "Day 1"], ["Buildings", String(Game.state.placed.outside.length)], ["In the cabin", String(Game.state.placed.inside.length) + " items"]]) { const r = el("div", "ostat"); r.append(el("span", null, k), el("b", null, v)); box.append(r); }
+    const box = el("div", "obox"); box.append(el("div", "odark", people.length + (people.length === 1 ? " settler" : " settlers")));
+    for (const [k, v] of [["Day", Clock.day() + " (" + Clock.phaseName() + ")"], ["Founded", "Day 1"], ["Buildings", String(Game.state.placed.outside.length)], ["In the cabin", String(Game.state.placed.inside.length) + " items"]]) { const r = el("div", "ostat"); r.append(el("span", null, k), el("b", null, v)); box.append(r); }
     left.append(box);
-    page.append(el("div", "osec", "Who lives here"));
+    page.append(el("div", "osec", "Settlers"));
     for (const p of people) {
       const st = Settlement.status(p), card = el("button", "ocard" + (S.unseen.includes(p.uid) ? " new" : "")); card.type = "button";
       const im = el("img"); im.src = characterPortrait(p.uid); im.alt = "";
@@ -3201,6 +3970,7 @@ function drawOral(scr) {
   sel.onchange = () => { const r = Settlement.find(p.uid); Homes.assign(r, sel.value); drawPhone(); };
   const hd = Homes.describe(p);
   table("Home", [["Lives in", sel], ["Bed", hd[1]]]);
+  if (!me) table("Work", [["Job", Work.jobName(Settlement.find(p.uid))], ["Doing", st.act]]);
   table("About", [["Gender", d.gender === "female" ? "Female" : "Male"], ["Role", p.role + (me ? " (you)" : "")], ["Joined", "Day " + p.joined],
     ["Wearing", getDef("tops", F.top.id).name + (getDef("tops", F.top.id).outfit ? "" : ", " + getDef("bottoms", F.bottom.id).name)],
     [hat.kind !== "none" ? "Hat" : "Hair", hat.kind !== "none" ? hat.name : getDef("hairstyles", F.hair.id).name],
@@ -3218,6 +3988,21 @@ function drawOral(scr) {
   page.append(el("div", "osec", "Stats")); page.append(bars);
   const notes = Traits.notes(d.traits);
   if (notes.length) { page.append(el("div", "osec", "Good to know")); const n = el("div", "onotes"); notes.forEach(x => n.append(el("div", null, "\u2022 " + x))); page.append(n); }
+  // love and friendship: who they're with, who they've fallen for, their best friend and who they can't stand
+  const rec = Settlement.find(p.uid), face = (uid, tag) => { const f = el("button", "ofriend"); f.type = "button"; const fi = el("img"); fi.src = characterPortrait(uid); fi.alt = "";
+    const nm = el("span", null, library()[uid].data.name); f.append(fi, nm); if (tag) nm.append(el("b", null, tag)); f.onclick = () => open(uid); return f; };
+  const loveRows = [], partner = rec.partner && library()[rec.partner] ? rec.partner : null, crush = Social.crush(p.uid), bf = Social.bestFriend(p.uid), foe = Social.enemy(p.uid);
+  const cell = (uid, tag) => { const c = el("div", "olove"); if (uid) c.append(face(uid, tag)); else c.append(el("span", "onone", "nobody")); return c; };
+  loveRows.push(["Partner", cell(partner)], ["In love with", cell(crush, crush && crush !== partner ? (Social.love(crush, p.uid) >= SOC.crush ? "feels the same" : "secretly") : "")],
+    ["Best friend", cell(bf)], ["Can't stand", cell(foe)]);
+  if (rec.ask) loveRows.push(["Wants", "you to pass a love message to " + library()[rec.ask.to].data.name]);
+  table("Love & friends", loveRows);
+  const others = Settlement.residents().filter(q => q.uid !== p.uid);
+  if (others.length) { page.append(el("div", "osec", "Relationships")); const box2 = el("div", "obars");
+    for (const q of others) { const v = Social.rel(p.uid, q.uid), row = el("div", "orel"), im2 = el("img"); im2.src = characterPortrait(q.uid); im2.alt = "";
+      const track = el("div", "otrack"), fill = el("div", "ofill" + (v < 0 ? " neg" : "")); fill.style.width = Math.min(50, Math.abs(v) / 2) + "%"; fill.style[v < 0 ? "right" : "left"] = "50%"; track.append(fill);
+      row.append(im2, el("span", null, q.data.name || "?"), track, el("em", null, Social.label(p.uid, q.uid) + " (" + (v > 0 ? "+" : "") + v + ")")); box2.append(row); }
+    page.append(box2); }
   const friends = Object.entries(p.relations).filter(([u, v]) => v > 0 && library()[u]);
   page.append(el("div", "osec", "Friend Space")); const fs = el("div", "ofriends"); fs.append(el("b", null, (d.name || "They") + " has " + friends.length + (friends.length === 1 ? " friend" : " friends")));
   for (const [u] of friends) { const f = el("button", "ofriend"); f.type = "button"; const fi = el("img"); fi.src = characterPortrait(u); fi.alt = ""; f.append(fi, el("span", null, library()[u].data.name)); f.onclick = () => open(u); fs.append(f); }
@@ -3248,13 +4033,14 @@ function objectThumb(id) {
   if (!Game.thumbR) { Game.thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); Game.thumbR.setSize(96, 96); }
   const sc = new THREE.Scene(), n = objectNode({ id, x: 0, z: 0, rot: 0 }), box = new THREE.Box3().setFromObject(n), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).length();
   sc.add(n); const cam = new THREE.PerspectiveCamera(35, 1, .01, 100); cam.position.copy(c).add(new THREE.Vector3(.7, .65, 1).normalize().multiplyScalar(s * 1.55)); cam.lookAt(c);
-  Game.thumbR.render(sc, cam); return (thumbCache[id] = Game.thumbR.domElement.toDataURL());
+  const dt0 = DAY_TINT.value.clone(); DAY_TINT.value.set(1, 1, 1); Game.thumbR.render(sc, cam); DAY_TINT.value.copy(dt0); return (thumbCache[id] = Game.thumbR.domElement.toDataURL());
 }
 const ICON_SVG = {
   oral: '<svg viewBox="0 0 32 32" width="36" height="36"><ellipse cx="17" cy="14" rx="12" ry="9.5" fill="#fff"/><path d="M9 20l-3 7 8-5z" fill="#fff"/><circle cx="12.5" cy="12.5" r="2.4" fill="#ff8a1a"/><circle cx="20.5" cy="12.5" r="2.4" fill="#ff8a1a"/><path d="M9.5 18c1.2-2.4 4.8-2.4 6 0M17.5 18c1.2-2.4 4.8-2.4 6 0" stroke="#ff8a1a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
   house: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="#f2c27a" stroke="#8a4a1c" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 11.5L12 3.5l10 8" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round"/></svg>',
   pin: '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 22s7-7.5 7-12.5A7 7 0 0 0 5 9.5C5 14.5 12 22 12 22z" fill="#e0302a" stroke="#8a1010" stroke-width="1.2"/><circle cx="12" cy="9.5" r="2.6" fill="#fff"/></svg>',
   gear: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 2.8l1.6 2.3 2.7-.6.6 2.7 2.4 1.4-1 2.5 1 2.5-2.4 1.4-.6 2.7-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.6-2.7-2.4-1.4 1-2.5-1-2.5 2.4-1.4.6-2.7 2.7.6z" fill="#b8c8d8" stroke="#4a5a6a" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.3" fill="#fff" stroke="#4a5a6a" stroke-width="1.2"/></svg>',
+  axe: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M6 21L16.5 7.5" stroke="#7a4a1c" stroke-width="2.6" stroke-linecap="round"/><path d="M13.2 4.2c2.6-1.8 6.2-1.2 7.6 1.4l-3.4 4.2c-1.2-1.6-3-2.4-4.8-2.2z" fill="#e8eef2" stroke="#4a5a6a" stroke-width="1.2" stroke-linejoin="round"/></svg>',
   box: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 7l9-4 9 4v10l-9 4-9-4z" fill="#f2c27a" stroke="#7a4a1c" stroke-width="1.3"/><path d="M3 7l9 4 9-4M12 11v10" fill="none" stroke="#7a4a1c" stroke-width="1.3"/></svg>',
 };
 

@@ -453,14 +453,106 @@ while len(flowers) < 70:
     if R.random() < .45 and (x + 1, z) not in taken:      # some patches spread over two tiles
         taken.add((x + 1, z)); flowers.append([x + 1, z, R.randrange(4), R.randrange(4)])
 
+# ------------------------------------------------------------ time of day and work
+# Sleeping moves the clock on one step: morning -> midday -> night -> next morning.
+TIME = {"phases": [["morning", "Morning", "08:00"], ["midday", "Midday", "12:00"], ["night", "Night", "21:00"]],
+        "work_ends": "midday"}   # the day's work is counted when you sleep through midday into the night
+
+def res_parts(kind):
+    """Small models for resources (inventory thumbnails and the props settlers carry)."""
+    if kind == "timber":
+        p = []
+        for i, (x, y) in enumerate([(-.16, .08), (0, .08), (.16, .08), (-.08, .22), (.08, .22), (0, .36)]):
+            p += [rod([x, y, -.4], [x, y, .4], .075, LOG if i % 2 else LOG_D), ell([x, y, .405], [.07, .07, .012], "#e8c48a"), ell([x, y, -.405], [.07, .07, .012], "#e8c48a")]
+        return p
+    if kind == "wheat":
+        p = [rod([0, 0, 0], [0, .55, 0], .07, "#d8b24a"), box([0, .28, 0], [.18, .05, .18], "#a0702a")]
+        for a in range(7):
+            ang = a / 7 * 6.283
+            p.append(rod([math.cos(ang) * .03, .5, math.sin(ang) * .03], [math.cos(ang) * .12, .78, math.sin(ang) * .12], .025, "#e8c45a"))
+            p.append(ell([math.cos(ang) * .13, .8, math.sin(ang) * .13], [.035, .07, .035], "#f2d06a"))
+        return p
+    if kind == "potato":
+        return [ell([-.08, .1, 0], [.14, .1, .1], "#b8864a"), ell([.1, .09, .06], [.12, .09, .09], "#c49456"), ell([0, .17, -.06], [.1, .08, .08], "#a87840")]
+    if kind == "carrot":
+        return [cone([dx, .05, i * .05], .05, .34, "#f07a1a") for i, dx in enumerate((-.1, .02, .14))] + [ell([dx, .4, i * .05], [.05, .08, .05], "#3aa040") for i, dx in enumerate((-.1, .02, .14))]
+    if kind == "raw_meat":
+        return [ell([0, .08, 0], [.22, .07, .15], "#c8404a"), ell([.05, .12, .02], [.12, .03, .08], "#e0707a"), rod([.18, .08, 0], [.3, .08, 0], .025, "#f4ead8"), ell([.31, .08, 0], [.04, .04, .04], "#f4ead8")]
+    if kind == "bread":
+        return [ell([0, .12, 0], [.26, .12, .14], "#c8842e"), ell([0, .17, 0], [.22, .07, .11], "#d8983c")] + [box([x, .22, 0], [.025, .02, .16], "#f0d090", rot=[0, 25, 0]) for x in (-.12, 0, .12)]
+    if kind == "cooked_meat":
+        return [ell([0, .09, 0], [.22, .08, .15], "#7a3a1a"), ell([.03, .14, .01], [.14, .035, .09], "#9a5226"), rod([.18, .09, 0], [.3, .09, 0], .025, "#f4ead8"), ell([.31, .09, 0], [.04, .04, .04], "#f4ead8"),
+                ell([-.08, .155, -.04], [.04, .01, .03], "#3aa040")]
+    if kind == "stew":
+        return [rod([0, 0, 0], [0, .14, 0], .2, "#8a5a32"), ell([0, .14, 0], [.18, .02, .18], "#b0602a"), ell([.06, .155, .04], [.04, .02, .04], "#f07a1a"), ell([-.06, .155, -.02], [.045, .022, .04], "#e0c890")]
+    return []
+
+RESOURCES = {
+    # nutrition: how much a settler gets from eating one. Cooked meals give more than their raw ingredients.
+    "timber":      {"name": "Timber", "tab": "materials", "nutrition": 0, "parts": res_parts("timber")},
+    "wheat":       {"name": "Wheat", "tab": "food", "nutrition": 1, "parts": res_parts("wheat")},
+    "potato":      {"name": "Potato", "tab": "food", "nutrition": 3, "parts": res_parts("potato")},
+    "carrot":      {"name": "Carrot", "tab": "food", "nutrition": 2, "parts": res_parts("carrot")},
+    "raw_meat":    {"name": "Raw meat", "tab": "food", "nutrition": 4, "parts": res_parts("raw_meat")},
+    "bread":       {"name": "Bread", "tab": "food", "nutrition": 10, "meal": True, "parts": res_parts("bread")},
+    "cooked_meat": {"name": "Cooked meat", "tab": "food", "nutrition": 12, "meal": True, "parts": res_parts("cooked_meat")},
+}
+WORK = {
+    "jobs": [
+        {"id": "none", "name": "No job", "desc": "Wanders about the settlement."},
+        {"id": "lumber", "name": "Lumber", "desc": "Fells one tree inside the fence each day for 25-75 timber."},
+        {"id": "farm", "name": "Farming", "desc": "Sows, waters and harvests the field, one step a day."},
+        {"id": "build", "name": "Building", "desc": "Puts up buildings such as new log cabins, using timber."},
+        {"id": "research", "name": "Research", "desc": "Studies new tech at home. (Research itself isn't in the game yet.)"},
+        {"id": "cook", "name": "Cooking", "desc": "Cooks meals at the campfire from the assigned bill. Meals feed more than raw food."},
+    ],
+    "timber": [25, 75],
+    # where old saves (from before fields were built) get their field
+    "legacy_farm": {"x": 21, "z": 41},
+    "crops": {
+        "wheat":  {"name": "Wheat", "yield": [12, 20], "colors": ["#7aa83a", "#e0c050"]},
+        "potato": {"name": "Potatoes", "yield": [8, 14], "colors": ["#3a8a34", "#5aa848"]},
+        "carrot": {"name": "Carrots", "yield": [8, 14], "colors": ["#3aa040", "#f07a1a"]},
+    },
+    # the steps the field goes through; each work day one step is done
+    "farm_steps": [["sow", "Sowing"], ["water", "Watering"], ["water", "Watering"], ["harvest", "Harvesting"]],
+    "bills": {
+        "bread": {"name": "Bake bread", "makes": "bread", "uses": {"wheat": 3}, "per_day": 4},
+        "meat":  {"name": "Cook meat", "makes": "cooked_meat", "uses": {"raw_meat": 1}, "per_day": 4},
+    },
+    "projects": {
+        # placed with the hammer from the Work app; builders then put them up over "days" builder-days
+        "log_cabin": {"name": "Log cabin", "cost": {"timber": 100}, "days": 2, "beds": 2, "size": [3, 5]},
+        "farm_field": {"name": "Farm field", "cost": {"timber": 10}, "days": 1, "beds": 0, "size": [6, 4], "field": True},
+    },
+    # what a settlement starts with (also given once to saves from before work existed)
+    "supplies": {"raw_meat": 8, "wheat": 9, "potato": 6, "timber": 20},
+}
+
+def field_parts(w, d):
+    p = []
+    for x in range(w):
+        for z in range(d):
+            p.append(box([x + .5, .03, z + .5], [.96, .06, .96], "#6e4a2c"))
+            for fz in (.28, .72):
+                p.append(box([x + .5, .075, z + fz], [.86, .05, .16], "#5e3e24"))
+    return p
+BLUEPRINTS = {
+    "log_cabin": {"name": "Log cabin", "tab": "buildings", "size": [3, 5], "where": "outside", "project": True, "model": "cabin_outside", "parts": []},
+    "farm_field": {"name": "Farm field", "tab": "buildings", "size": [6, 4], "where": "outside", "project": True, "floor_like": True, "parts": field_parts(6, 4)},
+}
+
 out = {
     "note": "Generated by tools/make_game.py. Units are grid tiles; see the docstring for the part format.",
     "tile": 1.2,
     "character_scale": 0.42,
     "outside": {"w": GRID_W, "d": GRID_D, "cabin": {"x": CAB_X, "z": CAB_Z, "w": CAB_W, "d": CAB_D, "door_x": 1.5}},
     "inside": {"w": IN_W, "d": IN_D, "door_x": 2.5},
-    "tabs": [["buildings", "BUILDINGS"], ["food", "FOOD"], ["items", "ITEMS"]],
-    "objects": OBJECTS,
+    "tabs": [["buildings", "BUILDINGS"], ["food", "FOOD"], ["items", "ITEMS"], ["materials", "MATERIALS"]],
+    "resources": RESOURCES,
+    "work": WORK,
+    "time": TIME,
+    "objects": {**OBJECTS, **BLUEPRINTS},
     "cabin_outside": cabin_outside(),
     "cabin_inside": cabin_inside(),
     "door": door(),

@@ -175,7 +175,7 @@ PLAY AS ... (after choosing your character) or START GAME on the field opens the
 - **Door**: walk into the cabin door and it swings open, the screen fades and you are inside the 5 x 7 cabin. Walk out of the doorway to go back outside.
 - **Hammer (build mode)**: shows the grid. Tap something you've placed to MOVE, ROTATE or STORE it (inside it goes to the house storage, outside to the settlement storage). Place things from either storage; the ghost turns green where it fits. Arrow keys move it, R rotates and Enter places it. Wall items (the deer head) hang on walls. Works both inside and outside.
 - **Starting items**: inside you have 2 beds, a 2 x 1 stone fireplace (movable), a 3 x 2 rug (a floor item: furniture can stand on it), a deer head, a table, 2 chairs and a radio; outside you have a campfire, a lantern and 2 log seats.
-- **TouchAble phone** (styled like an early iPhone: glossy black bezel, chrome rim, round home button, glossy icons on a glass dock; the clock always reads 12:00). **Oral** turns the phone sideways and shows who lives in your settlement: a Home page (residents, what each is doing and where, settlement news) and a profile tab per resident (about, traits with what they do, stats, trait notes, Friend Space, missions, and Find, which points them out). The rest: the Inventory app shows what's in storage (house or settlement) under three tabs: Buildings, Food and Items. The Settings app picks one of three wallpapers (CC0 photos from the WordPress.org Photo Directory; see `assets/wallpapers/CREDITS.md`).
+- **TouchAble phone** (styled like an early iPhone: glossy black bezel, chrome rim, round home button, glossy icons on a glass dock; the clock shows the time of day). **Oral** turns the phone sideways and shows the settlers in your settlement: a Home page (residents, what each is doing and where, settlement news) and a profile tab per resident (about, traits with what they do, stats, trait notes, Friend Space, missions, and Find, which points them out). The rest: the Inventory app shows what's in storage (house or settlement) under three tabs: Buildings, Food and Items. The Settings app picks one of three wallpapers (CC0 photos from the WordPress.org Photo Directory; see `assets/wallpapers/CREDITS.md`).
 - **Menu (three lines)**: SETTINGS (autosave on/off, on a fixed schedule of every 1/2/5/10/15 minutes), SAVES (autosave plus 3 manual slots: save, load, delete) and RETURN TO MENU (autosaves first).
 - Models and layout are data: `tools/make_game.py` writes `data/game/homestead.json`, which both builds read. `scripts/game/WorldBuilder.gd` turns the parts into meshes; saves live in `user://game/` (web: localStorage).
 
@@ -197,4 +197,29 @@ Who lives in your settlement is stored with the game (`state.settlement`): resid
 A newcomer pops up in Oral straight away with a NEW tag, a badge on the app icon and an alert.
 
 ## Visitors at the gate
-Every 2-4 in-game days someone from `data/game/visitors.json` (10 presets, made by `tools/make_visitors.py`) waits at the gate in the north wall of the tall wooden fence. A "!" floats over the gate, and an on-screen arrow points to it when it's off screen. Walk up and press GATE: **See them** (the view from outside), **Are you infected?**, **Let them in** or **Turn away**. Their lines come from their traits. Accepted visitors join the settlement, wander about and take a free bed; Oral shows their bio, what they carry and their home, and you can move them to another home (`Homes.add({id, name, area})` registers new homes later). Web only for now; `Visitors.arrive("nell")` forces an arrival.
+Every 2-4 in-game days someone waits at the gate: usually one of your own characters from the field, otherwise one of the 10 presets in `data/game/visitors.json` (made by `tools/make_visitors.py`). Everyone visits only once per save. They wait in the north wall of the tall wooden fence. A "!" floats over the gate, and an on-screen arrow points to it when it's off screen. Walk up and press GATE: **See them** (the view from outside), **Are you infected?**, **Let them in** or **Turn away**. Their lines come from their traits. Accepted visitors join the settlement, wander about and take a free bed; Oral shows their bio, what they carry and their home, and you can move them to another home (`Homes.add({id, name, area})` registers new homes later). Web only for now; `Visitors.arrive("nell")` (a preset id or a field uid) forces an arrival.
+A reference sheet of every preset visitor (full-body and head renders, colours, outfits and a ready-made sprite prompt) is in `docs/visitors/README.md` (`sheet.png` shows them all).
+
+## Time of day
+Sleeping moves the clock: walk up to a bed in the cabin and press **SLEEP** (or Z). You lie down, the screen fades, and it goes morning -> midday -> night -> the next morning. The top-left pill shows the day and the time; the light, sky and the phone's clock follow it (`Clock`, data in `homestead.json` -> `time`).
+
+## Work
+Settlers (everyone but you) get jobs in the **Work** app on the TouchAble:
+- **Lumber**: fells one tree inside the fence a day (it leaves a stump) for 25-75 timber. Animated chopping, wood chips, the tree shakes.
+- **Farming**: works farm fields one step a day: sow, water, water, harvest (wheat, potatoes or carrots, picked per field). Sowing, watering-can and harvesting animations.
+- **Building**: puts up projects. Tap a build button in the Work app, place the building with the hammer, and builders do the rest: a **log cabin** (100 timber, 2 builder-days, a home with 2 beds) or a **farm field** (10 timber, 1 builder-day). There is no field until you build one.
+- **Research**: studies at home (at a chair in the cabin, reading). The research system itself isn't in yet.
+- **Cooking**: at the campfire, from the assigned bill: bake bread (3 wheat each, at a table, kneading) or cook meat (1 raw meat each, on a skewer). Meals feed more than their ingredients (nutrition is shown in Inventory).
+Work happens in the morning and at midday and is counted when you sleep through midday into the night; an end-of-day report lists what everyone did. Data: `homestead.json` -> `work` and `resources` (`tools/make_game.py`).
+
+## Settlers' social life
+- **Sleep**: settlers are up in the morning and at midday and sleep at night (in their bed in the cabin, or in their own log cabin). Night owls are the other way round: asleep in the morning, up at midday and at night.
+- **Conversations**: awake settlers in the same place drift together and talk (speech bubbles: ... small talk, ? lore, a heart, a storm cloud). Walk up and press **LISTEN** to read along. Names are highlighted **blue** if the speaker likes that person and **red** if they don't. They talk about each other, the growth and the hive, and their old lives.
+- **Relationships** (-100..100) move with every conversation, from trait compatibility, agreeing or disagreeing, gossip and sharing a home (settlers who live together bond every day; assign homes in the Work app or in Oral).
+- **Romance**: settlers who are attracted to each other (from gender and sexuality traits) fall for each other, flirt, and can become **partners**. A settler with a crush sometimes gets a pink heart: press **TALK** to take their love message (a mission), then find the other settler and TALK to hand it over. Sometimes they leave a note themselves.
+- **Oral** profiles show their partner, who they're in love with, their best friend, who they can't stand, and a bar for every relationship.
+Lines and rules: `data/game/social.json` (`tools/make_social.py`).
+
+## Body proportions
+Characters default to a smaller head on a taller body with longer legs (`BODY_PROP` in the web build). When seated they fold at the hips with their legs out in front.
+
