@@ -202,7 +202,7 @@ Every 2-4 in-game days someone waits at the gate: usually one of your own charac
 A reference sheet of every preset visitor (full-body and head renders, colours, outfits and a ready-made sprite prompt) is in `docs/visitors/README.md` (`sheet.png` shows them all).
 
 ## Time of day
-Sleeping moves the clock: walk up to a bed in the cabin and press **SLEEP** (or Z). You lie down, the screen fades, and it goes morning -> midday -> night -> the next morning. The top-left pill shows the day and the time; the light, sky and the phone's clock follow it (`Clock`, data in `homestead.json` -> `time`).
+The clock ticks while you're awake (a game minute every real second; shown in the top-left pill and on the phone) and jumps to the next part of the day when you sleep. You can only sleep after being up for 2 minutes ("You need to tire yourself out first"). Walk up to a bed in the cabin and press **SLEEP** (or Z). You lie down, the screen fades, and it goes morning -> midday -> night -> the next morning. The top-left pill shows the day and the time; the light, sky and the phone's clock follow it (`Clock`, data in `homestead.json` -> `time`).
 
 ## Work
 Settlers (everyone but you) get jobs in the **Work** app on the TouchAble:
@@ -212,6 +212,12 @@ Settlers (everyone but you) get jobs in the **Work** app on the TouchAble:
 - **Research**: studies at home (at a chair in the cabin, reading). The research system itself isn't in yet.
 - **Cooking**: at a **cooking station** (crafted from the Work app for 20 timber, placed with the hammer, ready after one sleep, no builders needed; a counter and a stone stove with a pot). From the assigned bill: bake bread (3 wheat each, kneading at the counter), cook meat (1 raw meat each, on a skewer over the stove) or make stew (stirring the pot). Meals feed more than their ingredients (nutrition is shown in Inventory).
 Work happens in the morning and at midday and is counted when you sleep through midday into the night; an end-of-day report lists what everyone did. Data: `homestead.json` -> `work` and `resources` (`tools/make_game.py`).
+
+## Doing the work yourself
+Walk up to a tree, a farm field, a building site or a cooking station and press the orange action button (or F): **CHOP** (timing: hit Space when the marker is in the green, three good hits fell the tree for 25-75 timber depending on accuracy), **FARM** (mash Space to fill the bar: does the field's step for the day), **BUILD** (rhythm: hit when the ring meets the circle, up to +0.5 progress each part of the day) and **COOK** (pick a recipe, then timing: up to 3 batches each part of the day). Your character chops, sows, waters, harvests, hammers, kneads, stirs and roasts while you play.
+
+## Traits
+80 traits. Every one does something in the game, shown in green under it in the creator and in Oral: job bonuses (Farmer +50% farming, Strong +30% lumber and building...), food (Iron Stomach gets more from raw food, Picky Eater won't eat raw, Survivalist lasts 2 more days without food, a Nurse keeps housemates alive a day longer), talking (Storyteller +3 per chat, Peacemaker stops arguments, Grudge Holder doubles losses), romance (Hopeless Romantic falls 50% faster, Polygamist can have 3 partners, Matchmaker pushes crushes along), sleep (Night Owl, Insomniac), luck and fumbles, daily finds (Forager, Pack Rat, Pirate at Heart) and more (a Wannabe Detective spots infected visitors at the gate). 20 of them are Misc traits that change no stats at all and work only through their effects. Combat now boosts lumber and building, Health adds days before starving and Fertility speeds up love. Data: `tools/make_traits.py` (`FX`).
 
 ## Settlers' social life
 - **Sleep**: settlers are up in the morning and at midday and sleep at night (in their bed in the cabin, or in their own log cabin). Night owls are the other way round: asleep in the morning, up at midday and at night.

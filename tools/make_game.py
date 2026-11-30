@@ -455,7 +455,8 @@ while len(flowers) < 70:
 
 # ------------------------------------------------------------ time of day and work
 # Sleeping moves the clock on one step: morning -> midday -> night -> next morning.
-TIME = {"phases": [["morning", "Morning", "08:00"], ["midday", "Midday", "12:00"], ["night", "Night", "21:00"]],
+TIME = {"phases": [["morning", "Morning", "06:00"], ["midday", "Midday", "12:00"], ["night", "Night", "20:00"]],   # name, label, when it starts
+        "minutes_per_second": 1, "sleep_after_seconds": 120,
         "work_ends": "midday"}   # the day's work is counted when you sleep through midday into the night
 
 def res_parts(kind):
