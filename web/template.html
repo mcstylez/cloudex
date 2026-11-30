@@ -2702,7 +2702,8 @@ function initGameRenderer() {
   addEventListener("keydown", e => { if (Game.on && e.key.toLowerCase() === "e" && !Game.build.ghost) startSit(); if (Game.on && e.key.toLowerCase() === "z" && !Game.build.ghost) startSleep(); });
   $("gSleep").onclick = () => startSleep();
   $("gWork").onclick = () => Mini.start();
-  addEventListener("keydown", e => { if (!Game.on) return; if (Mini.cur && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat || Mini.cur.k === "mash") Mini.hit(); } else if (!Mini.cur && e.key.toLowerCase() === "f" && Mini.near) Mini.start(); });
+  addEventListener("keydown", e => { if (!Game.on) return; if (!Mini.cur && !$("gmini").hidden && (e.key === " " || e.key === "Enter")) { e.preventDefault(); $("gmini").hidden = true; return; }
+    if (Mini.cur && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat || Mini.cur.k === "mash") Mini.hit(); } else if (!Mini.cur && e.key.toLowerCase() === "f" && Mini.near) Mini.start(); });
   $("gListen").onclick = () => { Social.listening = Social.nearConvo; drawConvo(); };
   $("gTalkBtn").onclick = () => openSettlerTalk();
   $("gDay").onclick = () => toast(Clock.isNight() ? "Night. Sleep in a bed to wake up to a new day." : "Sleep in a bed to pass the time (" + Clock.phaseName().toLowerCase() + " \u2192 " + PHASES[(Game.state.phase + 1) % PHASES.length][1].toLowerCase() + ").");
@@ -2752,6 +2753,7 @@ function updateSitButton() {
   const b = $("gSit"); b.hidden = !(can || (S && S.phase === "seated")); b.textContent = S ? "STAND" : "SIT";
 }
 function startSit() {
+  if (Game.busy || Mini.cur || Game.sleep) return;
   if (Game.sit) { if (Game.sit.phase === "seated") Game.sit = { ...Game.sit, phase: "stand", t: 0 }; return; }
   const s = nearestSeat(); if (!s) return;
   Game.sit = { seat: s, phase: "approach", t: 0, idle: 0, next: 2.5, anim: null, at: 0 };
@@ -3686,7 +3688,7 @@ const Mini = {
   // ---- the player's animation while working
   pose(t) {
     const P = Game.player;
-    if (t.kind === "chop") { const tp = Work.treePos(t.tree), a = Math.atan2(P.x - tp.x, P.z - tp.z), D = .62 * TILE * HS.trees[t.tree][3]; return { x: tp.x + Math.sin(a) * D, z: tp.z + Math.cos(a) * D, face: a + Math.PI, anim: "chop", tree: t.tree }; }
+    if (t.kind === "chop") { const tp = Work.treePos(t.tree), a = Math.atan2(P.x - tp.x, P.z - tp.z), D = Math.max(.62 * HS.trees[t.tree][3], .8) * TILE; return { x: tp.x + Math.sin(a) * D, z: tp.z + Math.cos(a) * D, face: a + Math.PI, anim: "chop", tree: t.tree }; }
     if (t.kind === "farm") { const F = t.field.farm, st = Work.steps(F.crop)[Math.min(F.stage, Work.steps(F.crop).length - 1)][0]; return { x: P.x, z: P.z, face: P.dir, anim: st, field: t.field }; }
     if (t.kind === "build") return { x: P.x, z: P.z, face: Math.atan2(t.cx - P.x, t.cz - P.z), anim: "hammer", site: t.site };
     const bread = t.bill === "bread", st = t.station; return { x: (st.x + (bread ? .45 : 1.45)) * TILE, z: (st.z + 1.42) * TILE, face: Math.PI, anim: bread ? "knead" : t.bill === "stew" ? "stir" : "roast", station: st };
@@ -3704,7 +3706,8 @@ const Mini = {
     if (M.k === "mash") { const fill = el("div", "mgfill"); stage.append(fill); M.fill = fill; }
     if (M.k === "rhythm") { const c = el("div", "mgcircle"), r = el("div", "mgring"); stage.append(c, r); M.ring = r; }
     const pips = el("div", "mgpips"); M.pips = pips; box.append(stage, pips);
-    const row = el("div", "tkbtns"), hit = btn("gold mghit", M.k === "mash" ? "MASH!" : "HIT!", "Hit", () => Mini.hit()); M.btn = hit; row.append(hit, btn("", "Stop", "Stop", () => Mini.finish())); box.append(row);
+    const row = el("div", "tkbtns"), hit = btn("gold mghit", M.k === "mash" ? "MASH!" : "HIT!", "Hit", null); hit.tabIndex = -1;
+    hit.addEventListener("pointerdown", e => { e.preventDefault(); Mini.hit(); }); M.btn = hit; const stop = btn("", "Stop", "Stop", () => Mini.finish()); stop.tabIndex = -1; row.append(hit, stop); box.append(row);
     Mini.drawPips();
   },
   drawPips() { const M = Mini.cur; if (!M || M.k === "mash") { if (M) M.pips.textContent = ""; return; } const need = M.t.kind === "chop" ? 7 : M.k === "rhythm" ? 5 : 3; M.pips.innerHTML = "";
@@ -3712,6 +3715,7 @@ const Mini = {
   hit() {
     const M = Mini.cur; if (!M || M.done) return; const T = M.T, scene = Game.scenes.outside.scene;
     if (M.k === "mash") { M.v = Math.min(1, M.v + .1); M.score++; if (M.score % 3 === 0) FX.spawn(scene, new THREE.Vector3(Game.player.x, .1, Game.player.z + .2), T.anim === "water" ? "water" : T.anim === "sow" ? "seeds" : "dirt"); return; }
+    const now = performance.now(); if (now - (M.lastHit || 0) < 120) return; M.lastHit = now;   // one press = one hit
     M.tries++; let good;
     if (M.k === "timing") { good = M.pos >= M.zx && M.pos <= M.zx + M.zw; if (good) M.score += 1 - Math.abs(M.pos - (M.zx + M.zw / 2)) / (M.zw / 2) * .5; }
     else { good = Math.abs(M.beat - 1) < .16; if (good) M.score += 1 - Math.abs(M.beat - 1) / .16 * .5; M.beat = 0; }
@@ -3738,7 +3742,7 @@ const Mini = {
   },
   finish() {
     const M = Mini.cur; if (!M || M.done) return; M.done = true; const t = M.t, W = Work.st(), day = Clock.day(), ph = Game.state.phase, box = $("gmini"); let msg = "";
-    if (t.kind === "chop") { Game.state.chopPhase = day + "/" + ph; if (M.hits >= 7) { const n = Math.round(15 + 25 * clamp(M.score / 7, 0, 1)); W.felled.push(t.tree); Work.add("timber", n); Work.refreshWorld(); msg = "Timber! +" + n + " timber"; Settlement.get().log.push({ day, text: "You felled a tree: +" + n + " timber." }); }
+    if (t.kind === "chop") { if (M.hits >= 7) { Game.state.chopPhase = day + "/" + ph; const n = Math.round(15 + 25 * clamp(M.score / 7, 0, 1)); W.felled.push(t.tree); Work.add("timber", n); Work.refreshWorld(); msg = "Timber! +" + n + " timber"; Settlement.get().log.push({ day, text: "You felled a tree: +" + n + " timber." }); }
       else msg = "The tree's still standing. Try again"; }
     if (t.kind === "farm") { const ok = M.v >= 1, F = t.field.farm;
       if (ok) { const st = Work.steps(F.crop), step = st[Math.min(F.stage, st.length - 1)][0]; F.playerDay = day; F.today = [];
@@ -3752,8 +3756,9 @@ const Mini = {
     if (t.kind === "cook") { const B = WK.bills[t.bill], n = Math.min(M.hits, ...Object.entries(B.uses).map(([k, q]) => Math.floor(Work.stock(k) / q)));
       if (n > 0) { for (const [k, q] of Object.entries(B.uses)) Work.add(k, -q * n); Work.add(B.makes, n); Game.state.cookPhase = day + "/" + ph; msg = "Made " + n + " " + foodName(B.makes, n); Settlement.get().log.push({ day, text: "You cooked " + n + " " + foodName(B.makes, n) + "." }); }
       else msg = "Burnt it. Nothing to eat"; }
-    box.innerHTML = ""; box.append(Mini.head(msg)); const row = el("div", "tkbtns"); row.append(btn("gold", "OK", "Close", () => Mini.close())); box.append(row);
-    Props.show(Game.player, null);
+    box.innerHTML = ""; box.append(Mini.head(msg)); const row = el("div", "tkbtns"), ok = btn("gold", "OK", "Close", () => { box.hidden = true; }); ok.tabIndex = -1; row.append(ok); box.append(row);
+    Props.show(Game.player, null); Mini.cur = null; Game.busy = false;
+    clearTimeout(Mini.hideT); Mini.hideT = setTimeout(() => { if (!Mini.cur) box.hidden = true; }, 2200);
   },
   close(keep) { if (Mini.cur) { Props.show(Game.player, null); Mini.cur = null; Game.busy = false; } if (!keep) $("gmini").hidden = true; },
 };
@@ -4076,10 +4081,11 @@ function gameFrame(now) {
   if (moving) {
     const sp = (running ? 5.6 : 3.0) * dt, nx = P.x + mx * sp, nz = P.z + mz * sp, blocked = areaBlocked(Game.where);
     // doors: walking into the cabin's door (outside) or out of the doorway (inside)
-    if (Game.where === "outside") { const dX = (CAB.x + CAB.door_x) * TILE, front = (CAB.z + CAB.d) * TILE; if (mz < -.3 && Math.abs(P.x - dX) < .45 * TILE && nz < front + .3) { useDoor("inside"); } }
+    if (Game.where === "outside") { const dX = (CAB.x + CAB.door_x) * TILE, front = (CAB.z + CAB.d) * TILE; if (mz < -.3 && Math.abs(P.x - dX) < .45 * TILE && nz < front + .3 && P.z > front - .1 * TILE && P.z < front + 1.2 * TILE) { useDoor("inside"); } }
     else { const dX = INS.door_x * TILE; if (mz > .3 && Math.abs(P.x - dX) < .45 * TILE && nz > (INS.d - .25) * TILE) { useDoor("outside"); } }
     if (!Game.busy) {
-      if (walkable(nx, nz, blocked)) { P.x = nx; P.z = nz; } else if (walkable(nx, P.z, blocked)) P.x = nx; else if (walkable(P.x, nz, blocked)) P.z = nz;
+      const stuck = !walkable(P.x, P.z, blocked);   // standing somewhere blocked (after a job, a seat...): you can always walk out
+      if (stuck || walkable(nx, nz, blocked)) { P.x = nx; P.z = nz; } else if (walkable(nx, P.z, blocked)) P.x = nx; else if (walkable(P.x, nz, blocked)) P.z = nz;
       if (!(Gun.target && Gun.state !== "holstered")) P.dir = angTo(P.dir, Math.atan2(mx, mz), 1 - Math.exp(-dt * 12));   // with the gun up you strafe and keep facing them
     }
   }

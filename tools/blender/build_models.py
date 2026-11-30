@@ -663,8 +663,10 @@ def cabin_outside():
     cx, cy = w - .6, 1.1
     z = h - .1
     i = 0
+    # a solid core so no roof boards show between the stones, and stones that overlap a little
+    rbox(M, (cx, cy, (h - .1 + ridge + .62) / 2), (.42, .42, ridge + .72 - h), "#6e6a64", .01, segs=1)
     while z < ridge + .62:
-        rbox(M, (cx + (.015 if i % 2 else -.015), cy, z + .085), (.46, .46, .16), STONE[i % 3], .035)
+        rbox(M, (cx + (.015 if i % 2 else -.015), cy, z + .085), (.46, .46, .19), STONE[i % 3], .035)
         z += .17
         i += 1
     rbox(M, (cx, cy, z + .04), (.58, .58, .08), "#6a6864", .025)
@@ -691,7 +693,7 @@ def cabin_outside():
     rbox(M, (1.04, d + .06, .7), (.08, .1, 1.4), WOOD_D, .02)
     rbox(M, (1.96, d + .06, .7), (.08, .1, 1.4), WOOD_D, .02)
     rbox(M, (1.5, d + .06, 1.38), (1.0, .1, .08), WOOD_D, .02)
-    rbox(M, (1.5, d - .2, .67), (.92, .36, 1.34), "#000000", 0, segs=1, glow=True)
+    rbox(M, (1.5, d - .3, .67), (.92, .36, 1.34), "#000000", 0, segs=1, glow=True)   # set back from the door so the two never fight
     rbox(M, (1.5, d + .35, .05), (1.3, .5, .1), "#8a8a86", .03)
     # woodpile against the right wall
     for row in range(3):
