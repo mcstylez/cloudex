@@ -128,16 +128,18 @@ def bevel_edges(bm, width, segs=3, min_angle=math.radians(30)):
     if edges and width > 0:
         bmesh.ops.bevel(bm, geom=edges, offset=width, segments=segs, profile=0.5, affect='EDGES', clamp_overlap=True)
 
-def rbox(M, c, s, col, b=None, rot=(0, 0, 0), segs=2, glow=False):
-    """Rounded box: centre c, size s (Blender axes: x, y=depth, z=up)."""
+def rbox(M, c, s, col, b=None, rot=(0, 0, 0), segs=2, glow=False, cuts=0, colorfn=None):
+    """Rounded box: centre c, size s (Blender axes: x, y=depth, z=up). cuts subdivides it (for painted grain)."""
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
+    if cuts:
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
     bmesh.ops.scale(bm, vec=Vector(s), verts=bm.verts)
     b = min(s) * .3 if b is None else b
     bevel_edges(bm, min(b, min(s) * .49), segs)
     m = Matrix.Translation(Vector(c)) @ Matrix.Rotation(math.radians(rot[2]), 4, 'Z') @ Matrix.Rotation(math.radians(rot[1]), 4, 'Y') @ Matrix.Rotation(math.radians(rot[0]), 4, 'X')
     bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
-    M.add_bm(bm, col, glow)
+    M.add_bm(bm, col, glow, colorfn=colorfn)
 
 def cyl(M, a, b, r, col, segs=16, bev=None, r2=None, glow=False):
     """Cylinder (or cone with r2) between points a and b, rounded caps."""
@@ -694,7 +696,8 @@ def door(local_w=.9, h=1.3):
     for side in (1, -1):
         y = side * .045
         for i in range(5):
-            rbox(M, (.09 + i * .18, y, h / 2), (.165, .014, h - .04), "#8a5630" if i % 2 else "#7e4c28", .006, segs=2)
+            rbox(M, (.09 + i * .18, y, h / 2), (.165, .014, h - .04), "#8a5630" if i % 2 else "#7e4c28", .006, segs=1, cuts=3,
+                 colorfn=lambda c, n, i=i: ["#6e4222", "#7e4c28", "#8a5630", "#94603a"][min(3, int(vnoise(c.x * 60 + i * 3, c.z * 1.5) * 4.4))])
         rbox(M, (local_w / 2, y + side * .012, h * .82), (local_w * .9, .016, .09), "#5e3a1c", .008)
         rbox(M, (local_w / 2, y + side * .012, h * .18), (local_w * .9, .016, .09), "#5e3a1c", .008)
         rbox(M, (local_w / 2, y + side * .014, h / 2), (.08, .014, h * .76), "#5e3a1c", .006, rot=(0, -32 * side * -1, 0))
@@ -707,8 +710,61 @@ def door(local_w=.9, h=1.3):
 # ================================================================ cabin
 CAB_W, CAB_D, WALL_H, LR = 3, 5, 1.7, .11
 LOG, LOG_D = "#8b5a2b", "#6a4220"
-def log(M, a, b, r, col):
-    cyl(M, a, b, r, col, 12, bev=r * .25)
+BARK = [["#4a2c14", "#5e3a1c", "#74482a", "#8a5a32", "#9c6a3c"], ["#42260f", "#553218", "#683f22", "#7c4f2c", "#8e5e36"]]
+def log(M, a, b, r, col, segs=9, step=.17):
+    """A painted log like the log seat's: irregular bark with deep grooves, knots and a little moss on top,
+    and cut ends showing a bark rim and growth rings."""
+    a, b = Vector(a), Vector(b); L = (b - a).length; ax = (b - a).normalized()
+    side = Vector((0, 0, 1)); right = ax.cross(side).normalized()
+    pal = BARK[0 if col == LOG else 1]; seed = a.x * 3.1 + a.y * 5.7 + a.z * 11.3
+    bm = bmesh.new(); steps = max(3, int(L / step)); rings = []
+    for j in range(steps + 1):
+        t = j / steps; ring = []
+        for k in range(segs):
+            th = math.tau * k / segs; rr = r * (1 + .08 * (vnoise(th * 2.2 + seed, t * L * 3) - .5) + .03 * math.sin(th * 7 + seed))
+            ring.append(bm.verts.new(a + ax * (t * L) + (right * math.cos(th) + side * math.sin(th)) * rr))
+        rings.append(ring)
+    for j in range(steps):
+        for k in range(segs):
+            bm.faces.new((rings[j][k], rings[j][(k + 1) % segs], rings[j + 1][(k + 1) % segs], rings[j + 1][k]))
+    for ring, end, sgn in ((rings[0], a, -1), (rings[-1], b, 1)):   # ends: bands for a bark rim and growth rings
+        prev = ring
+        for f, dz in ((.86, .003), (.6, .005), (.32, .006)):
+            cur = [bm.verts.new(end + ax * sgn * dz + (v.co - end) * f) for v in ring]
+            for k in range(segs):
+                k2 = (k + 1) % segs; bm.faces.new((prev[k], prev[k2], cur[k2], cur[k]))
+            prev = cur
+        cen = bm.verts.new(end + ax * sgn * .008)
+        for k in range(segs):
+            bm.faces.new((prev[k], prev[(k + 1) % segs], cen))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    def fn(c, n):
+        rel = c - a; along = rel.dot(ax)
+        if abs(n.dot(ax)) > .75:   # a cut end
+            d = (rel - ax * along).length / r
+            return "#4e3018" if d > .82 else ("#c9975f" if d > .5 else "#e0b87e" if d > .25 else "#b8834a")   # bark rim, sapwood, heartwood, pith
+        th = math.atan2(rel.dot(side), rel.dot(right))
+        if rel.dot(side) > r * .65 and vnoise(along * 1.4 + seed, 2.7) > .7: return "#5a7a34" if vnoise(along * 5, th * 3) > .5 else "#4a6a2c"   # moss
+        if vnoise(along * .8 + seed * .3, th * 1.3 + 4.1) > .88: return "#3a2210"   # a knot
+        g = .65 * vnoise(th * 4 + seed, along * 1.8) + .35 * vnoise(th * 11, along * 6 + seed)
+        return pal[min(4, int(g * 5.2))]
+    M.add_bm(bm, col, colorfn=fn)
+
+def grain(base, dark, light, along="x", scale=7):
+    """Colour function for planks: lengthwise grain streaks."""
+    def fn(c, n):
+        u = c.y if along == "x" else c.x
+        if abs(n.z) < .3 and along == "x": u = c.z + c.y
+        v = vnoise(u * scale * 3, (c.x if along == "x" else c.y) * 1.2)
+        return dark if v < .3 else light if v > .74 else base
+    return fn
+
+def mottle(cols, k=4.0):
+    """Colour function: stone or plaster with patchy colour."""
+    def fn(c, n):
+        v = vnoise(c.x * k + c.z * 1.3, c.y * k + c.z * 2.1)
+        return cols[min(len(cols) - 1, int(v * len(cols)))]
+    return fn
 
 def log_courses(M, a, b, h, r, skip=None):
     n = int(h / (r * 1.8))
@@ -722,7 +778,12 @@ def cabin_outside():
     M = Model()
     w, d, h, r = CAB_W, CAB_D, WALL_H, LR
     # foundation and dark timber core (no gaps to the grass), floor
-    rbox(M, (w / 2, d / 2, .05), (w + .36, d + .36, .12), "#8a8a86", .04)
+    rbox(M, (w / 2, d / 2, .03), (w + .36, d + .36, .06), "#6e6c66", .02)
+    for (x0, y0, x1, y1) in ((-.18, -.18, w + .18, -.18), (-.18, d + .18, w + .18, d + .18), (-.18, -.18, -.18, d + .18), (w + .18, -.18, w + .18, d + .18)):
+        n = int(max(abs(x1 - x0), abs(y1 - y0)) / .26)
+        for k in range(n):   # a footing of fieldstones
+            t = (k + .5) / n; x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            rbox(M, (x, y, .08), (.27 if x0 != x1 else .2, .2 if x0 != x1 else .27, .16 + .04 * hash2(k, x0 + y0)), STONE[int(hash2(k, 3 + x0) * 4) % 4], .05, segs=2)
     rbox(M, (w / 2, d / 2, h / 2), (w - .04, d - .04, h), "#3a2414", .02)
     # log walls with crossing ends at the corners
     log_courses(M, (-.16, 0), (w + .16, 0), h, r)
@@ -758,12 +819,21 @@ def cabin_outside():
     for sg in (-1, 1):
         cx = w / 2 + sg * (run / 2 - .17)
         cz = ridge - math.tan(math.radians(ang)) * (run / 2 - .17) - .1
-        rbox(M, (cx, d / 2, cz), (slope, d + .5, .1), "#4a3122", .03, rot=(0, sg * ang, 0))
-        for k in range(6):
-            u = (k + .5) / 6 - .5
-            dx, dz = math.cos(math.radians(ang)) * slope * u, -math.sin(math.radians(ang)) * slope * u
-            rbox(M, (cx + sg * dx, d / 2, cz + dz + .06), (slope / 6 * 1.12, d + .52, .035), "#6a4632" if k % 2 else "#5e3e2c", .012, rot=(0, sg * ang + sg * 3, 0), segs=2)
-    rbox(M, (w / 2, d / 2, ridge - .06), (.24, d + .56, .14), "#4a3122", .05)
+        rbox(M, (cx, d / 2, cz), (slope, d + .5, .1), "#3e2a1c", .03, rot=(0, sg * ang, 0))
+        # rows of hand-split shingles, every one a slightly different shade
+        x0, z0 = w / 2 + sg * (w / 2 + .38) , ridge - math.tan(math.radians(ang)) * (w / 2 + .38) - .02
+        for rr in range(10):
+            t0, t1 = rr / 10, (rr + 1.25) / 10
+            xa, xb = x0 + (w / 2 - x0) * t0, x0 + (w / 2 - x0) * t1; za, zb = z0 + (ridge - .05 - z0) * t0, z0 + (ridge - .05 - z0) * t1
+            L = math.hypot(xb - xa, zb - za); a2 = math.degrees(math.atan2(zb - za, xb - xa)); off = .11 if rr % 2 else 0
+            yy = -.26 - off
+            while yy < d + .26:
+                wdt = .18 + .08 * hash2(int(yy * 50), rr); y1 = min(d + .26, yy + wdt)
+                if y1 - max(-.26, yy) > .04:
+                    col = ["#5a3a26", "#6a4630", "#4e3220", "#735038", "#5e4028", "#664229"][int(hash2(int(yy * 37), rr * 7 + sg) * 6)]
+                    rbox(M, ((xa + xb) / 2, (max(-.26, yy) + y1) / 2, (za + zb) / 2 + .08), (L, y1 - max(-.26, yy) - .012, .03), col, 0, rot=(0, -a2, 0), segs=1)
+                yy += wdt
+    cyl(M, (w / 2, -.3, ridge + .02), (w / 2, d + .3, ridge + .02), .09, "#3e2a1c", 10)
     # stone chimney rising from inside the walls through the roof
     cx, cy = w - .6, 1.1
     z = h - .1
@@ -771,7 +841,7 @@ def cabin_outside():
     # a solid core so no roof boards show between the stones, and stones that overlap a little
     rbox(M, (cx, cy, (h - .1 + ridge + .62) / 2), (.42, .42, ridge + .72 - h), "#6e6a64", .01, segs=1)
     while z < ridge + .62:
-        rbox(M, (cx + (.015 if i % 2 else -.015), cy, z + .085), (.46, .46, .19), STONE[i % 3], .035)
+        rbox(M, (cx + (.015 if i % 2 else -.015), cy, z + .085), (.46, .46, .19), STONE[i % 3], .035, cuts=2, colorfn=mottle([STONE[i % 3], STONE[(i + 1) % 4], "#7a7872"], 9))
         z += .17
         i += 1
     rbox(M, (cx, cy, z + .04), (.58, .58, .08), "#6a6864", .025)
@@ -924,67 +994,83 @@ def crescent(M, c, s, col):
     tube(M, [(c[0] + math.sin(a) * s, c[1], c[2] + math.cos(a) * s) for a in [math.radians(d) for d in range(40, 330, 25)]], s * .22, col, res=2)
 
 def church():
-    M = Model(); W, D, H = 4.0, 6.0, 2.2; T = H + .12
-    STONE_W = plaster("#e8e2d4", "#ddd5c4", "#c8c0b0")   # limestone walls (fine stone joints don't survive the decimation)
-    rbox(M, (W / 2, D / 2, .06), (W + .3, D + .2, .12), "#8e8a82", .03)
-    parts = [((W / 2, D / 2, H / 2 + .12), (W - .4, D - .4, H))]
-    for y in (1.45, 2.95, 4.45):
+    """A small stone church: crisp limestone walls on a plinth, stepped buttresses, quoins, lancet windows with
+    stone surrounds and leaded stained glass, a shingled roof with bargeboards, a rose window, a bellcote and spire,
+    and an arched oak door in a moulded surround."""
+    M = Model(); W, D, H = 4.0, 6.0, 2.1; T = H + .14; ang = 33
+    WALL = mottle(["#e6dfcf", "#ddd5c3", "#e9e3d6", "#d7cfbd"], 2.5); TRIM = "#cfc5b0"
+    rbox(M, (W / 2, D / 2 - .05, .05), (W + .4, D + .3, .1), "#8e8a82", .02)
+    rbox(M, (W / 2, D / 2, .2), (W - .26, D - .26, .22), "#bdb5a5", .03, cuts=4, colorfn=mottle(["#b8b0a0", "#c4bcac", "#aea696"], 6))   # plinth
+    rbox(M, (W / 2, D / 2, H / 2 + .2), (W - .4, D - .4, H - .1), "#e4dccc", .015, cuts=6, colorfn=WALL)   # the walls
+    for z in (.33, H + .12):   # string courses
+        for (c, sz) in (((W / 2, .2, z), (W - .32, .06, .06)), ((W / 2, D - .2, z), (W - .32, .06, .06)), ((.2, D / 2, z), (.06, D - .32, .06)), ((W - .2, D / 2, z), (.06, D - .32, .06))):
+            rbox(M, c, sz, TRIM, .015, segs=1)
+    for x in (.2, W - .2):   # quoins
+        for y in (.2, D - .2):
+            for k in range(6):
+                rbox(M, (x, y, .48 + k * .3), (.25 if k % 2 else .21, .21 if k % 2 else .25, .14), TRIM, .02, segs=1)
+    bays = [.8, 2.2, 3.8, 5.2]
+    for y in (1.5, 3.0, 4.5):   # stepped buttresses between the windows
         for x, sg in ((.2, -1), (W - .2, 1)):
-            parts += [((x + sg * .1, y, .72), (.3, .34, 1.44)), ((x + sg * .05, y, 1.55), (.2, .28, .3))]
-    cut = [((W / 2, D - .2, .64), (.76, .32, 1.04), "box"), ((W / 2, D - .2, 1.16), (.38, .32, .38), "cyl")]
-    wins = [.75, 2.2, 3.7, 5.2]
-    for y in wins:
-        for x in (.2, W - .2):
-            cut += [((x, y, 1.2), (.3, .34, .78), "box"), ((x, y, 1.59), (.3, .17, .17), "cylx")]
-    voxel_solid(M, parts, cut, .06, STONE_W, smooth_iter=3, keep=.1)
-    for y in wins:   # stained glass in the recesses, stone mouldings round them
-        for x, xi in ((.2, .33), (W - .2, W - .33)):
-            arch_glass(M, y, xi, .81, .34, .78, "#5a8ae0" if y in (.75, 5.2) else "#e0904a", axis="x")
-            arch_trim(M, y, x - (.01 if x < 1 else -.01), .79, .44, .8, .035, "#cfc6b4", axis="x")
-            tube(M, [(xi, y, .81), (xi, y, 1.6)], .012, "#3a3a44"); tube(M, [(xi, y - .17, 1.2), (xi, y + .17, 1.2)], .012, "#3a3a44")
-    # gables, rose window, roof of shingles with a ridge
-    ridge = T + 1.3
-    for y0, y1 in ((.2, .44), (D - .44, D - .2)):
-        prism(M, [(.2, T), (W - .2, T), (W / 2, ridge)], y0, y1, "#e2dac8", STONE_W)
-    cyl(M, (W / 2, D - .19, T + .55), (W / 2, D - .25, T + .55), .36, "#cfc6b4", 28, .02)
-    cyl(M, (W / 2, D - .17, T + .55), (W / 2, D - .2, T + .55), .3, "#b07ae0", 28, .005, glow=True)
-    ring(M, (W / 2, D - .15, T + .55), .2, .015, "#3a3a44", 20)
+            rbox(M, (x + sg * .1, y, .62), (.22, .3, 1.0), "#d8d0be", .02)
+            rbox(M, (x + sg * .07, y, 1.32), (.16, .26, .5), "#d8d0be", .02)
+            rbox(M, (x + sg * .1, y, 1.13), (.26, .32, .05), TRIM, .01, rot=(0, -sg * 30, 0), segs=1)
+            rbox(M, (x + sg * .07, y, 1.6), (.2, .28, .05), TRIM, .01, rot=(0, -sg * 30, 0), segs=1)
+    for y in bays:   # lancet windows: glass, lead bars, stone surround and sill
+        for x, xo in ((.2, .185), (W - .2, W - .185)):
+            arch_glass(M, y, xo, .78, .34, .72, "#5a8ae0" if y in (.8, 5.2) else "#e0904a", axis="x", pointed=True)
+            tube(M, [(xo, y, .78), (xo, y, 1.62)], .01, "#3a3a44", res=1, segs=5, bev_res=1)
+            for z in (1.0, 1.25):
+                tube(M, [(xo, y - .17, z), (xo, y + .17, z)], .01, "#3a3a44", res=1, segs=5, bev_res=1)
+            arch_trim(M, y, xo + (-.01 if x < 1 else .01), .74, .44, .76, .04, TRIM, axis="x", pointed=True)
+            rbox(M, (x + (-.04 if x < 1 else .04), y, .72), (.12, .52, .06), TRIM, .015, segs=1)
+    # gables with coping, a rose window at the front
+    ridge = T + math.tan(math.radians(ang)) * (W / 2 - .2)
+    for y0, y1 in ((.2, .34), (D - .34, D - .2)):
+        prism(M, [(.2, T), (W - .2, T), (W / 2, ridge)], y0, y1, "#e4dccc", WALL)
+    rbox(M, (W / 2, D - .2, T + .45), (.7, .1, .7), TRIM, .3, segs=3)
+    cyl(M, (W / 2, D - .16, T + .45), (W / 2, D - .19, T + .45), .29, "#a874e0", 28, 0, glow=True)
+    ring(M, (W / 2, D - .14, T + .45), .17, .013, "#3a3a44", 18)
     for k in range(8):
-        a = math.tau * k / 8; tube(M, [(W / 2, D - .15, T + .55), (W / 2 + math.cos(a) * .3, D - .15, T + .55 + math.sin(a) * .3)], .012, "#3a3a44")
+        a2 = math.tau * k / 8; tube(M, [(W / 2 + math.cos(a2) * .05, D - .14, T + .45 + math.sin(a2) * .05), (W / 2 + math.cos(a2) * .29, D - .14, T + .45 + math.sin(a2) * .29)], .012, "#3a3a44", res=1, segs=5, bev_res=1)
+    # roof: boards under, rows of shingles, bargeboards along the gable edges, a ridge
     for sg in (-1, 1):
-        x0 = W / 2 + sg * (W / 2 + .18)
-        shingles(M, x0, W / 2, -.12, D + .12, T - .12, ridge, 9, "#7a4a34", "#6a3e2a")
-        rbox(M, ((x0 + W / 2) / 2, D / 2, (T - .12 + ridge) / 2 - .05), (math.hypot(W / 2 + .18, ridge - T + .12), D + .26, .06), "#5a3424", .02, rot=(0, -sg * math.degrees(math.atan2(ridge - T + .12, W / 2 + .18)), 0), segs=1)
-    cyl(M, (W / 2, -.14, ridge + .06), (W / 2, D + .14, ridge + .06), .07, "#5a3424", 10)
-    # belfry on the front of the ridge: stone base, open arches with a bell, octagonal spire, cross
-    by = D - .7; bz = ridge - .2
-    rbox(M, (W / 2, by, bz + .2), (.8, .8, .5), "#e2dac8", .04)
-    rbox(M, (W / 2, by, bz + .48), (.9, .9, .07), "#cfc6b4", .02)
-    for sx in (-.32, .32):
-        for sy in (-.32, .32):
-            rbox(M, (W / 2 + sx, by + sy, bz + .82), (.14, .14, .62), "#e2dac8", .03)
-    for (dx, dy, ax) in ((0, .32, "y"), (0, -.32, "y"), (.32, 0, "x"), (-.32, 0, "x")):
-        arch_trim(M, W / 2 + dx if ax == "y" else by + dy, by + dy if ax == "y" else W / 2 + dx, bz + .52, .5, .38, .025, "#cfc6b4", axis=ax)
-    lathe(M, (W / 2, by, bz + .62), [(.0001, 0), (.2, .02), (.17, .1), (.12, .3), (.06, .38), (.0001, .4)], "#b88a30", 16)
-    rbox(M, (W / 2, by, bz + 1.17), (.95, .95, .08), "#cfc6b4", .02)
-    cyl(M, (W / 2, by, bz + 1.2), (W / 2, by, bz + 2.7), .5, "#5a6a7a", 8, .01, r2=.02)
-    ell(M, (W / 2, by, bz + 2.72), (.05, .05, .05), "#e6b52c", 10, 6)
-    rbox(M, (W / 2, by, bz + 2.98), (.04, .04, .45), "#e6b52c", .01); rbox(M, (W / 2, by, bz + 3.06), (.24, .04, .04), "#e6b52c", .01)
-    # the door: two leaves of planks in the arch, iron straps, ring pulls; steps, lamps, shrubs
+        ex = W / 2 + sg * (W / 2 + .2); ez = T - (.2 + .2) * math.tan(math.radians(ang)) + .05
+        cx, cz = (ex + W / 2) / 2, (ez + ridge) / 2 + .02; Ls = math.hypot(W / 2 + .2, ridge - ez)
+        rbox(M, (cx, D / 2, cz), (Ls, D + .3, .07), "#4a2e20", .015, rot=(0, sg * ang, 0), segs=1)
+        shingles(M, ex, W / 2, -.15, D + .15, ez + .02, ridge + .02, 10, "#7a4a34", "#6a3e2a")
+        for y in (-.16, D + .16):
+            rbox(M, (cx, y, cz + .02), (Ls + .05, .05, .14), "#5a3424", .015, rot=(0, sg * ang, 0), segs=1)
+    cyl(M, (W / 2, -.18, ridge + .1), (W / 2, D + .18, ridge + .1), .075, "#4a2e20", 10)
+    # bellcote on the front gable: a little stone tower with an open arch, a bell, a spire and a cross
+    by = D - .32; bz = ridge - .05
+    rbox(M, (W / 2, by, bz + .12), (.62, .44, .34), "#e4dccc", .03, cuts=2, colorfn=WALL)
+    for sx in (-.24, .24):
+        rbox(M, (W / 2 + sx, by, bz + .58), (.14, .42, .6), "#e4dccc", .03)
+    arch_trim(M, W / 2, by + .21, bz + .3, .34, .32, .025, TRIM)
+    arch_trim(M, W / 2, by - .21, bz + .3, .34, .32, .025, TRIM)
+    lathe(M, (W / 2, by, bz + .38), [(.0001, 0), (.15, .015), (.13, .08), (.09, .24), (.04, .3), (.0001, .32)], "#b88a30", 16)
+    rbox(M, (W / 2, by, bz + .92), (.7, .5, .08), TRIM, .02)
+    cyl(M, (W / 2, by, bz + .96), (W / 2, by, bz + 2.0), .33, "#56636f", 8, .01, r2=.015)
+    ell(M, (W / 2, by, bz + 2.02), (.04, .04, .04), "#e6b52c", 10, 6)
+    rbox(M, (W / 2, by, bz + 2.24), (.04, .04, .36), "#e6b52c", .01, segs=1); rbox(M, (W / 2, by, bz + 2.3), (.2, .04, .04), "#e6b52c", .01, segs=1)
+    # the door: oak planks with iron straps in a moulded arch; steps, lamps, shrubs
     for k in range(6):
         x = W / 2 - .3 + k * .12
-        rbox(M, (x, D - .34, .62), (.115, .05, 1.0), "#6a3a1a" if k % 2 else "#7a4424", .01, segs=1)
-    arch_glass(M, W / 2, D - .345, 1.12, .7, .01, "#5a3018")
-    for z in (.3, .95):
-        rbox(M, (W / 2, D - .31, z), (.66, .02, .04), "#3a3a40", .008, segs=1)
+        rbox(M, (x, D - .2, .7), (.115, .05, 1.0), "#6a3a1a", .008, segs=1, cuts=5,
+             colorfn=lambda c, n, k=k: ["#5a3016", "#6a3a1a", "#7a4424", "#6e3e1e"][min(3, int(vnoise(c.x * 70 + k, c.z * 2) * 4.4))])
+    arch_glass(M, W / 2, D - .2, 1.2, .72, .001, "#5a3016")
+    for z in (.42, 1.02):
+        rbox(M, (W / 2, D - .17, z), (.66, .02, .045), "#2e2e34", .006, segs=1)
     for dx in (-.08, .08):
-        ring(M, (W / 2 + dx, D - .3, .62), .04, .008, "#e6b52c", 10)
-    arch_trim(M, W / 2, D - .19, .12, .88, 1.04, .045, "#cfc6b4")
+        ring(M, (W / 2 + dx, D - .15, .72), .045, .009, "#c8a030", 10)
+    arch_trim(M, W / 2, D - .17, .22, .82, .98, .05, TRIM)
+    arch_trim(M, W / 2, D - .15, .22, .96, 1.0, .035, "#d8d0be")
     for i in range(3):
-        rbox(M, (W / 2, D + .3 - i * .14, .05 + i * .09), (1.4 - i * .12, .2, .1), "#a8a298", .02)
-    for x in (.75, W - .75):
-        lamp_post(M, x, D + .35)
-    shrub(M, .35, D + .3, .9); shrub(M, W - .35, D + .3, .9)
+        rbox(M, (W / 2, D + .32 - i * .14, .05 + i * .08), (1.5 - i * .14, .22, .1), "#a8a298", .02, cuts=2, colorfn=mottle(["#a8a298", "#9a948a", "#b2ac a2".replace(" ", "")], 7))
+    for x in (.7, W - .7):
+        lamp_post(M, x, D + .42)
+    shrub(M, .3, D + .3, .9); shrub(M, W - .3, D + .3, .9)
     return M
 
 def mosque():
