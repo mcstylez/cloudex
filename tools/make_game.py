@@ -994,6 +994,21 @@ out = {
     "inside": {"w": IN_W, "d": IN_D, "door_x": 2.5},
     "tabs": [["buildings", "BUILDINGS"], ["food", "FOOD"], ["items", "ITEMS"], ["materials", "MATERIALS"]],
     "resources": RESOURCES,
+    "merchant": {
+        # Units per lot. Every storable item has a sell rate, with one gold paid per lot.
+        "sell_lots": {
+            "timber": 50, "stone": 20, "cloth": 8, "wheat": 12, "potato": 8,
+            "carrot": 8, "raw_meat": 6, "lettuce": 12, "corn": 6, "pumpkin": 4,
+            "stew": 2, "bread": 3, "cooked_meat": 3,
+        },
+        # Item, units per lot, price in gold.
+        "stock": [
+            ["timber", 50, 2], ["stone", 20, 2], ["cloth", 8, 2],
+            ["potato", 8, 2], ["wheat", 12, 2], ["bread", 3, 2],
+            ["cooked_meat", 3, 2], ["stew", 2, 3],
+            ["lantern", 1, 2], ["chair", 1, 2], ["bed", 1, 4],
+        ],
+    },
     "work": WORK,
     "time": TIME,
     "combat": COMBAT,

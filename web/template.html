@@ -405,6 +405,20 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .gmenu { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 24px)); max-height: calc(100% - 40px); display: flex; flex-direction: column; gap: 8px; padding: 14px; box-sizing: border-box; z-index: 4;
   background: linear-gradient(rgba(255,255,255,.92), rgba(225,245,255,.88)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid #fff; border-radius: 20px; box-shadow: 0 14px 40px rgba(0,50,100,.4); }
 .gmenu[hidden] { display: none !important; }
+#gTradeBtn { right: max(118px, calc(env(safe-area-inset-right, 0px) + 110px)); }
+#gtrade { margin: 0; right: auto; bottom: auto; }
+#gtrade:not([open]) { display: none; }
+#gtrade::backdrop { background: rgba(14, 48, 67, .25); }
+.tradeintro { display: flex; align-items: center; gap: 10px; }
+.tradeintro img { width: 60px; height: 60px; flex: 0 0 auto; border-radius: 12px; background: linear-gradient(#f8fdff, #b7e8fa); border: 1px solid #fff; }
+.tradebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tradegold { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 800; color: #70480a; }
+.tradegold img { width: 26px; height: 26px; image-rendering: pixelated; }
+.tradelist { min-height: 0; overscroll-behavior: contain; }
+.tradelist .igroup { margin: 0; }
+.tradelist .irowname small { display: block; font-weight: 400; color: #385487; }
+.tradelist .btn { flex: 0 0 auto; padding: 6px 10px; }
+.tradestatus { min-height: 1em; }
 .ghead { margin: 0; flex-wrap: nowrap; } .ghead .header { flex: 1; } .ghead .btn { width: 32px; height: 32px; padding: 0; border-radius: 50%; }
 .gbody { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 120px; }
 .grow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; border-radius: 12px; background: rgba(255,255,255,.65); border: 1px solid #fff; }
@@ -611,6 +625,7 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
   <button class="gsit" id="gWork" type="button" hidden>WORK</button>
   <div class="gtalk" id="gmini" hidden></div>
   <button class="gsit" id="gTalkBtn" type="button" hidden>TALK</button>
+  <button class="gsit" id="gTradeBtn" type="button" hidden>TRADE</button>
   <div class="gtalk" id="gconvo" hidden></div>
   <div class="gtalk" id="greport" hidden></div>
   <div class="garrow" id="gArrow" hidden><span class="garrowtip"></span><b>!</b></div>
@@ -620,6 +635,7 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
   <div class="gtoast" id="gtoast" role="status"></div>
   <div class="phone" id="phone" hidden><div class="iphone" id="iphone"><span class="ispk"></span><div class="iscreen" id="phoneScreen"></div><button class="ihomebtn" id="phoneHome" type="button" aria-label="Home button"></button></div></div>
   <div class="gmenu" id="gmenu" hidden></div>
+  <dialog class="gmenu" id="gtrade" aria-labelledby="gTradeTitle"></dialog>
   <div class="ghurt" id="ghurt"></div>
   <div class="gfade" id="gfade"></div>
   <div class="gsleepcap" id="gsleepcap"></div>
@@ -2681,6 +2697,7 @@ function areaBlocked(where, ignore) {
     for (let i = 0; i < HS.inner_trees; i++) if (!felled.has(i)) b.add(HS.trees[i][0] + "," + HS.trees[i][1]);
     if (Game.state.work) for (const i of Rocks.alive()) b.add(HS.rocks[i][0] + "," + HS.rocks[i][1]);
     for (const st of ((Game.state.work && Game.state.work.sites) || [])) if (!Work.P(st).field) for (const k of Work.siteTiles(st)) b.add(k);
+    for (const k of Merchant.blocked) b.add(k);
   }
   for (const o of Game.state.placed[where]) { if (o === ignore || HS.objects[o.id].mount || HS.objects[o.id].floor) continue; const [w, h] = objSize(o.id, o.rot); for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) b.add(x + "," + z); }
   return b;
@@ -2737,6 +2754,7 @@ function startGame(uid) {
   enterGame(auto && auto.player === uid ? auto : newGameState(uid), !(auto && auto.player === uid));
 }
 function enterGame(state, opening) {
+  Merchant.clearVisit();
   $("app").hidden = true; $("field").hidden = true; $("select").hidden = true; Field.on = false;
   $("game").hidden = false; Game.on = true; Game.state = state; Game.settings = gameSettings(); Settlement.ensure(state); Game.npcs = Game.npcs || []; Game.leavers = Game.leavers || []; Oral.tabs = []; Oral.active = "home";
   if (!Game.renderer) initGameRenderer();
@@ -2752,7 +2770,7 @@ function enterGame(state, opening) {
   closeBuild(); $("phone").hidden = true; $("gmenu").hidden = true; $("gtalk").hidden = true; Game.peek = false;
   Clock.ensure(state); Work.ensure(state); Raid.st(); Game.awakeAt = performance.now(); Clock.apply(); Work.refreshWorld(); Game.sleep = null; $("greport").hidden = true;
   Game.playStart = performance.now(); Homes.refresh(); { const me = Settlement.find(state.player); if (me && me.bed === undefined) Homes.autoAssign(me); } spawnResidents();
-  Gun.reset(); Raid.restore(); Wildlife.spawn(); addSpouse(state); Paths.queue = []; Paths.cur = null; Paths.render(); Paths.marks(); Research.st();
+  Gun.reset(); Raid.restore(); Wildlife.spawn(); addSpouse(state); Paths.queue = []; Paths.cur = null; Paths.render(); Paths.marks(); Research.st(); Merchant.restore();
   Game.playStart = performance.now(); Game.lastAuto = performance.now(); Game.fit();
   if (opening) playOpening(); else { Game.busy = false; toast("Welcome back, " + (d.name || "friend") + "!"); }
   cancelAnimationFrame(Game.raf); Game.last = performance.now(); Game.raf = requestAnimationFrame(gameFrame);
@@ -2781,7 +2799,7 @@ function setArea(where) {
 
 }
 function leaveGame() {
-  saveGame(GAUTO_KEY, true); Game.on = false; cancelAnimationFrame(Game.raf); $("game").hidden = true; DAY_TINT.value.set(1, 1, 1); openField();
+  Merchant.clearVisit(); saveGame(GAUTO_KEY, true); Game.on = false; cancelAnimationFrame(Game.raf); $("game").hidden = true; DAY_TINT.value.set(1, 1, 1); openField();
 }
 
 // ---- renderer, camera and the main loop
@@ -2817,12 +2835,14 @@ function initGameRenderer() {
   $("gBuild").onclick = () => Game.build.on ? closeBuild() : openBuild();
   $("gSit").onclick = () => startSit();
   $("gGate").onclick = () => openGateTalk();
+  $("gTradeBtn").onclick = () => Merchant.open();
   $("phoneHome").onclick = () => phoneHome();
   $("phone").addEventListener("click", e => { if (e.target.id === "phone") closePhone(); });
-  addEventListener("keydown", e => { if (Game.on && e.key.toLowerCase() === "e" && !Game.build.ghost) startSit(); if (Game.on && e.key.toLowerCase() === "z" && !Game.build.ghost) startSleep(); });
+  addEventListener("keydown", e => { if (!Game.on || $("gtrade").open || Game.build.ghost) return;
+    if (e.key.toLowerCase() === "e") startSit(); if (e.key.toLowerCase() === "z") startSleep(); });
   $("gSleep").onclick = () => startSleep();
   $("gWork").onclick = () => Mini.start();
-  addEventListener("keydown", e => { if (!Game.on) return; if (!Mini.cur && !$("gmini").hidden && (e.key === " " || e.key === "Enter")) { e.preventDefault(); $("gmini").hidden = true; return; }
+  addEventListener("keydown", e => { if (!Game.on || $("gtrade").open) return; if (!Mini.cur && !$("gmini").hidden && (e.key === " " || e.key === "Enter")) { e.preventDefault(); $("gmini").hidden = true; return; }
     if (Mini.cur && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat || Mini.cur.k === "mash") Mini.hit(); } else if (!Mini.cur && e.key.toLowerCase() === "f" && Mini.near) Mini.start(); });
   $("gListen").onclick = () => { Social.listening = Social.nearConvo; drawConvo(); };
   $("gTalkBtn").onclick = () => openSettlerTalk();
@@ -3052,7 +3072,7 @@ const Clock = {
     const s = Game.state, report = Clock.phaseId() === HS.time.work_ends ? Work.endOfDay() : null;
     s.phase = (s.phase + 1) % PHASES.length; let out = report;
     const nightLines = []; Raid.overnight(nightLines);
-    if (s.phase === 0) { s.day++; Wildlife.spawn(); const lines = [...nightLines]; Food.morning(lines); for (const l of lines) Settlement.get().log.push({ day: s.day, text: l }); out = { day: s.day, lines, title: "Morning of day " + s.day }; }
+    if (s.phase === 0) { Merchant.ensure(s); s.day++; Wildlife.spawn(); const lines = [...nightLines]; Food.morning(lines); Merchant.newDay(lines); for (const l of lines) Settlement.get().log.push({ day: s.day, text: l }); out = { day: s.day, lines, title: "Morning of day " + s.day }; }
     if (nightLines.length && s.phase !== 0) { if (out) out.lines.push(...nightLines); else out = { day: s.day, lines: nightLines, title: Clock.label() }; }
     { const xl = []; Expedition.advance(xl); if (xl.length) { if (out) out.lines.push(...xl); else out = { day: s.day, lines: xl, title: Clock.label() }; } }   // parties on the road
     for (const C of Social.convos.slice()) Social.finish(C);
@@ -3063,6 +3083,213 @@ const Clock = {
   },
 };
 window.Clock = Clock;
+
+// Gold is settlement stock, so expedition loot and trading use the same balance.
+const TRADE = HS.merchant;
+const Economy = {
+  definition(id) {
+    if (Object.hasOwn(RES, id)) return RES[id];
+    if (Object.hasOwn(HS.objects, id)) return HS.objects[id];
+    return null;
+  },
+  owned(id) { return Work.stock(id) + (Game.state.storage.house[id] || 0); },
+  offer(mode, id) {
+    const def = Economy.definition(id);
+    if (!def || id === "gold" || (mode !== "sell" && mode !== "buy")) return null;
+    const lot = mode === "buy" ? TRADE.stock.find(row => row[0] === id) : [id, TRADE.sell_lots[id] || 1, 1];
+    return lot && { id, name: def.name, units: lot[1], gold: lot[2] };
+  },
+  exchange(mode, id) {
+    const offer = Economy.offer(mode, id);
+    if (!offer || !Merchant.canTrade() || !$("gtrade").open) return null;
+    const { units, gold } = offer;
+    if (mode === "buy") {
+      if (Work.stock("gold") < gold) return null;
+      Work.add("gold", -gold);
+      Work.add(id, units);
+    } else {
+      if (Economy.owned(id) < units) return null;
+      const fromSettlement = Math.min(Work.stock(id), units);
+      if (fromSettlement) Work.add(id, -fromSettlement);
+      if (fromSettlement < units) {
+        const house = Game.state.storage.house;
+        house[id] -= units - fromSettlement;
+        if (!house[id]) delete house[id];
+      }
+      Work.add("gold", gold);
+    }
+    return offer;
+  },
+};
+
+const MERCHANT = {
+  uid: "merchant_voss", name: "Marlow Voss", gender: "male",
+  features: {
+    head: { id: "head_softsq", color: "#c0825a" },
+    hair: { id: "hair_sideswept", color: "#3a2416" },
+    eyebrows: { id: "brow_tapered", color: "#3a2416" },
+    eyes: { id: "eye_almond", color: "#4f8a3a" },
+    glasses: { id: "glasses_round", color: "#1b1512" },
+    mouth: { id: "mouth_smirk", color: "#1a1412" },
+    top: { id: "top_suit", color: "#253752", color2: "#3e6b3a" },
+  },
+  greet: "Marlow Voss. If it fits in the truck, I'll buy it. If it doesn't, I'll measure the truck again.",
+  project: "Cancers, I call them. I want to burn the infected for power and get the streetlights back on. I need gold to build the furnace. Until then, I'm financing the future one spare chair at a time.",
+};
+const Merchant = {
+  blocked: new Set(),
+  ensure(s) { return s.merchant ??= { nextDay: s.day + rnd(1, 2), visit: null }; },
+  present() { return !!Merchant.npc?.ch.root.parent && Game.state.merchant?.visit?.day === Clock.day(); },
+  clearVisit() {
+    $("gtrade").close();
+    $("gTradeBtn").hidden = true;
+    const root = Merchant.npc?.ch.root, truck = Merchant.truck;
+    root?.parent?.remove(root);
+    truck?.parent?.remove(truck);
+    Merchant.blocked.clear();
+    Game.navOut = null;
+  },
+  restore() {
+    const visit = Merchant.ensure(Game.state).visit;
+    if (visit?.day === Clock.day()) Merchant.setup(visit);
+  },
+  newDay(lines) {
+    Merchant.clearVisit();
+    const s = Merchant.ensure(Game.state), day = Clock.day();
+    s.visit = null;
+    if (day < s.nextDay) return;
+    const pad = Merchant.findPad();
+    if (!pad) { s.nextDay = day + 1; return; }
+    s.visit = { day, ...pad };
+    s.nextDay = day + rnd(1, 2);
+    Merchant.setup(s.visit);
+    lines.push("Marlow Voss has parked near the cabin and is trading today.");
+  },
+  findPad() {
+    const blocked = areaBlocked("outside"), reserved = new Set(reservedTiles("outside").map(p => p.join(",")));
+    if (Game.where === "outside") reserved.add(playerTile().join(","));
+    const x0 = CAB.x + CAB.w + 1, z0 = CAB.z + CAB.d + 1;
+    const fits = (x, z) => {
+      for (let dx = 0; dx < 5; dx++) for (let dz = 0; dz < 5; dz++) {
+        const key = (x + dx) + "," + (z + dz);
+        if (blocked.has(key) || reserved.has(key) || Work.onField(x + dx, z + dz)) return false;
+      }
+      return true;
+    };
+    // Start beside the cabin. On built-up saves, look outward for free ground.
+    for (let r = 0; r <= 14; r++) for (let dx = -r; dx <= r; dx++) {
+      const x = x0 + dx, dz = r - Math.abs(dx);
+      for (const z of dz ? [z0 + dz, z0 - dz] : [z0]) {
+        if (x >= 0 && z >= 0 && x + 5 <= OUT.w && z + 5 <= OUT.d && fits(x, z)) return { x, z };
+      }
+    }
+    return null;
+  },
+  setup({ x, z }) {
+    const scene = Game.scenes.outside.scene;
+    const n = Merchant.npc ??= makeNPC(MERCHANT, 0, 0);
+    n.x = (x + 1.5) * TILE;
+    n.z = (z + 3.5) * TILE;
+    n.dir = 0;
+    scene.add(n.ch.root);
+    animateNPC(n, 0, false);
+    if (!Merchant.truck) {
+      Merchant.truck = meshNode("merchant_pickup", "satin");
+      Merchant.truck.add(contactShadow(4.4, 2));
+    }
+    Merchant.truck.position.set((x + 2.5) * TILE, 0, (z + 1.5) * TILE);
+    scene.add(Merchant.truck);
+    for (let tx = x; tx < x + 5; tx++) for (let tz = z; tz < z + 3; tz++) Merchant.blocked.add(tx + "," + tz);
+    Merchant.blocked.add((x + 1) + "," + (z + 3));
+  },
+  canTrade() {
+    if (!Game.on || Game.where !== "outside" || !Merchant.present() || Game.busy || Game.sit ||
+        Game.build.on || Paths.cur || Paths.queue.length) return false;
+    if (["phone", "gmenu", "gtalk", "gconvo", "gmini", "greport"].some(id => !$(id).hidden)) return false;
+    const n = Merchant.npc, p = Game.player;
+    return Math.hypot(n.x - p.x, n.z - p.z) <= 3 * TILE;
+  },
+  update(dt) {
+    const dialog = $("gtrade"), can = Merchant.canTrade();
+    if (!can && dialog.open) dialog.close();
+    $("gTradeBtn").hidden = !can;
+    if (!Merchant.present() || Game.where !== "outside") return;
+    const n = Merchant.npc, p = Game.player;
+    const dir = can ? Math.atan2(p.x - n.x, p.z - n.z) : 0;
+    n.dir = angTo(n.dir, dir, 1 - Math.exp(-dt * 6));
+    animateNPC(n, dt, false);
+  },
+  open() {
+    const dialog = $("gtrade");
+    if (!Merchant.canTrade() || dialog.open) return;
+    const head = el("div", "row ghead");
+    const title = el("div", "header", MERCHANT.name); title.id = "gTradeTitle";
+    head.append(title, btn("", "✕", "Close trading", () => dialog.close()));
+    const intro = el("div", "tradeintro");
+    const portrait = el("img"); portrait.alt = ""; portrait.src = characterPortrait(MERCHANT.uid, MERCHANT);
+    const line = el("div", "tkline", MERCHANT.greet);
+    intro.append(portrait, line);
+    const bar = el("div", "tradebar"), tabs = el("div", "pseg");
+    const purse = el("span", "tradegold"), coin = el("img"), balance = el("span");
+    coin.alt = ""; coin.src = resThumb("gold"); purse.append(coin, balance);
+    const list = el("div", "gbody tradelist"), status = el("div", "tkinfo tradestatus");
+    status.setAttribute("role", "status");
+    let mode = "sell";
+    const show = next => {
+      mode = next;
+      status.textContent = "";
+      for (const tab of [sell, buy]) {
+        tab.classList.toggle("on", tab === (mode === "sell" ? sell : buy));
+        tab.setAttribute("aria-pressed", tab === (mode === "sell" ? sell : buy));
+      }
+      draw();
+      list.scrollTop = 0;
+    };
+    const sell = btn("", "Sell", "Sell items", () => show("sell"));
+    const buy = btn("", "Buy", "Buy items", () => show("buy"));
+    tabs.append(sell, buy); bar.append(tabs, purse);
+    const footer = el("div", "tkbtns");
+    const project = btn("", "What are you funding?", "", () => {
+      const asking = line.textContent === MERCHANT.greet;
+      line.textContent = asking ? MERCHANT.project : MERCHANT.greet;
+      project.textContent = asking ? "Back to greeting" : "What are you funding?";
+    });
+    footer.append(project);
+    const draw = focusId => {
+      const selling = mode === "sell", gold = Work.stock("gold");
+      const sources = Game.state.storage;
+      const ids = selling ? [...new Set(["timber", ...Object.keys(sources.settlement), ...Object.keys(sources.house)])]
+        : TRADE.stock.map(row => row[0]);
+      const group = el("div", "igroup"), scroll = list.scrollTop;
+      balance.textContent = gold + " gold";
+      let focus = null;
+      for (const id of ids) {
+        const offer = Economy.offer(mode, id), owned = Economy.owned(id);
+        if (!offer || (selling && id !== "timber" && !owned && id !== focusId)) continue;
+        const { name, units, gold: price } = offer;
+        const row = el("div", "irow"), icon = el("img");
+        icon.alt = ""; icon.src = RES[id] ? resThumb(id) : objectThumb(id);
+        const info = el("span", "irowname", units + " × " + name);
+        info.append(el("small", null, owned + " in storage"));
+        const verb = selling ? "Sell" : "Buy", rate = price + " gold";
+        const action = btn("gold", (selling ? "+" : "−") + rate, verb + " " + units + " " + name + " for " + rate, () => {
+          if (!Economy.exchange(mode, id)) return;
+          draw(id);
+          status.textContent = (selling ? "Sold " : "Bought ") + units + " × " + name + " for " + rate + ".";
+        });
+        action.disabled = selling ? owned < units : gold < price;
+        if (focusId === id && !action.disabled) focus = action;
+        row.append(icon, info, action); group.append(row);
+      }
+      list.replaceChildren(group);
+      list.scrollTop = scroll;
+      if (focusId) (focus || (selling ? sell : buy)).focus({ preventScroll: true });
+    };
+    dialog.replaceChildren(head, intro, bar, list, status, footer);
+    show("sell");
+    dialog.showModal();
+  },
+};
 
 // ---- sleeping: walk up to a bed indoors and press SLEEP (or Z). You climb
 // in, lie down, the screen fades, the clock moves on, and you get back up.
@@ -3771,12 +3998,14 @@ const JOB_SVG = {
 function worldTap(e) {
   if (Game.busy || !$("phone").hidden || !$("gmenu").hidden || !$("greport").hidden || Mini.cur) return;
   const r = $("gameView").getBoundingClientRect(), list = Game.where === "expedition" ? Expedition.up() : Game.where === "outside" ? Game.npcs.filter(n => n.uid && n.ch.root.visible && !n.convo) : [];
+  if (Game.where === "outside" && Merchant.present()) list.push(Merchant.npc);
   let best = null, bd = 1e9; const v = new THREE.Vector3();
   for (const n of list) { for (const k of ["Chest", "Head"]) { n.ch.rig[k].getWorldPosition(v); v.project(Game.camera); if (v.z > 1) continue;
     const d = Math.hypot((v.x + 1) / 2 * r.width + r.left - e.clientX, (1 - v.y) / 2 * r.height + r.top - e.clientY); if (d < bd) { bd = d; best = n; } } }
   if (Game.where === "outside") for (const a of Wildlife.alive()) { v.set(a.x, .9 * TILE, a.z).project(Game.camera); if (v.z > 1) continue; const d = Math.hypot((v.x + 1) / 2 * r.width + r.left - e.clientX, (1 - v.y) / 2 * r.height + r.top - e.clientY);
     if (d < bd && d < Math.max(50, r.height * .07)) { bd = d; best = a; } }
   if (!best || bd > Math.max(40, r.height * .06)) return;
+  if (best === Merchant.npc) { Merchant.open(); return; }
   if (best.legs) { if (Math.hypot(best.x - Game.player.x, best.z - Game.player.z) > CB.shotgun.range * TILE) toast("Get closer to shoot"); else Gun.hunt = best; return; }
   if (Game.where === "expedition") { Expedition.control(best); return; }
   const P = Game.player; if (Math.hypot(P.x - best.x, P.z - best.z) > 3 * TILE) { toast("Walk up to " + Work.name(Settlement.find(best.uid)) + " first"); return; }
@@ -4526,7 +4755,7 @@ function gameFrame(now) {
   const dt = Math.min(.1, (now - Game.last) / 1000); Game.last = now; Game.t += dt;
   const P = Game.player, A = Game.scenes[Game.where];
   let mx = 0, mz = 0;
-  if (!Game.busy && !Game.build.ghost && $("phone").hidden && $("gmenu").hidden) {
+  if (!Game.busy && !Game.build.ghost && $("phone").hidden && $("gmenu").hidden && !$("gtrade").open) {
     const k = Game.keys; mx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0) + Game.joy.x; mz = (k.s || k.arrowdown ? 1 : 0) - (k.w || k.arrowup ? 1 : 0) + Game.joy.y;
     const L = Math.hypot(mx, mz); if (L > 1) { mx /= L; mz /= L; }
   }
@@ -4554,6 +4783,7 @@ function gameFrame(now) {
   updateSitButton(); updateSleepButton(); Mini.update();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
   Visitors.tick(); updateNPCs(dt); Work.update(dt); if (!Game.opening) Raid.update(dt); Expedition.update(dt); Wildlife.update(dt); updateGateArrow(); Clock.tick();
+  Merchant.update(dt);
   if (!$("phone").hidden && Phone.app === "navigation" && (Game.navT = (Game.navT || 0) + dt) > .25) { Game.navT = 0; navTick(); }
   $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on);
   if (Game.opening) runOpening(dt); else if (!Game.peek) followCamera(dt);
@@ -5524,11 +5754,11 @@ Settlement.listeners.push((ev, uid) => { if (ev !== "join" || typeof Social === 
 
 // big portrait of a character's head, rendered once with the 3D character
 const portraitCache = {};
-function characterPortrait(uid) {
-  const e = library()[uid]; if (!e) return "";
-  const key = uid + (e.data.modified || 0); if (portraitCache[key]) return portraitCache[key];
+function characterPortrait(uid, data = library()[uid]?.data) {
+  if (!data) return "";
+  const key = uid + (data.modified || 0); if (portraitCache[key]) return portraitCache[key];
   if (!Game.portR) { Game.portR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); Game.portR.setSize(160, 160); }
-  const ch = new Character(); ch.apply(validate(e.data)); const sc = new THREE.Scene(); sc.add(ch.root); ch.root.updateMatrixWorld(true);
+  const ch = new Character(); ch.apply(validate(data)); const sc = new THREE.Scene(); sc.add(ch.root); ch.root.updateMatrixWorld(true);
   const hp = new THREE.Vector3(); ch.rig.Head.getWorldPosition(hp);
   const cam = new THREE.PerspectiveCamera(30, 1, .01, 50); cam.position.set(hp.x + .25, hp.y + .1, hp.z + 5.2); cam.lookAt(hp.x, hp.y - .12, hp.z);
   const dt0 = DAY_TINT.value.clone(); DAY_TINT.value.set(1, 1, 1); Game.portR.render(sc, cam); DAY_TINT.value.copy(dt0); return (portraitCache[key] = Game.portR.domElement.toDataURL());

@@ -1945,6 +1945,42 @@ def cow_leg():
     return M
 
 
+def merchant_pickup():
+    M = Model()
+    paint, trim, glass = "#1b2027", "#343c46", "#4a6578"
+    rbox(M, (0, 0, .62), (4.16, 1.56, .47), paint, b=.12, segs=3)
+    rbox(M, (-1.45, 0, .93), (1.26, 1.55, .31), paint, b=.11, segs=3)
+    # Slanted windscreen, single cab and an open cargo bed.
+    prism(M, [(-.94, .78), (-.88, 1.04), (-.53, 1.56), (.49, 1.56),
+              (.71, 1.39), (.77, .78)], -.69, .69, paint)
+    rbox(M, (.01, 0, 1.55), (1.13, 1.41, .085), paint, b=.04)
+    rbox(M, (-.713, 0, 1.31), (.48, 1.27, .028), glass, b=.012, rot=(0, -56, 0))
+    rbox(M, (.689, 0, 1.29), (.025, 1.23, .31), glass, b=.01, rot=(0, -15, 0))
+    rbox(M, (1.36, 0, .846), (1.44, 1.33, .06), "#252a2f", b=.02)
+    for side in (-1, 1):
+        edge = side * .69
+        y0, y1 = sorted((edge, edge + side * .016))
+        prism(M, [(-.735, 1.087), (-.48, 1.467), (.45, 1.467),
+                  (.57, 1.373), (.60, 1.087)], y0, y1, glass)
+        rbox(M, (.48, side * .728, 1.01), (.19, .042, .042), trim, b=.017)
+        rbox(M, (-.82, side * .79, 1.17), (.21, .2, .12), paint, b=.043)
+        rbox(M, (1.38, side * .722, .985), (1.42, .15, .28), paint, b=.042)
+        rbox(M, (-2.037, side * .54, .86), (.112, .36, .17), "#dcecf1", b=.038)
+        rbox(M, (2.083, side * .64, .93), (.09, .2, .21), "#a52d37", b=.035)
+        for x in (-1.29, 1.33):
+            cyl(M, (x, side * .62, .365), (x, side * .92, .365), .365, "#16191e", segs=24, bev=.07)
+            cyl(M, (x, side * .914, .365), (x, side * .936, .365), .234, "#757e87", segs=20, bev=.007)
+            cyl(M, (x, side * .935, .365), (x, side * .956, .365), .105, "#333c45", segs=12)
+    rbox(M, (2.025, 0, .966), (.14, 1.47, .33), paint, b=.042)
+    rbox(M, (-2.07, 0, .84), (.115, .73, .185), "#14191e", b=.035)
+    for z in (.79, .85, .91):
+        rbox(M, (-2.13, 0, z), (.022, .64, .014), "#6a747d", b=.004)
+    for x in (-2.04, 2.05):
+        rbox(M, (x, 0, .59), (.23, 1.56, .16), trim, b=.046)
+    rbox(M, (2.17, 0, .75), (.022, .24, .1), "#c0c9c8", b=.008)
+    return M
+
+
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "rug": rug,
@@ -1952,7 +1988,8 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "church": church, "mosque": mosque, "gurdwara": gurdwara, "community_centre": community_centre, "hospital_tent": hospital_tent, "cooking_station": cooking_station,
          "rock0": lambda: rock(0), "rock1": lambda: rock(1), "rock2": lambda: rock(2), "fence_post": fence_post,
          "cabin_ruin": cabin_ruin, "fence_broken0": lambda: fence_broken(0), "fence_broken1": lambda: fence_broken(1), "chest": chest, "gold_pile": gold_pile,
-         "deer_body": deer_body, "deer_head": deer_head, "deer_leg": deer_leg, "cow_body": cow_body, "cow_head": cow_head, "cow_leg": cow_leg}
+         "deer_body": deer_body, "deer_head": deer_head, "deer_leg": deer_leg, "cow_body": cow_body, "cow_head": cow_head, "cow_leg": cow_leg,
+         "merchant_pickup": merchant_pickup}
 
 if __name__ == "__main__":
     import sys
