@@ -452,6 +452,27 @@ for i in range(900):                     # the forest beyond the wall
         continue
     trees.append([round(x, 2), round(z, 2), R.randrange(3), round(R.uniform(.9, 1.5), 2)])
 
+# ------------------------------------------------------------ the wild forest beyond (own random stream, so
+# nothing above moves). An invisible border far out; meadows where deer and cattle graze; trees in between.
+RW = random.Random(77)
+BORDER = [-45, -45, GRID_W + 45, GRID_D + 45]
+MEADOWS = []
+while len(MEADOWS) < 9:
+    x, z, r = RW.uniform(BORDER[0] + 8, BORDER[2] - 8), RW.uniform(BORDER[1] + 8, BORDER[3] - 8), RW.uniform(4.5, 7.5)
+    if -18 - r < x < GRID_W + 18 + r and -18 - r < z < GRID_D + 18 + r: continue        # out past the old forest
+    if all((x - m[0]) ** 2 + (z - m[1]) ** 2 > (r + m[2] + 6) ** 2 for m in MEADOWS): MEADOWS.append([round(x, 1), round(z, 1), round(r, 1)])
+WILD_TREES = []
+for i in range(5200):
+    x, z = RW.uniform(BORDER[0] - 6, BORDER[2] + 6), RW.uniform(BORDER[1] - 6, BORDER[3] + 6)
+    if -17 < x < GRID_W + 17 and -17 < z < GRID_D + 17: continue                          # the old forest is already there
+    if any((x - m[0]) ** 2 + (z - m[1]) ** 2 < m[2] ** 2 for m in MEADOWS): continue
+    if RW.random() > (.55 if x < BORDER[0] or z < BORDER[1] or x > BORDER[2] or z > BORDER[3] else .32): continue   # thicker past the border
+    WILD_TREES.append([round(x, 2), round(z, 2), RW.randrange(3), round(RW.uniform(.9, 1.6), 2)])
+WILD = {"border": BORDER, "meadows": MEADOWS, "trees": WILD_TREES,
+        # herds graze in the meadows; a herd comes back the morning after it's hunted down
+        "animals": {"deer": {"name": "Deer", "hp": 40, "meat": [4, 6], "herds": 4, "size": [2, 4], "walk": 1.3, "run": 5.6, "shy": 4.5, "hips": [[.12, .3], [.12, -.3]], "hip_y": .8, "head": [0, .98, .44], "graze": .95},
+                    "cattle": {"name": "Cattle", "hp": 90, "meat": [8, 12], "herds": 3, "size": [2, 3], "walk": .9, "run": 3.2, "shy": 2.5, "hips": [[.2, .42], [.2, -.42]], "hip_y": .84, "head": [0, 1.12, .7], "graze": .75}}}
+
 TREE_KINDS = [
     [rod([0, 0, 0], [0, .9, 0], .12, "#6a4424"), cone([0, .45, 0], .82, 1.2, "#2a6e34"), cone([0, .95, 0], .68, 1.1, "#2f7a3a"), cone([0, 1.45, 0], .52, 1.0, "#3a8c44"), cone([0, 1.95, 0], .34, .85, "#47a052")],
     [rod([0, 0, 0], [0, 1.2, 0], .14, "#7a5030"), rod([0, 1.0, 0], [.3, 1.4, .1], .06, "#7a5030"), ell([0, 1.7, 0], [.7, .65, .7], "#4a9a3e"), ell([.35, 1.45, .2], [.45, .4, .45], "#58ad48"),
@@ -956,6 +977,7 @@ out = {
     "tree_kinds": TREE_KINDS,
     "trees": trees,
     "inner_trees": inner,
+    "wild": WILD,
     "flowers": flowers,
     "rocks": rocks,      # [x, z, variant 0-3, quarter turns]
     "start": start,

@@ -291,3 +291,8 @@ Walk up to a settler and tap them: **Talk** for a chat (or their request or mess
 
 ### Debug app
 On the phone: add materials, food and gold; new settlers; shotguns for everyone; heal; god mode; skip time; start a raid; damage, break or fix the gate; finish travel; put a party at the infected cabin and lead it; reset places; unlock all research.
+
+### The forest and hunting
+Outside the palisade the forest goes on all round the settlement to an invisible border (`wild` in `tools/make_game.py`: border, meadows, trees). Deer and cattle graze in herds in the meadows. Walk up quietly (running or getting too close scares them; deer are jumpier), then press **SHOOT** or tap an animal to pick it, and the shotgun aims and fires. Wounded animals run slower. Walk up to the carcass and **BUTCHER** it for raw meat (deer 4-6, cattle 8-12). A herd that's been hunted is back the next morning. The far trees are drawn in chunks the camera can skip, so the big forest stays quick.
+
+See `docs/HANDOFF.md` for a guide to the whole project.

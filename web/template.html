@@ -2558,7 +2558,7 @@ function buildOutside() {
   const A = makeScene(0xbfe9ff); A.w = OUT.w; A.d = OUT.d;
   A.scene.fog = new THREE.Fog(0xbfe9ff, 30, 70);
   const gt = grassTexture(); gt.repeat.set(40, 40);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshBasicMaterial({ map: gt }));
+  gt.repeat.set(86, 86); const ground = new THREE.Mesh(new THREE.PlaneGeometry(330, 330), new THREE.MeshBasicMaterial({ map: gt }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(OUT.w * TILE / 2, 0, OUT.d * TILE / 2); A.root.add(ground); A.ground = ground;
   // cabin
   const cab = hasMesh("cabin_outside") ? meshNode("cabin_outside", "matte") : buildParts(HS.cabin_outside); cab.position.set(CAB.x * TILE, 0, CAB.z * TILE); A.root.add(cab);
@@ -2575,6 +2575,13 @@ function buildOutside() {
     im.userData = { kind: k, proto }; list.forEach((tr, j) => { M.multiplyMatrices(A.trees.base(tr), proto); im.setMatrixAt(j, M); }); im.frustumCulled = false; A.root.add(im); A.trees.ims.push(im); };
   if (useMesh) HS.tree_kinds.forEach((_, k) => meshGeos("tree" + k).forEach(part => addIm(k, part.geo, vcMat("matte"), new THREE.Matrix4())));
   else HS.tree_kinds.forEach((parts, k) => parts.forEach(p => { const proto = partMesh(p); proto.updateMatrix(); addIm(k, PartGeo[p.t], instMat(p.col), proto.matrix.clone()); }));
+  // the wild forest out to the border: instanced per 18-tile chunk with its own bounds, so chunks off screen aren't drawn
+  { const CH = 18, chunks = new Map(); WD.trees.forEach(t => { const k = Math.floor(t[0] / CH) + "," + Math.floor(t[1] / CH); if (!chunks.has(k)) chunks.set(k, HS.tree_kinds.map(() => [])); chunks.get(k)[t[2]].push(t); });
+    for (const [k, kinds] of chunks) { const [kx, kz] = k.split(",").map(Number); kinds.forEach((list, kind) => { if (!list.length || !hasMesh("tree" + kind)) return;
+      for (const part of meshGeos("tree" + kind)) { const geo = new THREE.BufferGeometry(); for (const [nm, at] of Object.entries(part.geo.attributes)) geo.setAttribute(nm, at); geo.setIndex(part.geo.index);
+        geo.boundingSphere = new THREE.Sphere(new THREE.Vector3((kx + .5) * CH * TILE, 2, (kz + .5) * CH * TILE), CH * TILE * .75 + 4);
+        const im = new THREE.InstancedMesh(geo, vcMat("matte"), list.length), o = new THREE.Object3D();
+        list.forEach((t, i) => { o.position.set(t[0] * TILE, 0, t[1] * TILE); o.scale.setScalar(t[3]); o.rotation.set(0, (t[0] * 7.3 + t[1] * 3.1) % 6.28, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); A.root.add(im); } }); } }
   // flower patches (one tile each), instanced per variant
   if (hasMesh("flowers0")) for (let v = 0; v < 4; v++) { const list = HS.flowers.filter(f => f[2] === v); if (!list.length) continue;
     for (const part of meshGeos("flowers" + v)) { const im = new THREE.InstancedMesh(part.geo, vcMat("matte"), list.length), o = new THREE.Object3D();
@@ -2677,7 +2684,7 @@ function enterGame(state, opening) {
   closeBuild(); $("phone").hidden = true; $("gmenu").hidden = true; $("gtalk").hidden = true; Game.peek = false;
   Clock.ensure(state); Work.ensure(state); Raid.st(); Game.awakeAt = performance.now(); Clock.apply(); Work.refreshWorld(); Game.sleep = null; $("greport").hidden = true;
   Game.playStart = performance.now(); Homes.refresh(); { const me = Settlement.find(state.player); if (me && me.bed === undefined) Homes.autoAssign(me); } spawnResidents();
-  Gun.reset(); Raid.restore(); addSpouse(state); Paths.queue = []; Paths.cur = null; Paths.render(); Paths.marks(); Research.st();
+  Gun.reset(); Raid.restore(); Wildlife.spawn(); addSpouse(state); Paths.queue = []; Paths.cur = null; Paths.render(); Paths.marks(); Research.st();
   Game.playStart = performance.now(); Game.lastAuto = performance.now(); Game.fit();
   if (opening) playOpening(); else { Game.busy = false; toast("Welcome back, " + (d.name || "friend") + "!"); }
   cancelAnimationFrame(Game.raf); Game.last = performance.now(); Game.raf = requestAnimationFrame(gameFrame);
@@ -2756,14 +2763,13 @@ function initGameRenderer() {
   $("gMenu").onclick = () => openMenu("settings");
 }
 const playerTile = () => [Math.floor(Game.player.x / TILE), Math.floor(Game.player.z / TILE)];
-function walkable(x, z, blocked) {
-  const A = Game.scenes[Game.where], r = .22;
-  if (Game.where === "outside" && z < r) {   // north of the fence: through the gate into the clearing beyond
-    const OZ = HS.combat.outside_zone;
-    if (z > -.7 * TILE) { if (x < (GATE.x + .25) * TILE || x > (GATE.x + GATE.w - .25) * TILE || !Gate.open) return false; }
-    else if (x < OZ.x[0] * TILE || x > OZ.x[1] * TILE || z < OZ.z[0] * TILE) return false;
-    for (const t of Raid.outerTrees()) if (Math.hypot(x - t.x, z - t.z) < .4 * TILE * t.s) return false;
-    return true;
+function walkable(x, z, blocked, where = Game.where) {
+  const A = Game.scenes[where], r = .22;
+  if (where === "outside" && (x < r || z < r || x > A.w * TILE - r || z > A.d * TILE - r)) {
+    const band = .7 * TILE;
+    if (x > -band && z > -band && x < A.w * TILE + band && z < A.d * TILE + band)   // the palisade: only through the open gate
+      return z < r && z > -band && x >= (GATE.x + .25) * TILE && x <= (GATE.x + GATE.w - .25) * TILE && (Gate.open || Gate.st().down);
+    return Wild.inBorder(x, z) && !Wild.treeAt(x, z);   // the forest, round the trees, as far as the invisible border
   }
   if (x < r || z < r || x > A.w * TILE - r || z > A.d * TILE - r) return false;
   for (const [dx, dz] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (blocked.has(Math.floor((x + dx) / TILE) + "," + Math.floor((z + dz) / TILE))) return false;
@@ -2978,7 +2984,7 @@ const Clock = {
     const s = Game.state, report = Clock.phaseId() === HS.time.work_ends ? Work.endOfDay() : null;
     s.phase = (s.phase + 1) % PHASES.length; let out = report;
     const nightLines = []; Raid.overnight(nightLines);
-    if (s.phase === 0) { s.day++; const lines = [...nightLines]; Food.morning(lines); for (const l of lines) Settlement.get().log.push({ day: s.day, text: l }); out = { day: s.day, lines, title: "Morning of day " + s.day }; }
+    if (s.phase === 0) { s.day++; Wildlife.spawn(); const lines = [...nightLines]; Food.morning(lines); for (const l of lines) Settlement.get().log.push({ day: s.day, text: l }); out = { day: s.day, lines, title: "Morning of day " + s.day }; }
     if (nightLines.length && s.phase !== 0) { if (out) out.lines.push(...nightLines); else out = { day: s.day, lines: nightLines, title: Clock.label() }; }
     { const xl = []; Expedition.advance(xl); if (xl.length) { if (out) out.lines.push(...xl); else out = { day: s.day, lines: xl, title: Clock.label() }; } }   // parties on the road
     for (const C of Social.convos.slice()) Social.finish(C);
@@ -3124,10 +3130,16 @@ const Work = {
   campfire() { const o = Game.state.placed.outside.find(q => q.id === "campfire"); return o && { o, x: (o.x + 1) * TILE, z: (o.z + 1) * TILE }; },
   siteTiles(st) { const [w, d] = Work.P(st).size, out = []; for (let x = st.x; x < st.x + w; x++) for (let z = st.z; z < st.z + d; z++) out.push(x + "," + z); return out; },
   homes() { return ((Game.state && Game.state.work && Game.state.work.sites) || []).filter(st => st.done && Work.P(st).beds).map(st => ({ id: st.id, name: st.name, beds: Work.P(st).beds })); },
+  falling: {},
+  // a tree starts to topple (away from whoever chopped it); a moment later it's a stump
+  fell(i, dir) { if (Work.falling[i] || Work.st().felled.includes(i)) return; Work.falling[i] = { t: 0, d: dir }; },
+  settlerFell(r, i, dir) { Work.fell(i, dir); const n = Math.round(rnd(WK.timber[0], WK.timber[1]) * clamp(Work.mult(r), .4, 1.8)) * Math.max(1, Work.luck(r));
+    Work.add("timber", n); (r.felledToday = r.felledToday || []).push(n); r.tree = null; },
+  treeLimit(r) { const day = Clock.day(); if (r.limitDay !== day) { r.limitDay = day; r.treeLimit = 1 + (Math.random() < TraitFX.get(r.uid).extra_tree ? 1 : 0); } return r.treeLimit; },
   pickTree(r) {
     const W = Work.st(), felled = new Set(W.felled), claimed = new Set(Work.settlers().filter(q => q !== r && q.job === "lumber" && q.tree != null).map(q => q.tree));
     const cx = (CAB.x + 1.5) * TILE, cz = (CAB.z + CAB.d + 4) * TILE; let best = null, bd = 1e9;
-    for (let i = 0; i < HS.inner_trees; i++) { if (felled.has(i) || claimed.has(i)) continue; const p = Work.treePos(i), d = Math.hypot(p.x - cx, p.z - cz); if (d < bd) { bd = d; best = i; } }
+    for (let i = 0; i < HS.inner_trees; i++) { if (felled.has(i) || claimed.has(i) || Work.falling[i]) continue; const p = Work.treePos(i), d = Math.hypot(p.x - cx, p.z - cz); if (d < bd) { bd = d; best = i; } }
     r.tree = best; return best;
   },
   // a site's definition: a project, or a misc item you're still making (kind "craft")
@@ -3156,6 +3168,7 @@ const Work = {
     const W = Work.st(), sv = Work.settlers(), lines = [], day = Clock.day(), nm = Work.name, list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
     const felled = new Set(W.felled);
     for (const r of sv.filter(q => q.job === "lumber" && !(q.injury > 0))) {
+      if ((r.felledToday || []).length) { const k = r.felledToday.length, sum = r.felledToday.reduce((a2, b2) => a2 + b2, 0); lines.push(nm(r) + (k > 1 ? " felled " + k + " trees" : " felled a tree") + ": +" + sum + " timber."); r.felledToday = []; continue; }
       if (r.tree == null || felled.has(r.tree)) Work.pickTree(r);
       if (r.tree == null) { lines.push(nm(r) + " found no trees left inside the fence."); continue; }
       const m = Work.mult(r), lk = Work.luck(r); if (Math.random() > m) { lines.push(nm(r) + " couldn't be bothered to chop anything today."); continue; }
@@ -3217,7 +3230,8 @@ const Work = {
       const t2 = tents[idx % tents.length], ps = Health.patients().filter(q => { const c = Health.cot(q); return c && c.tent === t2; }); if (!ps.length) return { idle: "No patients right now" };
       const c = Health.cot(ps[Math.floor(Game.t / 8) % ps.length]); return { x: c.x + .5 * TILE, z: c.z + .3 * TILE, face: -Math.PI / 2, anim: "tend", label: "Tending patients" }; }
     if (job === "lumber") {
-      if (r.tree == null || W.felled.includes(r.tree)) Work.pickTree(r); if (r.tree == null) return { idle: "No trees left to fell" };
+      if ((r.felledToday || []).length >= Work.treeLimit(r)) return { idle: "Stacking today's timber" };
+      if (r.tree == null || W.felled.includes(r.tree) || Work.falling[r.tree]) Work.pickTree(r); if (r.tree == null) return { idle: "No trees left to fell" };
       const tp = Work.treePos(r.tree), cx = (CAB.x + 1.5) * TILE, cz = (CAB.z + 2.5) * TILE, a = Math.atan2(cx - tp.x, cz - tp.z), D = .62 * TILE * HS.trees[r.tree][3];
       return { x: tp.x + Math.sin(a) * D, z: tp.z + Math.cos(a) * D, face: a + Math.PI, anim: "chop", label: "Chopping a tree", tree: r.tree };
     }
@@ -3270,13 +3284,16 @@ const Work = {
     const dx = T.x - n.x, dz = T.z - n.z, d = Math.hypot(dx, dz);
     if (d > .12) { n.target = { x: T.x, z: T.z }; npcWalk(n, dt, d > 3 ? 1.9 : 1.4); animateNPC(n, dt, true); r.activity = "On the way: " + T.label.toLowerCase(); n.wt = 0; return true; }
     n.target = null; n.x = T.x; n.z = T.z; n.dir = angTo(n.dir, T.face, 1 - Math.exp(-dt * 8)); if (T.farm) n.ftT += dt;
-    animateNPC(n, dt, false); Anim.work(n, T, dt * clamp(Work.mult(r), .35, 1.8)); r.activity = T.label; return true;
+    animateNPC(n, dt, false); Anim.work(n, T, dt * clamp(Work.mult(r), .35, 1.8)); r.activity = T.label;
+    if (T.anim === "chop" && T.tree != null) { n.chopT = (n.chopT || 0) + dt * clamp(Work.mult(r), .35, 1.8); if (Math.random() < dt * .8) Game.scenes.outside.trees.shake[T.tree] = { t: .35, d: n.dir };
+      if (n.chopT > 26) { n.chopT = 0; Work.settlerFell(r, T.tree, n.dir); } }   // timber! the tree comes down now, not at the end of the day
+    return true;
   },
   // ---- the world: stumps, hidden trees, the field, building sites, the bread table
   refreshWorld() {
     const A = Game.scenes.outside; if (!A || !A.trees) return; const W = Work.st();
     const felled = new Set(W.felled);
-    for (let i = 0; i < HS.inner_trees; i++) Work.setTree(i, felled.has(i) ? null : [0, 0]);
+    for (let i = 0; i < HS.inner_trees; i++) if (!Work.falling[i]) Work.setTree(i, felled.has(i) ? null : [0, 0]);
     if (A.work) A.work.parent.remove(A.work); A.work = new THREE.Group(); A.root.add(A.work); A.doughs = {};
     const add = (parts, x, z, s = 1, ry = 0) => { const g = buildParts(parts); g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = ry; A.work.add(g); return g; };
     for (const i of W.felled) { const p = Work.treePos(i), s = HS.trees[i][3]; add([{ t: "rod", a: [0, 0, 0], b: [0, .2, 0], r: .13, col: "#6a4424" }, { t: "ell", c: [0, .2, 0], r: [.12, .015, .12], col: "#e2c08a" }, { t: "ell", c: [0, .2, 0], r: [.06, .017, .06], col: "#c49a62" },
@@ -3343,6 +3360,8 @@ const Work = {
   },
   update(dt) {
     const A = Game.scenes.outside; if (!A || !A.trees) return;
+    for (const [i, F] of Object.entries(Work.falling)) { F.t += dt; const tilt = Math.min(1.5, Math.pow(F.t * 1.35, 2)); Work.setTree(+i, [Math.cos(F.d) * tilt, -Math.sin(F.d) * tilt]);
+      if (F.t > 1.05) { delete Work.falling[i]; Work.st().felled.push(+i); const p2 = Work.treePos(+i); for (let k = 0; k < 3; k++) FX.spawn(A.scene, new THREE.Vector3(p2.x + Math.sin(F.d) * (k + 1) * .5 * TILE, .2, p2.z + Math.cos(F.d) * (k + 1) * .5 * TILE), "dust"); Work.refreshWorld(); } }
     for (const [i, sh] of Object.entries(A.trees.shake)) { sh.t -= dt; const a = Math.max(0, sh.t) * Math.sin(sh.t * 40) * .05; Work.setTree(+i, [Math.cos(sh.d) * a, -Math.sin(sh.d) * a]); if (sh.t <= 0) delete A.trees.shake[i]; }
     FX.update(dt); Social.update(dt); Indoor.update(dt);
   },
@@ -3553,7 +3572,11 @@ const Social = {
     return { lines: L, fx };
   },
   start(na, nb) {
-    const mx = (na.x + nb.x) / 2, mz = (na.z + nb.z) / 2, ang = Math.atan2(nb.x - na.x, nb.z - na.z), D = .42 * TILE, sc = Social.script(na.uid, nb.uid);
+    let mx = (na.x + nb.x) / 2, mz = (na.z + nb.z) / 2; const N = outNav(), open = (x, z) => walkable(x, z, N.blocked, "outside");
+    if (!open(mx, mz) || !open(mx - .45 * TILE, mz) || !open(mx + .45 * TILE, mz) || !open(mx, mz - .45 * TILE) || !open(mx, mz + .45 * TILE)) {   // never inside a building: the nearest open spot
+      for (let r = 1; r < 6; r++) { let found = false; for (let k = 0; k < 12 && !found; k++) { const x = mx + Math.sin(k * .52) * r * TILE, z = mz + Math.cos(k * .52) * r * TILE;
+        if (open(x, z) && open(x - .5 * TILE, z) && open(x + .5 * TILE, z) && open(x, z - .5 * TILE) && open(x, z + .5 * TILE)) { mx = x; mz = z; found = true; } } if (found) break; } }
+    const ang = Math.atan2(nb.x - na.x, nb.z - na.z), D = .42 * TILE, sc = Social.script(na.uid, nb.uid);
     const C = { a: na, b: nb, lines: sc.lines, fx: sc.fx, i: -1, t: 0, spots: [{ x: mx - Math.sin(ang) * D, z: mz - Math.cos(ang) * D, face: ang }, { x: mx + Math.sin(ang) * D, z: mz + Math.cos(ang) * D, face: ang + Math.PI }], x: mx, z: mz };
     na.convo = C; nb.convo = C; Social.convos.push(C); return C;
   },
@@ -3683,7 +3706,10 @@ function worldTap(e) {
   let best = null, bd = 1e9; const v = new THREE.Vector3();
   for (const n of list) { for (const k of ["Chest", "Head"]) { n.ch.rig[k].getWorldPosition(v); v.project(Game.camera); if (v.z > 1) continue;
     const d = Math.hypot((v.x + 1) / 2 * r.width + r.left - e.clientX, (1 - v.y) / 2 * r.height + r.top - e.clientY); if (d < bd) { bd = d; best = n; } } }
+  if (Game.where === "outside") for (const a of Wildlife.alive()) { v.set(a.x, .9 * TILE, a.z).project(Game.camera); if (v.z > 1) continue; const d = Math.hypot((v.x + 1) / 2 * r.width + r.left - e.clientX, (1 - v.y) / 2 * r.height + r.top - e.clientY);
+    if (d < bd && d < Math.max(50, r.height * .07)) { bd = d; best = a; } }
   if (!best || bd > Math.max(40, r.height * .06)) return;
+  if (best.legs) { if (Math.hypot(best.x - Game.player.x, best.z - Game.player.z) > CB.shotgun.range * TILE) toast("Get closer to shoot"); else Gun.hunt = best; return; }
   if (Game.where === "expedition") { Expedition.control(best); return; }
   const P = Game.player; if (Math.hypot(P.x - best.x, P.z - best.z) > 3 * TILE) { toast("Walk up to " + Work.name(Settlement.find(best.uid)) + " first"); return; }
   openNpcMenu(best);
@@ -3842,13 +3868,16 @@ const Mini = {
       if (PJ.craft) return { kind: "craft", label: "CRAFT", site: st, obj: st.obj };
       if (!st.done && !PJ.skips) return { kind: "build", label: "BUILD", site: st, cx, cz }; }
     { const GS = Gate.st(); if ((GS.hp < CB.gate.hp || GS.down) && P.z > 0 && P.z < 2.4 * TILE && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE) return { kind: "repair", label: "REPAIR" }; }
-    for (let i = 0; i < HS.inner_trees; i++) { if (felled.has(i)) continue; const t = Work.treePos(i); if (near(t.x, t.z, 1.25)) return { kind: "chop", label: "CHOP", tree: i }; }
+    { const a = Wildlife.near(1.6); if (a && a.dead) return { kind: "butcher", label: "BUTCHER", animal: a }; }
+    { const a = Wildlife.near(CB.shotgun.range - .5); if (a && !a.dead && !Raid.here().length && Gun.hunt !== a) return { kind: "hunt", label: "SHOOT", animal: a }; }
+    for (let i = 0; i < HS.inner_trees; i++) { if (felled.has(i) || Work.falling[i]) continue; const t = Work.treePos(i); if (near(t.x, t.z, 1.25)) return { kind: "chop", label: "CHOP", tree: i }; }
     if (Research.has("extraction")) for (const i of Rocks.alive()) { const r = Rocks.pos(i); if (near(r.x, r.z, 1.3)) return { kind: "mine", label: "MINE", rock: i }; }
     return null;
   },
   update() { const t = Mini.cur ? null : Mini.target(); Mini.near = t; const b = $("gWork"); b.hidden = !t; if (t) b.textContent = t.label; },
   start() {
-    const t = Mini.near; if (!t) return; if (t.kind === "loot" || t.kind === "leave") { Expedition.act(t); return; } const W = Work.st(), day = Clock.day(), ph = Game.state.phase;
+    const t = Mini.near; if (!t) return; if (t.kind === "loot" || t.kind === "leave") { Expedition.act(t); return; }
+    if (t.kind === "hunt") { Gun.hunt = t.animal; return; } if (t.kind === "butcher") { Wildlife.butcher(t.animal); return; } const W = Work.st(), day = Clock.day(), ph = Game.state.phase;
     if (t.kind === "farm" && t.field.farm.playerDay === day) { toast("You've already worked this field today"); return; }
     if (t.kind === "build" && t.site.playerPhase === day + "/" + ph) { toast("Give your arms a rest. Come back later"); return; }
     if (t.kind === "chop" && Game.state.chopPhase === day + "/" + ph) { toast("Your arms are too tired to chop again yet"); return; }
@@ -3929,7 +3958,7 @@ const Mini = {
   },
   finish() {
     const M = Mini.cur; if (!M || M.done) return; M.done = true; const t = M.t, W = Work.st(), day = Clock.day(), ph = Game.state.phase, box = $("gmini"); let msg = "";
-    if (t.kind === "chop") { if (M.hits >= 7) { Game.state.chopPhase = day + "/" + ph; const n = Math.round(15 + 25 * clamp(M.score / 7, 0, 1)); W.felled.push(t.tree); Work.add("timber", n); Work.refreshWorld(); msg = "Timber! +" + n + " timber"; Settlement.get().log.push({ day, text: "You felled a tree: +" + n + " timber." }); }
+    if (t.kind === "chop") { if (M.hits >= 7) { Game.state.chopPhase = day + "/" + ph; const n = Math.round(15 + 25 * clamp(M.score / 7, 0, 1)); Work.fell(t.tree, Game.player.dir); Work.add("timber", n); msg = "Timber! +" + n + " timber"; Settlement.get().log.push({ day, text: "You felled a tree: +" + n + " timber." }); }
       else msg = "The tree's still standing. Try again"; }
     if (t.kind === "farm") { const ok = M.v >= 1, F = t.field.farm;
       if (ok) { const st = Work.steps(F.crop), step = st[Math.min(F.stage, st.length - 1)][0]; F.playerDay = day; F.today = [];
@@ -4096,7 +4125,7 @@ const Raid = {
     if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = e.dead > 1.6 ? -(e.dead - 1.6) * .4 : 0; return; }
     let tgt = null, d = 1e9; for (const n of Expedition.up()) { const d2 = Math.hypot(n.x - e.x, n.z - e.z); if (d2 < d) { d = d2; tgt = n; } }
     const chase = !!tgt && d < CB.infected.sight * .75 * TILE && !Game.busy; let tx, tz;
-    if (chase) { tx = tgt.x; tz = tgt.z; } else { if ((e.wt = (e.wt || 0) - dt) <= 0) { e.wt = 2 + Math.random() * 3; const A3 = Game.scenes[e.area]; for (let k = 0; k < 6; k++) { const wx = e.hx + (Math.random() - .5) * 5 * TILE, wz = e.hz + (Math.random() - .5) * 5 * TILE; if (walkable(wx, wz, A3.blocked)) { e.wx = wx; e.wz = wz; break; } } e.wx ??= e.hx; e.wz ??= e.hz; } tx = e.wx; tz = e.wz; }
+    if (chase) { tx = tgt.x; tz = tgt.z; } else { if ((e.wt = (e.wt || 0) - dt) <= 0) { e.wt = 2 + Math.random() * 3; const A3 = Game.scenes[e.area]; for (let k = 0; k < 6; k++) { const wx = e.hx + (Math.random() - .5) * 5 * TILE, wz = e.hz + (Math.random() - .5) * 5 * TILE; if (walkable(wx, wz, A3.blocked, e.area)) { e.wx = wx; e.wz = wz; break; } } e.wx ??= e.hx; e.wz ??= e.hz; } tx = e.wx; tz = e.wz; }
     e.t += dt; e.stagger = Math.max(0, e.stagger - dt * 3);
     const mx = tx - e.x, mz = tz - e.z, md = Math.hypot(mx, mz), moving = md > (chase ? CB.infected.reach * .8 : .2);
     if (moving && e.stagger <= 0) PathNav.go(Game.scenes[e.area], e, tx, tz, CB.infected.speed * (chase ? 1 : .45) * (.85 + .3 * Math.sin(e.t * 1.7 + e.seed)), dt);
@@ -4214,7 +4243,9 @@ const Gun = {
   holster() { const P = Game.player, g = Gun.model; P.ch.rig.Chest.add(g); g.position.set(.12, .32, -.3); g.rotation.set(Math.PI, 0, .55); },
   inHand() { const P = Game.player, g = Gun.model; P.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); g.rotation.set(0, 0, 0); },
   reset() { if (!Game.player) return; if (!Gun.model || Gun.owner !== Game.player) { Gun.model = Gun.make(); Gun.owner = Game.player; } Gun.state = "holstered"; Gun.t = 0; Gun.shells = CB.shotgun.shells; Gun.target = null; Gun.holster(); },
-  pickTarget() { const P = Game.player; let best = null, bd = CB.shotgun.range * TILE; for (const e of Raid.here()) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; best = e; } } return best; },
+  pickTarget() { const P = Game.player; let best = null, bd = CB.shotgun.range * TILE;
+    if (!Raid.here().length && Gun.hunt && !Gun.hunt.dead && Game.where === "outside" && Math.hypot(Gun.hunt.x - P.x, Gun.hunt.z - P.z) < bd) return Gun.hunt;   // the animal you picked
+    for (const e of Raid.here()) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; best = e; } } return best; },
   update(dt) {
     const P = Game.player; if (!P || !Gun.model) return; const S = CB.shotgun, r = P.ch.rig, R = k => r[k].userData.rest;
     const ok = Game.where !== "inside" && (Game.where !== "expedition" || (Game.player.gun && !Game.player.down)) && !Game.sit && !Game.sleep && !Mini.cur && !Game.busy;
@@ -4272,6 +4303,7 @@ const Gun = {
     const dt2 = d / TILE, dmg = S.damage.find(x => dt2 <= x[0])[1] * (Research.has("gunsmith") ? 1.25 : 1);
     T.hp -= dmg; T.stagger = 1; T.x += Math.sin(base) * .25; T.z += Math.cos(base) * .25;
     FX.spawn(scene, new THREE.Vector3(T.x, .6, T.z), "splat", new THREE.Vector3(Math.sin(base), .5, Math.cos(base)));
+    if (T.legs) { Wildlife.hit(T); return; }   // an animal
     if (T.hp <= 0 && !T.dead) { T.dead = .001; T.ring.visible = false; }
   },
 };
@@ -4327,28 +4359,33 @@ function spawnResidents() {
   Game.visitorNPC = null; if (Visitors.st().current) spawnVisitorNPC();
 }
 function spawnVisitorNPC() { const p = Visitors.preset(); if (!p || !Game.scenes.outside) return; const n = makeNPC(p.character, (GATE.x + 1.5) * TILE, -1.4 * TILE); n.dir = 0; n.waiting = true; Game.visitorNPC = n; }
-function npcWalk(n, dt, speed) {
+// the settlement as a grid for pathfinding (refreshed every second: buildings and paths change)
+function outNav() { if (!Game.navOut || Game.t - Game.navOut.t > 1) Game.navOut = { t: Game.t, w: OUT.w, d: OUT.d, where: "outside", blocked: areaBlocked("outside") }; return Game.navOut; }
+function npcWalk(n, dt, speed, direct) {
   if (!n.target) return false; const dx = n.target.x - n.x, dz = n.target.z - n.z, d = Math.hypot(dx, dz);
-  if (d < .1) { n.target = null; return false; } const st = Math.min(d, speed * dt); n.x += dx / d * st; n.z += dz / d * st; n.dir = angTo(n.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * 8)); return true;
+  if (d < .1) { n.target = null; n.path = null; return false; }
+  const inside = n.x > 0 && n.z > 0 && n.x < OUT.w * TILE && n.z < OUT.d * TILE;
+  if (!direct && inside && d > .7 * TILE && n.ch.root.parent === Game.scenes.outside.scene) return PathNav.go(outNav(), n, n.target.x, n.target.z, speed, dt) || (n.path = null, false) || true;   // round buildings, not through them
+  const st = Math.min(d, speed * dt); n.x += dx / d * st; n.z += dz / d * st; n.dir = angTo(n.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * 8)); return true;
 }
 function updateNPCs(dt) {
-  const blocked = areaBlocked("outside");
+  const blocked = outNav().blocked;
   for (const n of Game.npcs) {
     let moving = false;
     if (n.hold > Game.t) { const P = Game.player; n.dir = angTo(n.dir, Math.atan2(P.x - n.x, P.z - n.z), 1 - Math.exp(-dt * 6)); animateNPC(n, dt, false); continue; }   // stopped to talk to you
-    if (n.walkIn) { moving = npcWalk(n, dt, 1.8); if (!moving) n.walkIn = false; }
+    if (n.walkIn) { moving = npcWalk(n, dt, 1.8, true); if (!moving) n.walkIn = false; }
     else if (Work.drive(n, dt)) continue;   // at work (moves and animates them itself)
     else if (n.target) { moving = npcWalk(n, dt, 1.5); }
     else if ((n.wait -= dt) <= 0) {   // wander near the campfire, avoiding things in the way
       const night = Clock.isNight(), spread = night ? 7 : 16, deep = night ? 4 : 9;   // at night they stay near the fire
       for (let k = 0; k < 8; k++) { const tx = (CAB.x + 1.5 + (Math.random() - .5) * spread) * TILE, tz = (CAB.z + CAB.d + 2 + Math.random() * deep) * TILE;
-        if (walkable(tx, tz, blocked)) { n.target = { x: tx, z: tz }; break; } }
+        if (walkable(tx, tz, blocked, "outside")) { n.target = { x: tx, z: tz }; break; } }
       n.wait = 2 + Math.random() * 5;
     }
     animateNPC(n, dt, moving);
   }
   if (Game.visitorNPC) animateNPC(Game.visitorNPC, dt, false);
-  Game.leavers = Game.leavers.filter(n => { const m = npcWalk(n, dt, 1.6); animateNPC(n, dt, m); if (!m) { n.ch.root.parent && n.ch.root.parent.remove(n.ch.root); return false; } return true; });
+  Game.leavers = Game.leavers.filter(n => { const m = npcWalk(n, dt, 1.6, true); animateNPC(n, dt, m); if (!m) { n.ch.root.parent && n.ch.root.parent.remove(n.ch.root); return false; } return true; });
   // the gate swings, the ! bobs over it while someone waits
   const GS = Gate.st();
   { const P = Game.player, nearG = Game.where === "outside" && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE && Math.abs(P.z) < 2.6 * TILE; Gate.open = GS.down || ((nearG || (Gate.until || 0) > performance.now()) && !Raid.alive().some(e => e.pound)); }
@@ -4448,7 +4485,7 @@ function gameFrame(now) {
   Gun.update(dt);
   updateSitButton(); updateSleepButton(); Mini.update();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
-  Visitors.tick(); updateNPCs(dt); Work.update(dt); if (!Game.opening) Raid.update(dt); Expedition.update(dt); updateGateArrow(); Clock.tick();
+  Visitors.tick(); updateNPCs(dt); Work.update(dt); if (!Game.opening) Raid.update(dt); Expedition.update(dt); Wildlife.update(dt); updateGateArrow(); Clock.tick();
   if (!$("phone").hidden && Phone.app === "navigation" && (Game.navT = (Game.navT || 0) + dt) > .25) { Game.navT = 0; navTick(); }
   $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on);
   if (Game.opening) runOpening(dt); else if (!Game.peek) followCamera(dt);
@@ -4733,7 +4770,7 @@ const PathNav = {
     for (let r = 1; r < 6; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (Math.max(Math.abs(dx), Math.abs(dz)) === r && PathNav.free(A, tx + dx, tz + dz)) return [tx + dx, tz + dz];
     return null; },
   // a straight walk from a to b (world units) that never touches a blocked tile
-  clear(A, ax, az, bx, bz) { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / (TILE * .2)); for (let i = 1; i <= n; i++) { const t = i / n; if (!walkable(ax + (bx - ax) * t, az + (bz - az) * t, A.blocked)) return false; } return true; },
+  clear(A, ax, az, bx, bz) { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / (TILE * .2)); for (let i = 1; i <= n; i++) { const t = i / n; if (!walkable(ax + (bx - ax) * t, az + (bz - az) * t, A.blocked, A.where)) return false; } return true; },
   find(A, fx, fz, tx, tz) {
     const W = A.w, sx = clamp(Math.floor(fx / TILE), 0, A.w - 1), sz = clamp(Math.floor(fz / TILE), 0, A.d - 1), goal = PathNav.near(A, Math.floor(tx / TILE), Math.floor(tz / TILE)); if (!goal) return null;
     const key = (x, z) => z * W + x, g = new Map([[key(sx, sz), 0]]), from = new Map(), open = [[0, sx, sz]], done = new Set(), h = (x, z) => Math.hypot(x - goal[0], z - goal[1]);
@@ -4752,13 +4789,13 @@ const PathNav = {
       n.path = PathNav.clear(A, n.x, n.z, tx, tz) ? [[tx, tz]] : PathNav.find(A, n.x, n.z, tx, tz) || [[tx, tz]]; n.pathTo = [tx, tz]; n.repath = 1.2 + Math.random() * .6; }
     while (n.path.length > 1 && Math.hypot(n.path[0][0] - n.x, n.path[0][1] - n.z) < .18 * TILE) n.path.shift();
     const [px, pz] = n.path[0], dx = px - n.x, dz = pz - n.z, d = Math.hypot(dx, dz); if (d < .1) return false;
-    const st = Math.min(d, speed * dt), nx = n.x + dx / d * st, nz = n.z + dz / d * st, B = A.blocked;
-    if (walkable(nx, nz, B) || !walkable(n.x, n.z, B)) { n.x = nx; n.z = nz; } else if (walkable(nx, n.z, B)) n.x = nx; else if (walkable(n.x, nz, B)) n.z = nz; else n.repath = 0;
+    const st = Math.min(d, speed * dt), nx = n.x + dx / d * st, nz = n.z + dz / d * st, B = A.blocked, W2 = A.where;
+    if (walkable(nx, nz, B, W2) || !walkable(n.x, n.z, B, W2)) { n.x = nx; n.z = nz; } else if (walkable(nx, n.z, B, W2)) n.x = nx; else if (walkable(n.x, nz, B, W2)) n.z = nz; else n.repath = 0;
     n.dir = angTo(n.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * 8)); return true; },
   // somewhere open about r tiles away from a threat, as far from it as the walls allow
   away(A, n, fx, fz, r) { let best = null, bs = -1e9;
     for (let k = 0; k < 16; k++) { const a = Math.PI * 2 * k / 16, x = n.x + Math.sin(a) * r * TILE, z = n.z + Math.cos(a) * r * TILE;
-      if (!walkable(x, z, A.blocked) || !PathNav.clear(A, n.x, n.z, x, z)) continue; const sc = Math.hypot(x - fx, z - fz); if (sc > bs) { bs = sc; best = [x, z]; } }
+      if (!walkable(x, z, A.blocked, A.where) || !PathNav.clear(A, n.x, n.z, x, z)) continue; const sc = Math.hypot(x - fx, z - fz); if (sc > bs) { bs = sc; best = [x, z]; } }
     return best; },
 };
 const Expedition = {
@@ -4980,7 +5017,7 @@ function buildCabinWoods() {
   const ring = new THREE.Mesh(new THREE.RingGeometry(.55, .72, 40), mm); mark.add(ring);
   for (let k = 0; k < 3; k++) { const ar = new THREE.Mesh(new THREE.ConeGeometry(.12, .24, 3), mm); ar.rotation.x = Math.PI / 2; ar.position.set(0, -.22 - k * .2, .01); ar.scale.z = .2; mark.add(ar); }
   mark.rotation.x = -Math.PI / 2; mark.position.set(XW.entry[0] * TILE, .05, XW.entry[1] * TILE); A.scene.add(mark); A.mark = ring;
-  A.blocked = blocked; return A;
+  A.blocked = blocked; A.where = "expedition"; return A;
 }
 
 // ---- the Navigation app: the forest map with your base, the places to go, and parties on the move
@@ -5083,6 +5120,79 @@ function drawDebug(pane) {
     act("Reset places", () => { Expedition.st().locs = {}; return "Places restocked"; })]);
   group("Research", [act("Unlock all research", () => { const R = Research.st(); R.done = RT.map(n => n.id); R.current = null; Work.refreshWorld(); })]);
 }
+
+// ======================================================================
+// The wild: the forest outside the palisade, out to an invisible border
+// (HS.wild.border), and the deer and cattle grazing in its meadows. You can
+// shoot them (SHOOT, or tap one) and BUTCHER the carcass for raw meat. A herd
+// that's been hunted comes back the next morning. Data: HS.wild (make_game.py).
+// ======================================================================
+const WD = HS.wild;
+const Wild = {
+  grid: null,
+  // every tree outside the fence, bucketed by tile for quick "am I in a tree?" checks
+  trees() { if (Wild.grid) return Wild.grid; const g = new Map(), add = (x, z, s) => { const k = Math.floor(x) + "," + Math.floor(z); if (!g.has(k)) g.set(k, []); g.get(k).push([x * TILE, z * TILE, .38 * TILE * s]); };
+    HS.trees.slice(HS.inner_trees).forEach(t => add(t[0], t[1], t[3])); WD.trees.forEach(t => add(t[0], t[1], t[3])); return (Wild.grid = g); },
+  treeAt(x, z, pad = 0) { const g = Wild.trees(), tx = Math.floor(x / TILE), tz = Math.floor(z / TILE);
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const L = g.get((tx + dx) + "," + (tz + dz)); if (L) for (const t of L) if (Math.hypot(x - t[0], z - t[1]) < t[2] + pad) return true; }
+    return false; },
+  inBorder(x, z) { const B = WD.border; return x > B[0] * TILE && z > B[1] * TILE && x < B[2] * TILE && z < B[3] * TILE; },
+  inBase(x, z, pad = 1) { return x > -pad * TILE && z > -pad * TILE && x < (OUT.w + pad) * TILE && z < (OUT.d + pad) * TILE; },
+  // open forest floor (for animals: never the settlement)
+  open(x, z, pad = 0) { return Wild.inBorder(x, z) && !Wild.inBase(x, z) && !Wild.treeAt(x, z, pad); },
+};
+const Wildlife = {
+  list: [],
+  st() { const s = Game.state; if (!s.wild || s.wild.day !== Clock.day()) s.wild = { day: Clock.day(), herds: {} }; return s.wild; },
+  // herds by meadow: herd k of a kind lives in meadow (k * 2 + kind offset) so deer and cattle share the forest
+  herds() { const out = []; let m = 0; for (const [kind, D] of Object.entries(WD.animals)) for (let h = 0; h < D.herds; h++) { const M = WD.meadows[(m++) % WD.meadows.length]; out.push({ key: kind + h, kind, D, M, size: D.size[0] + (hashF(h * 7 + kind.length, 3) * (D.size[1] - D.size[0] + 1) | 0) }); } return out; },
+  spawn() {
+    Wildlife.clear(); const A = Game.scenes.outside; if (!A) return; const S = Wildlife.st();
+    for (const H of Wildlife.herds()) { const left = S.herds[H.key] ?? H.size;
+      for (let i = 0; i < left; i++) { let x = 0, z = 0; for (let k = 0; k < 12; k++) { const a = Math.random() * Math.PI * 2, d = Math.random() * H.M[2] * .7; x = (H.M[0] + Math.cos(a) * d) * TILE; z = (H.M[1] + Math.sin(a) * d) * TILE; if (Wild.open(x, z, .3)) break; }
+        Wildlife.list.push(Wildlife.make(H, x, z, A)); } }
+  },
+  clear() { for (const a of Wildlife.list) a.root.parent && a.root.parent.remove(a.root); Wildlife.list = []; },
+  make(H, x, z, A) {
+    const D = H.D, pre = H.kind === "deer" ? "deer" : "cow", root = new THREE.Group(), body = meshNode(pre + "_body", "matte"); root.add(body);
+    const head = new THREE.Group(); head.position.set(D.head[0] * TILE, D.head[1] * TILE, D.head[2] * TILE); head.add(meshNode(pre + "_head", "matte")); root.add(head);
+    const legs = []; for (const [hx, hz] of D.hips) for (const sx of [-1, 1]) { const g = new THREE.Group(); g.position.set(sx * hx * TILE, D.hip_y * TILE, hz * TILE); g.add(meshNode(pre + "_leg", "matte")); root.add(g); legs.push(g); }
+    const s = .92 + Math.random() * .16; root.scale.setScalar(s); A.scene.add(root);
+    return { kind: H.kind, herd: H.key, D, M: H.M, root, head, legs, x, z, dir: Math.random() * 6.28, hp: D.hp, state: "graze", wt: 1 + Math.random() * 4, legT: Math.random() * 6, scared: 0, dead: 0, look: 0 };
+  },
+  alive() { return Wildlife.list.filter(a => !a.dead); },
+  // walk towards (tx, tz) round the trees; returns false when there (or stuck)
+  move(a, tx, tz, sp, dt) { const dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz); if (d < .15) return false;
+    let ang = Math.atan2(dx, dz); for (const off of [0, .6, -.6, 1.2, -1.2, 1.9, -1.9]) { const a2 = ang + off, st = Math.min(d, sp * dt), nx = a.x + Math.sin(a2) * st, nz = a.z + Math.cos(a2) * st;
+      if (Wild.open(nx, nz, .25)) { a.x = nx; a.z = nz; a.dir = angTo(a.dir, a2, 1 - Math.exp(-dt * 6)); a.legT += st * 5.5; return true; } }
+    return false; },
+  update(dt) {
+    if (Game.where !== "outside") return; const P = Game.player;
+    for (const a of Wildlife.list) {
+      if (a.dead) { a.dead += dt; const u = Math.min(1, a.dead / .7); a.root.rotation.set(0, a.dir, Math.PI / 2 * easeInOut(u) * .95); a.root.position.set(a.x, .05 * u * TILE, a.z); continue; }
+      const dp = Math.hypot(P.x - a.x, P.z - a.z), spooked = dp < a.D.shy * TILE || (P.run > .5 && dp < a.D.shy * 2 * TILE); /* creep up; running scares them */
+      if (spooked) a.scared = Math.max(a.scared, 2.5); a.scared = Math.max(0, a.scared - dt); a.stagger = Math.max(0, (a.stagger || 0) - dt * 3);
+      let moving = false, sp = a.D.walk;
+      if (a.scared > 0) {   // run: away from you, but keep to the forest
+        sp = a.D.run * (.45 + .55 * a.hp / a.D.hp); const away = Math.atan2(a.x - P.x, a.z - P.z); moving = a.stagger <= 0 && Wildlife.move(a, a.x + Math.sin(away) * 4 * TILE, a.z + Math.cos(away) * 4 * TILE, sp * TILE * .6, dt); a.state = "walk"; a.tx = null;
+      } else if (a.state === "walk" && a.tx != null) { moving = Wildlife.move(a, a.tx, a.tz, sp * TILE * .5, dt); if (!moving) { a.state = "graze"; a.wt = 3 + Math.random() * 6; } }
+      else if ((a.wt -= dt) <= 0) {   // wander somewhere else in the meadow (or drift back to it)
+        for (let k = 0; k < 8; k++) { const r = Math.random() * a.M[2] * .8, an = Math.random() * 6.28, x = (a.M[0] + Math.cos(an) * r) * TILE, z = (a.M[1] + Math.sin(an) * r) * TILE; if (Wild.open(x, z, .3)) { a.tx = x; a.tz = z; a.state = "walk"; break; } }
+        a.wt = 2 + Math.random() * 3; }
+      // pose: legs swing in diagonal pairs while moving, the head goes down to graze and comes up when alert
+      const swing = moving ? Math.sin(a.legT) * (a.scared > 0 ? .75 : .42) : 0;
+      a.legs.forEach((g, i) => { g.rotation.x = (i === 0 || i === 3 ? 1 : -1) * swing; });
+      const want = a.state === "graze" && !moving && a.scared <= 0 && dp > a.D.shy * TILE * 1.4 ? a.D.graze + Math.sin(Game.t * 2 + a.legT) * .06 : dp < a.D.shy * TILE * 1.6 ? -.15 : 0;
+      a.look += (want - a.look) * Math.min(1, dt * 3); a.head.rotation.x = a.look;
+      a.root.position.set(a.x, moving ? Math.abs(Math.sin(a.legT)) * .03 * TILE : 0, a.z); a.root.rotation.set(0, a.dir, 0);
+    }
+  },
+  hit(a) { a.scared = 5; a.stagger = .5; for (const q of Wildlife.list) if (q.herd === a.herd && !q.dead) q.scared = Math.max(q.scared, 4); /* the shot scatters the herd */ if (a.hp <= 0 && !a.dead) { a.dead = .001; if (Gun.hunt === a) Gun.hunt = null; const S = Wildlife.st(); S.herds[a.herd] = Wildlife.list.filter(q => q.herd === a.herd && !q.dead).length; toast(a.D.name + " down. Go and BUTCHER it"); } },
+  butcher(a) { const n = rnd(a.D.meat[0], a.D.meat[1]); Work.add("raw_meat", n); a.root.parent && a.root.parent.remove(a.root); Wildlife.list = Wildlife.list.filter(q => q !== a);
+    Settlement.get().log.push({ day: Clock.day(), text: "You butchered a " + a.D.name.toLowerCase() + ": +" + n + " raw meat." }); toast("+" + n + " raw meat"); },
+  near(r) { const P = Game.player; let best = null, bd = r * TILE; for (const a of Wildlife.list) { const d = Math.hypot(a.x - P.x, a.z - P.z); if (d < bd) { bd = d; best = a; } } return best; },
+};
+window.Wildlife = Wildlife; window.Wild = Wild;
 
 // ---- the TouchAble phone and its Inventory app
 // ======================================================================

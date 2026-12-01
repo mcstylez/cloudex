@@ -1,0 +1,120 @@
+# Handoff: working on Cloudex
+
+Read this first if you're picking the project up in a new conversation. It explains what the game is,
+where everything lives, how to build and test it, the rules the owner cares about, and the traps
+that have caught us before.
+
+## What it is
+
+A browser game in one HTML page: a Mii-style character creator ("the field") leading into a
+survival-settlement game in a forest. You found a settlement with your character, invite settlers,
+give them jobs (lumber, farming, building, research, cooking, mining, doctor), keep everyone fed,
+fight off infected raids with a double-barrelled shotgun, hunt deer and cattle in the forest, and
+send settler parties on expeditions you can lead yourself. Everything is three.js r128 (from cdnjs),
+with models made in Blender and data made by Python scripts.
+
+The owner reviews each change through a private claude.ai artifact (the built page). After every
+change: build, test in headless Chromium (Playwright), commit, push, and republish the artifact.
+The artifact URL so far: https://claude.ai/artifact/UHjACSh1BAN1uZQjY4hhWg (publish with the
+`url` of that artifact to keep the same link).
+
+## Rules from the owner (follow these)
+
+- **Design: Frutiger Aero** for every new screen, button, panel and icon (see `CLAUDE.md` and
+  `docs/design/frutiger-aero.png`): glossy gradients with a white top highlight, aqua blue
+  `#0288d1`, green `#34c759` for the main action, sky blue `#5ab8ff`, pale aqua `#aee6fb`, white;
+  red only for warnings. Frosted-glass panels. **Prefer icons over explanatory text.**
+- No emoji in the UI. Item pictures are real public-domain images, pixelated with the background
+  removed (`assets/items`, `tools/item_images`), never drawn or AI-made.
+- Settlers are called "settlers". You stay at the settlement; only settlers go on expeditions.
+- Buildings and big objects are modelled in Blender (`tools/blender/build_models.py`), not in parts.
+- Keep pushing on the branch you were given; don't open a pull request unless asked.
+
+## Files
+
+| Path | What |
+|---|---|
+| `web/template.html` | **All the game code** (about 5,600 lines: CSS, HTML, JS). Edit this. |
+| `web/character-creator.html` | The built page. **Never edit by hand**; it's made by `tools/build_web.py`. |
+| `tools/build_web.py` | Embeds the JSON data and images into the template to make the page. |
+| `tools/make_game.py` | Game data → `data/game/homestead.json`: objects, work/jobs/projects, crops, research, combat (raids, gate, shotgun), expeditions, the forest, wildlife, faith buildings. |
+| `tools/make_social.py`, `make_traits.py`, `make_visitors.py`, `make_content.py` | Conversations, the 81 traits with effects, visitor presets, creator content (accessories, masks list). |
+| `tools/blender/build_models.py` | Every 3D model → `data/game/meshes.json` (vertex-coloured, palette-indexed). |
+| `tools/make_item_images.py`, `tools/item_images/` | The pixelated public-domain item pictures. |
+| `data/feature_definitions/*.json` | Character creator parts (heads, eyes, hats, glasses...). |
+| `docs/visitors/`, `docs/item-images/CREDITS.md` | Visitor sprite briefs; image credits. |
+
+## Building
+
+```
+python3 tools/make_game.py            # after changing game data (also make_social / make_traits ...)
+<python-with-bpy> tools/blender/build_models.py <names...>   # rebuild some models (no names = all)
+python3 tools/build_web.py            # always, after any change
+```
+
+The Blender script needs a Python with the `bpy` module (bpy 5.x). In past sessions it was a venv
+in the scratchpad (`bvenv/bin/python`); in a fresh session make one: `python3 -m venv bvenv &&
+bvenv/bin/pip install bpy`. `build_models.py headwear` rebuilds only hats and glasses.
+
+## Testing
+
+There is no test suite in the repo. Each change was checked with throwaway Playwright scripts in
+the scratchpad: open `web/character-creator.html`, make a character in `cc_library`, call
+`startGame(uid)`, set `Game.opening.skip = true`, then drive the game through `page.evaluate`
+(everything important is on `window`: `Game`, `Work`, `Raid`, `Gate`, `Expedition`, `Wildlife`,
+`PathNav`, `Clock`, `Settlement`, `Mini`...). Take screenshots with `Game.on = false; Game.peek =
+true` and set the camera yourself. Headless WebGL is slow (a few frames a second), so for AI and
+fights **step the simulation yourself** (`Raid.update(.05); Expedition.update(.05); ...` in a loop)
+rather than waiting in real time. Always check `pageerror`s. After a big edit, also check syntax:
+pull the biggest `<script>` out of the built page and run `node --check` on it.
+
+The in-game **Debug app** (phone) adds stuff, skips time, starts raids, breaks the gate, puts a
+party at the infected cabin, unlocks research, and has a god mode.
+
+## How the game is put together (in `web/template.html`)
+
+- **Character creator** (top half): `Character` builds the rigged Mii from feature data; heads are
+  `HeadShape`; hats and glasses are Blender meshes fitted per head by `Wear`.
+- **Game loop** `gameFrame`: movement (`walkable`), `animatePlayer` (running lean), `Gun.update`,
+  `Mini` (button prompts + minigames), `updateNPCs`, `Work.update`, `Raid.update`,
+  `Expedition.update`, `Wildlife.update`, camera.
+- **Areas** (`Game.scenes`): `outside` (the 50 x 70 settlement inside a palisade, plus the forest
+  out to `HS.wild.border`), `inside` (the cabin), `expedition` (the infected cabin). `walkable(x, z,
+  blocked, where)` decides where anyone can stand; the palisade can only be crossed at the gate.
+- **Time**: `Clock` (3 parts of the day; sleeping in a bed advances). `Clock.advance()` runs the
+  day's work report (`Work.endOfDay`), food (`Food.morning`), expeditions, wildlife respawn.
+- **Work**: jobs per settler, building sites with creation points, farm plots and patches, the
+  lumber job fells a tree as soon as it's chopped (`Work.fell`, falling animation, then a stump).
+- **Social**: settler conversations, relationships, romance; tap a settler to talk or give a job.
+- **Food / Health / Research / Faith / Visitors / Settlement**: hunger and starving, injuries and
+  the hospital tent, the FingerRaised research tree, faith buildings by trait, people at the gate.
+- **Raid / Gate / Gun**: infected raids at the north gate; the gate has health (pounded by
+  infected, rots if untended, REPAIR it); the shotgun auto-aims at infected, or at an animal you
+  pick (SHOOT button or tap it).
+- **Expeditions** (Navigation app): `Expedition` sends settler parties (one needs a shotgun) to
+  places on the map; most resolve themselves, the infected cabin can be led live, with the squad
+  AI and swapping. `PathNav` is the shared A* pathfinding (any area with `w`, `d`, `blocked`,
+  `where`); settlers at home use it too, so nobody walks through buildings.
+- **Wild** / **Wildlife**: the outer forest (tree collision grid, border) and the deer and cattle
+  herds in meadows; they graze, flee, and give raw meat when butchered.
+
+## Traps that have bitten us
+
+- `web/template.html` has **no doctype** (quirks mode): ids and classes are case-insensitive, so
+  never give two elements ids that differ only in case.
+- Many JS lines are long one-liners. **Never put a `//` comment in the middle of one**: it hides the
+  rest of the line and breaks the whole page. Use `/* ... */` there.
+- Blender → game axes: Blender (x, y, z) becomes game (x, z, y); model the front towards +y.
+  Model units are tiles (the game scales by `TILE` = 1.2).
+- Overlapping coplanar faces flicker (z-fighting), e.g. roof shingle rows: offset alternate rows.
+- Each mesh part's palette must stay under 256 colours (Uint8 indices).
+- Coordinates in `HS.trees` are tile corners for the inner trees (`+ .5` for the centre) but exact
+  positions for the outer ones.
+- Saving while leading an expedition saves you at home (`snapshot`), on purpose.
+
+## Ideas not done yet
+
+- More wildlife (the owner said "only deer and cattle for now").
+- More walkable expedition places (only the infected cabin has a scene; the others resolve in the
+  report). `buildCabinWoods` is the pattern; give the place a `scene` in `EXPEDITIONS`.
+- Visitor 2D profile sprites (briefs in `docs/visitors/`, to be made elsewhere).

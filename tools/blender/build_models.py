@@ -31,7 +31,7 @@ def _shade(col, f):
     return "#%02x%02x%02x" % tuple(max(0, min(255, round(v * f))) for v in (r, g, b))
 
 SUBTLE = [0.0]   # set per model by the build loop below
-TEXTURED = {"cabin_outside", "cabin_inside", "cabin_ruin", "campfire", "rock0", "rock1", "rock2", "fence", "gate_frame", "gate_leaf", "door", "church", "mosque", "gurdwara", "community_centre", "hospital_tent", "cooking_station"}
+TEXTURED = {"deer_body", "cow_body", "cabin_outside", "cabin_inside", "cabin_ruin", "campfire", "rock0", "rock1", "rock2", "fence", "gate_frame", "gate_leaf", "door", "church", "mosque", "gurdwara", "community_centre", "hospital_tent", "cooking_station"}
 
 class Model:
     def __init__(self, subtle=0.0):
@@ -90,7 +90,7 @@ class Model:
         self.add_mesh(me, color, glow, colorfn=colorfn)
         bpy.data.meshes.remove(me)
 
-    def add_object(self, ob, color, glow=False, gradient=None, keep=.45):
+    def add_object(self, ob, color, glow=False, gradient=None, keep=.45, colorfn=None):
         dg = bpy.context.evaluated_depsgraph_get()
         ev = ob.evaluated_get(dg)
         me = bpy.data.meshes.new_from_object(ev)
@@ -108,7 +108,7 @@ class Model:
             me = me2
         for poly in me.polygons:
             poly.use_smooth = True
-        self.add_mesh(me, color, glow, gradient=gradient)
+        self.add_mesh(me, color, glow, gradient=gradient, colorfn=colorfn)
         bpy.data.meshes.remove(me)
         data = ob.data
         bpy.data.objects.remove(ob, do_unlink=True)
@@ -213,7 +213,7 @@ def tube(M, pts, r, col, r_end=None, res=3, segs=10, bev_res=2):
     SCENE.collection.objects.link(ob)
     M.add_object(ob, col)
 
-def blobs(M, elems, col, res=.02, thresh=.6, glow=False, gradient=None):
+def blobs(M, elems, col, res=.02, thresh=.6, glow=False, gradient=None, colorfn=None):
     """Metaball shape: elems = [(type, centre, radius, scale xyz)] -> one smooth mesh."""
     mb = bpy.data.metaballs.new("m")
     mb.resolution = res
@@ -233,7 +233,7 @@ def blobs(M, elems, col, res=.02, thresh=.6, glow=False, gradient=None):
             el.stiffness = e[4]
     ob = bpy.data.objects.new("m", mb)
     SCENE.collection.objects.link(ob)
-    M.add_object(ob, col, glow, gradient)
+    M.add_object(ob, col, glow, gradient, colorfn=colorfn)
 
 FLAME = ["#fff1b0", "#ffd450", "#ffae2a", "#ff8a1e", "#ff6a14", "#ff5410"]
 def flame(M, c, r, h, n=7):
@@ -1880,6 +1880,70 @@ def gold_pile():
         cyl(M, (x, y, .005), (x, y, .023), .045, cols[k % 4], 10, bev=.006)
     return M
 
+# ================================================================ wildlife (outer forest)
+# Each animal is a body, a head and one leg (the game uses it four times), so it can walk and graze.
+# Units are tiles; the animal faces +y. The body sits round the origin at its real height; the head is
+# modelled about its neck joint (at the origin) and the leg hangs down from its hip joint (at the origin).
+def deer_body():
+    M = Model(); br, lt, wh = "#9a6a3e", "#b8865a", "#f2ece0"
+    def coat(c, n):   # tan back, pale belly, white rump
+        if c.y < -.36 and c.z > .7: return wh
+        if n.z < -.45: return "#e8dcc8"
+        return br if vnoise(c.x * 5 + c.y * 3, c.z * 6) > .4 else lt
+    blobs(M, [('ELLIPSOID', (0, .22, .86), .26, (.85, 1.0, .9)), ('ELLIPSOID', (0, -.02, .84), .27, (.85, 1.1, .85)), ('ELLIPSOID', (0, -.28, .86), .25, (.85, 1.0, .9)),
+              ('ELLIPSOID', (0, .38, .98), .17, (.8, 1.0, 1.1))], br, res=.022, colorfn=coat)
+    tube(M, [(0, -.46, .96), (0, -.53, .9)], .045, wh, r_end=.02)   # tail
+    return M
+
+def deer_head():
+    M = Model(); br = "#9a6a3e"
+    blobs(M, [('ELLIPSOID', (0, .04, .06), .12, (.9, 1.0, 1.1)), ('ELLIPSOID', (0, .1, .2), .11, (.85, 1.0, 1.1)), ('ELLIPSOID', (0, .16, .34), .13, (.95, 1.0, 1.0)),
+              ('ELLIPSOID', (0, .29, .3), .09, (.8, 1.4, .8)), ('ELLIPSOID', (-.1, .12, .43), .06, (1.6, .5, .6)), ('ELLIPSOID', (.1, .12, .43), .06, (1.6, .5, .6))], br, res=.014)
+    ell(M, (0, .41, .28), (.03, .02, .025), "#1c1410", 12, 8)
+    for sg in (-1, 1):
+        ell(M, (sg * .07, .25, .37), (.022, .017, .024), "#141010", 10, 8)
+        b0, b1, b2 = (sg * .05, .14, .44), (sg * .12, .12, .58), (sg * .18, .1, .72)
+        tube(M, [b0, b1, b2], .018, "#efe3c6", r_end=.008, res=2, segs=6, bev_res=1)
+        tube(M, [b1, (sg * .1, .16, .7)], .011, "#efe3c6", r_end=.005, res=2, segs=6, bev_res=1)
+        tube(M, [b2, (sg * .26, .1, .8)], .01, "#efe3c6", r_end=.005, res=2, segs=6, bev_res=1)
+    return M
+
+def deer_leg():
+    M = Model()
+    lathe(M, (0, 0, -.78), [(.0001, 0), (.028, 0), (.03, .06), (.022, .12), (.024, .34), (.032, .44), (.05, .62), (.07, .74), (.065, .8), (.0001, .82)], "#8a5a34", 10)
+    lathe(M, (0, 0, -.78), [(.0001, 0), (.032, 0), (.03, .05), (.0001, .06)], "#2a1e16", 8)
+    return M
+
+def cow_body():
+    M = Model()
+    def hide(c, n):   # black and white patches
+        if n.z < -.6 and c.y < -.1 and c.z < .7: return "#f2b8b8"
+        return "#1e1c1c" if vnoise(c.x * 2.4 + 5, c.y * 2.2 + c.z * 1.8) > .52 else "#f4f2ee"
+    blobs(M, [('ELLIPSOID', (0, .42, 1.0), .36, (.95, 1.0, .9)), ('ELLIPSOID', (0, .05, 1.0), .38, (.95, 1.1, .9)), ('ELLIPSOID', (0, -.36, 1.02), .37, (.95, 1.0, .9)),
+              ('ELLIPSOID', (0, .62, 1.1), .22, (.8, 1.0, 1.1))], "#f4f2ee", res=.028, colorfn=hide)
+    ell(M, (0, -.32, .66), (.11, .12, .07), "#f2b8b8", 12, 8)   # udder
+    tube(M, [(0, -.72, 1.16), (0, -.78, .9), (0, -.79, .62)], .025, "#1e1c1c", r_end=.02, res=2, segs=6, bev_res=1)
+    ell(M, (0, -.79, .58), (.04, .04, .07), "#1e1c1c", 8, 6)
+    return M
+
+def cow_head():
+    M = Model()
+    blobs(M, [('ELLIPSOID', (0, .05, .02), .15, (1.0, 1.0, 1.1)), ('ELLIPSOID', (0, .18, .12), .16, (1.0, 1.0, 1.0)), ('ELLIPSOID', (0, .3, .06), .13, (.95, 1.1, .9))], "#f4f2ee", res=.016)
+    rbox(M, (0, .4, .0), (.2, .12, .15), "#f2b8b8", .05)   # muzzle
+    for sg in (-1, 1):
+        ell(M, (sg * .04, .46, .02), (.018, .012, .018), "#5a3030", 8, 6)
+        ell(M, (sg * .1, .29, .14), (.024, .02, .026), "#141010", 10, 8)
+        ell(M, (sg * .2, .16, .2), (.08, .025, .04), "#1e1c1c", 10, 6)   # ears
+        tube(M, [(sg * .09, .14, .25), (sg * .17, .14, .3), (sg * .2, .16, .38)], .022, "#e8dcc0", r_end=.01, res=2, segs=6, bev_res=1)   # horns
+    ell(M, (0, .2, .24), (.1, .08, .05), "#1e1c1c", 10, 6)   # a dark patch
+    return M
+
+def cow_leg():
+    M = Model()
+    lathe(M, (0, 0, -.82), [(.0001, 0), (.05, 0), (.05, .07), (.045, .14), (.048, .38), (.06, .48), (.09, .66), (.11, .8), (.1, .86), (.0001, .88)], "#f4f2ee", 10)
+    lathe(M, (0, 0, -.82), [(.0001, 0), (.055, 0), (.052, .07), (.0001, .08)], "#2a2220", 8)
+    return M
+
 
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
@@ -1887,7 +1951,8 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "flowers0": lambda: flowers(0), "flowers1": lambda: flowers(1), "flowers2": lambda: flowers(2), "flowers3": lambda: flowers(3), "tree0": tree_pine, "tree1": tree_round, "tree2": tree_birch,
          "church": church, "mosque": mosque, "gurdwara": gurdwara, "community_centre": community_centre, "hospital_tent": hospital_tent, "cooking_station": cooking_station,
          "rock0": lambda: rock(0), "rock1": lambda: rock(1), "rock2": lambda: rock(2), "fence_post": fence_post,
-         "cabin_ruin": cabin_ruin, "fence_broken0": lambda: fence_broken(0), "fence_broken1": lambda: fence_broken(1), "chest": chest, "gold_pile": gold_pile}
+         "cabin_ruin": cabin_ruin, "fence_broken0": lambda: fence_broken(0), "fence_broken1": lambda: fence_broken(1), "chest": chest, "gold_pile": gold_pile,
+         "deer_body": deer_body, "deer_head": deer_head, "deer_leg": deer_leg, "cow_body": cow_body, "cow_head": cow_head, "cow_leg": cow_leg}
 
 if __name__ == "__main__":
     import sys
