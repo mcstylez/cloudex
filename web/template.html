@@ -124,6 +124,7 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
   background: radial-gradient(circle, rgba(255,255,255,.18), rgba(255,255,255,.35)); border: 1px solid rgba(255,255,255,.8); box-shadow: inset 0 0 12px rgba(0,60,120,.25); display: grid; place-items: center; }
 .joyknob { width: 50px; height: 50px; border-radius: 50%; border: 1px solid #0a72b8; pointer-events: none; background: radial-gradient(circle at 50% 28%, rgba(255,255,255,.9) 0 22%, rgba(255,255,255,0) 48%), radial-gradient(circle at 50% 75%, #5ec4ff, #0b8ad6 72%); box-shadow: 0 3px 8px rgba(0,60,120,.4); }
 @media (hover: hover) and (pointer: fine) { .joy { display: none !important; } .buildbar { left: max(12px, env(safe-area-inset-left, 0px)); } }
+#game.building .joy { display: none; }   /* in build mode you drag to move the camera */
 #game.cine .ghud, #game.cine .joy { opacity: 0; pointer-events: none; }
 #game.cine::before, #game.cine::after { content: ""; position: absolute; left: 0; right: 0; height: 9%; background: #000; z-index: 2; }
 #game.cine::before { top: 0; } #game.cine::after { bottom: 0; }
@@ -175,11 +176,11 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .imbtn.green { border-color: #1c8a3c; background: linear-gradient(#aef3be, #55d675 50%, #2db552 51%, #5bd97b); text-shadow: 0 -1px 0 #1a7a3a; }
 .bcats { display: flex; gap: 4px; flex-wrap: wrap; width: 100%; } .bcat { height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid #8fcbeb; font: 700 13px var(--font); color: #0b5a8e; cursor: pointer; background: linear-gradient(#fff, #e2f2fc); }
 .bcat.on { color: #fff; border-color: #0a72b8; background: linear-gradient(#8fd6ff, #2a9ae8 50%, #0a82d8 51%, #3aa8f0); text-shadow: 0 -1px 0 #0a5a9a; }
-.bgrid { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; } .btile { position: relative; width: 62px; height: 62px; padding: 4px; border-radius: 12px; border: 1px solid #fff; cursor: pointer;
+.bgrid { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; } .btile { position: relative; width: 70px; height: 70px; padding: 4px; border-radius: 12px; border: 1px solid #fff; cursor: pointer;
   background: linear-gradient(#ffffff, #dff1fc); box-shadow: 0 2px 6px rgba(0,60,120,.25), inset 0 1px 0 #fff; display: grid; place-items: center; }
-.btile img { width: 46px; height: 46px; image-rendering: auto; } .btile svg { width: 42px; height: 42px; } .btile:hover { box-shadow: 0 0 0 2px #5ab8ff, 0 2px 6px rgba(0,60,120,.25); }
+.btile img { width: 50px; height: 50px; margin-top: -10px; image-rendering: auto; } .btile svg { width: 42px; height: 42px; } .btile:hover { box-shadow: 0 0 0 2px #5ab8ff, 0 2px 6px rgba(0,60,120,.25); }
 .btile.on { box-shadow: 0 0 0 3px #34c759; } .btile.cant { opacity: .55; } .btile.locked img, .btile.locked svg:first-child { filter: grayscale(1) opacity(.45); }
-.bcost { position: absolute; right: 2px; bottom: 2px; display: flex; align-items: center; gap: 1px; padding: 0 4px 0 1px; border-radius: 8px; font: 800 11px var(--font); color: #5a3a10; background: rgba(255,255,255,.92); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.bcosts { position: absolute; right: 2px; bottom: 2px; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; } .bcost { display: flex; align-items: center; gap: 1px; padding: 0 4px 0 1px; border-radius: 8px; font: 800 11px var(--font); color: #5a3a10; background: rgba(255,255,255,.92); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
 .bcost img { width: 14px; height: 14px; image-rendering: pixelated; } .bcount { position: absolute; right: 3px; top: 2px; font: 800 11px var(--font); color: #0b5a8e; }
 .block { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); } .block svg { width: 22px !important; height: 22px !important; }
 .binfo { flex: 1 1 200px; font-size: 12px; font-weight: 600; color: #0b5a8e; }
@@ -188,7 +189,7 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .rlines path { fill: none; stroke: #a8b8c8; stroke-width: 2.5; } .rlines path.on { stroke: #34c759; }
 .rrow { position: relative; display: flex; gap: 6px; justify-content: center; } .rnode { position: relative; z-index: 1; flex: 1 1 0; max-width: 140px; min-width: 0; padding: 6px 5px; border-radius: 12px; border: 1px solid #fff; cursor: pointer; text-align: center;
   display: flex; flex-direction: column; align-items: center; gap: 2px; background: linear-gradient(#fff, #e6f2fa); box-shadow: 0 2px 6px rgba(0,60,120,.25); font-family: var(--font); }
-.rnode b { font-size: 11px; color: #0b3a5e; line-height: 1.1; } .rnode span { font-size: 9px; color: #5a6a7a; line-height: 1.15; } .ricon { width: 30px; height: 30px; } .rnode .ibar { width: 100%; height: 5px; }
+.rnode .rcost { font-weight: 800; color: #8a3ac8; } .rnode b { font-size: 11px; color: #0b3a5e; line-height: 1.1; } .rnode span { font-size: 9px; color: #5a6a7a; line-height: 1.15; } .ricon { width: 30px; height: 30px; } .rnode .ibar { width: 100%; height: 5px; }
 .rnode.done { background: linear-gradient(#f0fff2, #c8f0cf); } .rnode.cur { box-shadow: 0 0 0 3px #c86ae0, 0 2px 6px rgba(0,60,120,.25); } .rnode.locked { opacity: .55; }
 .rnode .imstate { position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; } .rlock { position: absolute; right: 3px; top: 3px; }
 .cvline { font-size: 14px; } .cvwho { color: #0b5a8e; } .cvname { font-weight: 800; padding: 0 2px; border-radius: 4px; }
@@ -2589,7 +2590,8 @@ function areaBlocked(where, ignore) {
     for (let x = CAB.x; x < CAB.x + CAB.w; x++) for (let z = CAB.z; z < CAB.z + CAB.d; z++) b.add(x + "," + z);
     const felled = new Set((Game.state.work && Game.state.work.felled) || []);
     for (let i = 0; i < HS.inner_trees; i++) if (!felled.has(i)) b.add(HS.trees[i][0] + "," + HS.trees[i][1]);
-    for (const st of ((Game.state.work && Game.state.work.sites) || [])) if (!WK.projects[st.kind].field) for (const k of Work.siteTiles(st)) b.add(k);
+    if (Game.state.work) for (const i of Rocks.alive()) b.add(HS.rocks[i][0] + "," + HS.rocks[i][1]);
+    for (const st of ((Game.state.work && Game.state.work.sites) || [])) if (!Work.P(st).field) for (const k of Work.siteTiles(st)) b.add(k);
   }
   for (const o of Game.state.placed[where]) { if (o === ignore || HS.objects[o.id].mount || HS.objects[o.id].floor) continue; const [w, h] = objSize(o.id, o.rot); for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) b.add(x + "," + z); }
   return b;
@@ -2958,7 +2960,7 @@ const Clock = {
     if (s.phase === 0) { s.day++; const lines = [...nightLines]; Food.morning(lines); for (const l of lines) Settlement.get().log.push({ day: s.day, text: l }); out = { day: s.day, lines, title: "Morning of day " + s.day }; }
     if (nightLines.length && s.phase !== 0) { if (out) out.lines.push(...nightLines); else out = { day: s.day, lines: nightLines, title: Clock.label() }; }
     for (const C of Social.convos.slice()) Social.finish(C);
-    for (const st of Work.st().sites) { const P = WK.projects[st.kind]; if (P.skips && !st.done && ++st.progress >= P.skips) { st.done = true; const t = st.name + " is ready.";
+    for (const st of Work.st().sites) { const P = Work.P(st); if (P.skips && !st.done && ++st.progress >= P.skips) { st.done = true; const t = st.name + " is ready.";
       Settlement.get().log.push({ day: s.day, text: t }); if (out) out.lines.push(t); else out = { day: s.day, lines: [t], title: Clock.label() }; } }
     Work.refreshWorld();
     Clock.apply(); Social.newPhase(); return out;
@@ -3052,6 +3054,7 @@ const Work = {
     const W = s.work;
     if (W.farm) {   // saves from before fields were built: their field becomes a finished one
       const L = WK.legacy_farm; W.sites.push({ id: "farm_field_" + (++W.made), kind: "farm_field", name: "Farm field 1", x: L.x, z: L.z, progress: 1, done: true, farm: W.farm }); delete W.farm; }
+    for (const st of W.sites) if (st.cp == null) { const P = Work.P(st); st.cp = st.done ? 0 : Math.max(1, Math.round(Work.cpTotal(st) * (1 - (st.progress || 0) / (P.days || 1)))); delete st.progress; }
     for (const fd of W.sites.filter(st => st.kind === "farm_field")) {   // old 6 x 4 fields become 24 one-tile plots
       const [w, d] = WK.projects.farm_field.size; if (fd.done) for (let x = 0; x < w; x++) for (let z = 0; z < d; z++) W.sites.push({ id: "farm_plot_" + (++W.made), kind: "farm_plot", name: "Farm plot", x: fd.x + x, z: fd.z + z, progress: 0, done: true, farm: { ...(fd.farm || { stage: 0, crop: "wheat" }), today: [] } });
       W.sites = W.sites.filter(st => st !== fd); }
@@ -3094,17 +3097,20 @@ const Work = {
       out.push({ id: lead.id, name: group.length === 1 ? "Farm plot" : "Patch of " + group.length + " plots", x: lead.x, z: lead.z, farm: lead.farm, plots: group, done: true, kind: "farm_plot" }); }
     Work._pkey = key; return (Work._patches = out);
   },
-  onField(x, z) { return ((Game.state.work && Game.state.work.sites) || []).some(st => { const [w, d] = WK.projects[st.kind].size; return WK.projects[st.kind].field && x >= st.x && x < st.x + w && z >= st.z && z < st.z + d; }); },
+  onField(x, z) { return ((Game.state.work && Game.state.work.sites) || []).some(st => { const [w, d] = Work.P(st).size; return Work.P(st).field && x >= st.x && x < st.x + w && z >= st.z && z < st.z + d; }); },
   treePos(i) { const t = HS.trees[i]; return { x: (t[0] + .5) * TILE, z: (t[1] + .5) * TILE }; },
   campfire() { const o = Game.state.placed.outside.find(q => q.id === "campfire"); return o && { o, x: (o.x + 1) * TILE, z: (o.z + 1) * TILE }; },
-  siteTiles(st) { const [w, d] = WK.projects[st.kind].size, out = []; for (let x = st.x; x < st.x + w; x++) for (let z = st.z; z < st.z + d; z++) out.push(x + "," + z); return out; },
-  homes() { return ((Game.state && Game.state.work && Game.state.work.sites) || []).filter(st => st.done && WK.projects[st.kind].beds).map(st => ({ id: st.id, name: st.name, beds: WK.projects[st.kind].beds })); },
+  siteTiles(st) { const [w, d] = Work.P(st).size, out = []; for (let x = st.x; x < st.x + w; x++) for (let z = st.z; z < st.z + d; z++) out.push(x + "," + z); return out; },
+  homes() { return ((Game.state && Game.state.work && Game.state.work.sites) || []).filter(st => st.done && Work.P(st).beds).map(st => ({ id: st.id, name: st.name, beds: Work.P(st).beds })); },
   pickTree(r) {
     const W = Work.st(), felled = new Set(W.felled), claimed = new Set(Work.settlers().filter(q => q !== r && q.job === "lumber" && q.tree != null).map(q => q.tree));
     const cx = (CAB.x + 1.5) * TILE, cz = (CAB.z + CAB.d + 4) * TILE; let best = null, bd = 1e9;
     for (let i = 0; i < HS.inner_trees; i++) { if (felled.has(i) || claimed.has(i)) continue; const p = Work.treePos(i), d = Math.hypot(p.x - cx, p.z - cz); if (d < bd) { bd = d; best = i; } }
     r.tree = best; return best;
   },
+  // a site's definition: a project, or a misc item you're still making (kind "craft")
+  P(st) { if (st.kind === "craft") { const def = HS.objects[st.obj.id]; return { name: def.name, size: objSize(st.obj.id, st.obj.rot), cp: def.cp, beds: 0, craft: true, cost: def.craft.cost }; } return WK.projects[st.kind]; },
+  cpTotal(st) { const P = Work.P(st); return P.cp || (P.days || 1) * WK.creation_per_builder_day; },
   canAfford(kind) { return Object.entries(WK.projects[kind].cost).every(([k, n]) => Work.stock(k) >= n); },
   // from the Work app: pick a spot with the hammer (build mode shows a ghost of the building)
   beginProject(kind) {
@@ -3116,20 +3122,20 @@ const Work = {
     const P = WK.projects[o.id]; if (!Work.canAfford(o.id)) { toast("Not enough timber"); return false; }
     for (const [k, n] of Object.entries(P.cost)) Work.add(k, -n);
     const W = Work.st(), num = W.sites.filter(st => st.kind === o.id).length + 1;
-    const st = { id: o.id + "_" + (++W.made), kind: o.id, name: P.name + " " + num, x: o.x, z: o.z, progress: 0, done: false };
+    const st = { id: o.id + "_" + (++W.made), kind: o.id, name: P.name + " " + num, x: o.x, z: o.z, cp: P.cp || 0, done: false };
     if (P.field) st.farm = { stage: 0, crop: "wheat", next: null, today: [] };
-    if (P.instant) { st.done = true; st.progress = P.days; W.sites.push(st); Work.refreshWorld(); return true; }   // placed at once (a touching patch shares its crop)
+    if (P.instant) { st.done = true; st.cp = 0; W.sites.push(st); Work.refreshWorld(); return true; }   // placed at once (a touching patch shares its crop)
     W.sites.push(st); Settlement.get().log.push({ day: Clock.day(), text: "Work started on " + st.name.toLowerCase() + "." }); Work.refreshWorld(); toast(st.name + " marked out. Builders will put it up."); return true;
   },
   // ---- the day's results (sleeping through midday into the night)
   endOfDay() {
     const W = Work.st(), sv = Work.settlers(), lines = [], day = Clock.day(), nm = Work.name, list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
     const felled = new Set(W.felled);
-    for (const r of sv.filter(q => q.job === "lumber")) {
+    for (const r of sv.filter(q => q.job === "lumber" && !(q.injury > 0))) {
       if (r.tree == null || felled.has(r.tree)) Work.pickTree(r);
       if (r.tree == null) { lines.push(nm(r) + " found no trees left inside the fence."); continue; }
       const m = Work.mult(r), lk = Work.luck(r); if (Math.random() > m) { lines.push(nm(r) + " couldn't be bothered to chop anything today."); continue; }
-      if (!lk) { lines.push(nm(r) + " dropped the axe on their foot and got nothing done."); continue; }
+      if (!lk) { lines.push(nm(r) + " dropped the axe on their foot and got nothing done."); if (Math.random() < .5) Health.injure(r, 2, "an axe to the foot", lines); continue; }
       let n = Math.round(rnd(WK.timber[0], WK.timber[1]) * clamp(m, .4, 1.8)) * lk; W.felled.push(r.tree); felled.add(r.tree); r.tree = null;
       if (Math.random() < TraitFX.get(r.uid).extra_tree && Work.pickTree(r) != null) { n += rnd(WK.timber[0], WK.timber[1]); W.felled.push(r.tree); felled.add(r.tree); r.tree = null; lines.push(nm(r) + " felled two trees: +" + n + " timber" + (lk > 1 ? " (lucky day!)" : "") + "."); }
       else lines.push(nm(r) + " felled a tree: +" + n + " timber" + (lk > 1 ? " (lucky day!)" : "") + ".");
@@ -3142,15 +3148,15 @@ const Work = {
       const effort = crew.reduce((a2, q) => a2 + Work.mult(q), 0), avg = effort / crew.length;
       if (Math.random() > effort) { lines.push(who + " dawdled and didn't get round to " + fd.name.toLowerCase() + "."); return; }   // low drive: some days nothing gets done
       const lk = Math.max(...crew.map(Work.luck)); if (!lk) { lines.push(who + " made a mess of " + fd.name.toLowerCase() + " today."); return; }
-      if (step === "harvest") { let n = 0; for (const _ of fd.plots) n += rnd(crop.yield[0], crop.yield[1]); n = Math.round(n * (1 + .5 * (farmers2.length - 1)) * clamp(avg, .4, 1.8) * (Research.has("farming") ? 1.25 : 1)) * lk; Work.add(F.crop, n); lines.push(who + " harvested " + fd.name.toLowerCase() + ": +" + n + " " + crop.name.toLowerCase() + "."); F.stage = 0; if (F.next) { F.crop = F.next; F.next = null; } }
+      if (step === "harvest") { let n = 0; for (const _ of fd.plots) n += rnd(crop.yield[0], crop.yield[1]); n = Math.round(n * (1 + .5 * (farmers2.length - 1)) * clamp(avg, .4, 1.8) * (Research.has("farming") ? 1.25 : 1)) * lk; Work.add(F.crop, n); lines.push(who + " harvested " + fd.name.toLowerCase() + ": +" + n + " " + foodName(F.crop, n) + "."); F.stage = 0; if (F.next) { F.crop = F.next; F.next = null; } }
       else { F.stage++; lines.push(who + (step === "sow" ? " sowed " + fd.name.toLowerCase() + " with " + crop.name.toLowerCase() + "." : " watered the " + crop.name.toLowerCase() + ".")); }
       F.today = []; });
     const builders = sv.filter(q => q.job === "build");
-    if (builders.length) { const site = W.sites.find(st => !st.done && !WK.projects[st.kind].skips), who = list(builders.map(nm));
+    if (builders.length) { const site = W.sites.find(st => !st.done && !Work.P(st).skips && !Work.P(st).craft), who = list(builders.map(nm));
       if (!site) lines.push(who + (builders.length > 1 ? " had" : " had") + " nothing to build. Start a project in the Work app.");
-      else { const P = WK.projects[site.kind]; site.progress = Math.min(P.days, Math.round((site.progress + builders.reduce((a2, q) => a2 + Work.mult(q) * Work.luck(q), 0)) * 10) / 10);
-        if (site.progress >= P.days) { site.done = true; lines.push(who + " finished " + site.name.toLowerCase() + "!" + (P.beds ? " It has " + P.beds + " beds." : site.kind === "crafting_table" ? " Research can start." : "")); Homes.refresh(); }
-        else lines.push(who + " worked on " + site.name.toLowerCase() + " (" + site.progress + "/" + P.days + ")."); } }
+      else { const P = Work.P(site); site.cp = Math.max(0, Math.round(site.cp - builders.reduce((a2, q) => a2 + Work.mult(q) * Work.luck(q), 0) * WK.creation_per_builder_day));
+        if (site.cp <= 0) { site.done = true; lines.push(who + " finished " + site.name.toLowerCase() + "!" + (P.beds ? " It has " + P.beds + " beds." : site.kind === "crafting_table" ? " Research can start." : "")); Homes.refresh(); }
+        else lines.push(who + " worked on " + site.name.toLowerCase() + ": " + site.cp + " creation points left."); } }
     for (const r of sv.filter(q => q.job === "cook")) {
       const B = WK.bills[r.bill || "meat"], out = RES[B.makes];
       if (!Work.stations().length) { lines.push(nm(r) + " had no cooking station. Craft one in the Work app."); continue; }
@@ -3160,12 +3166,18 @@ const Work = {
       for (const [k, q] of Object.entries(B.uses)) Work.add(k, -q * n); Work.add(B.makes, n);
       lines.push(nm(r) + " made " + n + " " + out.name.toLowerCase() + " (nutrition " + out.nutrition + " each).");
     }
+    for (const r of sv.filter(q => q.job === "mine" && !(q.injury > 0))) {
+      if (!Research.has("extraction")) { lines.push(nm(r) + " doesn't know how to mine yet (needs Extraction research)."); continue; }
+      if (r.rock == null || Rocks.left(r.rock) <= 0) Rocks.pick(r); if (r.rock == null) { lines.push(nm(r) + " found no rocks left to mine."); continue; }
+      const lk = Work.luck(r); if (!lk) { lines.push(nm(r) + " hit their thumb and gave up for the day."); continue; }
+      const got = Rocks.chip(r.rock, Math.max(1, Math.round(Work.mult(r) * 1.5 * lk))); lines.push(nm(r) + " chipped away at a rock: +" + got * 3 + " stone" + (Rocks.left(r.rock) <= 0 ? " (it's gone)" : "") + ".");
+      if (Math.random() < .06) Health.injure(r, 2, "a rock fell on them while mining", lines); }
     const rs = sv.filter(q => q.job === "research");
     if (rs.length) { const who = list(rs.map(nm));
       if (!Research.tables().length) lines.push(who + " studied at home, but research needs a crafting table.");
       else if (!Research.st().current) lines.push(who + " had no research project. Pick one in the FingerRaised app.");
-      else { const pts = Math.round(rs.reduce((a2, q) => a2 + Work.mult(q) * Work.luck(q), 0) * 100) / 100, n = Research.node(Research.st().current); lines.push(who + " researched " + n.name.toLowerCase() + ": +" + pts + "."); Research.add(pts, lines); } }
-    Social.endOfDay(lines);
+      else { const pts = Math.round(rs.reduce((a2, q) => a2 + Work.mult(q) * Work.luck(q), 0) * 100) / 100, n = Research.node(Research.st().current); lines.push(who + " researched " + n.name.toLowerCase() + ": -" + pts + " RP, " + Math.max(0, Math.round((n.cost - (Research.st().pts[n.id] || 0) - pts) * 100) / 100) + " left."); Research.add(pts, lines); } }
+    Social.endOfDay(lines); Health.heal(lines);
     if (!lines.length) return null;
     const S = Settlement.get(); for (const l of lines) S.log.push({ day, text: l });
     Work.refreshWorld(); return { day, lines };
@@ -3173,6 +3185,12 @@ const Work = {
   // ---- what a settler should be doing right now (null = nothing: they wander)
   task(r, n) {
     const job = r.job || "none", W = Work.st(), idx = Math.max(0, Work.settlers().filter(q => q.job === job).indexOf(r));
+    if (job === "mine") { if (!Research.has("extraction")) return { idle: "Needs Extraction research" }; if (r.rock == null || Rocks.left(r.rock) <= 0) Rocks.pick(r); if (r.rock == null) return { idle: "No rocks left to mine" };
+      const rp = Rocks.pos(r.rock), cx = (CAB.x + 1.5) * TILE, cz = (CAB.z + 2.5) * TILE, a = Math.atan2(cx - rp.x, cz - rp.z), D = .85 * TILE;
+      return { x: rp.x + Math.sin(a) * D, z: rp.z + Math.cos(a) * D, face: a + Math.PI, anim: "mine", label: "Mining a rock", rock: r.rock }; }
+    if (job === "doctor") { if (!Research.has("healthcare")) return { idle: "Needs Basic healthcare research" }; const tents = Health.tents(); if (!tents.length) return { idle: "No hospital tent" };
+      const t2 = tents[idx % tents.length], ps = Health.patients().filter(q => { const c = Health.cot(q); return c && c.tent === t2; }); if (!ps.length) return { idle: "No patients right now" };
+      const c = Health.cot(ps[Math.floor(Game.t / 8) % ps.length]); return { x: c.x + .5 * TILE, z: c.z + .3 * TILE, face: -Math.PI / 2, anim: "tend", label: "Tending patients" }; }
     if (job === "lumber") {
       if (r.tree == null || W.felled.includes(r.tree)) Work.pickTree(r); if (r.tree == null) return { idle: "No trees left to fell" };
       const tp = Work.treePos(r.tree), cx = (CAB.x + 1.5) * TILE, cz = (CAB.z + 2.5) * TILE, a = Math.atan2(cx - tp.x, cz - tp.z), D = .62 * TILE * HS.trees[r.tree][3];
@@ -3187,8 +3205,8 @@ const Work = {
       return { x: (pl.x + .5) * TILE, z: (pl.z + .05) * TILE, face: 0, anim: step[0], label: step[1] + " the " + WK.crops[F.crop].name.toLowerCase(), farm: true, field: fd };
     }
     if (job === "build") {
-      const site = W.sites.find(st => !st.done && !WK.projects[st.kind].skips); if (!site) return { idle: "Waiting for a building project" };
-      const [w, d] = WK.projects[site.kind].size, spots = [[-.6, 1.2, Math.PI / 2], [-.6, 3.6, Math.PI / 2], [w + .6, 1.4, -Math.PI / 2], [w + .6, 3.4, -Math.PI / 2], [.8, d + .6, Math.PI], [2.2, d + .6, Math.PI]];
+      const site = W.sites.find(st => !st.done && !Work.P(st).skips && !Work.P(st).craft); if (!site) return { idle: "Waiting for a building project" };
+      const [w, d] = Work.P(site).size, spots = [[-.6, 1.2, Math.PI / 2], [-.6, 3.6, Math.PI / 2], [w + .6, 1.4, -Math.PI / 2], [w + .6, 3.4, -Math.PI / 2], [.8, d + .6, Math.PI], [2.2, d + .6, Math.PI]];
       const k = Math.abs(idx * 2 + Math.floor((Game.t + idx * 3) / 9)) % spots.length, sp = spots[k];
       return { x: (site.x + sp[0]) * TILE, z: (site.z + sp[1]) * TILE, face: sp[2], anim: "hammer", label: "Building " + site.name.toLowerCase(), site };
     }
@@ -3212,8 +3230,14 @@ const Work = {
     const r = Settlement.find(n.uid); n.ch.root.visible = true; if (!r) return false;
     if (!Social.awake(r)) { if (n.convo) Social.finish(n.convo); n.ch.root.visible = false; n.work = null; n.target = null; Props.show(n, null); if (n.bubble) n.bubble.visible = false; const h = r.home || "cabin";
       r.activity = h === "none" ? "Asleep under the stars" : r.bed ? "Asleep in bed" : "Asleep on the floor (no free bed)"; r.where = h === "cabin" ? "inside" : "home"; return true; }
+    if ((r.injury || 0) > 0) {   // injured: on a cot in the hospital tent, or resting at home out of sight
+      if (n.convo) Social.finish(n.convo); Props.show(n, null); n.target = null; const c = Health.cot(r);
+      if (!c) { n.ch.root.visible = false; r.activity = "Resting at home with an injury"; r.where = "home"; return true; }
+      animatePlayer(n, dt, false); n.x = c.x; n.z = c.z; const root = n.ch.root; root.rotation.order = "YXZ"; root.position.set(c.x, .36 * TILE + .02, c.z + .6 * TILE); root.rotation.set(-Math.PI / 2, 0, 0); n.ch.setEyes("blink");
+      r.activity = "In the hospital tent"; r.where = "outside"; n.lying = true; return true; }
+    if (n.lying) { n.lying = false; n.ch.root.rotation.set(0, n.dir, 0); n.ch.root.position.y = 0; n.ch.setEyes("open"); }
     if (n.convo) return Social.drive(n, dt);
-    const day = !Clock.isNight(), T = day && (r.job || "none") !== "none" ? Work.task(r, n) : null;
+    const day = !Clock.isNight(), T = day && (r.job || "none") !== "none" && !(r.injury > 0) ? Work.task(r, n) : null;
     Props.show(n, null);
     if (!T || T.idle) { r.activity = T ? T.idle : (Clock.isNight() ? (r.job && r.job !== "none" ? "Resting after work" : "Resting by the fire") : ""); r.where = "outside"; n.work = null; return false; }
     if (T.hidden) { n.ch.root.visible = false; r.activity = T.label; r.where = T.inCabin ? "inside" : "home"; n.work = T; return true; }
@@ -3233,18 +3257,20 @@ const Work = {
     for (const i of W.felled) { const p = Work.treePos(i), s = HS.trees[i][3]; add([{ t: "rod", a: [0, 0, 0], b: [0, .2, 0], r: .13, col: "#6a4424" }, { t: "ell", c: [0, .2, 0], r: [.12, .015, .12], col: "#e2c08a" }, { t: "ell", c: [0, .2, 0], r: [.06, .017, .06], col: "#c49a62" },
       { t: "rod", a: [.08, .02, 0], b: [.2, 0, .04], r: .035, col: "#5a3a1e" }, { t: "rod", a: [-.06, .02, .06], b: [-.16, 0, .16], r: .03, col: "#5a3a1e" }], p.x, p.z, s, i); }
     // building sites: a foundation, walls that rise as the work goes on, a timber pile and scaffold posts
-    for (const st of W.sites) { const P = WK.projects[st.kind], [w, d] = P.size, g = new THREE.Group(); if (P.field) continue; g.position.set(st.x * TILE, 0, st.z * TILE); A.work.add(g);
+    for (const st of W.sites) { const P = Work.P(st), [w, d] = P.size, g = new THREE.Group(); if (P.field) continue; g.position.set(st.x * TILE, 0, st.z * TILE); A.work.add(g);
+      if (st.kind === "craft") { const ghost = objectNode(st.obj, new THREE.MeshBasicMaterial({ color: 0xc8a070, transparent: true, opacity: .35 + .6 * (1 - st.cp / Work.cpTotal(st)), depthWrite: false })); ghost.position.sub(new THREE.Vector3(st.x * TILE, 0, st.z * TILE)); g.add(ghost);
+        const pile = buildParts(RES.timber.parts); pile.position.set(-.6 * TILE, 0, .5 * TILE); pile.scale.setScalar(.7); g.add(pile); continue; }
       if (HS.objects[st.kind] && !HS.objects[st.kind].model) { const sp = buildParts(HS.objects[st.kind].parts); g.add(sp); if (!st.done) { sp.scale.y = .3; const pile = buildParts(RES.timber.parts); pile.position.set(2.5 * TILE, 0, .5 * TILE); g.add(pile); }
         else if (st.kind === "cooking_station" && Work.settlers().some(q => q.job === "cook" && q.bill === "bread")) { const dough = buildParts([{ t: "ell", c: [.42, .5, .52], r: [.13, .055, .1], col: "#f2dcae" }]); g.add(dough); A.doughs[st.id] = dough.children[0]; }
         continue; }
       const cab = hasMesh("cabin_outside") ? meshNode("cabin_outside", "matte") : buildParts(HS.cabin_outside);
       if (st.done) { g.add(cab); const dr = hasMesh("door") ? meshNode("door", "satin") : buildParts(HS.door); dr.position.set((CAB.door_x - .45) * TILE, 0, (CAB.d + .02) * TILE); g.add(dr); continue; }
-      const f = st.progress / P.days; cab.scale.y = Math.max(.1, f * .85 + .05); g.add(cab);
+      const f = 1 - st.cp / Work.cpTotal(st); cab.scale.y = Math.max(.1, f * .85 + .05); g.add(cab);
       g.add(buildParts([{ t: "box", c: [w / 2, .03, d / 2], s: [w + .3, .06, d + .3], col: "#9a948a" }]));
       for (const [x, z] of [[-.15, -.15], [w + .15, -.15], [-.15, d + .15], [w + .15, d + .15]]) g.add(buildParts([{ t: "rod", a: [x, 0, z], b: [x, 2.3, z], r: .05, col: "#c8a070" }]));
       g.add(buildParts([{ t: "rod", a: [-.15, 1.4, -.15], b: [w + .15, 1.4, -.15], r: .035, col: "#c8a070" }, { t: "rod", a: [-.15, 1.4, d + .15], b: [w + .15, 1.4, d + .15], r: .035, col: "#c8a070" }]));
       const pile = buildParts(RES.timber.parts); pile.position.set((w + 1.1) * TILE, 0, (d - .8) * TILE); pile.scale.setScalar(1.6); g.add(pile); }
-    Work.buildFarm(); Paths.render();
+    Work.buildFarm(); Paths.render(); Rocks.render(A.work);
   },
   buildFarm() {
     const A = Game.scenes.outside; if (!A) return; if (A.farm) A.farm.parent.remove(A.farm); A.farm = new THREE.Group(); A.root.add(A.farm);
@@ -3265,6 +3291,7 @@ const Work = {
           if (stage === 3 && S.crop === "lettuce") parts.push({ t: "ell", c: [x, .12, z], r: [.13, .1, .13], col: C.colors[0] }, { t: "ell", c: [x + .03, .16, z], r: [.08, .07, .08], col: C.colors[1] });
           if (stage === 3 && S.crop === "corn") parts.push({ t: "rod", a: [x, .08, z], b: [x, .8, z], r: .025, col: C.colors[0] }, { t: "ell", c: [x + .05, .5, z], r: [.035, .1, .035], col: C.colors[1] }, { t: "ell", c: [x - .06, .65, z], r: [.09, .02, .03], col: C.colors[0] }, { t: "ell", c: [x + .06, .35, z], r: [.09, .02, .03], col: C.colors[0] });
           if (stage === 3 && S.crop === "pumpkin" && (fx < .5) === (fz < .5)) parts.push({ t: "ell", c: [x + .1, .14, z], r: [.18, .13, .18], col: C.colors[1] }, { t: "ell", c: [x - .1, .1, z - .1], r: [.14, .06, .12], col: C.colors[0] });
+          if (stage === 3 && S.crop === "cloth") parts.push({ t: "rod", a: [x, .08, z], b: [x, .42, z], r: .012, col: C.colors[0] }, { t: "ell", c: [x - .05, .4, z], r: [.045, .04, .045], col: C.colors[1] }, { t: "ell", c: [x + .05, .46, z + .02], r: [.05, .045, .05], col: C.colors[1] }, { t: "ell", c: [x, .3, z - .04], r: [.04, .035, .04], col: C.colors[1] }, { t: "ell", c: [x + .04, .28, z + .04], r: [.06, .02, .03], col: "#5a9a4a" });
           if (stage === 3 && S.crop === "carrot") parts.push({ t: "ell", c: [x, .1, z], r: [.045, .03, .045], col: C.colors[1] }, { t: "cone", c: [x, .1, z], r: .07, h: .3, col: C.colors[0] }, { t: "cone", c: [x + .04, .1, z - .02], r: .04, h: .22, col: "#5ab84a" });
         }
       });
@@ -3298,12 +3325,13 @@ const Props = {
     wheat: [{ t: "rod", a: [0, -.02, 0], b: [0, -.3, .05], r: .02, col: "#d8b24a" }, { t: "ell", c: [0, -.32, .06], r: [.04, .07, .04], col: "#f0cc5a" }],
     potato: [{ t: "ell", c: [0, -.07, .02], r: [.06, .045, .05], col: "#b8864a" }],
     carrot: [{ t: "cone", c: [0, -.02, .02], r: .035, h: .2, col: "#f07a1a" }, { t: "ell", c: [0, .19, .02], r: [.03, .05, .03], col: "#3aa040" }],
+    pick: [{ t: "rod", a: [0, .05, 0], b: [0, -.68, 0], r: .022, col: "#8a5a30" }, { t: "box", c: [0, -.66, 0], s: [.035, .05, .4], col: "#6a7078" }, { t: "cone", c: [0, -.66, .2], r: .025, h: .08, col: "#8a9098" }],
     shovel: [{ t: "rod", a: [0, .12, 0], b: [0, -.55, 0], r: .018, col: "#a87040" }, { t: "box", c: [0, .14, 0], s: [.12, .03, .03], col: "#7a4a24" }, { t: "box", c: [0, -.64, .02], s: [.14, .18, .02], col: "#9aa0a8", rot: [-15, 0, 0] }],
     spoon: [{ t: "rod", a: [0, .03, 0], b: [0, -.5, 0], r: .014, col: "#a87040" }, { t: "ell", c: [0, -.52, 0], r: [.04, .02, .05], col: "#a87040" }],
     lettuce: [{ t: "ell", c: [0, -.09, .02], r: [.08, .07, .08], col: "#7ac84a" }], corn: [{ t: "ell", c: [0, -.12, .02], r: [.035, .1, .035], col: "#f2cc3a" }], pumpkin: [{ t: "ell", c: [0, -.13, .03], r: [.11, .09, .11], col: "#f08a1a" }],
   },
   scale: { axe: 1.8, hammer: 2.0, can: 1.8, skewer: 1.7, bag: 1.8, basket: 1.8 },   // chunky, so they read on big-headed settlers
-  hand: { shovel: "HandR", spoon: "HandR", axe: "HandR", hammer: "HandR", can: "HandR", bag: "HandL", skewer: "HandR", basket: "HandL", wheat: "HandR", potato: "HandR", carrot: "HandR", lettuce: "HandR", corn: "HandR", pumpkin: "HandR" },
+  hand: { pick: "HandR", shovel: "HandR", spoon: "HandR", axe: "HandR", hammer: "HandR", can: "HandR", bag: "HandL", skewer: "HandR", basket: "HandL", wheat: "HandR", potato: "HandR", carrot: "HandR", lettuce: "HandR", corn: "HandR", pumpkin: "HandR" },
   make(n) {
     n.props = {}; for (const [k, parts] of Object.entries(Props.defs)) { const g = new THREE.Group();
       for (const p of parts) { const m = partMesh(p); m.position.divideScalar(TILE); m.scale.divideScalar(TILE); g.add(m); }
@@ -3321,6 +3349,7 @@ const FX = {
        water: { col: "#7ac8ff", n: 2, size: .022, up: 0, spread: .15, g: 7, life: .6 }, dust: { col: "#d8c8a8", n: 3, size: .06, up: .3, spread: .5, g: -.2, life: 1.1, puff: 1 },
        flour: { col: "#ffffff", n: 3, size: .045, up: .4, spread: .4, g: -.3, life: 1, puff: 1 }, ember: { col: "#ffb040", n: 2, size: .02, up: 1.2, spread: .4, g: -.4, life: 1.2, glow: 1 },
        smoke: { col: "#b8b8c0", n: 1, size: .07, up: .45, spread: .15, g: -.15, life: 1.8, puff: 1 }, dirt: { col: "#6e4a2c", n: 4, size: .03, up: 1.1, spread: .9, g: 6, life: .7, box: 1 },
+       rock: { col: "#9a968e", n: 6, size: .035, up: 1.4, spread: 1.4, g: 6, life: .8, box: 1 },
        splat: { col: "#e0607e", n: 7, size: .035, up: 1.2, spread: 1.2, g: 6, life: .8 } },
   spawn(scene, pos, kind, dir) {
     const K = FX.K[kind], tint = K.glow ? new THREE.Color(1, 1, 1) : new THREE.Color(DAY_TINT.value.x, DAY_TINT.value.y, DAY_TINT.value.z);
@@ -3375,6 +3404,14 @@ const Anim = {
       set("ShoulderR", -1.05 + s2 * .05, 0, .2); set("ElbowR", -.15); r.HandR.rotation.y = R("HandR").y + t * 2.4; set("ShoulderL", -.35, 0, -.25); set("ElbowL", -.9); set("Chest", .1); set("Head", .15, .1 * s2);
       const meat = n.props.skewer.children[1], k = clamp(.25 + (t % 40) / 40, 0, 1); meat.material = matte(toHex(lerpC(hex("#c8404a"), hex("#7a3a1a"), k)));
       if ((n.fxT = (n.fxT || 0) - dt) <= 0) { n.fxT = .35 + Math.random() * .4; FX.spawn(scene, wpos(n.props.skewer, [0, -.45, 0]), Math.random() < .6 ? "smoke" : "ember"); }
+    }
+    if (T.anim === "mine") { Props.show(n, ["pick"]); const L = 1.3, u = (t % L) / L; let a, lean;
+      if (u < .5) { const e = easeInOut(u / .5); a = lerp(-.6, -2.7, e); lean = lerp(.05, -.1, e); } else if (u < .62) { const e = ((u - .5) / .12) ** 2; a = lerp(-2.7, -.9, e); lean = lerp(-.1, .4, e); } else { const e = easeInOut((u - .62) / .38); a = lerp(-.9, -.6, e); lean = lerp(.4, .05, e); }
+      set("ShoulderL", a + .1, 0, -.4); set("ShoulderR", a, 0, .35); set("ElbowL", -.3); set("ElbowR", -.2); set("Chest", lean); set("Head", -lean * .5 + .15);
+      if (crossed(L, .62) && T.rock != null) { const rp = Rocks.pos(T.rock); FX.spawn(scene, new THREE.Vector3(rp.x - fwd.x * .2, .3, rp.z - fwd.z * .2), "rock", fwd.clone().multiplyScalar(-1)); }
+    }
+    if (T.anim === "tend") { const s2 = Math.sin(t * 2.2);
+      set("Chest", .5); set("Head", .35, Math.sin(t * .7) * .15); set("ShoulderL", -1.0 + s2 * .15, 0, -.25); set("ShoulderR", -1.0 - s2 * .15, 0, .25); set("ElbowL", -.6); set("ElbowR", -.6); r.Hips.position.y = hip - .05;
     }
     if (T.anim === "tinker") { Props.show(n, ["hammer"]); const L = .9, u = (t % L) / L, a = u < .5 ? lerp(-1.0, -1.5, easeInOut(u / .5)) : lerp(-1.5, -1.0, ((u - .5) / .5) ** 2);
       set("ShoulderR", a, 0, .2); set("ElbowR", -.9); set("ShoulderL", -1.1, 0, -.35); set("ElbowL", -.8); set("Chest", .3); set("Head", .35, Math.sin(t * .6) * .15);
@@ -3714,13 +3751,16 @@ const Mini = {
   target() {
     if (Game.where !== "outside" || Game.busy || Game.sit || Game.sleep || Game.build.on || !$("phone").hidden || !$("gtalk").hidden) return null;
     const P = Game.player, W = Work.st(), felled = new Set(W.felled), near = (x, z, r) => Math.hypot(P.x - x, P.z - z) < r * TILE;
-    for (const st of W.sites) { const PJ = WK.projects[st.kind], [w, d] = PJ.size, cx = (st.x + w / 2) * TILE, cz = (st.z + d / 2) * TILE, inside = P.x > st.x * TILE - TILE && P.x < (st.x + w) * TILE + TILE && P.z > st.z * TILE - TILE && P.z < (st.z + d) * TILE + TILE;
+    for (const st of W.sites) { const PJ = Work.P(st), [w, d] = PJ.size, cx = (st.x + w / 2) * TILE, cz = (st.z + d / 2) * TILE, inside = P.x > st.x * TILE - TILE && P.x < (st.x + w) * TILE + TILE && P.z > st.z * TILE - TILE && P.z < (st.z + d) * TILE + TILE;
       if (!inside) continue;
       if (PJ.field && st.done) return { kind: "farm", label: "FARM", field: Work.fields().find(fd => fd.plots.includes(st)) };
       if (st.kind === "cooking_station" && st.done) return { kind: "cook", label: "COOK", station: st };
       if (st.kind === "crafting_table" && st.done) return { kind: "research", label: "RESEARCH", table: st };
+      if (st.kind === "hospital_tent" && st.done) return { kind: "tend", label: "TEND", tent: st };
+      if (PJ.craft) return { kind: "craft", label: "CRAFT", site: st, obj: st.obj };
       if (!st.done && !PJ.skips) return { kind: "build", label: "BUILD", site: st, cx, cz }; }
     for (let i = 0; i < HS.inner_trees; i++) { if (felled.has(i)) continue; const t = Work.treePos(i); if (near(t.x, t.z, 1.25)) return { kind: "chop", label: "CHOP", tree: i }; }
+    if (Research.has("extraction")) for (const i of Rocks.alive()) { const r = Rocks.pos(i); if (near(r.x, r.z, 1.3)) return { kind: "mine", label: "MINE", rock: i }; }
     return null;
   },
   update() { const t = Mini.cur ? null : Mini.target(); Mini.near = t; const b = $("gWork"); b.hidden = !t; if (t) b.textContent = t.label; },
@@ -3729,6 +3769,8 @@ const Mini = {
     if (t.kind === "farm" && t.field.farm.playerDay === day) { toast("You've already worked this field today"); return; }
     if (t.kind === "build" && t.site.playerPhase === day + "/" + ph) { toast("Give your arms a rest. Come back later"); return; }
     if (t.kind === "chop" && Game.state.chopPhase === day + "/" + ph) { toast("Your arms are too tired to chop again yet"); return; }
+    if (t.kind === "mine" && Game.state.minePhase === day + "/" + ph) { toast("Your arms are too tired to mine again yet"); return; }
+    if (t.kind === "tend") { const w = Health.worst(); if (!w || (w.uid === Game.state.player && Health.patients().length === 1)) { toast("Nobody needs tending"); return; } if (Game.state.tendPhase === day + "/" + ph) { toast("Let them rest. Come back later"); return; } }
     if (t.kind === "research") { if (!Research.st().current) { toast("Pick a research project in the FingerRaised app first"); return; } if (Game.state.researchPhase === day + "/" + ph) { toast("Your head's full. Come back later"); return; } }
     if (t.kind === "cook") { if (Game.state.cookPhase === day + "/" + ph) { toast("You've cooked enough for now"); return; } Mini.pickBill(t); return; }
     Mini.open(t);
@@ -3746,6 +3788,9 @@ const Mini = {
     if (t.kind === "chop") { const tp = Work.treePos(t.tree), a = Math.atan2(P.x - tp.x, P.z - tp.z), D = Math.max(.62 * HS.trees[t.tree][3], .8) * TILE; return { x: tp.x + Math.sin(a) * D, z: tp.z + Math.cos(a) * D, face: a + Math.PI, anim: "chop", tree: t.tree }; }
     if (t.kind === "farm") { const F = t.field.farm, st = Work.steps(F.crop)[Math.min(F.stage, Work.steps(F.crop).length - 1)][0]; return { x: P.x, z: P.z, face: P.dir, anim: st, field: t.field }; }
     if (t.kind === "build") return { x: P.x, z: P.z, face: Math.atan2(t.cx - P.x, t.cz - P.z), anim: "hammer", site: t.site };
+    if (t.kind === "mine") { const rp = Rocks.pos(t.rock), a = Math.atan2(P.x - rp.x, P.z - rp.z); return { x: rp.x + Math.sin(a) * .85 * TILE, z: rp.z + Math.cos(a) * .85 * TILE, face: a + Math.PI, anim: "mine", rock: t.rock }; }
+    if (t.kind === "tend") { const w = Health.patients().filter(q => q.uid !== Game.state.player).sort((a, b) => b.injury - a.injury)[0], c = w && Health.cot(w); t.patient = w;
+      return c ? { x: c.x + .5 * TILE, z: c.z + .3 * TILE, face: -Math.PI / 2, anim: "tend" } : { x: (t.tent.x + 1.5) * TILE, z: (t.tent.z + 2.6) * TILE, face: Math.PI, anim: "tend" }; }
     if (t.kind === "research") return { x: (t.table.x + 1) * TILE, z: (t.table.z + 1.42) * TILE, face: Math.PI, anim: "tinker", table: t.table };
     if (t.kind === "craft") { const def = HS.objects[t.obj.id], [w, d] = objSize(t.obj.id, t.obj.rot); return { x: (t.obj.x + w / 2) * TILE, z: (t.obj.z + d + .55) * TILE, face: Math.PI, anim: "hammer" }; }
     const bread = t.bill === "bread", st = t.station; return { x: (st.x + (bread ? .45 : 1.45)) * TILE, z: (st.z + 1.42) * TILE, face: Math.PI, anim: bread ? "knead" : t.bill === "stew" ? "stir" : "roast", station: st };
@@ -3754,7 +3799,7 @@ const Mini = {
     Mini.close(true); const T = Mini.pose(t), P = Game.player; Game.busy = true; P.wt = 0;
     Mini.cur = { t, T, k: t.kind === "farm" ? "mash" : t.kind === "build" || t.kind === "craft" ? "rhythm" : "timing", score: 0, tries: 0, hits: 0, v: 0, time: 0, pos: 0, dir: 1, beat: 0, done: false, moved: false };
     const M = Mini.cur, box = $("gmini"); box.hidden = false; box.innerHTML = "";
-    const titles = { chop: "Chop the tree", farm: WK.step_names[T.anim] + " the plants", build: "Build", cook: WK.bills[t.bill || "meat"].name, research: "Research: " + (Research.node(Research.st().current) || {}).name, craft: "Make a " + (t.obj ? HS.objects[t.obj.id].name.toLowerCase() : "") };
+    const titles = { chop: "Chop the tree", farm: WK.step_names[T.anim] + " the plants", build: "Build", cook: WK.bills[t.bill || "meat"].name, research: "Research: " + (Research.node(Research.st().current) || {}).name, mine: "Mine the rock", tend: "Tend " + (t.patient ? Work.name(t.patient) : "the injured"), craft: "Make a " + (t.obj ? HS.objects[t.obj.id].name.toLowerCase() : "") };
     box.append(Mini.head(titles[t.kind]));
     const help = { timing: "Hit when the marker is in the green", mash: "Mash as fast as you can!", rhythm: "Hit when the ring meets the circle" }[M.k];
     box.append(el("div", "tkinfo", help + " (Space)"));
@@ -3807,13 +3852,15 @@ const Mini = {
         else { F.stage++; msg = (step === "sow" ? "Sowed the " : "Watered the ") + WK.crops[F.crop].name.toLowerCase(); }
         Settlement.get().log.push({ day, text: "You worked " + t.field.name.toLowerCase() + ": " + msg.toLowerCase() + "." }); Work.buildFarm(); }
       else msg = "Not quite. Mash faster!"; }
-    if (t.kind === "build") { const P2 = WK.projects[t.site.kind], add = Math.round(M.score * .05 * 10) / 10; if (add > 0) { t.site.progress = Math.min(P2.days, Math.round((t.site.progress + add) * 10) / 10); t.site.playerPhase = day + "/" + ph;
-        if (t.site.progress >= P2.days) { t.site.done = true; Homes.refresh(); msg = t.site.name + " is finished!"; Settlement.get().log.push({ day, text: "You finished " + t.site.name.toLowerCase() + "." }); } else msg = "Building +" + add + " (" + t.site.progress + "/" + P2.days + ")"; Work.refreshWorld(); }
+    if (t.kind === "build" || t.kind === "craft") {   // every good beat takes creation points off; at 0 it's done
+      const site = t.site, P2 = Work.P(site), add = Math.round(M.score); if (add > 0) { site.cp = Math.max(0, site.cp - add); if (t.kind === "build") site.playerPhase = day + "/" + ph;
+        if (site.cp <= 0) { if (P2.craft) { Game.state.placed.outside.push({ ...site.obj }); Work.st().sites = Work.st().sites.filter(q => q !== site); rebuildObjects("outside"); msg = P2.name + " made!"; Settlement.get().log.push({ day, text: "You made a " + P2.name.toLowerCase() + "." }); }
+          else { site.done = true; Homes.refresh(); msg = site.name + " is finished!"; Settlement.get().log.push({ day, text: "You finished " + site.name.toLowerCase() + "." }); } }
+        else msg = "-" + add + " creation points \u00B7 " + site.cp + " left"; Work.refreshWorld(); }
       else msg = "Missed every beat. Try again"; }
-    if (t.kind === "research") { const pts = Math.round(M.score / 3 * .5 * 100) / 100; if (pts > 0) { Game.state.researchPhase = day + "/" + ph; const n2 = Research.node(Research.st().current); Research.add(pts); msg = n2.name + " +" + pts + " (" + (Research.has(n2.id) ? "done!" : (Research.st().pts[n2.id] || 0) + "/" + n2.cost) + ")"; } else msg = "Nothing came of it. Try again"; }
-    if (t.kind === "craft") { const def = HS.objects[t.obj.id];
-      if (M.hits >= 3 && Object.entries(def.craft.cost).every(([k, n2]) => Work.stock(k) >= n2)) { for (const [k, n2] of Object.entries(def.craft.cost)) Work.add(k, -n2); Game.state.placed.outside.push({ id: t.obj.id, x: t.obj.x, z: t.obj.z, rot: t.obj.rot }); rebuildObjects("outside"); msg = def.name + " made!"; Settlement.get().log.push({ day, text: "You made a " + def.name.toLowerCase() + "." }); }
-      else msg = "It fell apart. Try again"; }
+    if (t.kind === "mine") { if (M.hits > 0) { Game.state.minePhase = day + "/" + ph; const got = Rocks.chip(t.rock, M.hits); Work.refreshWorld(); msg = "+" + got * 3 + " stone" + (Rocks.left(t.rock) <= 0 ? ". The rock's gone!" : ""); } else msg = "You barely scratched it. Try again"; }
+    if (t.kind === "tend") { const w = t.patient; if (w && M.hits >= 2) { Game.state.tendPhase = day + "/" + ph; w.injury = Math.max(0, Math.round((w.injury - M.hits * .5) * 100) / 100); w.tendedDay = day; msg = Work.name(w) + (w.injury <= 0 ? " is back on their feet!" : " feels better (injury " + Math.ceil(w.injury) + ")"); } else msg = "Not quite. Try again"; }
+    if (t.kind === "research") { const pts = Math.round(M.score / 3 * .5 * 100) / 100; if (pts > 0) { Game.state.researchPhase = day + "/" + ph; const n2 = Research.node(Research.st().current); Research.add(pts); msg = n2.name + ": -" + pts + " RP" + (Research.has(n2.id) ? ". Done!" : ", " + Research.left(n2.id) + " left"); } else msg = "Nothing came of it. Try again"; }
     if (t.kind === "cook") { const B = WK.bills[t.bill], n = Math.min(M.hits, ...Object.entries(B.uses).map(([k, q]) => Math.floor(Work.stock(k) / q)));
       if (n > 0) { for (const [k, q] of Object.entries(B.uses)) Work.add(k, -q * n); Work.add(B.makes, n); Game.state.cookPhase = day + "/" + ph; msg = "Made " + n + " " + foodName(B.makes, n); Settlement.get().log.push({ day, text: "You cooked " + n + " " + foodName(B.makes, n) + "." }); }
       else msg = "Burnt it. Nothing to eat"; }
@@ -3846,9 +3893,55 @@ const Research = {
     if (R.pts[id] >= Research.node(id).cost) { R.done.push(id); R.current = null; const t = "Research complete: " + Research.node(id).name + ". " + Research.node(id).unlocks + ".";
       Settlement.get().log.push({ day: Clock.day(), text: t }); if (lines) lines.push(t); else toast(t); }
   },
-  label() { const R = Research.st(), n = R.current && Research.node(R.current); return n ? n.name + " (" + (R.pts[n.id] || 0) + "/" + n.cost + ")" : "no project chosen"; },
+  left(id) { return Math.max(0, Math.round((Research.node(id).cost - (Research.st().pts[id] || 0)) * 100) / 100); },   // research points still needed
+  label() { const R = Research.st(), n = R.current && Research.node(R.current); return n ? n.name + " (" + Research.left(n.id) + " RP left)" : "no project chosen"; },
 };
 window.Research = Research;
+
+// ======================================================================
+// Mining (after Extraction research). Rocks dot the map (HS.rocks: x, z,
+// size). Miners and you chip away at them a little at a time; each chip is
+// stone, and a rock that's chipped away is gone. Settler state: r.rock.
+// ======================================================================
+const Rocks = {
+  st() { const W = Work.st(); if (!W.rocks) W.rocks = {}; return W.rocks; },
+  full(i) { return HS.rocks[i][2] * 3; },
+  left(i) { const v = Rocks.st()[i]; return v == null ? Rocks.full(i) : v; },
+  alive() { return HS.rocks.map((_, i) => i).filter(i => Rocks.left(i) > 0); },
+  pos(i) { const r = HS.rocks[i]; return { x: (r[0] + .5) * TILE, z: (r[1] + .5) * TILE }; },
+  chip(i, n) { const left = Math.max(0, Rocks.left(i) - n), got = Rocks.left(i) - left; Rocks.st()[i] = left; Work.add("stone", got * 3); return got; },
+  pick(r) { const claimed = new Set(Work.settlers().filter(q => q !== r && q.job === "mine" && q.rock != null).map(q => q.rock)), cx = (CAB.x + 1.5) * TILE, cz = (CAB.z + CAB.d + 4) * TILE;
+    let best = null, bd = 1e9; for (const i of Rocks.alive()) { if (claimed.has(i)) continue; const p2 = Rocks.pos(i), d = Math.hypot(p2.x - cx, p2.z - cz); if (d < bd) { bd = d; best = i; } } r.rock = best; return best; },
+  render(group) { for (const i of Rocks.alive()) { const r = HS.rocks[i], k = Math.cbrt(Rocks.left(i) / Rocks.full(i)), s2 = (.28 + .1 * r[2]) * k, x = r[0] + .5, z = r[1] + .5;
+    const g = buildParts([{ t: "ell", c: [0, s2 * .55, 0], r: [s2, s2 * .75, s2 * .85], col: "#8e8a82" }, { t: "ell", c: [s2 * .55, s2 * .35, s2 * .3], r: [s2 * .6, s2 * .5, s2 * .55], col: "#a29e96" }, { t: "ell", c: [-s2 * .5, s2 * .3, -s2 * .2], r: [s2 * .55, s2 * .42, s2 * .5], col: "#7e7a72" }, { t: "ell", c: [s2 * .1, s2 * 1.05, -s2 * .1], r: [s2 * .4, s2 * .2, s2 * .35], col: "#b2aea6" }]);
+    g.position.set(x * TILE, 0, z * TILE); g.rotation.y = i * 1.7; group.add(g); } },
+};
+window.Rocks = Rocks;
+
+// ======================================================================
+// Injuries and the hospital tent (after Basic healthcare research). The
+// injured can't work. In a hospital tent they lie on a cot and a doctor (a
+// settler with the Doctor job) or you (TEND, a timing minigame) bring them
+// back; without a tent they heal very slowly. r.injury = how bad (0 = fine).
+// ======================================================================
+const Health = {
+  tents() { return Work.st().sites.filter(st => st.kind === "hospital_tent" && st.done); },
+  patients() { return Settlement.get().residents.filter(r => (r.injury || 0) > 0 && library()[r.uid]); },
+  cot(r) { const tents = Health.tents(); if (!tents.length) return null; const ps = Health.patients().filter(q => q.uid !== Game.state.player), i = ps.indexOf(r), per = WK.projects.hospital_tent.cots;
+    if (i < 0 || i >= tents.length * per) return null; const t = tents[Math.floor(i / per)], k = i % per; return { tent: t, x: (t.x + .55 + k * .95) * TILE, z: (t.z + 1.0) * TILE }; },
+  injure(r, sev, why, lines) { r.injury = Math.max(r.injury || 0, sev); r.work = null; const t = (r.uid === Game.state.player ? "You were" : Work.name(r) + " was") + " injured: " + why + ".";
+    Settlement.get().log.push({ day: Clock.day(), text: t }); if (lines) lines.push(t); else toast(t); },
+  // each day: tent + doctors heal fastest; a tent alone helps a bit; at home, slowly
+  heal(lines) {
+    const docs = Work.settlers().filter(q => q.job === "doctor" && !(q.injury > 0)), tents = Health.tents().length, day = Clock.day(), ps = Health.patients();
+    const care = docs.reduce((a2, q) => a2 + Work.mult(q), 0) / Math.max(1, ps.length);
+    for (const r of ps) { const h = tents ? (docs.length ? Math.max(.6, care) : .5) + (r.tendedDay === day ? 1 : 0) : .34;
+      r.injury = Math.max(0, Math.round((r.injury - h) * 100) / 100); const nm = r.uid === Game.state.player ? "You" : Work.name(r);
+      lines.push(r.injury <= 0 ? nm + (nm === "You" ? " have" : " has") + " recovered." : nm + (tents ? " is being looked after in the hospital tent" : " is resting at home") + " (injury " + Math.ceil(r.injury) + ")."); }
+  },
+  worst() { return Health.patients().sort((a, b) => b.injury - a.injury)[0]; },
+};
+window.Health = Health;
 
 // ======================================================================
 // Infected raids. On days 1 and 3, then every 2-4 days, infected tumour
@@ -3885,13 +3978,15 @@ const Raid = {
     const R = Raid.st(); if (!R.active) return; let lost = 0;
     for (const k of Food.foods()) { const n = Math.floor(Work.stock(k) * CB.steal); if (n > 0) { Work.add(k, -n); lost += n * RES[k].nutrition; } }
     lines.push("The infected got in during the night and ate " + lost + " nutrition worth of food."); R.active = false; Raid.clear();
+    const sv = Work.settlers(); if (sv.length) Health.injure(pick(sv), 3, "attacked by the infected in the night", lines);
   },
   // on loading a save mid-raid, they're back
   restore() { const R = Raid.st(); Raid.clear(); if (R.active) Raid.spawn(CB.raid_size.later[0]); },
   knockout() {
     const P = Game.player; Game.busy = true; Gun.reset(); toast("You were knocked out!");
-    fade(true, 700).then(() => { const lines = []; Raid.overnight(lines); Game.state.hp = 60; setArea("inside"); P.x = 2.2 * TILE; P.z = 3 * TILE; P.dir = Math.PI; Game.camInit = false;
-      Settlement.get().log.push({ day: Clock.day(), text: "You were knocked out by the infected. " + lines.join(" ") }); return fade(false, 700); }).then(() => { Game.busy = false; showReport({ day: Clock.day(), title: "You wake up in the cabin", lines: ["The infected knocked you out and dragged off some of the food.", ...[]] }); });
+    fade(true, 700).then(() => { const lines = []; Raid.overnight(lines); Game.state.hp = 60; Health.injure(Settlement.find(Game.state.player), 2, "knocked down by the infected", lines);
+      const tent = Health.tents()[0]; if (tent) { setArea("outside"); P.x = (tent.x + 1.5) * TILE; P.z = (tent.z + 3.6) * TILE; P.dir = 0; } else { setArea("inside"); P.x = 2.2 * TILE; P.z = 3 * TILE; P.dir = Math.PI; } Game.camInit = false;
+      Settlement.get().log.push({ day: Clock.day(), text: "You were knocked out by the infected. " + lines.join(" ") }); return fade(false, 700); }).then(() => { Game.busy = false; showReport({ day: Clock.day(), title: Health.tents().length ? "You wake up at the hospital tent" : "You wake up in the cabin", lines: ["The infected knocked you out and dragged off some of the food.", ...[]] }); });
   },
   update(dt) {
     Raid.check(); const P = Game.player, R = Raid.st(), out = Game.where === "outside";
@@ -3922,7 +4017,8 @@ const Raid = {
     if (R.active && !Raid.alive().length && Raid.enemies.length === 0) Raid.win();
     // hp comes back once nothing is attacking
     const near = Raid.alive().some(e => Math.hypot(P.x - e.x, P.z - e.z) < 3 * TILE);
-    if (!near && Game.state.hp < CB.player_hp) Game.state.hp = Math.min(CB.player_hp, Game.state.hp + CB.regen * dt * (Research.has("medicine") ? 2 : 1));
+    const me2 = Settlement.find(Game.state.player), cap = me2 && me2.injury > 0 ? CB.player_hp / 2 : CB.player_hp; if (Game.state.hp > cap) Game.state.hp = cap;
+    if (!near && Game.state.hp < cap) Game.state.hp = Math.min(cap, Game.state.hp + CB.regen * dt * (Research.has("medicine") ? 2 : 1));
     Raid.hurtT = Math.max(0, (Raid.hurtT || 0) - dt); $("ghurt").style.opacity = Raid.hurtT > 0 ? Raid.hurtT * 2 : 0;
     Raid.hud();
   },
@@ -4257,7 +4353,7 @@ function runOpening(dt) {
 function openBuild() {
   if (Game.sit) { const st = Game.sit.seat; Game.player.x = st.fx; Game.player.z = st.fz; Game.player.ch.root.position.y = 0; Game.sit = null; }
   if (Game.busy) return; Game.build.on = true; $("gBuild").classList.add("on"); $("buildBar").hidden = false;
-  Game.build.cam = { x: Game.player.x, z: Game.player.z, d: 1 };   // free camera: drag to move, pinch / scroll to zoom
+  Game.build.cam = { x: Game.player.x, z: Game.player.z, d: 1 }; $("game").classList.add("building");   // free camera: drag to move, pinch / scroll to zoom
   const A = Game.scenes[Game.where], pts = [];
   for (let x = 0; x <= A.w; x++) pts.push(x * TILE, .02, 0, x * TILE, .02, A.d * TILE);
   for (let z = 0; z <= A.d; z++) pts.push(0, .02, z * TILE, A.w * TILE, .02, z * TILE);
@@ -4266,7 +4362,7 @@ function openBuild() {
   fillBuildBar();
 }
 function closeBuild() {
-  const B = Game.build; if (B.ghost) cancelGhost(); B.on = false; B.sel = null; B.cam = null; B.tool = null; $("gBuild").classList.remove("on"); $("buildBar").hidden = true;
+  const B = Game.build; if (B.ghost) cancelGhost(); B.on = false; B.sel = null; B.cam = null; B.tool = null; $("game").classList.remove("building"); $("gBuild").classList.remove("on"); $("buildBar").hidden = true;
   if (B.grid) { B.grid.parent && B.grid.parent.remove(B.grid); B.grid = null; }
   if (B.selBox) { B.selBox.parent && B.selBox.parent.remove(B.selBox); B.selBox = null; }
 }
@@ -4292,10 +4388,10 @@ function fillBuildBar() {
   const grid = el("div", "bgrid"), tiles = buildTiles(B.cat);
   for (const tl of tiles) { const t = el("button", "btile" + (tl.locked ? " locked" : "") + (!tl.can ? " cant" : "") + (tl.tool && B.tool === tl.tool ? " on" : "")); t.type = "button"; t.title = tl.name; t.setAttribute("aria-label", tl.name);
     if (tl.icon) { const im = el("img"); im.src = tl.icon; im.alt = ""; t.append(im); } else t.insertAdjacentHTML("beforeend", tl.svg);
-    if (tl.cost) { const c = el("span", "bcost"), ti = el("img"); ti.src = resThumb("timber"); ti.alt = ""; c.append(ti, String(tl.cost)); t.append(c); }
+    if (tl.costs) { const cc = el("span", "bcosts"); for (const [k, n] of Object.entries(tl.costs)) { const c = el("span", "bcost"), ti = el("img"); ti.src = resThumb(k); ti.alt = ""; c.append(ti, String(n)); cc.append(c); } t.append(cc); }
     if (tl.count) t.append(el("span", "bcount", "\u00D7" + tl.count)); if (tl.locked) t.insertAdjacentHTML("beforeend", '<span class="block">' + TOOL_SVG.lock + '</span>');
-    t.onpointerenter = () => { B.hover = tl; info.textContent = tl.name + (tl.cost ? " \u00B7 " + tl.cost + " timber" : "") + " \u00B7 " + tl.info; };
-    t.onclick = () => { B.hover = tl; if (tl.locked) { toast(tl.info); return; } if (!tl.can) { toast("Not enough timber"); return; } tl.go(); };
+    t.onpointerenter = () => { B.hover = tl; info.textContent = tl.name + (tl.costs ? " \u00B7 " + Object.entries(tl.costs).map(([k, n]) => n + " " + RES[k].name.toLowerCase()).join(" + ") : "") + " \u00B7 " + tl.info; };
+    t.onclick = () => { B.hover = tl; if (tl.locked) { toast(tl.info); return; } if (!tl.can) { toast("Not enough materials"); return; } tl.go(); };
     grid.append(t); }
   if (!tiles.length) grid.append(el("span", "bmsg", B.cat === "storage" ? "Storage is empty." : "Nothing here yet."));
   const info = el("div", "binfo", B.tool ? WK.paths[B.tool].name + ": tap tiles to dig, tap a path to grass it over" : "Drag to move the camera \u00B7 pinch or scroll to zoom \u00B7 tap something placed to move it");
@@ -4331,7 +4427,8 @@ function placeGhost() {
     if (ok && WK.projects[o.id].instant && Work.canAfford(o.id)) { startGhost({ ...g.o, x: g.o.x + 1 }, null); return; }   // keep painting plots
     fillBuildBar(); return; }
   if (g.o.craft && !g.original) { const def = HS.objects[o.id]; if (!Object.entries(def.craft.cost).every(([k, n]) => Work.stock(k) >= n)) { toast("Not enough timber"); return; }
-    Game.scenes[Game.where].scene.remove(g.node); B.ghost = null; closeBuild(); Mini.open({ kind: "craft", obj: o }); return; }
+    for (const [k, n] of Object.entries(def.craft.cost)) Work.add(k, -n); const W = Work.st(), site = { id: "craft_" + (++W.made), kind: "craft", name: def.name, obj: o, x: o.x, z: o.z, cp: def.cp, done: false };
+    W.sites.push(site); Game.scenes[Game.where].scene.remove(g.node); B.ghost = null; closeBuild(); Work.refreshWorld(); Mini.open({ kind: "craft", site, obj: o }); return; }
   if (!g.original && g.o.from) { const st = Game.state.storage[g.o.from]; st[o.id] = (st[o.id] || 1) - 1; if (st[o.id] <= 0) delete st[o.id]; }
   Game.state.placed[Game.where].push(o); Game.scenes[Game.where].scene.remove(g.node); B.ghost = null; afterBuildChange();
 }
@@ -4371,6 +4468,7 @@ const Paths = {
   // queue a tile: a path where there's grass, grass where there's a path
   toggle(x, z, type) { if (!Paths.ok(x, z)) { toast("Can't dig there"); return; } const i = Paths.queue.findIndex(q => q.x === x && q.z === z);
     if (i >= 0) Paths.queue.splice(i, 1); else Paths.queue.push({ x, z, to: Paths.at(x, z) ? null : type }); Paths.marks(); },
+    pay(type) { const c = (WK.paths[type] || {}).cost; if (!c) return true; if (!Object.entries(c).every(([k, n]) => Work.stock(k) >= n)) return false; for (const [k, n] of Object.entries(c)) Work.add(k, -n); return true; },
   cancel() { Paths.queue = []; Paths.cur = null; Props.show(Game.player, null); Paths.marks(); },
   run(dt) {
     if (!Paths.cur && Paths.queue.length && Game.where === "outside" && !Game.busy && !Game.sit && !Mini.cur) { Paths.cur = { ...Paths.queue.shift(), t: 0 }; Game.player.wt = 0; }
@@ -4378,7 +4476,7 @@ const Paths = {
     const a = Math.atan2(P.x - cx, P.z - cz), tx = cx + Math.sin(a) * .75 * TILE, tz = cz + Math.cos(a) * .75 * TILE, d = Math.hypot(tx - P.x, tz - P.z);
     if (d > .08 && C.t === 0) { const st = Math.min(d, 3.2 * dt); P.x += (tx - P.x) / d * st; P.z += (tz - P.z) / d * st; P.dir = angTo(P.dir, Math.atan2(tx - P.x, tz - P.z), 1 - Math.exp(-dt * 14)); animatePlayer(P, dt, true); return true; }
     C.t += dt; P.dir = angTo(P.dir, Math.atan2(cx - P.x, cz - P.z), 1 - Math.exp(-dt * 12)); animatePlayer(P, dt, false); Anim.work(P, { anim: "dig" }, dt);
-    if (C.t > 1.9) { if (C.to) Paths.st()[C.x + "," + C.z] = C.to; else delete Paths.st()[C.x + "," + C.z]; Paths.cur = null; Props.show(P, null); Paths.render(); Paths.marks(); }
+    if (C.t > 1.9) { if (C.to && !Paths.pay(C.to)) { toast("Not enough stone"); Paths.cur = null; Props.show(P, null); Paths.marks(); return false; } if (C.to) Paths.st()[C.x + "," + C.z] = C.to; else delete Paths.st()[C.x + "," + C.z]; Paths.cur = null; Props.show(P, null); Paths.render(); Paths.marks(); }
     return true;
   },
   render() {
@@ -4406,14 +4504,15 @@ const TOOL_SVG = {
 };
 function buildTiles(cat) {
   const out = [], cost = c => Object.values(c)[0] || 0;
-  if (["homes", "farming", "crafting"].includes(cat)) for (const [id, P] of Object.entries(WK.projects)) { if (P.cat !== cat || P.hidden) continue;
-    out.push({ id, name: P.name, icon: objectThumb(id), cost: cost(P.cost), can: Work.canAfford(id), info: (P.instant ? "Placed at once" : P.skips ? "Ready after " + P.skips + " sleep" : P.days + " builder-days") + (P.beds ? " · " + P.beds + " beds" : ""),
+  if (["homes", "farming", "crafting", "health"].includes(cat)) for (const [id, P] of Object.entries(WK.projects)) { if (P.cat !== cat || P.hidden) continue;
+    const plock = P.research && !Research.has(P.research);
+    out.push({ id, name: P.name, icon: objectThumb(id), costs: P.cost, locked: plock, can: !plock && Work.canAfford(id), info: plock ? "Needs research: " + Research.node(P.research).name : (P.instant ? "Placed at once" : P.cp + " creation points (builders)") + (P.beds ? " · " + P.beds + " beds" : ""),
       go: () => { const T = playerTile(), [w, d] = P.size; startGhost({ id, x: T[0] - Math.floor(w / 2), z: T[1] - d - 1, rot: 0, project: true }, null); } }); }
   if (cat === "misc") for (const [id, def] of Object.entries(HS.objects)) { if (!def.craft) continue; const locked = def.craft.research && !Research.has(def.craft.research);
-    out.push({ id, name: def.name, icon: objectThumb(id), cost: cost(def.craft.cost), locked, can: !locked && Object.entries(def.craft.cost).every(([k, n]) => Work.stock(k) >= n),
-      info: locked ? "Needs research: " + Research.node(def.craft.research).name : "Made by you: a quick minigame", go: () => { const T = playerTile(); startGhost({ id, x: T[0], z: T[1] - 2, rot: 0, craft: true }, null); } }); }
+    out.push({ id, name: def.name, icon: objectThumb(id), costs: def.craft.cost, locked, can: !locked && Object.entries(def.craft.cost).every(([k, n]) => Work.stock(k) >= n),
+      info: locked ? "Needs research: " + Research.node(def.craft.research).name : def.cp + " creation points: you make it with a hammering minigame", go: () => { const T = playerTile(); startGhost({ id, x: T[0], z: T[1] - 2, rot: 0, craft: true }, null); } }); }
   if (cat === "terraform") for (const [type, P2] of Object.entries(WK.paths)) { if (type === "speed") continue; const locked = P2.research && !Research.has(P2.research);
-    out.push({ id: "path_" + type, name: P2.name, svg: TOOL_SVG[type], locked, can: !locked, info: locked ? "Needs research: " + Research.node(P2.research).name : "Tap tiles to dig; tap a path again to grass it over", tool: type,
+    out.push({ id: "path_" + type, name: P2.name, svg: TOOL_SVG[type], costs: P2.cost, locked, can: !locked, info: locked ? "Needs research: " + Research.node(P2.research).name : "Tap tiles to dig; tap a path again to grass it over", tool: type,
       go: () => { Game.build.tool = Game.build.tool === type ? null : type; fillBuildBar(); } }); }
   if (cat === "storage") for (const it of storageList()) out.push({ id: it.id, name: HS.objects[it.id].name + (it.where === "house" ? " (house)" : " (settlement)"), icon: objectThumb(it.id), count: it.n, can: true, info: "From storage",
     go: () => { const P = playerTile(); startGhost({ id: it.id, x: P[0], z: P[1] - 2, rot: 0, from: it.where }, null); } });
@@ -4558,9 +4657,9 @@ function drawWork(pane) {
   if (!sv.length) g.append(el("div", "irow iempty", "No settlers yet. Let visitors in at the gate."));
   for (const r of sv) {
     const row = el("div", "iwork"), im = el("img"); im.src = characterPortrait(r.uid); im.alt = "";
-    const info = el("div", "iwinfo"); info.append(el("b", null, Work.name(r)), el("span", null, Food.state(r) + (r.want ? " \u00B7 wants " + foodName(r.want.food, r.want.qty) : "")), el("span", null, Settlement.status(r).act));
+    const info = el("div", "iwinfo"); info.append(el("b", null, Work.name(r)), el("span", null, (r.injury > 0 ? "Injured \u00B7 " : "") + Food.state(r) + (r.want ? " \u00B7 wants " + foodName(r.want.food, r.want.qty) : "")), el("span", null, Settlement.status(r).act));
     const sels = el("div", "iwsel"), js = el("select"); js.setAttribute("aria-label", "Job for " + Work.name(r));
-    for (const j of WK.jobs) { const o = el("option", null, j.name); o.value = j.id; if ((r.job || "none") === j.id) o.selected = true; js.append(o); }
+    for (const j of WK.jobs) { const locked = j.research && !Research.has(j.research), o = el("option", null, j.name + (locked ? " (research)" : "")); o.value = j.id; o.disabled = locked && r.job !== j.id; if ((r.job || "none") === j.id) o.selected = true; js.append(o); }
     js.onchange = () => { Work.assign(r.uid, js.value); Work.refreshWorld(); drawPhone(); }; sels.append(js);
     const hs = el("select"); hs.setAttribute("aria-label", "Home for " + Work.name(r));
     for (const h of [...Homes.list(), { id: "none", name: "No home" }]) { const o = el("option", null, h.name); o.value = h.id; if ((r.home || "cabin") === h.id) o.selected = true; hs.append(o); }
@@ -4587,9 +4686,9 @@ function drawWork(pane) {
   // building: projects are placed with the hammer, then builders put them up
   pane.append(el("div", "igrouphd", "Building"));
   const bg = el("div", "igroup");
-  for (const st of W.sites) { const P = WK.projects[st.kind], row = el("div", "irow"), bar = el("div", "ibar"), fill = el("i"); fill.style.width = (st.progress / P.days * 100) + "%"; bar.append(fill);
+  for (const st of W.sites) { if (st.kind === "farm_plot") continue; const P = Work.P(st), row = el("div", "irow"), bar = el("div", "ibar"), fill = el("i"); fill.style.width = (100 - st.cp / Work.cpTotal(st) * 100) + "%"; bar.append(fill);
     const occ = P.beds ? Settlement.get().residents.filter(r => r.home === st.id).map(r => Work.name(r)) : [];
-    row.append(el("span", "irowname", st.name), st.done ? el("span", "irowv", P.beds ? (occ.length ? occ.join(" & ") : "Empty") + " \u00B7 " + P.beds + " beds" : "Ready") : bar, st.done ? "" : el("span", "irowv", st.progress + "/" + P.days)); bg.append(row); }
+    row.append(el("span", "irowname", st.name), st.done ? el("span", "irowv", P.beds ? (occ.length ? occ.join(" & ") : "Empty") + " \u00B7 " + P.beds + " beds" : "Ready") : bar, st.done ? "" : el("span", "irowv", st.cp + " CP left")); bg.append(row); }
   bg.append(el("div", "irow iempty", "You have " + Work.stock("timber") + " timber. New buildings are placed with the hammer."));
   pane.append(bg);
   // supplies
@@ -4648,12 +4747,14 @@ const RES_ICON = {
   brick: '<rect x="3" y="5" width="8" height="5" fill="#c8704a"/><rect x="13" y="5" width="8" height="5" fill="#b8603a"/><rect x="3" y="12" width="5" height="5" fill="#b8603a"/><rect x="10" y="12" width="11" height="5" fill="#c8704a"/><path d="M3 10.6h18M3 17.6h18" stroke="#f0e0d0"/>',
   pot: '<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="#5a5a62" stroke="#2a2a30"/><path d="M2 10h20" stroke="#2a2a30" stroke-width="1.6"/><path d="M9 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4" stroke="#c0c8d0" stroke-width="1.2" fill="none"/>',
   leaf: '<path d="M5 19C5 9 12 4 20 4c0 9-6 15-15 15z" fill="#6ac04a" stroke="#2a7a2a" stroke-width="1.2"/><path d="M5 19L15 9" stroke="#2a7a2a" stroke-width="1.2"/><path d="M15 15h4M17 13v4" stroke="#e04a4a" stroke-width="1.6"/>',
+  pick: '<path d="M6 21L15 8" stroke="#a87040" stroke-width="2.4" stroke-linecap="round"/><path d="M5 9c4-5 11-6 16-2-4-1-8 0-11 3z" fill="#9aa0a8" stroke="#4a5058"/>',
+  cross: '<rect x="3" y="3" width="18" height="18" rx="4" fill="#fff" stroke="#c8322e" stroke-width="1.4"/><path d="M12 6v12M6 12h12" stroke="#d8322e" stroke-width="4" stroke-linecap="round"/>',
   shell: '<rect x="8" y="3" width="8" height="13" rx="2" fill="#e0303a" stroke="#8a1018"/><rect x="7" y="15" width="10" height="5" rx="1" fill="#d8b04a" stroke="#8a6a10"/>',
 };
 function drawResearch(pane) {
   const R = Research.st(), cur = R.current && Research.node(R.current), tables = Research.tables().length, who = Work.settlers().filter(r => r.job === "research").length;
   const top = el("div", "igroup"), hd = el("div", "rshead");
-  hd.append(el("b", null, cur ? cur.name : "Pick a project"), el("span", null, cur ? (R.pts[cur.id] || 0) + " / " + cur.cost : "tap one below"));
+  hd.append(el("b", null, cur ? cur.name : "Pick a project"), el("span", null, cur ? Research.left(cur.id) + " RP left" : "tap one below"));
   const bar = el("div", "ibar"), fill = el("i"); fill.style.width = cur ? Math.min(100, (R.pts[cur.id] || 0) / cur.cost * 100) + "%" : "0%"; bar.append(fill); hd.append(bar); top.append(hd);
   if (!tables) top.append(el("div", "irow iempty", "Research happens at a crafting table (75 timber, Crafting in the build menu)."));
   else top.append(el("div", "irow iempty", (who ? who + (who === 1 ? " settler researches" : " settlers research") : "Nobody has the Research job") + " · you can help at the table"));
@@ -4665,7 +4766,7 @@ function drawResearch(pane) {
   for (const row of rows) { const r = el("div", "rrow"); for (const n of row) {
     const state = Research.has(n.id) ? "done" : R.current === n.id ? "cur" : Research.open(n.id) ? "open" : "locked", c = el("button", "rnode " + state); c.type = "button"; c.title = n.unlocks;
     c.innerHTML = '<svg viewBox="0 0 24 24" class="ricon">' + RES_ICON[n.icon] + '</svg>' + (state === "done" ? STATE_SVG.ok : state === "locked" ? '<span class="rlock">' + TOOL_SVG.lock + '</span>' : "");
-    c.append(el("b", null, n.name), el("span", null, n.unlocks));
+    c.append(el("b", null, n.name), el("span", null, n.unlocks), el("span", "rcost", state === "done" ? "done" : Research.left(n.id) + " RP"));
     if (state !== "done") { const b2 = el("div", "ibar"), f2 = el("i"); f2.style.width = Math.min(100, (R.pts[n.id] || 0) / n.cost * 100) + "%"; b2.append(f2); c.append(b2); }
     c.onclick = () => { if (state === "open" || state === "cur") { Research.pick(n.id); drawPhone(); } else if (state === "locked") toast("Needs " + n.req.filter(q => !Research.has(q)).map(q => Research.node(q).name).join(" and ") + " first"); };
     cards[n.id] = c; r.append(c); } tree.append(r); }
@@ -4758,7 +4859,7 @@ function drawOral(scr) {
   if (rec.ask) loveRows.push(["Wants", "you to pass a love message to " + library()[rec.ask.to].data.name]);
   table("Love & friends", loveRows);
   { const st2 = k => Work.stat(p.uid, k), pc = v => (v >= 0 ? "+" : "") + Math.round(v * 100) + "%", SE = WK.stat_effects;
-    table("Food & work", [["Hunger", Food.state(rec) + (rec.ate && rec.ate.length ? " \u00B7 last ate " + rec.ate.join(", ") : "")], ["Eats", Food.need(p.uid) + " nutrition a day (hunger " + (st2("hunger") > 0 ? "+" : "") + st2("hunger") + ")"],
+    table("Food & work", [...(rec.injury > 0 ? [["Health", "Injured (" + Math.ceil(rec.injury) + "): " + (Health.tents().length ? "in the hospital tent" : "resting at home")]] : []), ["Hunger", Food.state(rec) + (rec.ate && rec.ate.length ? " \u00B7 last ate " + rec.ate.join(", ") : "")], ["Eats", Food.need(p.uid) + " nutrition a day (hunger " + (st2("hunger") > 0 ? "+" : "") + st2("hunger") + ")"],
       ...(rec.want ? [["Would love", rec.want.qty + " " + foodName(rec.want.food, rec.want.qty)]] : []), ...(me ? [] : [["Works at", Math.round(Work.mult(rec) * 100) + "% (drive " + (st2("drive") > 0 ? "+" : "") + st2("drive")  + ((rec.hungry || 0) > 0 ? ", hungry" : "") + ")"]]),
       ["Talking", "social " + (st2("social") > 0 ? "+" : "") + st2("social") + ": " + pc(st2("social") * SE.social_talk / 10) + " on every chat, " + (st2("social") > 0 ? "chats more often" : st2("social") < 0 ? "chats less often" : "chats now and then")],
       ["Romance", "looks " + (st2("looks") > 0 ? "+" : "") + st2("looks") + ": others fall for them " + pc(st2("looks") * SE.looks_love) + ", first impressions " + (st2("looks") * SE.looks_first > 0 ? "+" : "") + st2("looks") * SE.looks_first]]); }

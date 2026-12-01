@@ -552,11 +552,12 @@
    "fx": {
     "job": {
      "lumber": 0.3,
-     "build": 0.2
+     "build": 0.2,
+     "mine": 0.2
     },
     "starve": 1
    },
-   "fx_text": "Lumber +30%, building +20%, lasts a day longer without food."
+   "fx_text": "Lumber +30%, building +20%, mining +20%, lasts a day longer without food."
   },
   {
    "id": "trait_chef",
@@ -660,9 +661,12 @@
     "health": 3
    },
    "fx": {
-    "care": 1
+    "care": 1,
+    "job": {
+     "doctor": 0.5
+    }
    },
-   "fx_text": "Housemates last a day longer without food."
+   "fx_text": "Housemates last a day longer without food; doctoring +50%."
   },
   {
    "id": "trait_clerk",
@@ -975,10 +979,11 @@
    "fx": {
     "job": {
      "lumber": 0.3,
-     "build": 0.3
+     "build": 0.3,
+     "mine": 0.3
     }
    },
-   "fx_text": "Lumber and building +30%."
+   "fx_text": "Lumber, building and mining +30%."
   },
   {
    "id": "trait_frail",

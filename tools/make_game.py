@@ -260,12 +260,12 @@ def crafting_table():
 def farm_plot():
     return [box([.5, .03, .5], [.96, .06, .96], "#6e4a2c"), box([.5, .075, .28], [.86, .05, .16], "#5e3e24"), box([.5, .075, .72], [.86, .05, .16], "#5e3e24")]
 # misc buildings: made by you with a quick minigame (no builders), then placed like furniture
-OBJECTS["lamppost"] = {"name": "Lamppost", "tab": "misc", "size": [1, 1], "where": "outside", "light": True, "parts": lamppost(), "craft": {"cost": {"timber": 8}, "research": "lighting"}}
-OBJECTS["park_bench"] = {"name": "Park bench", "tab": "misc", "size": [2, 1], "where": "outside", "parts": park_bench(), "craft": {"cost": {"timber": 12}, "research": "rudimentary"},
+OBJECTS["lamppost"] = {"cp": 4, "name": "Lamppost", "tab": "misc", "size": [1, 1], "where": "outside", "light": True, "parts": lamppost(), "craft": {"cost": {"timber": 8}, "research": "lighting"}}
+OBJECTS["park_bench"] = {"cp": 6, "name": "Park bench", "tab": "misc", "size": [2, 1], "where": "outside", "parts": park_bench(), "craft": {"cost": {"timber": 12}, "research": "rudimentary"},
                          "seats": [{"x": .6, "z": .5, "y": .43, "dir": 3.14159, "kind": "sit"}, {"x": 1.4, "z": .5, "y": .43, "dir": 3.14159, "kind": "sit"}]}
-OBJECTS["planter"] = {"name": "Flower planter", "tab": "misc", "size": [1, 1], "where": "outside", "parts": planter(), "craft": {"cost": {"timber": 6}, "research": "rudimentary"}}
-OBJECTS["scarecrow"] = {"name": "Scarecrow", "tab": "misc", "size": [1, 1], "where": "outside", "parts": scarecrow(), "craft": {"cost": {"timber": 10}, "research": "woodworking"}}
-OBJECTS["signpost"] = {"name": "Signpost", "tab": "misc", "size": [1, 1], "where": "outside", "parts": signpost(), "craft": {"cost": {"timber": 4}, "research": "rudimentary"}}
+OBJECTS["planter"] = {"cp": 3, "name": "Flower planter", "tab": "misc", "size": [1, 1], "where": "outside", "parts": planter(), "craft": {"cost": {"timber": 6}, "research": "rudimentary"}}
+OBJECTS["scarecrow"] = {"cp": 5, "name": "Scarecrow", "tab": "misc", "size": [1, 1], "where": "outside", "parts": scarecrow(), "craft": {"cost": {"timber": 10}, "research": "woodworking"}}
+OBJECTS["signpost"] = {"cp": 2, "name": "Signpost", "tab": "misc", "size": [1, 1], "where": "outside", "parts": signpost(), "craft": {"cost": {"timber": 4}, "research": "rudimentary"}}
 
 OBJECTS["log_seat"]["seats"] = [{"x": .6, "z": .5, "y": .5, "dir": 0, "kind": "jump"}, {"x": 1.4, "z": .5, "y": .5, "dir": 0, "kind": "jump"}]
 OBJECTS["chair"]["seats"] = [{"x": .5, "z": .48, "y": .46, "dir": 3.14159, "kind": "sit"}]
@@ -481,8 +481,17 @@ start = {
     "storage": {"house": {}, "settlement": {}},
 }
 
+rocks = []                               # [x, z, size 1-3]; size x 3 chips to mine away
+for i in range(400):
+    if len(rocks) >= 24: break
+    x, z = R.randrange(2, GRID_W - 2), R.randrange(3, GRID_D - 2)
+    if not free_spot(x, z) or any(abs(x - t[0]) + abs(z - t[1]) < 2 for t in trees[:inner]) or any(abs(x - r[0]) + abs(z - r[1]) < 3 for r in rocks):
+        continue
+    if 18 <= x <= 32 and 26 <= z <= 46: continue
+    rocks.append([x, z, R.choice([1, 1, 2, 2, 3])])
+
 flowers = []
-taken = {(int(t[0]), int(t[1])) for t in trees[:inner]}
+taken = {(int(t[0]), int(t[1])) for t in trees[:inner]} | {(r[0], r[1]) for r in rocks}
 for o in start["outside"]:
     sz = OBJECTS[o["id"]]["size"]
     w_, h_ = (sz[1], sz[0]) if o["rot"] % 2 else (sz[0], sz[1])
@@ -552,6 +561,8 @@ RESOURCES = {
     "corn":        {"name": "Corn", "tab": "food", "nutrition": 4, "parts": res_parts("corn")},
     "pumpkin":     {"plural": "Pumpkins", "name": "Pumpkin", "tab": "food", "nutrition": 6, "parts": res_parts("pumpkin")},
     "stew":        {"name": "Vegetable stew", "tab": "food", "nutrition": 18, "meal": True, "parts": res_parts("stew")},
+    "stone":       {"name": "Stone", "tab": "materials", "nutrition": 0, "parts": [ell([0, .12, 0], [.2, .13, .17], "#9a968e"), ell([.12, .08, .1], [.12, .08, .1], "#8a867e"), ell([-.1, .2, -.04], [.1, .07, .08], "#aaa69e")]},
+    "cloth":       {"name": "Cloth", "tab": "materials", "nutrition": 0, "parts": [box([0, .05, 0], [.5, .1, .34], "#e8e0cc"), box([0, .15, 0], [.46, .1, .3], "#d8cfb8"), box([0, .25, 0], [.42, .1, .28], "#f0e8d6")]},
     "bread":       {"name": "Bread", "tab": "food", "nutrition": 10, "meal": True, "parts": res_parts("bread")},
     "cooked_meat": {"name": "Cooked meat", "tab": "food", "nutrition": 12, "meal": True, "parts": res_parts("cooked_meat")},
 }
@@ -562,6 +573,8 @@ WORK = {
         {"id": "farm", "name": "Farming", "desc": "Sows, waters and harvests the field, one step a day."},
         {"id": "build", "name": "Building", "desc": "Puts up buildings such as new log cabins, using timber."},
         {"id": "research", "name": "Research", "desc": "Works on the project picked in the FingerRaised app, at a crafting table."},
+        {"id": "mine", "name": "Mining", "desc": "Chips away at rocks for stone. Needs Extraction research.", "research": "extraction"},
+        {"id": "doctor", "name": "Doctor", "desc": "Tends the injured in a hospital tent. Needs Basic healthcare research.", "research": "healthcare"},
         {"id": "cook", "name": "Cooking", "desc": "Cooks meals at the campfire from the assigned bill. Meals feed more than raw food."},
     ],
     "timber": [25, 75],
@@ -577,12 +590,15 @@ WORK = {
         ("corn", "Corn", [11, 16], ["#5a9a3a", "#f2cc3a"]),
         ("pumpkin", "Pumpkins", [8, 12], ["#4a8a2a", "#f08a1a"]),
     ]},
+    # not food: cotton grown for cloth, three days a crop (added below)
     # build menu categories, in order (terraforming and storage are added by the game)
-    "build_cats": [["homes", "Homes"], ["farming", "Farming"], ["crafting", "Crafting"], ["misc", "Misc"], ["terraform", "Terraform"], ["storage", "Storage"]],
+    "build_cats": [["homes", "Homes"], ["farming", "Farming"], ["crafting", "Crafting"], ["health", "Health"], ["misc", "Misc"], ["terraform", "Terraform"], ["storage", "Storage"]],
     # terraforming: dig a path (a shovel, no builders); tap a path again to grass it back over
-    "paths": {"dirt": {"name": "Dirt path", "color": "#9a7448"}, "stone": {"name": "Stone path", "color": "#a8a49c", "research": "masonry"}, "speed": 1.25},
+    "paths": {"dirt": {"name": "Dirt path", "color": "#9a7448"}, "stone": {"name": "Stone path", "color": "#a8a49c", "research": "masonry", "cost": {"stone": 1}}, "speed": 1.25},
     "research": [
         {"id": "rudimentary", "name": "Rudimentary crafting", "cost": 1, "req": [], "unlocks": "Park benches, planters and signposts", "icon": "hand"},
+        {"id": "extraction", "name": "Extraction", "cost": 3, "req": ["rudimentary"], "unlocks": "The Mining job: chip rocks into stone", "icon": "pick"},
+        {"id": "healthcare", "name": "Basic healthcare", "cost": 4, "req": ["extraction"], "unlocks": "Hospital tents and the Doctor job", "icon": "cross"},
         {"id": "woodworking", "name": "Woodworking", "cost": 2, "req": ["rudimentary"], "unlocks": "Scarecrows; building +20%", "icon": "saw"},
         {"id": "lighting", "name": "Lighting", "cost": 2, "req": ["rudimentary"], "unlocks": "Lampposts", "icon": "bulb"},
         {"id": "farming", "name": "Better tools", "cost": 2, "req": ["rudimentary"], "unlocks": "Harvests +25%", "icon": "hoe"},
@@ -591,6 +607,7 @@ WORK = {
         {"id": "medicine", "name": "Herbal medicine", "cost": 4, "req": ["cooking"], "unlocks": "Faster healing; a day longer without food", "icon": "leaf"},
         {"id": "gunsmith", "name": "Gunsmithing", "cost": 4, "req": ["masonry", "lighting"], "unlocks": "Faster reloads, harder hits", "icon": "shell"},
     ],
+    "creation_per_builder_day": 10,   # creation points a builder takes off a project each day (x how hard they work)
     "step_names": {"sow": "Sowing", "water": "Watering", "harvest": "Harvesting"},
     "bills": {
         "bread": {"name": "Bake bread", "makes": "bread", "uses": {"wheat": 3}, "per_day": 4},
@@ -599,14 +616,16 @@ WORK = {
     },
     "projects": {
         # placed with the hammer from the Work app; builders then put them up over "days" builder-days
-        "log_cabin": {"name": "Log cabin", "cost": {"timber": 100}, "days": 2, "beds": 2, "size": [3, 5], "cat": "homes"},
+        "log_cabin": {"name": "Log cabin", "cost": {"timber": 100}, "cp": 20, "days": 2, "beds": 2, "size": [3, 5], "cat": "homes"},
         # one-tile farm plots, placed instantly; plots that touch form a patch growing the same crop
-        "farm_plot": {"name": "Farm plot", "cost": {"timber": 5}, "days": 0, "beds": 0, "size": [1, 1], "field": True, "instant": True, "cat": "farming"},
+        "farm_plot": {"name": "Farm plot", "cost": {"timber": 5}, "cp": 0, "days": 0, "beds": 0, "size": [1, 1], "field": True, "instant": True, "cat": "farming"},
         # where research happens (FingerRaised app); built by builders
-        "crafting_table": {"name": "Crafting table", "cost": {"timber": 75}, "days": 1, "beds": 0, "size": [2, 1], "cat": "crafting"},
+        "crafting_table": {"name": "Crafting table", "cost": {"timber": 75}, "cp": 10, "days": 1, "beds": 0, "size": [2, 1], "cat": "crafting"},
         # crafted, not built: ready after one time skip (one sleep), no builders needed. Cooks work here.
-        "cooking_station": {"name": "Cooking station", "cost": {"timber": 20}, "skips": 1, "days": 1, "beds": 0, "size": [2, 1], "cat": "crafting"},
-        "farm_field": {"name": "Farm field", "cost": {"timber": 10}, "days": 1, "beds": 0, "size": [6, 4], "field": True, "hidden": True},   # old saves only
+        "cooking_station": {"name": "Cooking station", "cost": {"timber": 20}, "cp": 6, "days": 1, "beds": 0, "size": [2, 1], "cat": "crafting"},
+        # where the injured are brought back and tended by a doctor (or you); needs Basic healthcare
+        "hospital_tent": {"name": "Hospital tent", "cost": {"timber": 200, "cloth": 50}, "cp": 25, "days": 3, "beds": 0, "size": [3, 3], "cat": "health", "research": "healthcare", "cots": 3},
+        "farm_field": {"name": "Farm field", "cost": {"timber": 10}, "cp": 10, "days": 1, "beds": 0, "size": [6, 4], "field": True, "hidden": True},   # old saves only
     },
     # what a settlement starts with (also given once to saves from before work existed)
     # 300 nutrition of mixed food: 30 days for one person
@@ -640,7 +659,22 @@ def cooking_station():
           rod([1.82, .57, .2], [1.82, 1.5, .2], .06, "#4a4a50"), ell([1.82, 1.52, .2], [.08, .03, .08], "#3a3a40")]
     return p
 
+def hospital_tent():
+    p = [box([1.5, .02, 1.5], [3, .04, 3], "#c8b890")]
+    for x in (.1, 2.9):
+        p += [rod([x, 0, .1], [x, 1.5, .1], .04, "#7a5a3a"), rod([x, 0, 2.9], [x, 1.5, 2.9], .04, "#7a5a3a")]
+    p += [rod([.1, 1.9, 1.5], [2.9, 1.9, 1.5], .04, "#7a5a3a")]
+    for sg in (-1, 1):   # the two canvas slopes, open at the front
+        p.append(box([1.5 + sg * .72, 1.55, 1.5], [1.62, .05, 3.0], "#f2ece0", rot=[0, 0, sg * -28]))
+    p += [box([1.5, 1.2, .04], [3.0, 1.4, .05], "#ece4d4"), box([1.5, 1.5, 3.02], [.5, .14, .02], "#d8322e"), box([1.5, 1.5, 3.03], [.14, .5, .02], "#d8322e")]
+    for i in range(3):   # three cots
+        x = .55 + i * .95
+        p += [box([x, .3, 1.6], [.6, .06, 1.7], "#f6f2ea"), box([x, .34, .9], [.4, .06, .22], "#ffffff"), box([x, .15, .8], [.04, .3, .04], "#8a8a90"), box([x, .15, 2.4], [.04, .3, .04], "#8a8a90"), box([x, .36, 1.9], [.62, .04, .9], "#7a9ac8")]
+    p += [box([2.7, .35, 2.7], [.36, .7, .36], "#d8d0c0"), box([2.7, .72, 2.7], [.2, .04, .2], "#d8322e")]
+    return p
+
 BLUEPRINTS = {
+    "hospital_tent": {"name": "Hospital tent", "tab": "buildings", "size": [3, 3], "where": "outside", "project": True, "parts": hospital_tent()},
     "farm_plot": {"name": "Farm plot", "tab": "buildings", "size": [1, 1], "where": "outside", "project": True, "floor_like": True, "parts": farm_plot()},
     "crafting_table": {"name": "Crafting table", "tab": "buildings", "size": [2, 1], "where": "outside", "project": True, "parts": crafting_table()},
     "cooking_station": {"name": "Cooking station", "tab": "buildings", "size": [2, 1], "where": "outside", "project": True, "parts": cooking_station()},
@@ -661,6 +695,8 @@ COMBAT = {
     "steal": .25,                                             # food the infected eat if they're left at the gate overnight
 }
 
+WORK["crops"]["cloth"] = {"name": "Cotton", "days": 3, "yield": [3, 5], "colors": ["#4a8a3a", "#f8f6f0"]}
+
 out = {
     "note": "Generated by tools/make_game.py. Units are grid tiles; see the docstring for the part format.",
     "tile": 1.2,
@@ -679,7 +715,8 @@ out = {
     "tree_kinds": TREE_KINDS,
     "trees": trees,
     "inner_trees": inner,
-    "flowers": flowers,      # [x, z, variant 0-3, quarter turns]
+    "flowers": flowers,
+    "rocks": rocks,      # [x, z, variant 0-3, quarter turns]
     "start": start,
     "autosave_defaults": {"enabled": True, "minutes": 5},
     "wallpapers": [["meadow", "Meadow"], ["aquarium", "Aquarium"], ["dewdrops", "Dewdrops"]],

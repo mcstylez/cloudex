@@ -234,7 +234,17 @@ The hammer opens the build menu: icon tiles (with their timber cost) in categori
 - **Terraform**: dig a dirt path (or, after Masonry, a stone path) with a shovel: tap tiles and you walk over and dig each one. Tap a path again and you grass it back over. Paths are 25% quicker to walk on.
 
 ## Research (FingerRaised app)
-Build a **crafting table** (75 timber, put up by builders). Pick a project in the **FingerRaised** app: the tree starts with Rudimentary crafting (park benches, planters, signposts), then Woodworking (scarecrows, building +20%), Lighting (lampposts), Better tools (harvests +25%), Masonry (stone paths), Kitchen craft (cooking +25%), Herbal medicine (faster healing, a day longer without food) and Gunsmithing (faster reloads, harder hits). Settlers with the Research job work on it at the table; you can help there too (RESEARCH, a timing minigame, once each part of the day).
+Research runs on **research points (RP)**: every project costs some, and the app shows how many are left. Build a **crafting table** (75 timber), pick a project in **FingerRaised**, and settlers with the Research job take points off it at the table each day (you can help: RESEARCH, a timing minigame, once each part of the day). The tree:
+- **Rudimentary crafting**: park benches, planters, signposts.
+- **Extraction** (after crafting): the **Mining** job. Rocks dot the map; miners (and you, MINE) chip away at them a little at a time for stone until they're gone.
+- **Basic healthcare** (after Extraction): **hospital tents** (200 timber + 50 cloth) and the **Doctor** job.
+- Woodworking, Lighting, Better tools, Masonry (stone paths, 1 stone a tile), Kitchen craft, Herbal medicine, Gunsmithing.
+
+## Creation points
+Building and crafting run on **creation points (CP)**: a project starts with some and is done when they reach 0. Builders take 10 CP a day each (more or less with how hard they work); your BUILD minigame takes off one per good beat. Misc things you make yourself work the same way: placing one pays for it and leaves a half-made version you hammer away at (CRAFT) until it's finished, over more than one go for bigger things.
+
+## Injuries and the hospital tent
+Settlers get hurt (a dropped axe, a rock falling while mining, the infected getting in at night) and you get hurt when the infected knock you down. The injured can't work (and you can't heal past half health). In a hospital tent they lie on a cot and a **doctor** brings them back; you can tend them too (TEND, a timing minigame). Knocked down with a tent built, you wake up there. Without a tent they heal very slowly at home. **Cotton** grows into cloth in 3 days on farm plots.
 
 ## Doing the work yourself
 Your own work is deliberately slow: chopping takes 7 good hits and gives 15-40 timber, once each part of the day; building adds up to +0.25 each part of the day. Walk up to a tree, a farm field, a building site or a cooking station and press the orange action button (or F): **CHOP** (timing: hit Space when the marker is in the green, three good hits fell the tree for 25-75 timber depending on accuracy), **FARM** (mash Space to fill the bar: does the field's step for the day), **BUILD** (rhythm: hit when the ring meets the circle, up to +0.5 progress each part of the day) and **COOK** (pick a recipe, then timing: up to 3 batches each part of the day). Your character chops, sows, waters, harvests, hammers, kneads, stirs and roasts while you play.

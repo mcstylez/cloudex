@@ -17,13 +17,15 @@ The background was removed and it was pixelated to 32 x 32 for the game (`tools/
 | cooked_meat | Soya Sauce Chicken Drumsticks | chooyutshing | PDM 1.0 | [flickr](https://www.flickr.com/photos/25802865@N08/55653363679) |
 | stew | Rubina Grill Mushrom, Chicken Coconut Curry - Roland in Vanc | roland | CC0 1.0 | [flickr](https://www.flickr.com/photos/35034347371@N01/122032616) |
 | bed | Bed Double (1935/1942) Virginia Kennady | nationalgalleryofart | CC0 1.0 | [rawpixel](https://www.rawpixel.com/image/3365477/free-illustration-image-antique-art-artwork) |
-| table |  | unknown |  | []() |
-| chair |  | unknown |  | []() |
+| table | Light table | Norm Stephens | PDM 1.0 | [flickr](https://www.flickr.com/photos/9539790@N04/5643664006) |
+| chair | Wooden Chair | Ryan Riggins | CC0 1.0 | [stocksnap](https://stocksnap.io/photo/wooden-chair-0DH6S6OU6Q) |
 | deer_head | Deer trophy png sticker, hand | unknown | CC0 1.0 | [rawpixel](https://www.rawpixel.com/image/6284518/png-sticker-public-domain) |
 | radio | Virgin Radio's First Sony Award | adambowie | PDM 1.0 | [flickr](https://www.flickr.com/photos/32306155@N00/13123032444) |
-| lantern |  | unknown |  | []() |
+| lantern | FRANKENSTEIN - Candle Holder - Hurricane Lamp - 6 in. - D | monstersforsale | PDM 1.0 | [flickr](https://www.flickr.com/photos/51514834@N00/8028053628) |
 | campfire | Campfire png sticker, flame illustration | unknown | CC0 1.0 | [rawpixel](https://www.rawpixel.com/image/6431444/png-sticker-light) |
 | log_seat | Carbon neutral firewood, Hintersee, Ramsau | Markus Spiske | CC0 1.0 | [rawpixel](https://www.rawpixel.com/image/503223/free-photo-image-wood-log-stack-chopping) |
 | fireplace | Rock fireplace illustration | unknown | CC0 1.0 | [rawpixel](https://www.rawpixel.com/image/6754512/image-public-domain-illustrations-free) |
-| rug |  | unknown |  | []() |
+| rug | Kilim Bands 'Star' Motifs | artinstitutechicago | CC0 1.0 | [rawpixel](https://www.rawpixel.com/image/9004281/kilim-with-bands-star-motifs) |
 | cooking_station | Fridge & stove | Kim Siever | PDM 1.0 | [flickr](https://www.flickr.com/photos/57873306@N00/6839930330) |
+| stone | Feng Shui ball, granite rock | unknown | CC0 1.0 | [rawpixel](https://www.rawpixel.com/image/6025576/photo-image-public-domain-free-japanese) |
+| cloth | UC28614 (Petrie Museum) | akhenatenator | CC0 1.0 | [flickr](https://www.flickr.com/photos/86012097@N08/17257814531) |
