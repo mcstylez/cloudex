@@ -188,7 +188,7 @@ Every homestead model (furniture, the cabin inside and out, the door and the thr
     bvenv/bin/python tools/blender/build_models.py            # all models
     bvenv/bin/python tools/blender/build_models.py fireplace  # just one
 
-It writes `data/game/meshes.json` (compact base64 meshes with vertex colours), which both the Godot game (`WorldBuilder.model()`) and the web build read. Fires (campfire, fireplace) are particle systems (`def.fire` in homestead.json), not models.
+It also models the settlement buildings: the **church**, **mosque**, **gurdwara** and **community centre** (voxel-remeshed walls with boolean-cut arched door and window recesses, lathed onion domes and minarets, turned columns, tube-traced arches, shingled roofs, a cloth flag), the **hospital tent** (sagging canvas, guy ropes, cots) and the **cooking station** (stone stove with a firebox and fire). `python tools/blender/build_models.py church mosque gurdwara community_centre hospital_tent cooking_station` rebuilds just those. It writes `data/game/meshes.json` (compact base64 meshes with vertex colours), which both the Godot game (`WorldBuilder.model()`) and the web build read. Fires (campfire, fireplace) are particle systems (`def.fire` in homestead.json), not models.
 
 
 ## The settlement register (residents)

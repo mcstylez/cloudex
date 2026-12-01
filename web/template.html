@@ -2510,7 +2510,7 @@ function buildParts(parts, mat, fine) { const g = new THREE.Group(); for (const 
 const objSize = (id, rot) => { const s = HS.objects[id].size; return rot % 2 ? [s[1], s[0]] : [s[0], s[1]]; };
 function objectNode(o, mat) {
   const def = HS.objects[o.id], [w, h] = def.size, [ew, eh] = objSize(o.id, o.rot);
-  const outer = new THREE.Group(), inner = def.model && hasMesh(def.model) ? meshNode(def.model, "matte", mat) : hasMesh(o.id) ? meshNode(o.id, "satin", mat) : buildParts(def.parts, mat, !!def.satin);
+  const outer = new THREE.Group(), inner = def.model && hasMesh(def.model) ? meshNode(def.model, "matte", mat) : hasMesh(o.id) ? meshNode(o.id, def.project ? "matte" : "satin", mat) : buildParts(def.parts, mat, !!def.satin);
   inner.position.set(-w / 2 * TILE, 0, -h / 2 * TILE); outer.add(inner);
   if (def.fire && !mat) { const f = fireNode(def.fire); inner.add(f); outer.userData.fires = [f]; }
   outer.position.set((o.x + ew / 2) * TILE, 0, (o.z + eh / 2) * TILE); outer.rotation.y = -o.rot * Math.PI / 2;
@@ -3263,7 +3263,7 @@ const Work = {
     for (const st of W.sites) { const P = Work.P(st), [w, d] = P.size, g = new THREE.Group(); if (P.field) continue; g.position.set(st.x * TILE, 0, st.z * TILE); A.work.add(g);
       if (st.kind === "craft") { const ghost = objectNode(st.obj, new THREE.MeshBasicMaterial({ color: 0xc8a070, transparent: true, opacity: .35 + .6 * (1 - st.cp / Work.cpTotal(st)), depthWrite: false })); ghost.position.sub(new THREE.Vector3(st.x * TILE, 0, st.z * TILE)); g.add(ghost);
         const pile = buildParts(RES.timber.parts); pile.position.set(-.6 * TILE, 0, .5 * TILE); pile.scale.setScalar(.7); g.add(pile); continue; }
-      if (HS.objects[st.kind] && !HS.objects[st.kind].model) { const sp = buildParts(HS.objects[st.kind].parts); g.add(sp); if (!st.done) { sp.scale.y = .3; const pile = buildParts(RES.timber.parts); pile.position.set(2.5 * TILE, 0, .5 * TILE); g.add(pile); }
+      if (HS.objects[st.kind] && !HS.objects[st.kind].model) { const sp = hasMesh(st.kind) ? meshNode(st.kind, "matte") : buildParts(HS.objects[st.kind].parts); /* the Blender model when there is one */ g.add(sp); if (!st.done) { sp.scale.y = .3; const pile = buildParts(RES.timber.parts); pile.position.set(2.5 * TILE, 0, .5 * TILE); g.add(pile); }
         else if (st.kind === "cooking_station" && Work.settlers().some(q => q.job === "cook" && q.bill === "bread")) { const dough = buildParts([{ t: "ell", c: [.42, .5, .52], r: [.13, .055, .1], col: "#f2dcae" }]); g.add(dough); A.doughs[st.id] = dough.children[0]; }
         continue; }
       const cab = hasMesh("cabin_outside") ? meshNode("cabin_outside", "matte") : buildParts(HS.cabin_outside);

@@ -179,12 +179,12 @@ def lathe(M, c, prof, col, segs=20, glow=False):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     M.add_bm(bm, col, glow)
 
-def tube(M, pts, r, col, r_end=None, res=3, segs=10):
+def tube(M, pts, r, col, r_end=None, res=3, segs=10, bev_res=2):
     """Smooth round tube along points (Blender curve with bevel), optional taper."""
     cu = bpy.data.curves.new("c", 'CURVE')
     cu.dimensions = '3D'
     cu.bevel_depth = r
-    cu.bevel_resolution = 2
+    cu.bevel_resolution = bev_res
     cu.resolution_u = res
     cu.use_fill_caps = True
     sp = cu.splines.new('BEZIER')
@@ -275,6 +275,12 @@ def voxel_solid(M, parts, cutters, voxel, colorfn, smooth_iter=6, keep=.5):
         if kind == "cyl":
             bmesh.ops.create_cone(t, cap_ends=True, segments=32, radius1=1, radius2=1, depth=1)
             bmesh.ops.transform(t, matrix=Matrix.Translation(Vector(c)) @ Matrix.Rotation(math.radians(90), 4, 'X') @ Matrix.Diagonal((s[0], s[2], s[1], 1)), verts=t.verts)
+        elif kind == "cylx":   # a round cutter whose axis runs along x (for side walls); s = (length, radius y, radius z)
+            bmesh.ops.create_cone(t, cap_ends=True, segments=32, radius1=1, radius2=1, depth=1)
+            bmesh.ops.transform(t, matrix=Matrix.Translation(Vector(c)) @ Matrix.Rotation(math.radians(90), 4, 'Y') @ Matrix.Diagonal((s[2], s[1], s[0], 1)), verts=t.verts)
+        elif kind == "cylz":   # vertical round cutter; s = (radius x, radius y, height)
+            bmesh.ops.create_cone(t, cap_ends=True, segments=32, radius1=1, radius2=1, depth=1)
+            bmesh.ops.transform(t, matrix=Matrix.Translation(Vector(c)) @ Matrix.Diagonal((s[0], s[1], s[2], 1)), verts=t.verts)
         else:
             bmesh.ops.create_cube(t, size=1.0)
             bmesh.ops.scale(t, vec=Vector(s), verts=t.verts)
@@ -318,6 +324,105 @@ def stonework(sw=.27, sh=.15, mortar=.014, cols=None):
             return "#5e5c58"
         return cols[int(hash2(col_i + 31 * row, row * 7) * len(cols)) % len(cols)]
     return fn
+
+
+# ---------------------------------------------------------------- building helpers
+def prism(M, pts, y0, y1, col, colorfn=None):
+    """A flat polygon in the x-z plane (e.g. a gable triangle) extruded from depth y0 to y1."""
+    bm = bmesh.new()
+    a = [bm.verts.new((x, y0, z)) for x, z in pts]
+    b = [bm.verts.new((x, y1, z)) for x, z in pts]
+    bm.faces.new(a); bm.faces.new(list(reversed(b)))
+    for i in range(len(pts)):
+        j = (i + 1) % len(pts); bm.faces.new((a[i], b[i], b[j], a[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    M.add_bm(bm, col, smooth=False, colorfn=colorfn)
+
+def arch_pts(cx, z0, w, h, pointed=False, n=9):
+    """Outline of an arch (left jamb, head, right jamb) as (u, z) pairs."""
+    out = [(cx - w / 2, z0), (cx - w / 2, z0 + h)]
+    for k in range(1, n):
+        t = k / n
+        if pointed:   # two arcs meeting in a point
+            a = math.pi * t; out.append((cx - w / 2 * math.cos(a), z0 + h + w * .62 * math.sin(a) ** .75))
+        else:
+            a = math.pi * (1 - t); out.append((cx + w / 2 * math.cos(a), z0 + h + w / 2 * math.sin(a)))
+    out += [(cx + w / 2, z0 + h), (cx + w / 2, z0)]
+    return out
+
+def arch_trim(M, cx, at, z0, w, h, r, col, axis="y", pointed=False):
+    """A round moulding following an arch. axis y: in a front/back wall at depth `at`; axis x: in a side wall at x = at."""
+    pts = arch_pts(cx, z0, w, h, pointed)
+    tube(M, [(u, at, z) if axis == "y" else (at, u, z) for u, z in pts], r, col, res=1, segs=6, bev_res=1)
+
+def arch_glass(M, cx, at, z0, w, h, col, axis="y", pointed=False):
+    """Glowing glass filling an arch (a flat polygon), with a cross of glazing bars."""
+    pts = arch_pts(cx, z0, w, h, pointed, 12)
+    bm = bmesh.new(); vs = [bm.verts.new((u, at, z) if axis == "y" else (at, u, z)) for u, z in pts]
+    bm.faces.new(vs); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm2 = bm.copy(); bmesh.ops.reverse_faces(bm2, faces=bm2.faces)   # visible from both sides
+    M.add_bm(bm, col, glow=True, smooth=False); M.add_bm(bm2, col, glow=True, smooth=False)
+
+def wavy_cloth(M, origin, w, h, col, amp=.06, waves=1.5, axis="x", sag=0.0, nu=14, nv=6, colorfn=None):
+    """A sheet of cloth (flag, canvas): a grid rippled with a sine wave, double-sided."""
+    bm = bmesh.new(); grid = []
+    for j in range(nv + 1):
+        row = []
+        for i in range(nu + 1):
+            u, v = i / nu, j / nv
+            off = math.sin(u * math.tau * waves) * amp * u - sag * math.sin(u * math.pi)
+            if axis == "x": co = (origin[0] + u * w, origin[1] + off, origin[2] + v * h)
+            else: co = (origin[0] + off, origin[1] + u * w, origin[2] + v * h)
+            row.append(bm.verts.new(co))
+        grid.append(row)
+    for j in range(nv):
+        for i in range(nu):
+            bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+    bm2 = bm.copy(); bmesh.ops.reverse_faces(bm2, faces=bm2.faces)
+    M.add_bm(bm, col, colorfn=colorfn); M.add_bm(bm2, col, colorfn=colorfn)
+
+def shingles(M, x0, x1, y0, y1, z0, z1, rows, cols_a, cols_b, slope_axis="x"):
+    """Rows of overlapping shingles on a roof slope from (x0, z0) up to (x1, z1) along x, running y0..y1 in depth."""
+    for r in range(rows):
+        t0, t1 = r / rows, (r + 1.1) / rows
+        xa, xb = x0 + (x1 - x0) * t0, x0 + (x1 - x0) * t1
+        za, zb = z0 + (z1 - z0) * t0, z0 + (z1 - z0) * t1
+        L = math.hypot(xb - xa, zb - za); ang = math.degrees(math.atan2(zb - za, xb - xa))
+        n = int((y1 - y0) / .32); off = .16 if r % 2 else 0
+        for k in range(n + 1):
+            ya, yb = y0 + k * .32 - off, y0 + k * .32 - off + .31
+            ya, yb = max(y0, ya), min(y1, yb)
+            if yb - ya < .05: continue
+            col = cols_a if (k + r) % 3 else cols_b
+            rbox(M, ((xa + xb) / 2, (ya + yb) / 2, (za + zb) / 2 + .035), (L, yb - ya - .015, .045), col, 0, rot=(0, -ang, 0), segs=1)
+
+def plaster(base, alt, dark=None):
+    """Colour function: a lime-washed wall with soft patches (and darker plinth up to z = .35)."""
+    def fn(c, n):
+        if dark and c.z < .36: return dark
+        return alt if vnoise(c.x * 2.2 + c.z * 1.7, c.y * 2.2 + c.z * 1.3) > .66 else base
+    return fn
+
+def onion(M, c, r, h, col, segs=28, tip=.25):
+    """An onion dome: swells out past its base, then sweeps up to a point."""
+    prof = [(r * .92, 0), (r * 1.08, h * .18), (r * 1.12, h * .32), (r * 1.02, h * .5), (r * .78, h * .66), (r * .48, h * .8), (r * .22, h * .9), (r * .08, h * .97), (.0001, h + tip * r)]
+    lathe(M, c, prof, col, segs)
+
+def column(M, x, y, z0, z1, r, col, cap="#e6b52c"):
+    """A turned column: base, slightly tapering shaft, capital."""
+    lathe(M, (x, y, z0), [(r * 1.5, 0), (r * 1.5, .06), (r * 1.15, .1), (r, .14), (r * .9, z1 - z0 - .14), (r * 1.3, z1 - z0 - .06), (r * 1.6, z1 - z0), (.0001, z1 - z0)], col, 14)
+    rbox(M, (x, y, z1 + .03), (r * 3.4, r * 3.4, .06), cap, .015, segs=1)
+
+def shrub(M, x, y, s=1.0, col="#3a8c44"):
+    els = [('BALL', (x + R.uniform(-.12, .12) * s, y + R.uniform(-.12, .12) * s, (.12 + R.uniform(0, .12)) * s), (.12 + R.uniform(0, .06)) * s) for _ in range(6)]
+    blobs(M, [e + ((1, 1, 1),) for e in els], col, res=.03 * s)
+    for _ in range(4):
+        ell(M, (x + R.uniform(-.15, .15) * s, y + R.uniform(-.15, .15) * s, R.uniform(.2, .32) * s), (.03, .03, .03), R.choice(["#f2c94c", "#e04a6a", "#ffffff"]), 6, 4)
+
+def lamp_post(M, x, y, h=1.0):
+    lathe(M, (x, y, 0), [(.07, 0), (.07, .05), (.035, .09), (.025, h - .2), (.04, h - .15), (.0001, h - .15)], "#2a2a30", 10)
+    rbox(M, (x, y, h - .05), (.13, .13, .18), "#ffe7a0", .02, glow=True)
+    lathe(M, (x, y, h + .04), [(.1, 0), (.06, .06), (.0001, .1)], "#2a2a30", 10)
 
 # ---------------------------------------------------------------- colours
 WOOD, WOOD_D, WOOD_L = "#9a6a3e", "#6e4626", "#c08a54"
@@ -800,10 +905,382 @@ def gate_leaf():
     rbox(M, (.75, .15, 1.02), (.1, .05, 1.3), "#5e3a1c", .015, rot=(0, 48, 0))
     return M
 
+# ================================================================ settlement buildings
+# Footprint x 0..W (across), y 0..D (depth), z up; the front with the door faces +y (y = D), like the cabin.
+def sheet(M, fn, nu, nv, col, colorfn=None, both=True):
+    """A cloth or board surface from a function (u, v) -> (x, y, z), u, v in 0..1."""
+    bm = bmesh.new(); g = [[bm.verts.new(fn(i / nu, j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
+    for j in range(nv):
+        for i in range(nu):
+            bm.faces.new((g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]))
+    if both:
+        bm2 = bm.copy(); bmesh.ops.reverse_faces(bm2, faces=bm2.faces); M.add_bm(bm2, col, colorfn=colorfn)
+    M.add_bm(bm, col, colorfn=colorfn)
+
+def ring(M, c, r, rad, col, n=24):
+    tube(M, [(c[0] + math.cos(math.tau * k / n) * r, c[1] + math.sin(math.tau * k / n) * r, c[2]) for k in range(n + 1)], rad, col, res=1, bev_res=1)
+
+def crescent(M, c, s, col):
+    tube(M, [(c[0] + math.sin(a) * s, c[1], c[2] + math.cos(a) * s) for a in [math.radians(d) for d in range(40, 330, 25)]], s * .22, col, res=2)
+
+def church():
+    M = Model(); W, D, H = 4.0, 6.0, 2.2; T = H + .12
+    STONE_W = plaster("#e8e2d4", "#ddd5c4", "#c8c0b0")   # limestone walls (fine stone joints don't survive the decimation)
+    rbox(M, (W / 2, D / 2, .06), (W + .3, D + .2, .12), "#8e8a82", .03)
+    parts = [((W / 2, D / 2, H / 2 + .12), (W - .4, D - .4, H))]
+    for y in (1.45, 2.95, 4.45):
+        for x, sg in ((.2, -1), (W - .2, 1)):
+            parts += [((x + sg * .1, y, .72), (.3, .34, 1.44)), ((x + sg * .05, y, 1.55), (.2, .28, .3))]
+    cut = [((W / 2, D - .2, .64), (.76, .32, 1.04), "box"), ((W / 2, D - .2, 1.16), (.38, .32, .38), "cyl")]
+    wins = [.75, 2.2, 3.7, 5.2]
+    for y in wins:
+        for x in (.2, W - .2):
+            cut += [((x, y, 1.2), (.3, .34, .78), "box"), ((x, y, 1.59), (.3, .17, .17), "cylx")]
+    voxel_solid(M, parts, cut, .06, STONE_W, smooth_iter=3, keep=.1)
+    for y in wins:   # stained glass in the recesses, stone mouldings round them
+        for x, xi in ((.2, .33), (W - .2, W - .33)):
+            arch_glass(M, y, xi, .81, .34, .78, "#5a8ae0" if y in (.75, 5.2) else "#e0904a", axis="x")
+            arch_trim(M, y, x - (.01 if x < 1 else -.01), .79, .44, .8, .035, "#cfc6b4", axis="x")
+            tube(M, [(xi, y, .81), (xi, y, 1.6)], .012, "#3a3a44"); tube(M, [(xi, y - .17, 1.2), (xi, y + .17, 1.2)], .012, "#3a3a44")
+    # gables, rose window, roof of shingles with a ridge
+    ridge = T + 1.3
+    for y0, y1 in ((.2, .44), (D - .44, D - .2)):
+        prism(M, [(.2, T), (W - .2, T), (W / 2, ridge)], y0, y1, "#e2dac8", STONE_W)
+    cyl(M, (W / 2, D - .19, T + .55), (W / 2, D - .25, T + .55), .36, "#cfc6b4", 28, .02)
+    cyl(M, (W / 2, D - .17, T + .55), (W / 2, D - .2, T + .55), .3, "#b07ae0", 28, .005, glow=True)
+    ring(M, (W / 2, D - .15, T + .55), .2, .015, "#3a3a44", 20)
+    for k in range(8):
+        a = math.tau * k / 8; tube(M, [(W / 2, D - .15, T + .55), (W / 2 + math.cos(a) * .3, D - .15, T + .55 + math.sin(a) * .3)], .012, "#3a3a44")
+    for sg in (-1, 1):
+        x0 = W / 2 + sg * (W / 2 + .18)
+        shingles(M, x0, W / 2, -.12, D + .12, T - .12, ridge, 9, "#7a4a34", "#6a3e2a")
+        rbox(M, ((x0 + W / 2) / 2, D / 2, (T - .12 + ridge) / 2 - .05), (math.hypot(W / 2 + .18, ridge - T + .12), D + .26, .06), "#5a3424", .02, rot=(0, -sg * math.degrees(math.atan2(ridge - T + .12, W / 2 + .18)), 0), segs=1)
+    cyl(M, (W / 2, -.14, ridge + .06), (W / 2, D + .14, ridge + .06), .07, "#5a3424", 10)
+    # belfry on the front of the ridge: stone base, open arches with a bell, octagonal spire, cross
+    by = D - .7; bz = ridge - .2
+    rbox(M, (W / 2, by, bz + .2), (.8, .8, .5), "#e2dac8", .04)
+    rbox(M, (W / 2, by, bz + .48), (.9, .9, .07), "#cfc6b4", .02)
+    for sx in (-.32, .32):
+        for sy in (-.32, .32):
+            rbox(M, (W / 2 + sx, by + sy, bz + .82), (.14, .14, .62), "#e2dac8", .03)
+    for (dx, dy, ax) in ((0, .32, "y"), (0, -.32, "y"), (.32, 0, "x"), (-.32, 0, "x")):
+        arch_trim(M, W / 2 + dx if ax == "y" else by + dy, by + dy if ax == "y" else W / 2 + dx, bz + .52, .5, .38, .025, "#cfc6b4", axis=ax)
+    lathe(M, (W / 2, by, bz + .62), [(.0001, 0), (.2, .02), (.17, .1), (.12, .3), (.06, .38), (.0001, .4)], "#b88a30", 16)
+    rbox(M, (W / 2, by, bz + 1.17), (.95, .95, .08), "#cfc6b4", .02)
+    cyl(M, (W / 2, by, bz + 1.2), (W / 2, by, bz + 2.7), .5, "#5a6a7a", 8, .01, r2=.02)
+    ell(M, (W / 2, by, bz + 2.72), (.05, .05, .05), "#e6b52c", 10, 6)
+    rbox(M, (W / 2, by, bz + 2.98), (.04, .04, .45), "#e6b52c", .01); rbox(M, (W / 2, by, bz + 3.06), (.24, .04, .04), "#e6b52c", .01)
+    # the door: two leaves of planks in the arch, iron straps, ring pulls; steps, lamps, shrubs
+    for k in range(6):
+        x = W / 2 - .3 + k * .12
+        rbox(M, (x, D - .34, .62), (.115, .05, 1.0), "#6a3a1a" if k % 2 else "#7a4424", .01, segs=1)
+    arch_glass(M, W / 2, D - .345, 1.12, .7, .01, "#5a3018")
+    for z in (.3, .95):
+        rbox(M, (W / 2, D - .31, z), (.66, .02, .04), "#3a3a40", .008, segs=1)
+    for dx in (-.08, .08):
+        ring(M, (W / 2 + dx, D - .3, .62), .04, .008, "#e6b52c", 10)
+    arch_trim(M, W / 2, D - .19, .12, .88, 1.04, .045, "#cfc6b4")
+    for i in range(3):
+        rbox(M, (W / 2, D + .3 - i * .14, .05 + i * .09), (1.4 - i * .12, .2, .1), "#a8a298", .02)
+    for x in (.75, W - .75):
+        lamp_post(M, x, D + .35)
+    shrub(M, .35, D + .3, .9); shrub(M, W - .35, D + .3, .9)
+    return M
+
+def mosque():
+    M = Model(); W, D, H = 4.0, 4.0, 1.9; T = H + .12
+    PL = plaster("#f6eedd", "#ede3cd", "#d8cbb0")
+    rbox(M, (W / 2, D / 2, .06), (W + .3, D + .3, .12), "#c8b898", .03)
+    parts = [((W / 2, D / 2, H / 2 + .12), (W - .4, D - .4, H))]
+    for x in (.22, W - .22):
+        for y in (.22, D - .22):
+            parts.append(((x, y, H / 2 + .27), (.4, .4, H + .3)))
+    cut = [((W / 2, D - .2, .64), (.72, .32, 1.04), "box"), ((W / 2, D - .2, 1.16), (.36, .32, .36), "cyl")]
+    bays = [1.05, 2.0, 2.95]
+    for u in bays:
+        if u != 2.0: cut += [((u, D - .2, 1.1), (.44, .2, .8), "box"), ((u, D - .2, 1.5), (.22, .2, .22), "cyl")]
+        cut += [((u, .2, 1.1), (.44, .2, .8), "box"), ((u, .2, 1.5), (.22, .2, .22), "cyl")]
+        for x in (.2, W - .2):
+            cut += [((x, u, 1.1), (.2, .44, .8), "box"), ((x, u, 1.5), (.2, .22, .22), "cylx")]
+    voxel_solid(M, parts, cut, .06, PL, smooth_iter=3, keep=.1)
+    for u in bays:   # glass and green-and-gold pointed mouldings
+        if u != 2.0:
+            arch_glass(M, u, D - .29, .72, .4, .74, "#5ac8a8", pointed=True); arch_trim(M, u, D - .19, .7, .5, .76, .03, "#2a8a6a", pointed=True)
+        for x, xi in ((.2, .29), (W - .2, W - .29)):
+            arch_glass(M, u, xi, .72, .4, .74, "#5ac8a8", axis="x", pointed=True); arch_trim(M, u, x - (.01 if x < 1 else -.01), .7, .5, .76, .03, "#2a8a6a", axis="x", pointed=True)
+    # parapet: cornice and stepped merlons; little domes on the corner towers
+    for (c, s2) in (((W / 2, .2, T), (W - .2, .14, .1)), ((W / 2, D - .2, T), (W - .2, .14, .1)), ((.2, D / 2, T), (.14, D - .2, .1)), ((W - .2, D / 2, T), (.14, D - .2, .1))):
+        rbox(M, c, s2, "#2a8a6a", .02, segs=1)
+    for k in range(12):
+        u = .45 + k * (W - .9) / 11
+        for (x, y) in ((u, .2), (u, D - .2), (.2, u), (W - .2, u)):
+            rbox(M, (x, y, T + .14), (.14, .14, .18), "#efe5d0", .02, segs=1); rbox(M, (x, y, T + .27), (.08, .08, .08), "#efe5d0", .02, segs=1)
+    for x in (.22, W - .22):
+        for y in (.22, D - .22):
+            lathe(M, (x, y, T + .15), [(.22, 0), (.22, .06), (.0001, .06)], "#d8cbb0", 14); onion(M, (x, y, T + .2), .16, .22, "#2a8a6a", 16)
+    # drum with windows, the dome, gold band, finial and crescent
+    lathe(M, (W / 2, D / 2, T), [(1.0, 0), (1.0, .08), (.94, .1), (.94, .55), (1.0, .58), (1.0, .64), (.0001, .64)], "#f2e9d6", 32)
+    for k in range(12):
+        a = math.tau * k / 12; rbox(M, (W / 2 + math.cos(a) * .95, D / 2 + math.sin(a) * .95, T + .33), (.1, .1, .26), "#5ac8a8", .02, rot=(0, 0, math.degrees(a)), glow=True)
+    onion(M, (W / 2, D / 2, T + .62), .92, 1.3, "#2a8a6a", 36, tip=.3)
+    ring(M, (W / 2, D / 2, T + .66), .94, .035, "#e6b52c", 40)
+    lathe(M, (W / 2, D / 2, T + 2.15), [(.06, 0), (.06, .06), (.03, .08), (.05, .14), (.0001, .2)], "#e6b52c", 12)
+    crescent(M, (W / 2, D / 2, T + 2.48), .13, "#e6b52c")
+    # minaret: square base, tapering shaft, two railed balconies, pointed cap and crescent
+    mx, my = W + .1, D - .1
+    rbox(M, (mx, my, .35), (.55, .55, .7), "#ece2cc", .04)
+    lathe(M, (mx, my, .7), [(.24, 0), (.22, 1.6), (.2, 2.8), (.19, 3.3), (.0001, 3.3)], "#f6eedd", 20)
+    for z in (2.2, 3.2):
+        lathe(M, (mx, my, z), [(.2, 0), (.36, .12), (.36, .16), (.0001, .16)], "#d8cbb0", 20)
+        ring(M, (mx, my, z + .38), .34, .015, "#2a8a6a", 20)
+        for k in range(10):
+            a = math.tau * k / 10; cyl(M, (mx + math.cos(a) * .34, my + math.sin(a) * .34, z + .16), (mx + math.cos(a) * .34, my + math.sin(a) * .34, z + .38), .012, "#2a8a6a", 6, 0)
+    for z in (1.2, 1.8, 2.8):
+        rbox(M, (mx, my + .23, z), (.08, .02, .18), "#5ac8a8", .01, glow=True)
+    lathe(M, (mx, my, 4.0), [(.22, 0), (.24, .05), (.16, .3), (.06, .6), (.0001, .75)], "#2a8a6a", 18)
+    crescent(M, (mx, my, 4.92), .08, "#e6b52c")
+    # front porch: turned columns, pointed arches, a flat roof with a green edge
+    xs = [.85, 1.62, 2.38, 3.15]
+    for x in xs:
+        column(M, x, D + .45, .12, 1.3, .07, "#f6eedd")
+    rbox(M, (W / 2, D + .3, 1.48), (2.8, .85, .22), "#f2e9d6", .03); rbox(M, (W / 2, D + .3, 1.63), (2.9, .92, .07), "#2a8a6a", .02)
+    rbox(M, (W / 2, D + .3, .1), (2.8, .9, .1), "#d8cbb0", .02)
+    for k in range(3):
+        arch_trim(M, (xs[k] + xs[k + 1]) / 2, D + .8, .12, .6, .82, .035, "#e6b52c", pointed=True)
+    # door, fountain, shrubs
+    for k in range(5):
+        rbox(M, (W / 2 - .24 + k * .12, D - .34, .62), (.115, .05, 1.0), "#2a5a4a" if k % 2 else "#336a58", .01, segs=1)
+    arch_trim(M, W / 2, D - .19, .12, .82, 1.04, .045, "#e6b52c")
+    lathe(M, (.55, D + 1.1, 0), [(.3, 0), (.32, .2), (.26, .22), (.26, .12), (.0001, .12)], "#d8cbb0", 22)
+    cyl(M, (.55, D + 1.1, .14), (.55, D + 1.1, .19), .25, "#6ac8f0", 22, 0, glow=True)
+    lathe(M, (.55, D + 1.1, .19), [(.05, 0), (.03, .25), (.08, .3), (.0001, .33)], "#d8cbb0", 12)
+    shrub(M, W - .3, D + 1.0, .85)
+    return M
+
+def gurdwara():
+    M = Model(); W, D, H = 4.0, 4.0, 1.9; T = H + .12
+    PL = plaster("#fdfaf2", "#f4eee0", "#ece4d4")
+    rbox(M, (W / 2, D / 2, .06), (W + .3, D + .3, .12), "#e0d8c8", .03)
+    parts = [((W / 2, D / 2, H / 2 + .12), (W - .4, D - .4, H))]
+    cut = [((W / 2, D - .2, .64), (.72, .32, 1.04), "box"), ((W / 2, D - .2, 1.16), (.36, .32, .36), "cyl")]
+    bays = [1.05, 2.0, 2.95]
+    for u in bays:
+        if u != 2.0: cut += [((u, D - .2, 1.05), (.4, .2, .7), "box"), ((u, D - .2, 1.4), (.2, .2, .2), "cyl")]
+        cut += [((u, .2, 1.05), (.4, .2, .7), "box"), ((u, .2, 1.4), (.2, .2, .2), "cyl")]
+        for x in (.2, W - .2):
+            cut += [((x, u, 1.05), (.2, .4, .7), "box"), ((x, u, 1.4), (.2, .2, .2), "cylx")]
+    voxel_solid(M, parts, cut, .06, PL, smooth_iter=3, keep=.1)
+    for u in bays:
+        if u != 2.0:
+            arch_glass(M, u, D - .29, .7, .36, .7, "#ffd98a"); arch_trim(M, u, D - .19, .68, .46, .72, .03, "#e6b52c")
+        for x, xi in ((.2, .29), (W - .2, W - .29)):
+            arch_glass(M, u, xi, .7, .36, .7, "#ffd98a", axis="x"); arch_trim(M, u, x - (.01 if x < 1 else -.01), .68, .46, .72, .03, "#e6b52c", axis="x")
+    for (c, s2) in (((W / 2, .2, T), (W - .2, .14, .1)), ((W / 2, D - .2, T), (W - .2, .14, .1)), ((.2, D / 2, T), (.14, D - .2, .1)), ((W - .2, D / 2, T), (.14, D - .2, .1)), ((W / 2, D - .19, .45), (W - .3, .04, .06))):
+        rbox(M, c, s2, "#e6b52c", .02, segs=1)
+    for k in range(10):   # a parapet of tiny gold domes
+        u = .5 + k * (W - 1.0) / 9
+        for (x, y) in ((u, .2), (u, D - .2)):
+            rbox(M, (x, y, T + .12), (.12, .12, .16), "#fdfaf2", .02, segs=1); onion(M, (x, y, T + .2), .055, .09, "#f2c23a", 10)
+    # the central dome: drum with lights, a ring of lotus petals, a golden dome, kalash
+    lathe(M, (W / 2, D / 2, T), [(.92, 0), (.92, .45), (.98, .5), (.0001, .5)], "#fdfaf2", 32)
+    for k in range(14):
+        a = math.tau * k / 14; rbox(M, (W / 2 + math.cos(a) * .9, D / 2 + math.sin(a) * .9, T + .24), (.09, .09, .2), "#ffd98a", .02, rot=(0, 0, math.degrees(a)), glow=True)
+    blobs(M, [('ELLIPSOID', (W / 2 + math.cos(math.tau * k / 16) * .86, D / 2 + math.sin(math.tau * k / 16) * .86, T + .56), .22, (1, 1, .5)) for k in range(16)], "#e8b030", res=.03)
+    onion(M, (W / 2, D / 2, T + .5), .86, 1.25, "#f2c23a", 36, tip=.15)
+    lathe(M, (W / 2, D / 2, T + 1.78), [(.1, 0), (.14, .06), (.08, .14), (.12, .22), (.05, .3), (.07, .36), (.0001, .5)], "#e8b030", 14)
+    # chhatris: little pillared, domed kiosks on the corners
+    for x in (.38, W - .38):
+        for y in (.38, D - .38):
+            rbox(M, (x, y, T + .04), (.5, .5, .08), "#fdfaf2", .02)
+            for sx in (-.17, .17):
+                for sy in (-.17, .17):
+                    cyl(M, (x + sx, y + sy, T + .08), (x + sx, y + sy, T + .5), .025, "#fdfaf2", 8, .005)
+            rbox(M, (x, y, T + .53), (.48, .48, .06), "#e6b52c", .02); onion(M, (x, y, T + .56), .2, .3, "#f2c23a", 18)
+    # porch with scalloped arches
+    xs = [.95, 1.65, 2.35, 3.05]
+    for x in xs:
+        column(M, x, D + .45, .12, 1.25, .065, "#fdfaf2")
+    rbox(M, (W / 2, D + .3, 1.42), (2.5, .85, .2), "#fdfaf2", .03); rbox(M, (W / 2, D + .3, 1.56), (2.6, .92, .07), "#e6b52c", .02)
+    rbox(M, (W / 2, D + .3, .1), (2.6, .9, .1), "#ece4d4", .02)
+    for k in range(3):
+        cx = (xs[k] + xs[k + 1]) / 2
+        tube(M, [(cx - .3 + .6 * j / 12, D + .8, 1.08 + .2 * math.sin(math.pi * j / 12) + .03 * math.sin(math.pi * j / 2)) for j in range(13)], .03, "#e6b52c", res=2)
+    for k in range(5):
+        rbox(M, (W / 2 - .24 + k * .12, D - .34, .62), (.115, .05, 1.0), "#8a5a1a" if k % 2 else "#9a6a2a", .01, segs=1)
+    arch_trim(M, W / 2, D - .19, .12, .82, 1.04, .045, "#e6b52c")
+    # Nishan Sahib: a tall pole wrapped in saffron cloth, the flag with a khanda
+    fx, fy = -.6, D + .45
+    rbox(M, (fx, fy, .22), (.5, .5, .44), "#fdfaf2", .04); rbox(M, (fx, fy, .47), (.55, .55, .06), "#e6b52c", .02)
+    lathe(M, (fx, fy, .5), [(.06, 0), (.05, 4.0), (.0001, 4.0)], "#f28a1a", 10)
+    for k in range(14):
+        tube(M, [(fx + .055 * math.cos(a), fy + .055 * math.sin(a), .6 + k * .27 + a / math.tau * .27) for a in [math.tau * j / 8 for j in range(9)]], .008, "#d86a10", res=1)
+    lathe(M, (fx, fy, 4.5), [(.09, 0), (.04, .25), (.0001, .3)], "#e6b52c", 10)
+    wavy_cloth(M, (fx + .05, fy, 3.75), 1.05, .62, "#f28a1a", amp=.07, waves=1.3)
+    ring(M, (fx + .58, fy + .03, 4.06), .1, .018, "#1a3a8a", 18)
+    rbox(M, (fx + .58, fy + .03, 4.06), (.025, .02, .3), "#1a3a8a", .005, segs=1)
+    tube(M, [(fx + .44, fy + .03, 3.94), (fx + .5, fy + .03, 4.1), (fx + .58, fy + .03, 4.2)], .012, "#1a3a8a"); tube(M, [(fx + .72, fy + .03, 3.94), (fx + .66, fy + .03, 4.1), (fx + .58, fy + .03, 4.2)], .012, "#1a3a8a")
+    shrub(M, W + .15, D + .85, .85)
+    return M
+
+def community_centre():
+    M = Model(); W, D, H = 5.0, 3.0, 1.75
+    rbox(M, (W / 2, D / 2, .06), (W + .3, D + .3, .12), "#9a948a", .03)
+    for i in range(9):   # log walls with crossed, overhanging corners
+        z = .2 + i * .19
+        for y in (.25, D - .25):
+            cyl(M, (-.08, y, z), (W + .08, y, z), .1, "#8b5a2b" if i % 2 else "#6e4424", 10, .03)
+        for x in (.25, W - .25):
+            cyl(M, (x, -.08, z + .095), (x, D + .08, z + .095), .1, "#8b5a2b" if i % 2 else "#6e4424", 10, .03)
+    rbox(M, (W / 2, D / 2, .9), (W - .5, D - .5, 1.6), "#5a3a20", .02)   # inside, seen through the windows
+    # gable ends of vertical boards
+    ridge = H + 1.0
+    for x0, x1 in ((.18, .33), (W - .33, W - .18)):
+        bm_pts = [(.25, H + .12), (D - .25, H + .12), (D / 2, ridge)]
+        bm = bmesh.new(); a = [bm.verts.new((x0, y, z)) for y, z in bm_pts]; b = [bm.verts.new((x1, y, z)) for y, z in bm_pts]
+        bm.faces.new(a); bm.faces.new(list(reversed(b)))
+        for i2 in range(3):
+            j2 = (i2 + 1) % 3; bm.faces.new((a[i2], b[i2], b[j2], a[j2]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        M.add_bm(bm, "#7a4a24", smooth=False, colorfn=lambda c, n: "#6a3e1c" if (c.y * 6) % 1 < .12 else "#7e4c26")
+    # roof: shingle rows down both slopes (ridge along x)
+    for sg in (-1, 1):
+        y0 = D / 2 + sg * (D / 2 + .3)
+        for r in range(8):
+            t0, t1 = r / 8, (r + 1.12) / 8
+            ya, yb = y0 + (D / 2 - y0) * t0, y0 + (D / 2 - y0) * t1
+            za, zb = H + .02 + (ridge - H) * t0, H + .02 + (ridge - H) * t1
+            L = math.hypot(yb - ya, zb - za); ang = math.degrees(math.atan2(zb - za, abs(yb - ya)))
+            for k in range(17):
+                off = .16 if r % 2 else 0; xa = -.25 + k * .32 - off; xb = xa + .31
+                xa, xb = max(-.25, xa), min(W + .25, xb)
+                if xb - xa < .05: continue
+                rbox(M, ((xa + xb) / 2, (ya + yb) / 2, (za + zb) / 2 + .04), (xb - xa - .015, L, .045), "#4a6a8a" if (k + r) % 3 else "#3e5c7a", 0, rot=(-sg * ang, 0, 0), segs=1)
+    cyl(M, (-.28, D / 2, ridge + .05), (W + .28, D / 2, ridge + .05), .07, "#33465e", 10)
+    # chimney of stones
+    for i in range(9):
+        rbox(M, (W - .9 + (.015 if i % 2 else -.015), .8, H + .3 + i * .17), (.42, .42, .18), STONE[i % 4], .03)
+    rbox(M, (W - .9, .8, H + 1.85), (.52, .52, .08), "#6a6864", .02)
+    # porch: lean-to roof on posts, deck, rails with balusters
+    py = D + .75
+    for x in (.35, 1.55, 3.45, W - .35):
+        lathe(M, (x, py, .12), [(.07, 0), (.06, .08), (.055, 1.2), (.075, 1.27), (.0001, 1.27)], "#7a4a24", 10)
+    rbox(M, (W / 2, D + .45, .1), (W + .1, 1.0, .08), "#a07040", .02)
+    for k in range(14):
+        rbox(M, (.2 + k * .36, D + .45, .145), (.34, .95, .01), "#8a5a32" if k % 2 else "#9a6a3e", .004, segs=1)
+    for sg2 in range(6):
+        rbox(M, (W / 2, D + .15 + sg2 * .18, 1.6 - sg2 * .045), (W + .3, .2, .045), "#4a6a8a" if sg2 % 2 else "#3e5c7a", .012, rot=(-14, 0, 0), segs=1)
+    for x0, x1 in ((.35, 1.55), (3.45, W - .35)):
+        tube(M, [(x0, py, .6), (x1, py, .6)], .03, "#7a4a24"); tube(M, [(x0, py, .25), (x1, py, .25)], .022, "#7a4a24")
+        n = int((x1 - x0) / .16)
+        for k in range(1, n):
+            cyl(M, (x0 + k * (x1 - x0) / n, py, .25), (x0 + k * (x1 - x0) / n, py, .6), .016, "#8a5a32", 6, 0)
+    # windows with frames, mullions, green shutters; the door; the sign
+    for x in (1.0, 4.0):
+        rbox(M, (x, D - .18, 1.0), (.8, .04, .6), "#ffd98a", .01, glow=True)
+        for (c, s3) in (((x, D - .14, 1.31), (.9, .06, .06)), ((x, D - .14, .69), (.96, .1, .07)), ((x - .44, D - .14, 1.0), (.06, .06, .66)), ((x + .44, D - .14, 1.0), (.06, .06, .66)), ((x, D - .14, 1.0), (.03, .03, .6)), ((x, D - .14, 1.0), (.8, .03, .03))):
+            rbox(M, c, s3, "#5a3a1a", .01, segs=1)
+        for sx in (-.62, .62):
+            rbox(M, (x + sx, D - .12, 1.0), (.26, .04, .66), "#34a058", .015)
+            for k in range(4):
+                rbox(M, (x + sx, D - .1, .78 + k * .15), (.24, .01, .03), "#2a8048", .004, segs=1)
+    for y in (.9, 2.1):
+        for x in (.14, W - .14):
+            rbox(M, (x, y, 1.0), (.04, .6, .5), "#ffd98a", .01, glow=True); rbox(M, (x, y, .72), (.1, .7, .06), "#5a3a1a", .01, segs=1)
+    for k in range(5):
+        rbox(M, (W / 2 - .28 + k * .14, D - .16, .66), (.135, .05, 1.1), "#3a6a9a" if k % 2 else "#4a7aaa", .01, segs=1)
+    rbox(M, (W / 2, D - .14, 1.24), (.86, .08, .08), "#5a3a1a", .01, segs=1); ell(M, (W / 2 + .22, D - .12, .66), (.03, .03, .03), "#e6b52c", 8, 6)
+    rbox(M, (W / 2, D - .1, 1.52), (1.8, .05, .36), "#f2e6c8", .02); rbox(M, (W / 2, D - .12, 1.52), (1.92, .04, .46), "#6a4220", .02)
+    for k in range(9):   # painted letters on the sign
+        rbox(M, (W / 2 - .64 + k * .16, D - .07, 1.52), (.08, .01, .16 if k % 3 else .1), "#3a6a9a", .005, segs=1)
+    # bunting along the porch, notice board, bench, flagpole with a flag, planters
+    tube(M, [(.35, py, 1.3), (1.55, py, 1.18), (2.5, py, 1.3), (3.45, py, 1.18), (W - .35, py, 1.3)], .006, "#ffffff")
+    for k in range(12):
+        x = .45 + k * .38; z = 1.24 - .05 * math.sin((x - .35) / 1.2 * math.pi) ** 2
+        prism(M, [(x - .07, z), (x + .07, z), (x, z - .16)], py - .005, py + .005, ["#e04a4a", "#f2c94c", "#34c759", "#4a8ae8"][k % 4])
+    rbox(M, (.95, D + .78, .95), (.55, .05, .6), "#a87040", .02); rbox(M, (.95, D + .8, .95), (.45, .02, .5), "#f2ead8", .01)
+    for (px, pz, pc) in ((.82, 1.08, "#ffffff"), (1.05, 1.02, "#f2c94c"), (.9, .85, "#8ad0f0")):
+        rbox(M, (px, D + .82, pz), (.14, .01, .12), pc, .003, segs=1)
+    rbox(M, (3.95, D + 1.0, .36), (.95, .3, .05), "#a86a30", .015)
+    for sx in (-.4, .4):
+        rbox(M, (3.95 + sx, D + 1.0, .18), (.06, .26, .34), "#4a3018", .01)
+    rbox(M, (3.95, D + 1.13, .55), (.95, .05, .28), "#a86a30", .015)
+    lathe(M, (W + .4, D + .5, 0), [(.06, 0), (.035, .1), (.03, 3.0), (.0001, 3.0)], "#c0c8d0", 10)
+    ell(M, (W + .4, D + .5, 3.04), (.05, .05, .05), "#e6b52c", 10, 6)
+    wavy_cloth(M, (W + .42, D + .5, 2.5), .7, .42, "#34c759", amp=.05, waves=1.2)
+    for x in (.3, W - .3):
+        rbox(M, (x, D + 1.15, .16), (.42, .32, .3), "#8a5a32", .03); shrub(M, x, D + 1.15, .7)
+    return M
+
+def hospital_tent():
+    M = Model(); W, D = 3.0, 3.0; eave, ridge = 1.05, 1.95
+    CANVAS = lambda c, n: "#ece4d2" if (c.y * 3.2) % 1 < .93 else "#d8ceb8"   # seams in the canvas
+    rbox(M, (W / 2, D / 2, .03), (W + .2, D + .2, .06), "#b8aa88", .02)   # groundsheet
+    for sg in (-1, 1):   # the two sagging canvas slopes
+        sheet(M, lambda u, v, sg=sg: (W / 2 + sg * (1 - v) * (W / 2 + .12), -.08 + u * (D + .16), ridge - (ridge - eave + .05) * (1 - v) - .07 * math.sin(math.pi * u * 3) ** 2 * (1 - abs(v - .5) * 2)), 18, 8, "#ece4d2", CANVAS)
+    # back wall, front gable with a red cross, rolled-up door flaps
+    sheet(M, lambda u, v: (u * W, .02, v * (eave + (ridge - eave) * (1 - abs(u - .5) * 2))), 12, 8, "#e4dcc8", CANVAS)
+    for sx in (0, W):
+        sheet(M, lambda u, v, sx=sx: (sx + (.02 if sx == 0 else -.02), .02 + u * (D - .04), v * eave), 10, 5, "#e4dcc8", CANVAS)
+    sheet(M, lambda u, v: (u * W, D - .02, eave - .05 + v * ((ridge - eave) * (1 - abs(u - .5) * 2) + .05)), 12, 6, "#e4dcc8", CANVAS)
+    rbox(M, (W / 2, D - .01, 1.45), (.36, .02, .1), "#d8322e", .01, segs=1); rbox(M, (W / 2, D - .01, 1.45), (.1, .02, .36), "#d8322e", .01, segs=1)
+    for sx in (.35, W - .35):
+        cyl(M, (sx, D - .02, .25), (sx, D - .02, eave - .05), .07, "#ddd4be", 12, .02)
+    # poles, ridge pole, guy ropes to pegs
+    for y in (0, D):
+        cyl(M, (W / 2, y, 0), (W / 2, y, ridge + .15), .04, "#7a5a3a", 8, .01)
+    cyl(M, (W / 2, -.05, ridge + .02), (W / 2, D + .05, ridge + .02), .03, "#7a5a3a", 8, .01)
+    for (gx, gy, tx, ty, tz) in ((-.7, -.4, -.05, .1, eave), (W + .7, -.4, W + .05, .1, eave), (-.7, D + .4, -.05, D - .1, eave), (W + .7, D + .4, W + .05, D - .1, eave), (W / 2, -.9, W / 2, -.05, ridge + .1), (W / 2, D + .9, W / 2, D + .05, ridge + .1)):
+        tube(M, [(gx, gy, .03), (tx, ty, tz)], .008, "#c8b890", res=1); cyl(M, (gx, gy, -.02), (gx, gy, .1), .025, "#5a4a3a", 6, 0)
+    # three cots: frames, mattresses, pillows, blankets
+    for k in range(3):
+        x = .55 + k * .95
+        for sx in (-.27, .27):
+            tube(M, [(x + sx, .75, .3), (x + sx, 2.45, .3)], .02, "#8a8a90"); cyl(M, (x + sx, .8, 0), (x + sx, .8, .3), .02, "#8a8a90", 6, 0); cyl(M, (x + sx, 2.4, 0), (x + sx, 2.4, .3), .02, "#8a8a90", 6, 0)
+        rbox(M, (x, 1.6, .33), (.56, 1.66, .08), "#f6f2ea", .03)
+        blobs(M, [('ELLIPSOID', (x, .95, .41), .1, (1.8, 1.0, .5))], "#ffffff", res=.02)
+        sheet(M, lambda u, v, x=x: (x - .3 + u * .6, 1.4 + v * .95, .38 + .02 * math.sin(u * math.pi) - (.12 if u < .06 or u > .94 else 0)), 8, 6, "#7a9ac8")
+    # medicine cabinet and a hanging lantern
+    rbox(M, (2.7, 2.7, .4), (.4, .35, .8), "#d8d0c0", .03)
+    rbox(M, (2.7, 2.88, .62), (.18, .01, .05), "#d8322e", .005, segs=1); rbox(M, (2.7, 2.88, .62), (.05, .01, .18), "#d8322e", .005, segs=1)
+    for k in range(3):
+        lathe(M, (2.58 + k * .12, 2.66, .8), [(.04, 0), (.04, .1), (.02, .13), (.02, .16), (.0001, .16)], ["#8ad0f0", "#e8b05a", "#a8e08a"][k], 10)
+    tube(M, [(W / 2, 1.5, ridge), (W / 2, 1.5, 1.6)], .006, "#3a3a40")
+    rbox(M, (W / 2, 1.5, 1.5), (.12, .12, .16), "#ffe7a0", .02, glow=True)
+    return M
+
+def cooking_station():
+    M = Model()
+    # the counter: planked top, legs, a shelf of jars, cutting board with a loaf and a knife
+    for k in range(5):
+        rbox(M, (.5, .1 + k * .18, .45), (.96, .17, .05), "#b88a58" if k % 2 else "#c8965e", .01, segs=1)
+    for (x, y) in ((.08, .1), (.92, .1), (.08, .9), (.92, .9)):
+        rbox(M, (x, y, .22), (.08, .08, .44), "#7a4a24", .015)
+    rbox(M, (.5, .5, .12), (.88, .8, .04), "#8a5a32", .01)
+    for k in range(3):
+        lathe(M, (.25 + k * .25, .5, .14), [(.06, 0), (.07, .08), (.05, .14), (.055, .16), (.0001, .17)], ["#c8d8a0", "#e0b070", "#a8c8e0"][k], 12)
+    rbox(M, (.45, .55, .49), (.4, .3, .03), "#d8b080", .01)
+    blobs(M, [('ELLIPSOID', (.42, .55, .54), .07, (1.8, 1.0, .8))], "#c8842e", res=.015)
+    rbox(M, (.75, .45, .49), (.2, .03, .01), "#c0c8d0", .004, segs=1); rbox(M, (.62, .45, .49), (.07, .035, .02), "#4a3018", .005, segs=1)
+    # the stove: one stone mass with an arched firebox, a fire inside, a pot, a chimney pipe, hanging pans
+    voxel_solid(M, [((1.5, .5, .28), (.9, .84, .56)), ((1.5, .5, .6), (.96, .9, .08))], [((1.5, .95, .18), (.34, .4, .22), "box"), ((1.5, .95, .3), (.17, .4, .17), "cyl")], .03, stonework(.18, .1, .01), smooth_iter=3, keep=.3)
+    flame(M, (1.5, .72, .06), .07, .12, 6)
+    for k in range(4):
+        cyl(M, (1.38 + k * .08, .6, .08), (1.4 + k * .08, .9, .09), .025, "#4a2a14", 8, .005)
+    lathe(M, (1.45, .45, .64), [(.0001, 0), (.16, .01), (.2, .06), (.21, .2), (.23, .22), (.0001, .22)], "#3a3a40", 22)
+    cyl(M, (1.45, .45, .8), (1.45, .45, .82), .19, "#b0602a", 20, 0)
+    tube(M, [(1.24, .45, .84), (1.2, .45, .9), (1.13, .45, .92)], .015, "#3a3a40")
+    cyl(M, (1.82, .2, .62), (1.82, .2, 1.55), .06, "#4a4a50", 12, .01)
+    lathe(M, (1.82, .2, 1.55), [(.07, 0), (.1, .04), (.1, .08), (.0001, .1)], "#3a3a40", 12)
+    tube(M, [(1.2, .05, 1.05), (1.75, .05, 1.05)], .012, "#5a5a60")
+    for k, r2 in enumerate((.09, .07, .06)):
+        x = 1.3 + k * .18; tube(M, [(x, .05, 1.05), (x, .05, .95)], .006, "#5a5a60"); cyl(M, (x, .04, .85 - r2), (x, .06, .85 - r2), r2, "#5a5a62", 16, .005)
+    return M
+
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "rug": rug,
-         "flowers0": lambda: flowers(0), "flowers1": lambda: flowers(1), "flowers2": lambda: flowers(2), "flowers3": lambda: flowers(3), "tree0": tree_pine, "tree1": tree_round, "tree2": tree_birch}
+         "flowers0": lambda: flowers(0), "flowers1": lambda: flowers(1), "flowers2": lambda: flowers(2), "flowers3": lambda: flowers(3), "tree0": tree_pine, "tree1": tree_round, "tree2": tree_birch,
+         "church": church, "mosque": mosque, "gurdwara": gurdwara, "community_centre": community_centre, "hospital_tent": hospital_tent, "cooking_station": cooking_station}
 
 if __name__ == "__main__":
     import sys
