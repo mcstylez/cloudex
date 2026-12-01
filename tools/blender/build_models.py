@@ -31,7 +31,7 @@ def _shade(col, f):
     return "#%02x%02x%02x" % tuple(max(0, min(255, round(v * f))) for v in (r, g, b))
 
 SUBTLE = [0.0]   # set per model by the build loop below
-TEXTURED = {"cabin_outside", "cabin_inside", "cabin_ruin", "rock0", "rock1", "rock2", "fence", "gate_frame", "gate_leaf", "door", "church", "mosque", "gurdwara", "community_centre", "hospital_tent", "cooking_station"}
+TEXTURED = {"cabin_outside", "cabin_inside", "cabin_ruin", "campfire", "rock0", "rock1", "rock2", "fence", "gate_frame", "gate_leaf", "door", "church", "mosque", "gurdwara", "community_centre", "hospital_tent", "cooking_station"}
 
 class Model:
     def __init__(self, subtle=0.0):
@@ -561,31 +561,53 @@ def lantern():
     return M
 
 def campfire():
-    M = Model()
-    lathe(M, (1, 1, 0), [(.0001, .03), (.35, .028), (.62, .014), (.66, 0), (.0001, 0)], "#4a3a2e", 32)   # ash bed
-    lathe(M, (1, 1, .028), [(.0001, .012), (.3, .006), (.34, 0), (.0001, 0)], "#ff6a1a", 28, glow=True)  # glowing embers
-    # a ring of pebbles: two rows of small rounded stones
-    for row, (rr, sc, nn) in enumerate(((.7, .09, 22), (.6, .06, 18))):
-        for i in range(nn):
-            a = math.tau * (i + row * .5) / nn
-            bm = bmesh.new()
-            bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)
-            for v in bm.verts:
-                v.co *= 1 + (R.random() - .5) * .25
-            s0 = sc * (.8 + R.random() * .4)
-            bmesh.ops.transform(bm, matrix=Matrix.Translation((1 + math.cos(a) * rr, 1 + math.sin(a) * rr, s0 * .5)) @ Matrix.Rotation(R.random() * 6, 4, 'Z') @ Matrix.Diagonal((s0 * 1.2, s0, s0 * .75, 1)), verts=bm.verts)
-            M.add_bm(bm, STONE[(i + row) % 4])
-    # logs lying low, crossed in a star on the ash
-    for k, ang in enumerate((0, 60, 120)):
-        r = math.radians(ang)
-        dx, dy = math.cos(r) * .42, math.sin(r) * .42
-        z = .07 + k * .085
-        cyl(M, (1 - dx, 1 - dy, z), (1 + dx, 1 + dy, z), .065, WOOD_D, 14)
-        for sg in (-1, 1):
-            e = Vector((1 + sg * dx, 1 + sg * dy, z))
-            dvec = Vector((dx, dy, 0)).normalized() * sg
-            cyl(M, e - dvec * .004, e + dvec * .01, .058, "#d8b07a", 14, bev=.004)
-        cyl(M, (1 - dx * .3, 1 - dy * .3, z + .06), (1 + dx * .3, 1 + dy * .3, z + .06), .03, "#2a1a12", 10)   # charred top
+    """A camp hearth: scorched earth, a ring of chunky fieldstones sooted on the inside, a bed of ash and
+    glowing coals, a teepee of split logs charred at the tips, and a few spare logs by the ring."""
+    M = Model(); rr = random.Random(21); C = Vector((1, 1, 0))
+    # scorched ground and the ash bed (irregular edges)
+    for rad, z, col in ((.86, .004, "#3e3026"), (.5, .016, "#6e6862")):
+        bm = bmesh.new(); ring = []
+        for k in range(36):
+            a = math.tau * k / 36; r2 = rad * (1 + .1 * (vnoise(math.cos(a) * 2 + 4, math.sin(a) * 2) - .5))
+            ring.append(bm.verts.new((1 + math.cos(a) * r2, 1 + math.sin(a) * r2, z)))
+        c0 = bm.verts.new((1, 1, z + .012))
+        for k in range(36): bm.faces.new((c0, ring[k], ring[(k + 1) % 36]))
+        M.add_bm(bm, col, smooth=False, colorfn=(lambda c, n: "#5a5650" if vnoise(c.x * 9, c.y * 9) > .6 else "#7a746c") if z > .01 else None)
+    # glowing coals and charcoal lumps on the ash
+    for k in range(16):
+        a = rr.random() * math.tau; d = rr.random() ** .7 * .3; s2 = rr.uniform(.035, .07)
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1)
+        bmesh.ops.transform(bm, matrix=Matrix.Translation((1 + math.cos(a) * d, 1 + math.sin(a) * d, .03)) @ Matrix.Diagonal((s2 * 1.3, s2, s2 * .6, 1)), verts=bm.verts)
+        if k % 3: M.add_bm(bm, ["#ff5a10", "#ff8a20", "#e8400a"][k % 3], glow=True, smooth=False)
+        else: M.add_bm(bm, "#1e1612", smooth=False)
+    # the stone ring: chunky, flat-topped stones, sooty where they face the fire
+    for i in range(13):
+        a = math.tau * i / 13 + rr.uniform(-.06, .06); rad = .64 + rr.uniform(-.03, .03); s0 = rr.uniform(.11, .15)
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)
+        ox = rr.random() * 9
+        for v in bm.verts:
+            p0 = v.co.normalized(); v.co = p0 * (.82 + .32 * vnoise(p0.x * 1.8 + ox, p0.y * 1.8 + p0.z))
+            if v.co.z > .45: v.co.z = .45 + (v.co.z - .45) * .3
+        bmesh.ops.transform(bm, matrix=Matrix.Translation((1 + math.cos(a) * rad, 1 + math.sin(a) * rad, s0 * .45)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Diagonal((s0 * .95, s0 * 1.35, s0 * .95, 1)), verts=bm.verts)
+        def soot(c, n, a=a):
+            inward = -(n.x * math.cos(a) + n.y * math.sin(a))
+            if inward > .35 and c.z < .14: return "#3a3632" if inward > .7 else "#5a5650"
+            if n.z > .6 and vnoise(c.x * 8, c.y * 8) > .7: return "#7a8a4a"
+            return STONE[int(vnoise(c.x * 6 + 2, c.y * 6 + c.z * 4) * 4) % 4]
+        M.add_bm(bm, STONE[i % 4], colorfn=soot)
+    # a teepee of split logs leaning together, charred black (with glowing cracks) towards the top
+    n = 6
+    for k in range(n):
+        a = math.tau * k / n + .3; foot = Vector((1 + math.cos(a) * .36, 1 + math.sin(a) * .36, .04)); top = Vector((1 + math.cos(a) * .05, 1 + math.sin(a) * .05, .5 + (k % 2) * .05))
+        mid = foot.lerp(top, .55)
+        log(M, tuple(foot), tuple(mid), .045, LOG if k % 2 else LOG_D, segs=8, step=.1)
+        cyl(M, tuple(mid), tuple(top), .042, "#1e1612", 8, r2=.03)
+        for q in range(3):   # a few glowing cracks in the char
+            c = mid.lerp(top, .15 + q * .22); side = Vector((math.cos(a + 1.6 + q * 2.1), math.sin(a + 1.6 + q * 2.1), 0)) * .036
+            ell(M, tuple(c + side), (.018, .018, .012), ["#ff6a1a", "#ffa040", "#e84a10"][q], 8, 5, glow=True)
+    # spare firewood stacked by the ring
+    for k, (x, y, z) in enumerate(((1.62, .3, .06), (1.62, .44, .06), (1.62, .37, .17))):
+        log(M, (x - .3, y, z), (x + .3, y, z), .06, LOG if k % 2 else LOG_D, segs=8, step=.12)
     return M
 
 def log_seat():
