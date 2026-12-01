@@ -620,10 +620,11 @@ WORK = {
         # one-tile farm plots, placed instantly; plots that touch form a patch growing the same crop
         "farm_plot": {"name": "Farm plot", "cost": {"timber": 5}, "cp": 0, "days": 0, "beds": 0, "size": [1, 1], "field": True, "instant": True, "cat": "farming"},
         # where research happens (FingerRaised app); built by builders
-        "crafting_table": {"name": "Crafting table", "cost": {"timber": 75}, "cp": 10, "days": 1, "beds": 0, "size": [2, 1], "cat": "crafting"},
+        "crafting_table": {"name": "Crafting table", "cost": {"timber": 75}, "cp": 10, "days": 1, "beds": 0, "size": [2, 1], "cat": "crafting", "hidden": True},   # old saves; research moved to the faith buildings
         # crafted, not built: ready after one time skip (one sleep), no builders needed. Cooks work here.
         "cooking_station": {"name": "Cooking station", "cost": {"timber": 20}, "cp": 6, "days": 1, "beds": 0, "size": [2, 1], "cat": "crafting"},
-        # where the injured are brought back and tended by a doctor (or you); needs Basic healthcare
+        # (faith buildings are added below: where research happens)
+    # where the injured are brought back and tended by a doctor (or you); needs Basic healthcare
         "hospital_tent": {"name": "Hospital tent", "cost": {"timber": 200, "cloth": 50}, "cp": 25, "days": 3, "beds": 0, "size": [3, 3], "cat": "health", "research": "healthcare", "cots": 3},
         "farm_field": {"name": "Farm field", "cost": {"timber": 10}, "cp": 10, "days": 1, "beds": 0, "size": [6, 4], "field": True, "hidden": True},   # old saves only
     },
@@ -673,7 +674,108 @@ def hospital_tent():
     p += [box([2.7, .35, 2.7], [.36, .7, .36], "#d8d0c0"), box([2.7, .72, 2.7], [.2, .04, .2], "#d8322e")]
     return p
 
+
+# ------------------------------------------------------------ faith buildings (single room; research happens here)
+# 4 x 6 tiles, door at the front (+z). Which one you can build depends on your character's ideology.
+def _door_arch(p, x, z, w, h, col="#5a3418"):
+    p += [box([x, h / 2, z], [w, h, .06], col), ell([x, h, z], [w / 2, w / 2.4, .03], col), box([x, h * .5, z + .035], [.03, h * .9, .01], "#3a2010"), ell([x + w * .25, h * .5, z + .04], [.03, .03, .02], "#e6b52c")]
+def _windows(p, xs, zs, y, col, h=.6):
+    for x in xs:
+        for z in zs:
+            p += [box([x, y, z], [.06, h, .36], col, e=1), ell([x, y + h / 2, z], [.03, .18, .18], col, e=1)]
+def church():
+    W, D, H = 4, 6, 2.2; p = [box([W / 2, .06, D / 2 + .2], [W + .3, .12, D + .6], "#9a948a")]
+    p += [box([W / 2, H / 2, D / 2], [W - .4, H, D - .6], "#ece6da"), box([W / 2, .12, D / 2], [W - .3, .24, D - .5], "#b8b0a2")]
+    for sg in (-1, 1):
+        p.append(box([W / 2 + sg * .95, H + .62, D / 2], [2.3, .1, D - .2], "#7a4a34", rot=[0, 0, sg * -32]))
+    p += [box([W / 2, H + .32, .32], [1.4, .7, .05], "#ece6da"), box([W / 2, H + .32, D - .32], [1.4, .7, .05], "#ece6da")]
+    p += [box([W / 2, (1.45 + H + 1.1) / 2, .35], [.5, H + 1.1 - 1.45, .5], "#e2dccf"), box([W / 2, 1.42, .3], [.62, .08, .62], "#c8c0b2"), cone([W / 2, H + 1.1, .35], .42, 1.1, "#5a6a7a"), box([W / 2, H + 2.4, .35], [.05, .4, .05], "#e6b52c"), box([W / 2, H + 2.47, .35], [.22, .05, .05], "#e6b52c")]
+    p += [ell([W / 2, H + .55, .09], [.13, .13, .02], "#5a6a7a")]
+    _door_arch(p, W / 2, .27, .6, 1.0)
+    _windows(p, [.18, W - .18], [1.6, 2.8, 4.0, 5.2], 1.25, "#7ab0e8")
+    p += [box([W / 2, .1, -.05], [1.2, .2, .4], "#a8a298")]
+    return p
+def mosque():
+    W, D, H = 4, 6, 2.0; p = [box([W / 2, .06, D / 2 + .2], [W + .3, .12, D + .6], "#c8b898")]
+    p += [box([W / 2, H / 2, D / 2], [W - .4, H, D - .6], "#f2ead8"), box([W / 2, H + .06, D / 2], [W - .2, .12, D - .4], "#d8cbb0")]
+    for x in (.35, W - .35):
+        for z in (.45, D - .45):
+            p += [ell([x, H + .14, z], [.12, .1, .12], "#2a8a6a")]
+    p += [rod([W / 2, H, D / 2], [W / 2, H + .4, D / 2], .95, "#f2ead8"), ell([W / 2, H + .45, D / 2], [1.05, .95, 1.05], "#2a8a6a"), rod([W / 2, H + 1.38, D / 2], [W / 2, H + 1.6, D / 2], .03, "#e6b52c"), ell([W / 2, H + 1.66, D / 2], [.08, .1, .02], "#e6b52c")]
+    mx, mz = W - .15, .15
+    p += [rod([mx, 0, mz], [mx, 3.6, mz], .2, "#f2ead8"), rod([mx, 2.6, mz], [mx, 2.7, mz], .27, "#d8cbb0"), ell([mx, 3.65, mz], [.22, .3, .22], "#2a8a6a"), rod([mx, 3.9, mz], [mx, 4.1, mz], .02, "#e6b52c")]
+    _door_arch(p, W / 2, .27, .7, 1.15, "#2a5a4a")
+    _windows(p, [.18, W - .18], [1.5, 2.7, 3.9, 5.1], 1.15, "#8ad8c0")
+    p += [box([W / 2, .1, -.05], [1.3, .2, .4], "#b8a888")]
+    return p
+def gurdwara():
+    W, D, H = 4, 6, 2.0; p = [box([W / 2, .06, D / 2 + .2], [W + .3, .12, D + .6], "#d8d0c0")]
+    p += [box([W / 2, H / 2, D / 2], [W - .4, H, D - .6], "#fbf6ec"), box([W / 2, H + .07, D / 2], [W - .2, .14, D - .4], "#e8dcc4")]
+    p += [rod([W / 2, H, D / 2], [W / 2, H + .3, D / 2], .85, "#fbf6ec"), ell([W / 2, H + .38, D / 2], [.9, .9, .9], "#f2c23a")]
+    for k in range(8):   # lotus petals round the base of the dome
+        import math
+        a = k / 8 * 6.283
+        p.append(ell([W / 2 + math.cos(a) * .82, H + .35, D / 2 + math.sin(a) * .82], [.16, .1, .16], "#e8b030"))
+    p += [cone([W / 2, H + 1.2, D / 2], .14, .4, "#f2c23a")]
+    for x in (.3, W - .3):   # little domed kiosks on the corners
+        for z in (.4, D - .4):
+            p += [rod([x, H, z], [x, H + .35, z], .16, "#fbf6ec"), ell([x, H + .4, z], [.18, .16, .18], "#f2c23a"), cone([x, H + .52, z], .04, .12, "#f2c23a")]
+    p += [rod([-.4, 0, -.1], [-.4, 4.4, -.1], .045, "#d8a020"), box([-.4, .3, -.1], [.3, .6, .3], "#fbf6ec"), cone([-.4, 4.38, -.1], .07, .18, "#d8a020")]
+    p += [box([-.4 + .45, 3.95, -.1], [.9, .55, .02], "#f28a1a")]   # the saffron flag (Nishan Sahib)
+    _door_arch(p, W / 2, .27, .7, 1.1, "#7a4a1a")
+    _windows(p, [.18, W - .18], [1.5, 2.7, 3.9, 5.1], 1.1, "#ffd98a")
+    p += [box([W / 2, .1, -.05], [1.3, .2, .4], "#c8c0b0")]
+    return p
+def community_centre():
+    W, D, H = 4, 6, 1.9; p = [box([W / 2, .06, D / 2 + .2], [W + .3, .12, D + .6], "#9a948a")]
+    for i in range(10):   # log walls, like the cabin
+        y = .1 + i * .19
+        for z in (.32, D - .32):
+            p.append(rod([.2, y, z], [W - .2, y, z], .1, "#8b5a2b" if i % 2 else "#6a4220"))
+        for x in (.22, W - .22):
+            p.append(rod([x, y, .3], [x, y, D - .3], .1, "#8b5a2b" if i % 2 else "#6a4220"))
+    for sg in (-1, 1):
+        p.append(box([W / 2 + sg * .98, H + .55, D / 2], [2.35, .1, D + .1], "#4a6a8a", rot=[0, 0, sg * -28]))
+    p += [box([W / 2, H + .3, .3], [1.5, .6, .06], "#8b5a2b"), box([W / 2, H + .3, D - .3], [1.5, .6, .06], "#8b5a2b")]
+    p += [box([W / 2, 1.55, .22], [1.6, .32, .04], "#f2e6c8"), box([W / 2, 1.55, .2], [1.7, .38, .02], "#6a4220")]   # the sign
+    _door_arch(p, W / 2, .27, .7, 1.05, "#3a6a9a")
+    for x in (.8, W - .8):
+        p.append(box([x, .95, .25], [.6, .5, .04], "#ffd98a", e=1))
+    _windows(p, [.16, W - .16], [1.6, 3.0, 4.4], 1.0, "#ffd98a", h=.5)
+    p += [box([W / 2, .1, -.05], [1.2, .2, .4], "#a8a298"), rod([W + .3, 0, .2], [W + .3, 2.8, .2], .03, "#c0c8d0"), box([W + .62, 2.55, .2], [.6, .38, .02], "#34c759")]
+    return p
+def _trim(p, W, D, H, col, pill):
+    """Corner pillars and a cornice: a bit of detail on plain walls."""
+    for x in (.2, W - .2):
+        for z in (.3, D - .3):
+            p.append(box([x, H / 2, z], [.22, H, .22], pill))
+    p += [box([W / 2, H - .04, .3], [W - .3, .1, .08], col), box([W / 2, H - .04, D - .3], [W - .3, .1, .08], col),
+          box([.2, H - .04, D / 2], [.08, .1, D - .5], col), box([W - .2, H - .04, D / 2], [.08, .1, D - .5], col),
+          box([W / 2, .3, D - .3], [W - .3, .06, .06], col), box([W / 2, .3, .3], [W - .3, .06, .06], col)]
+def front_south(make):
+    """The models above are drawn with the door at z = 0; the cabin's door faces +z, so flip them front to back."""
+    def f():
+        out = []
+        for q in make():
+            q = dict(q)
+            if q["t"] in ("box", "ell", "cone"):
+                q["c"] = [q["c"][0], q["c"][1], round(6 - q["c"][2], 3)]
+            else:
+                q["a"] = [q["a"][0], q["a"][1], round(6 - q["a"][2], 3)]; q["b"] = [q["b"][0], q["b"][1], round(6 - q["b"][2], 3)]
+            out.append(q)
+        return out
+    return f
+_m0, _g0 = mosque, gurdwara
+def mosque():
+    p = _m0(); _trim(p, 4, 6, 2.0, "#2a8a6a", "#e8dcc4"); return p
+def gurdwara():
+    p = _g0(); _trim(p, 4, 6, 2.0, "#f2c23a", "#f2ead8"); return p
+church, mosque, gurdwara, community_centre = front_south(church), front_south(mosque), front_south(gurdwara), front_south(community_centre)
+FAITH = {"church": ("Church", church, "trait_christian"), "mosque": ("Mosque", mosque, "trait_muslim"),
+         "gurdwara": ("Gurdwara", gurdwara, "trait_sikh"), "community_centre": ("Community centre", community_centre, "trait_atheist")}
+
 BLUEPRINTS = {
+    **{k: {"name": v[0], "tab": "buildings", "size": [4, 6], "where": "outside", "project": True, "parts": v[1]()} for k, v in FAITH.items()},
     "hospital_tent": {"name": "Hospital tent", "tab": "buildings", "size": [3, 3], "where": "outside", "project": True, "parts": hospital_tent()},
     "farm_plot": {"name": "Farm plot", "tab": "buildings", "size": [1, 1], "where": "outside", "project": True, "floor_like": True, "parts": farm_plot()},
     "crafting_table": {"name": "Crafting table", "tab": "buildings", "size": [2, 1], "where": "outside", "project": True, "parts": crafting_table()},
@@ -695,6 +797,23 @@ COMBAT = {
     "steal": .25,                                             # food the infected eat if they're left at the gate overnight
 }
 
+# faith buildings: one per settlement, the kind follows your character (Christian: church, Muslim: mosque,
+# Sikh: gurdwara, anyone else: community centre). Research happens there. Finishing one brings a newcomer of that faith.
+for k, (nm, _, trait) in FAITH.items():
+    WORK["projects"][k] = {"name": nm, "cost": {"timber": 1000}, "cp": 60, "days": 6, "beds": 0, "size": [4, 6], "cat": "community", "faith": trait}
+WORK["build_cats"].insert(3, ["community", "Community"])
+WORK["faith_names"] = {
+    "trait_christian": {"male": ["John", "Peter", "Thomas", "Luke", "Matthew"], "female": ["Grace", "Mary", "Ruth", "Hannah", "Clare"]},
+    "trait_muslim": {"male": ["Amir", "Yusuf", "Omar", "Bilal", "Karim"], "female": ["Noor", "Aisha", "Layla", "Samira", "Yasmin"]},
+    "trait_sikh": {"male": ["Harpreet", "Gurpreet", "Manjit", "Jaspal", "Arjan"], "female": ["Simran", "Jaspreet", "Amrit", "Navneet", "Kiran"]},
+    "trait_atheist": {"male": ["Sam", "Kai", "Ellis", "Jordan", "Max"], "female": ["Alex", "Robin", "Jo", "Frankie", "Wren"]},
+}
+WORK["faith_greetings"] = {
+    "trait_christian": ["Peace be with you, friends.", "I saw the church spire from the road and couldn't walk past it.", "It's a lovely place you've made here. Could I join you?"],
+    "trait_muslim": ["As-salamu alaykum.", "I heard there was a mosque out here in the woods and I had to see it for myself.", "You've built something good. Would you let me stay?"],
+    "trait_sikh": ["Sat Sri Akal!", "A gurdwara, out here? I followed the flag all the way from the river.", "It's a beautiful place. May I join your settlement?"],
+    "trait_atheist": ["Hello there.", "I saw the lights of your community centre and thought, finally, some actual people.", "Nice place you've got. Any room for one more?"],
+}
 WORK["crops"]["cloth"] = {"name": "Cotton", "days": 3, "yield": [3, 5], "colors": ["#4a8a3a", "#f8f6f0"]}
 
 out = {

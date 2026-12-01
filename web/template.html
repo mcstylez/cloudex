@@ -2857,7 +2857,7 @@ const gameSeconds = () => (Game.state.playTime || 0) + (performance.now() - Game
 const gameDay = () => Clock.day();
 const Visitors = {
   st() { const s = Game.state; if (!s.visitors) s.visitors = { next: gameDay() + 1, current: null, seen: [] }; return s.visitors; },
-  line(kind, p) { const D = VIS.dialogue[kind] || {}; for (const t of p.traits) if (D[t]) return D[t]; return D.default || ""; },
+  line(kind, p) { if (kind === "greet" && p.greet) return p.greet; const D = VIS.dialogue[kind] || {}; for (const t of p.traits) if (D[t]) return D[t]; return D.default || ""; },
   // everyone (field character or preset) visits once per save, tracked by uid in S.seen
   fieldVisitor(d) { const tn = (d.traits || []).map(t => t && Traits.def(t) && Traits.def(t).name).filter(Boolean).map(n => n.toLowerCase()), nm = d.name || "A stranger";
     return { id: null, uid: d.uid, name: nm, traits: (d.traits || []).filter(Boolean), character: d,
@@ -2877,11 +2877,14 @@ const Visitors = {
     spawnVisitorNPC(); toast("Someone is at the gate!"); return true;
   },
   preset() { const c = Visitors.st().current; if (!c) return null;
+    if (c.gen) { const g = c.gen, lines = WK.faith_greetings[c.faith] || []; return { id: null, uid: g.uid, name: g.name, traits: g.traits.filter(Boolean), character: g, gen: true, greet: lines.join(" "),
+      bio: "Came to the gate the day your " + WK.projects[Faith.kind()].name.toLowerCase() + " was finished.", carries: "A small bag and a big smile" }; }
     if (c.id) { const p = VIS.presets.find(p => p.id === c.id); return p && { ...p, uid: p.character.uid }; }
     const e = library()[c.uid]; return e ? Visitors.fieldVisitor(validate(e.data)) : null; },
-  tick() { const S = Visitors.st(); if (!S.current && gameDay() >= S.next) { Visitors.arrive(); S.next = gameDay() + VIS.visit_every_days[0] + Math.floor(Math.random() * (VIS.visit_every_days[1] - VIS.visit_every_days[0] + 1)); } },
+  tick() { const S = Visitors.st(); if (!S.current && (S.faithQueue || []).length) { Faith.tryArrive(); return; } if (!S.current && gameDay() >= S.next) { Visitors.arrive(); S.next = gameDay() + VIS.visit_every_days[0] + Math.floor(Math.random() * (VIS.visit_every_days[1] - VIS.visit_every_days[0] + 1)); } },
   accept() {
     const p = Visitors.preset(), S = Visitors.st(); if (!p) return;
+    if (p.gen) { const lib = library(); lib[p.uid] = { data: validate(p.character), thumb: "", visitor: "faith" }; store.set("cc_library", lib); Pool.setOnField(p.uid, false); }   // a settler, not one of your field characters
     if (p.id) { const lib = library(); if (!lib[p.character.uid]) { lib[p.character.uid] = { data: validate(p.character), thumb: "", visitor: p.id }; store.set("cc_library", lib); } }
     Settlement.join(p.character.uid, "Settler", p.name + " was let in at the gate.");
     const r = Settlement.find(p.character.uid); r.infected = S.current.infected; Homes.autoAssign(r);
@@ -3155,7 +3158,7 @@ const Work = {
     if (builders.length) { const site = W.sites.find(st => !st.done && !Work.P(st).skips && !Work.P(st).craft), who = list(builders.map(nm));
       if (!site) lines.push(who + (builders.length > 1 ? " had" : " had") + " nothing to build. Start a project in the Work app.");
       else { const P = Work.P(site); site.cp = Math.max(0, Math.round(site.cp - builders.reduce((a2, q) => a2 + Work.mult(q) * Work.luck(q), 0) * WK.creation_per_builder_day));
-        if (site.cp <= 0) { site.done = true; lines.push(who + " finished " + site.name.toLowerCase() + "!" + (P.beds ? " It has " + P.beds + " beds." : site.kind === "crafting_table" ? " Research can start." : "")); Homes.refresh(); }
+        if (site.cp <= 0) { site.done = true; lines.push(who + " finished " + site.name.toLowerCase() + "!" + (P.beds ? " It has " + P.beds + " beds." : Research.tables().includes(site) ? " Research can start." : "")); Homes.refresh(); if (P.faith) Faith.done(site); }
         else lines.push(who + " worked on " + site.name.toLowerCase() + ": " + site.cp + " creation points left."); } }
     for (const r of sv.filter(q => q.job === "cook")) {
       const B = WK.bills[r.bill || "meat"], out = RES[B.makes];
@@ -3174,7 +3177,7 @@ const Work = {
       if (Math.random() < .06) Health.injure(r, 2, "a rock fell on them while mining", lines); }
     const rs = sv.filter(q => q.job === "research");
     if (rs.length) { const who = list(rs.map(nm));
-      if (!Research.tables().length) lines.push(who + " studied at home, but research needs a crafting table.");
+      if (!Research.tables().length) lines.push(who + " studied at home, but research needs a " + Research.place() + ".");
       else if (!Research.st().current) lines.push(who + " had no research project. Pick one in the FingerRaised app.");
       else { const pts = Math.round(rs.reduce((a2, q) => a2 + Work.mult(q) * Work.luck(q), 0) * 100) / 100, n = Research.node(Research.st().current); lines.push(who + " researched " + n.name.toLowerCase() + ": -" + pts + " RP, " + Math.max(0, Math.round((n.cost - (Research.st().pts[n.id] || 0) - pts) * 100) / 100) + " left."); Research.add(pts, lines); } }
     Social.endOfDay(lines); Health.heal(lines);
@@ -3218,7 +3221,7 @@ const Work = {
       return { x: (st.x + lx) * TILE, z: (st.z + 1.42) * TILE, face: Math.PI, anim: bread ? "knead" : r.bill === "stew" ? "stir" : "roast", label: bread ? "Baking bread" : r.bill === "stew" ? "Making stew" : "Cooking meat", station: st };
     }
     if (job === "research") {
-      const tb = Research.tables(); if (tb.length) { const t2 = tb[idx % tb.length], spots = [[.6, 1.42], [1.4, 1.42]], sp = spots[Math.floor(idx / tb.length) % 2];
+      const tb = Research.tables(); if (tb.length) { const t2 = tb[idx % tb.length], [tw, td] = Work.P(t2).size, spots = [[tw / 2 - .7, td + .45], [tw / 2 + .7, td + .45]], sp = spots[Math.floor(idx / tb.length) % 2];
         return { x: (t2.x + sp[0]) * TILE, z: (t2.z + sp[1]) * TILE, face: Math.PI, anim: "tinker", label: "Researching " + Research.label(), table: t2 }; }
       const home = r.home || "cabin"; if (home === "none") return { idle: "No home to study in" };
       return { hidden: true, label: home === "cabin" ? "Researching in the cabin" : "Researching at home", inCabin: home === "cabin" };
@@ -3755,7 +3758,7 @@ const Mini = {
       if (!inside) continue;
       if (PJ.field && st.done) return { kind: "farm", label: "FARM", field: Work.fields().find(fd => fd.plots.includes(st)) };
       if (st.kind === "cooking_station" && st.done) return { kind: "cook", label: "COOK", station: st };
-      if (st.kind === "crafting_table" && st.done) return { kind: "research", label: "RESEARCH", table: st };
+      if (st.done && Research.tables().includes(st)) return { kind: "research", label: "RESEARCH", table: st };
       if (st.kind === "hospital_tent" && st.done) return { kind: "tend", label: "TEND", tent: st };
       if (PJ.craft) return { kind: "craft", label: "CRAFT", site: st, obj: st.obj };
       if (!st.done && !PJ.skips) return { kind: "build", label: "BUILD", site: st, cx, cz }; }
@@ -3791,7 +3794,7 @@ const Mini = {
     if (t.kind === "mine") { const rp = Rocks.pos(t.rock), a = Math.atan2(P.x - rp.x, P.z - rp.z); return { x: rp.x + Math.sin(a) * .85 * TILE, z: rp.z + Math.cos(a) * .85 * TILE, face: a + Math.PI, anim: "mine", rock: t.rock }; }
     if (t.kind === "tend") { const w = Health.patients().filter(q => q.uid !== Game.state.player).sort((a, b) => b.injury - a.injury)[0], c = w && Health.cot(w); t.patient = w;
       return c ? { x: c.x + .5 * TILE, z: c.z + .3 * TILE, face: -Math.PI / 2, anim: "tend" } : { x: (t.tent.x + 1.5) * TILE, z: (t.tent.z + 2.6) * TILE, face: Math.PI, anim: "tend" }; }
-    if (t.kind === "research") return { x: (t.table.x + 1) * TILE, z: (t.table.z + 1.42) * TILE, face: Math.PI, anim: "tinker", table: t.table };
+    if (t.kind === "research") return { x: (t.table.x + Work.P(t.table).size[0] / 2) * TILE, z: (t.table.z + Work.P(t.table).size[1] + .45) * TILE, face: Math.PI, anim: "tinker", table: t.table };
     if (t.kind === "craft") { const def = HS.objects[t.obj.id], [w, d] = objSize(t.obj.id, t.obj.rot); return { x: (t.obj.x + w / 2) * TILE, z: (t.obj.z + d + .55) * TILE, face: Math.PI, anim: "hammer" }; }
     const bread = t.bill === "bread", st = t.station; return { x: (st.x + (bread ? .45 : 1.45)) * TILE, z: (st.z + 1.42) * TILE, face: Math.PI, anim: bread ? "knead" : t.bill === "stew" ? "stir" : "roast", station: st };
   },
@@ -3855,7 +3858,7 @@ const Mini = {
     if (t.kind === "build" || t.kind === "craft") {   // every good beat takes creation points off; at 0 it's done
       const site = t.site, P2 = Work.P(site), add = Math.round(M.score); if (add > 0) { site.cp = Math.max(0, site.cp - add); if (t.kind === "build") site.playerPhase = day + "/" + ph;
         if (site.cp <= 0) { if (P2.craft) { Game.state.placed.outside.push({ ...site.obj }); Work.st().sites = Work.st().sites.filter(q => q !== site); rebuildObjects("outside"); msg = P2.name + " made!"; Settlement.get().log.push({ day, text: "You made a " + P2.name.toLowerCase() + "." }); }
-          else { site.done = true; Homes.refresh(); msg = site.name + " is finished!"; Settlement.get().log.push({ day, text: "You finished " + site.name.toLowerCase() + "." }); } }
+          else { site.done = true; Homes.refresh(); if (P2.faith) Faith.done(site); msg = site.name + " is finished!"; Settlement.get().log.push({ day, text: "You finished " + site.name.toLowerCase() + "." }); } }
         else msg = "-" + add + " creation points \u00B7 " + site.cp + " left"; Work.refreshWorld(); }
       else msg = "Missed every beat. Try again"; }
     if (t.kind === "mine") { if (M.hits > 0) { Game.state.minePhase = day + "/" + ph; const got = Rocks.chip(t.rock, M.hits); Work.refreshWorld(); msg = "+" + got * 3 + " stone" + (Rocks.left(t.rock) <= 0 ? ". The rock's gone!" : ""); } else msg = "You barely scratched it. Try again"; }
@@ -3874,7 +3877,7 @@ window.Mini = Mini;
 
 // ======================================================================
 // Research. Pick a project in the FingerRaised app; settlers with the
-// Research job work on it at a crafting table (75 timber, built by
+// Research job work on it at your faith building (church, mosque, gurdwara or community centre), built by
 // builders), and you can put in time yourself there (RESEARCH, a timing
 // minigame). The tree starts with Rudimentary crafting. Projects unlock
 // misc buildings, paths and bonuses. Data: HS.work.research.
@@ -3885,7 +3888,8 @@ const Research = {
   node(id) { return RT.find(n => n.id === id); },
   has(id) { return !!(Game.state && Game.state.research && Game.state.research.done.includes(id)); },
   open(id) { const n = Research.node(id); return n && !Research.has(id) && n.req.every(Research.has); },
-  tables() { return Work.st().sites.filter(st => st.kind === "crafting_table" && st.done); },
+  tables() { return Work.st().sites.filter(st => st.done && (st.kind === "crafting_table" || (WK.projects[st.kind] && WK.projects[st.kind].faith))); },
+  place() { return WK.projects[Faith.kind()].name.toLowerCase(); },
   pick(id) { if (!Research.open(id)) return false; Research.st().current = id; return true; },
   add(pts, lines) {
     const R = Research.st(), id = R.current; if (!id || pts <= 0) return;
@@ -3942,6 +3946,32 @@ const Health = {
   worst() { return Health.patients().sort((a, b) => b.injury - a.injury)[0]; },
 };
 window.Health = Health;
+
+// ======================================================================
+// Faith buildings: a church, mosque, gurdwara or community centre (1000
+// timber, one room). Which one your settlement builds depends on your
+// character: Christian, Muslim or Sikh, otherwise a community centre.
+// Research happens there. The day one is finished, someone of that faith
+// (or an atheist, for the community centre) turns up at the gate asking
+// to join. Data: HS.work.projects (faith), HS.work.faith_greetings.
+// ======================================================================
+const Faith = {
+  kinds() { return Object.entries(WK.projects).filter(([, P]) => P.faith).map(([k]) => k); },
+  // the building that matches the player's character
+  kind() { const tr = ((library()[Game.state.player] || {}).data || {}).traits || [];
+    return Faith.kinds().find(k => WK.projects[k].faith !== "trait_atheist" && tr.includes(WK.projects[k].faith)) || "community_centre"; },
+  built() { return Work.st().sites.filter(st => WK.projects[st.kind] && WK.projects[st.kind].faith && st.done); },
+  // a newcomer of that faith comes to the gate (or waits until the gate is free)
+  done(site) {
+    const trait = WK.projects[site.kind].faith, c = randomCharacter(), others = DB.traits.items.filter(t => t.category !== "ideology" && t.category !== "sexuality" && t.id !== "trait_married").map(t => t.id);
+    c.uid = "faith_" + uid(); c.name = pick(((WK.faith_names || {})[trait] || SPOUSE_NAMES)[c.gender === "female" ? "female" : "male"]);
+    const tr = [trait]; while (tr.length < 3) { const t = pick(others); if (!tr.includes(t) && !tr.some(x => Traits.clash(x, t))) tr.push(t); } c.traits = tr.concat([""]);
+    Visitors.st().faithQueue = (Visitors.st().faithQueue || []).concat([{ gen: validate(c), trait }]); Faith.tryArrive();
+  },
+  tryArrive() { const S = Visitors.st(); if (S.current || !(S.faithQueue || []).length) return; const f = S.faithQueue.shift();
+    S.current = { uid: f.gen.uid, id: null, gen: f.gen, faith: f.trait, infected: false, asked: false, seen: false }; spawnVisitorNPC(); toast("Someone is at the gate!"); },
+};
+window.Faith = Faith;
 
 // ======================================================================
 // Infected raids. On days 1 and 3, then every 2-4 days, infected tumour
@@ -4394,7 +4424,7 @@ function fillBuildBar() {
     t.onclick = () => { B.hover = tl; if (tl.locked) { toast(tl.info); return; } if (!tl.can) { toast("Not enough materials"); return; } tl.go(); };
     grid.append(t); }
   if (!tiles.length) grid.append(el("span", "bmsg", B.cat === "storage" ? "Storage is empty." : "Nothing here yet."));
-  const info = el("div", "binfo", B.tool ? WK.paths[B.tool].name + ": tap tiles to dig, tap a path to grass it over" : "Drag to move the camera \u00B7 pinch or scroll to zoom \u00B7 tap something placed to move it");
+  const info = el("div", "binfo", B.tool === "farm" ? "Farm plots: tap tiles to dig plots (5 timber each), tap a plot again to clear it" : B.tool ? WK.paths[B.tool].name + ": tap tiles to dig, tap a path to grass it over" : "Drag to move the camera \u00B7 pinch or scroll to zoom \u00B7 tap something placed to move it");
   bar.append(tabs, grid, info, btn("gold", "DONE", "Leave build mode", closeBuild));
 }
 function selectObj(n) {
@@ -4466,8 +4496,11 @@ const Paths = {
   ok(x, z) { if (x < 0 || z < 0 || x >= OUT.w || z >= OUT.d) return false; if (Paths.at(x, z)) return true;
     return !areaBlocked("outside").has(x + "," + z) && !Work.onField(x, z) && !reservedTiles("outside").some(r => r[0] === x && r[1] === z); },
   // queue a tile: a path where there's grass, grass where there's a path
-  toggle(x, z, type) { if (!Paths.ok(x, z)) { toast("Can't dig there"); return; } const i = Paths.queue.findIndex(q => q.x === x && q.z === z);
-    if (i >= 0) Paths.queue.splice(i, 1); else Paths.queue.push({ x, z, to: Paths.at(x, z) ? null : type }); Paths.marks(); },
+  plotAt(x, z) { return Work.st().sites.find(st => st.kind === "farm_plot" && st.x === x && st.z === z); },
+  // queue a tile. Paths: a path on grass, grass on a path. Farm: a plot on grass, grass on a plot.
+  toggle(x, z, type) { const i = Paths.queue.findIndex(q => q.x === x && q.z === z); if (i >= 0) { Paths.queue.splice(i, 1); Paths.marks(); return; }
+    if (type === "farm") { if (Paths.plotAt(x, z)) Paths.queue.push({ x, z, to: "unfarm" }); else if (Paths.at(x, z) || !Paths.ok(x, z)) { toast("Can't plant there"); return; } else Paths.queue.push({ x, z, to: "farm" }); Paths.marks(); return; }
+    if (!Paths.ok(x, z)) { toast("Can't dig there"); return; } Paths.queue.push({ x, z, to: Paths.at(x, z) ? null : type }); Paths.marks(); },
     pay(type) { const c = (WK.paths[type] || {}).cost; if (!c) return true; if (!Object.entries(c).every(([k, n]) => Work.stock(k) >= n)) return false; for (const [k, n] of Object.entries(c)) Work.add(k, -n); return true; },
   cancel() { Paths.queue = []; Paths.cur = null; Props.show(Game.player, null); Paths.marks(); },
   run(dt) {
@@ -4476,6 +4509,10 @@ const Paths = {
     const a = Math.atan2(P.x - cx, P.z - cz), tx = cx + Math.sin(a) * .75 * TILE, tz = cz + Math.cos(a) * .75 * TILE, d = Math.hypot(tx - P.x, tz - P.z);
     if (d > .08 && C.t === 0) { const st = Math.min(d, 3.2 * dt); P.x += (tx - P.x) / d * st; P.z += (tz - P.z) / d * st; P.dir = angTo(P.dir, Math.atan2(tx - P.x, tz - P.z), 1 - Math.exp(-dt * 14)); animatePlayer(P, dt, true); return true; }
     C.t += dt; P.dir = angTo(P.dir, Math.atan2(cx - P.x, cz - P.z), 1 - Math.exp(-dt * 12)); animatePlayer(P, dt, false); Anim.work(P, { anim: "dig" }, dt);
+    if (C.t > 1.9 && (C.to === "farm" || C.to === "unfarm")) { Paths.cur = null; Props.show(P, null);
+      if (C.to === "unfarm") { const pl = Paths.plotAt(C.x, C.z); if (pl) Work.st().sites = Work.st().sites.filter(q => q !== pl); Work.refreshWorld(); }
+      else if (!Paths.plotAt(C.x, C.z) && !Work.placeProject({ id: "farm_plot", x: C.x, z: C.z })) Paths.queue = [];   // out of timber: stop
+      Paths.marks(); return true; }
     if (C.t > 1.9) { if (C.to && !Paths.pay(C.to)) { toast("Not enough stone"); Paths.cur = null; Props.show(P, null); Paths.marks(); return false; } if (C.to) Paths.st()[C.x + "," + C.z] = C.to; else delete Paths.st()[C.x + "," + C.z]; Paths.cur = null; Props.show(P, null); Paths.render(); Paths.marks(); }
     return true;
   },
@@ -4490,7 +4527,8 @@ const Paths = {
   marks() {   // translucent squares on tiles waiting to be dug
     const A = Game.scenes.outside; if (!A) return; if (A.digMarks) A.digMarks.parent.remove(A.digMarks); A.digMarks = new THREE.Group(); A.scene.add(A.digMarks);
     for (const q of Paths.queue.concat(Paths.cur ? [Paths.cur] : [])) { const m = new THREE.Mesh(new THREE.PlaneGeometry(TILE * .92, TILE * .92), new THREE.MeshBasicMaterial({ color: q.to ? 0xc8945a : 0x5ee07a, transparent: true, opacity: .45, depthWrite: false }));
-      m.rotation.x = -Math.PI / 2; m.position.set((q.x + .5) * TILE, .04, (q.z + .5) * TILE); A.digMarks.add(m); }
+      if (q.to === "farm") m.material.color.set(0x8a5a32); if (q.to === "unfarm") m.material.color.set(0x5ee07a);
+      m.rotation.x = -Math.PI / 2; m.position.set((q.x + .5) * TILE, .14, (q.z + .5) * TILE); A.digMarks.add(m); }
   },
   speed() { const P = Game.player; return Game.where === "outside" && Paths.at(Math.floor(P.x / TILE), Math.floor(P.z / TILE)) ? WK.paths.speed : 1; },
 };
@@ -4504,7 +4542,10 @@ const TOOL_SVG = {
 };
 function buildTiles(cat) {
   const out = [], cost = c => Object.values(c)[0] || 0;
-  if (["homes", "farming", "crafting", "health"].includes(cat)) for (const [id, P] of Object.entries(WK.projects)) { if (P.cat !== cat || P.hidden) continue;
+  if (["homes", "farming", "crafting", "health", "community"].includes(cat)) for (const [id, P] of Object.entries(WK.projects)) { if (P.cat !== cat || P.hidden || (P.faith && id !== Faith.kind())) continue;
+    if (P.faith && Work.st().sites.some(st => st.kind === id)) continue;   // one per settlement
+    if (id === "farm_plot") { out.push({ id: "tool_farm", name: P.name, icon: objectThumb(id), costs: P.cost, can: Work.canAfford(id), tool: "farm", info: "Tap tiles to dig farm plots; tap a plot again to clear it",
+      go: () => { Game.build.tool = Game.build.tool === "farm" ? null : "farm"; fillBuildBar(); } }); continue; }
     const plock = P.research && !Research.has(P.research);
     out.push({ id, name: P.name, icon: objectThumb(id), costs: P.cost, locked: plock, can: !plock && Work.canAfford(id), info: plock ? "Needs research: " + Research.node(P.research).name : (P.instant ? "Placed at once" : P.cp + " creation points (builders)") + (P.beds ? " · " + P.beds + " beds" : ""),
       go: () => { const T = playerTile(), [w, d] = P.size; startGhost({ id, x: T[0] - Math.floor(w / 2), z: T[1] - d - 1, rot: 0, project: true }, null); } }); }
@@ -4756,7 +4797,7 @@ function drawResearch(pane) {
   const top = el("div", "igroup"), hd = el("div", "rshead");
   hd.append(el("b", null, cur ? cur.name : "Pick a project"), el("span", null, cur ? Research.left(cur.id) + " RP left" : "tap one below"));
   const bar = el("div", "ibar"), fill = el("i"); fill.style.width = cur ? Math.min(100, (R.pts[cur.id] || 0) / cur.cost * 100) + "%" : "0%"; bar.append(fill); hd.append(bar); top.append(hd);
-  if (!tables) top.append(el("div", "irow iempty", "Research happens at a crafting table (75 timber, Crafting in the build menu)."));
+  if (!tables) top.append(el("div", "irow iempty", "Research happens at your " + Research.place() + " (1000 timber, Community in the build menu)."));
   else top.append(el("div", "irow iempty", (who ? who + (who === 1 ? " settler researches" : " settlers research") : "Nobody has the Research job") + " · you can help at the table"));
   pane.append(top);
   // the tree: rows by depth, lines from each project to the ones it opens up
