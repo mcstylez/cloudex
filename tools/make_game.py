@@ -890,6 +890,9 @@ COMBAT = {
                 "damage": [[3, 70], [5, 40], [99, 22]], "pellets": 6, "spread": .1},
     "infected": {"hp": 100, "speed": .95, "damage": 12, "attack_every": 1.3, "reach": .85, "sight": 12},
     "steal": .25,                                             # food the infected eat if they're left at the gate overnight
+    # the gate: infected left at it pound it (hp a second each); untended it rots a little every day and falls down at 0.
+    # Builders tend it each day (for timber); you can REPAIR it (rhythm minigame). Once down it's back up at rebuild_at.
+    "gate": {"hp": 100, "pound": .5, "decay": 12, "tend": 30, "tend_cost": 5, "repair_cost": 8, "rebuild_at": 40},
 }
 
 # faith buildings: one per settlement, the kind follows your character (Christian: church, Muslim: mosque,

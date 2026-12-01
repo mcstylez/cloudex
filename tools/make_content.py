@@ -254,7 +254,7 @@ for m in mo["items"]:
         m.clear(); m.update({"id": "mouth_troll", "name": "Troll Grin", "type": "ops", "ops": troll_mouth_ops()})
 (defs / "mouths.json").write_text(json.dumps(mo, indent=1))
 acc = json.loads((defs / "accessories.json").read_text())
-acc["masks"] = {"default": "mask_none", "canvas": [64, 64], "note": "3D mask shells (MaskBuilder). Ops are in the shell UV space 64x64; eye holes are cut where the eyes are. main = mask colour.", "items": MASKS}
+acc["masks"] = {"default": "mask_none", "canvas": [64, 64], "note": "3D mask shells (MaskBuilder). Ops are in the shell UV space 64x64; eye holes are cut where the eyes are. main = mask colour.", "items": MASKS[:1]}   # masks were removed from the game; only "None" is left
 acc["wrinkles"] = {"default": "wrinkle_none", "canvas": [64, 64], "note": "Face canvas like tattoos; drawn in a darker shade of the skin.", "items": WRINKLES}
 acc["tattoos"] = {"default": "tattoo_none", "canvas": [64, 64], "note": "Face canvas 64x64 over face x -0.8..0.8, y 0.65..-0.95. Tinted with the chosen colour (main).", "items": TATTOOS}
 acc["markings"] = {"default": "mark_none", "canvas": [64, 64], "note": "Like tattoos; some use fixed colours.", "items": MARKS}

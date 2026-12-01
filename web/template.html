@@ -143,6 +143,10 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
   background: linear-gradient(rgba(255,255,255,.92), rgba(215,240,255,.85)); box-shadow: 0 3px 10px rgba(0,60,120,.3); }
 .gcombat { position: absolute; left: 0; top: 46px; display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px; border-radius: 19px; border: 1px solid #fff; background: linear-gradient(rgba(255,255,255,.92), rgba(215,240,255,.85)); box-shadow: 0 3px 10px rgba(0,60,120,.3); }
 .gcombat[hidden] { display: none !important; } .ghp { width: 90px; height: 10px; border-radius: 5px; background: #d8e4ee; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.25); }
+.ggate { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 16px; background: rgba(255,255,255,.72); border: 1px solid #fff; box-shadow: 0 2px 8px rgba(0,60,120,.22); backdrop-filter: blur(6px); }
+.ggate[hidden] { display: none !important; } .ggate .ghp { width: 70px; } .ggate .ghp i { background: linear-gradient(#ffe0a8, #c8945a 50%, #a87040 51%, #d8a46a); }
+.ggate.low .ghp i { background: linear-gradient(#ffb0b0, #ff4a4a 50%, #e03030 51%, #ff6a6a); } .ggate .ggx { display: none; } .ggate.down .ggx { display: block; } .ggate.down .ghp { display: none; }
+.ggate.hit { animation: gghit .18s linear infinite; } @keyframes gghit { 50% { transform: translateX(2px); } }
 .ghp i { display: block; height: 100%; background: linear-gradient(#ffb0be, #ff4a6a 50%, #e0304e 51%, #ff6a84); transition: width .2s; }
 .gshells { display: flex; gap: 3px; } .gshell { width: 7px; height: 16px; border-radius: 2px 2px 1px 1px; background: linear-gradient(90deg, #c0282e, #ff5a5a 50%, #c0282e); border-bottom: 4px solid #d8b04a; } .gshell.spent { opacity: .25; }
 .ghurt { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 50%, rgba(255,0,0,0) 40%, rgba(255,0,30,.55)); transition: opacity .1s; }
@@ -492,7 +496,8 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
   <canvas id="gameView" aria-label="Your cabin in the woods"></canvas>
   <div class="gtint" id="gtint"></div>
   <div class="ghud"><button class="gday" id="gDay" type="button" aria-label="Time of day"></button>
-    <div class="gcombat" id="gcombat" hidden><svg viewBox="0 0 16 16" width="18" height="18"><path d="M8 14s-6-3.6-6-7.6A3.2 3.2 0 0 1 8 4.6a3.2 3.2 0 0 1 6 1.8C14 10.4 8 14 8 14z" fill="#ff4a6a" stroke="#fff" stroke-width="1.2"/></svg><div class="ghp"><i id="ghpfill"></i></div><div class="gshells" id="gshells"></div></div><span class="gsp"></span>
+    <div class="gcombat" id="gcombat" hidden><svg viewBox="0 0 16 16" width="18" height="18"><path d="M8 14s-6-3.6-6-7.6A3.2 3.2 0 0 1 8 4.6a3.2 3.2 0 0 1 6 1.8C14 10.4 8 14 8 14z" fill="#ff4a6a" stroke="#fff" stroke-width="1.2"/></svg><div class="ghp"><i id="ghpfill"></i></div><div class="gshells" id="gshells"></div></div>
+    <div class="ggate" id="ggate" hidden title="Gate"><svg viewBox="0 0 20 20" width="20" height="20"><rect x="2" y="3" width="2.6" height="15" rx="1" fill="#8a5a32" stroke="#fff" stroke-width=".8"/><rect x="15.4" y="3" width="2.6" height="15" rx="1" fill="#8a5a32" stroke="#fff" stroke-width=".8"/><path d="M5 6h10v11H5z" fill="#c8945a" stroke="#fff" stroke-width=".8"/><path d="M7.5 6v11M10 6v11M12.5 6v11" stroke="#8a5a32" stroke-width=".8"/><path d="M5.5 15.5l9-8.5" stroke="#6a4224" stroke-width="1.4"/></svg><div class="ghp"><i id="ggatefill"></i></div><svg class="ggx" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" fill="#ff4a4a" stroke="#fff" stroke-width="1.2"/><path d="M5 5l6 6M11 5l-6 6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div><span class="gsp"></span>
     <button class="gbtn" id="gBuild" type="button" title="Build (hammer)" aria-label="Build"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M13.5 3.5l3 0 4 4-2.2 2.2-2.4-2.4-1.3 1.3 1.6 1.6-9.5 9.5a1.6 1.6 0 0 1-2.3-2.3l9.5-9.5-1.6-1.6z" fill="#fff" stroke="#0a5a96" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
     <button class="gbtn" id="gPhone" type="button" title="TouchAble phone" aria-label="TouchAble phone"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="#fff" stroke="#0a5a96" stroke-width="1.3"/><rect x="8.3" y="5" width="7.4" height="12" rx="1" fill="#7cc8f4"/><circle cx="12" cy="19.2" r=".9" fill="#0a5a96"/></svg></button>
     <button class="gbtn" id="gMenu" type="button" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
@@ -1189,70 +1194,15 @@ function lensMat(tint) {
   const m = new THREE.MeshBasicMaterial({ color: tint < .6 ? 0x99d1f2 : 0x0f0f1a, transparent: true, opacity: tint < .6 ? Math.min(tint, .12) : tint, side: THREE.DoubleSide, depthWrite: false });
   matCache.set(k, m); return m;
 }
-// 3D masks (port of MaskBuilder.gd): a rigid shell in front of the face with a
-// sculpted nose, eye holes over the character's own eyes and a strap
-const Mask = { OFF: .1, TOP: .44, BK: .93, WK: .9, COLS: 22, ROWS: 26, texCache: new Map() };
-Mask.worn = F => (getDef("masks", F.mask.id).ops || []).length > 0;
-Mask.bottom = head => -head.H * Mask.BK;
-Mask.halfW = (head, y) => head.halfWidthAt(y) * Mask.WK;
-Mask.uvOf = (head, x, y) => [(x / Mask.halfW(head, y) + 1) * .5, (Mask.TOP - y) / (Mask.TOP - Mask.bottom(head))];
-Mask.build = (head, noseY, eyeY) => {
-  const { COLS, ROWS, TOP } = Mask, bot = Mask.bottom(head), g = [];
-  for (let j = 0; j <= ROWS; j++) { const y = lerp(TOP, bot, j / ROWS), hw = Mask.halfW(head, y), row = [];
-    for (let i = 0; i <= COLS; i++) { const u = i / COLS, x = (u*2 - 1) * hw;
-      const z = Glasses.faceZ(head, x, y) + Mask.OFF + .05 * Math.pow(Math.abs(u*2 - 1), 2) + .09 * Math.exp(-Math.pow(x / .1, 2) - Math.pow((y - noseY) / .13, 2));
-      row.push([x, y, z]); } g.push(row); }
-  const P = [], N = [], U = [], I = [];
-  for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= COLS; i++) {
-    const p = g[j][i], a = g[j][Math.min(i+1, COLS)], b = g[j][Math.max(i-1, 0)], c = g[Math.max(j-1, 0)][i], d = g[Math.min(j+1, ROWS)][i];
-    const dx = [a[0]-b[0], a[1]-b[1], a[2]-b[2]], dy = [c[0]-d[0], c[1]-d[1], c[2]-d[2]];
-    let n = [dx[1]*dy[2]-dx[2]*dy[1], dx[2]*dy[0]-dx[0]*dy[2], dx[0]*dy[1]-dx[1]*dy[0]]; const L = Math.hypot(...n) || 1; n = n.map(v => v / L * (n[2] < 0 ? -1 : 1));
-    P.push(...p); N.push(...n); U.push(i / COLS, j / ROWS);
-  }
-  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) { const a = j*(COLS+1) + i, b = a + 1, c = a + COLS + 1, d = c + 1; I.push(a, c, b, b, c, d); }
-  const shell = new THREE.BufferGeometry();
-  shell.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); shell.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); shell.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); shell.setIndex(I);
-  // two straps from the shell's edges round the back of the head, over the hair
-  const straps = [];
-  for (const [sy, outK] of [[eyeY + .02, 1.2], [lerp(eyeY, noseY, .5) - .28, 1.1]]) {
-    const t = Math.acos(clamp(sy / head.H, -1, 1)) / Math.PI, hw = Mask.halfW(head, sy), ez = Glasses.faceZ(head, hw, sy) + Mask.OFF + .05;
-    const th0 = Math.asin(clamp(hw / Math.max(.01, head.halfWidthAt(sy)), 0, 1)) + .12, path = [[hw - .01, sy, ez - .01]];
-    for (let k = 0; k <= 12; k++) { const hp = head.point(lerp(th0, Math.PI*2 - th0, k / 12), t); path.push([hp[0] * outK, sy, hp[2] * outK]); }
-    path.push([-hw + .01, sy, ez - .01]); straps.push(MK.tube(path, path.map(() => .034), 6));
-  }
-  return { shell, strap: MK.build(straps) };
-};
-Mask.canvas = (def, col, holes) => {
-  const cv = new PC(64, 64, null, 4); Ops.paint(cv, def.ops || [], Ops.palette(col, col, col));
-  const rim = [.1, .08, .08, 1];
-  for (const h of holes) { const cx = h[0]*64, cy = h[1]*64, rx = h[2]*64, ry = h[3]*64, edge = 1 + 1.3 / Math.min(rx, ry);
-    cv.each(0, 0, 64, 64, (X, Y, x, y) => { const e = Math.hypot((x - cx) / rx, (y - cy) / ry); if (e <= 1) { const i = (Y * cv.W + X) * 4; cv.d[i+3] = 0; } else if (e <= edge) cv.hpx(X, Y, rim); }); }
-  return cv;
-};
-Mask.holesFor = (head, F) => { const e = F.eyes, xf = paired(FL.EYE, e), span = Mask.TOP - Mask.bottom(head), out = [];
-  for (const sg of [-1, 1]) { const ey = xf.y + (sg > 0 ? FL.SAY * e.asym : 0), uv = Mask.uvOf(head, sg * xf.x, ey), hw = Mask.halfW(head, ey);
-    out.push([uv[0], uv[1], xf.z * .3 / (2 * hw), xf.w * .22 / span].map(v => Math.round(v * 1000) / 1000)); }
-  return out; };
-Mask.texture = (def, col, holes) => { const k = def.id + col + JSON.stringify(holes);
-  if (!Mask.texCache.has(k)) { const t = new THREE.CanvasTexture(Mask.canvas(def, col, holes).canvas()); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.flipY = false; Mask.texCache.set(k, t); }
-  return Mask.texCache.get(k); };
-Mask.material = tex => { const k = "mask" + tex.uuid; if (matCache.has(k)) return matCache.get(k);
-  const m = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, lightDir: { value: LIGHT_DIR }, dayTint: DAY_TINT }, side: THREE.DoubleSide,
-    vertexShader: `varying vec3 vN; varying vec2 vUv; void main() { vN = normalize(mat3(modelMatrix) * normal); vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: LIGHT + `uniform sampler2D map; varying vec3 vN; varying vec2 vUv; void main() { vec4 c = texture2D(map, vUv); if (c.a < 0.5) discard; gl_FragColor = vec4(shade(c.rgb, gl_FrontFacing ? vN : -vN), 1.0); }` });
-  matCache.set(k, m); return m; };
-Mask.iconURL = (id, col, skin) => { const d = getDef("masks", id); if (!d.ops || !d.ops.length) return null;
-  const head = HeadShape.get("head_classic"), src = Mask.canvas(d, col, [[.31, .32, .11, .06], [.69, .32, .11, .06]]), out = new PC(64, 64, null, 2), sk = hex(skin);
-  out.each(0, 0, 64, 64, (X, Y, px, py) => { const x = (px - 32) / 30, y = 1 - py / 30; if (Math.abs(y) > head.H || Math.abs(x) > head.halfWidthAt(y)) return;
-    let c = sk.slice(0, 3); const uv = Mask.uvOf(head, x, y);
-    if (uv[0] >= 0 && uv[0] <= 1 && uv[1] >= 0 && uv[1] <= 1) { const i = (clamp(Math.floor(uv[1] * src.H), 0, src.H - 1) * src.W + clamp(Math.floor(uv[0] * src.W), 0, src.W - 1)) * 4, a = src.d[i+3];
-      c = [0, 1, 2].map(k => lerp(c[k], src.d[i+k], a)); if (a < .5 && uv[1] < .45) c = [.1, .08, .08]; }
-    out.hpx(X, Y, [...c, 1]); });
-  return out.fittedURL(40, 40, false); };
 // 3D glasses (port of GlassesBuilder.gd)
 const Glasses = { PX: 1.5 / 64 };
 Glasses.faceZ = (head, x, y) => { const t = Math.acos(clamp(y / head.H, -1, 1)) / Math.PI; let best = 0, bd = 1e9; for (let i = 0; i <= 40; i++) { const p = head.point(Math.PI*.5*i/40, t), d = Math.abs(p[0] - Math.abs(x)); if (d < bd) { bd = d; best = p[2]; } } return best; };
 Glasses.path = (kind, cx, cy, rx, ry, n = 18) => { const pts = []; for (let i = 0; i < n; i++) { const a = Math.PI*2*i/n; let c = Math.cos(a), s = Math.sin(a); if (kind === "rect") { c = Math.sign(c)*Math.pow(Math.abs(c), .35); s = Math.sign(s)*Math.pow(Math.abs(s), .35); } pts.push([cx + c*rx, cy + s*ry]); } return pts; };
+Glasses.plane = (d, head, gy, scale, stretch) => {   // the flat plane the lenses sit on, in front of the face
+  const u = Glasses.PX * scale, rx = (d.rx ?? 10)*u*stretch, ry = (d.ry ?? 6.5)*u, r = (d.th ?? 1.4)*u*.6, off = .05 + r;
+  let plane = Glasses.faceZ(head, 0, gy) + off * .6;
+  for (const sg of [-1, 1]) for (const p of Glasses.path(d.kind, sg*16*u*stretch, gy, rx*1.15, ry*1.15)) plane = Math.max(plane, Glasses.faceZ(head, p[0], p[1]) + off);
+  return plane; };
 Glasses.build = (d, head, gy, scale, stretch) => {
   if (!d.kind || d.kind === "none") return null;
   const u = Glasses.PX * scale, rx = (d.rx ?? 10)*u*stretch, ry = (d.ry ?? 6.5)*u, r = (d.th ?? 1.4)*u*.6, off = .05 + r, fz0 = (x, y) => Glasses.faceZ(head, x, y) + off;
@@ -1274,6 +1224,32 @@ Glasses.build = (d, head, gy, scale, stretch) => {
   frame.push(MK.tube([[-bx, gy + ry*.35, fz(-bx, gy + ry*.35)], [0, gy + ry*.55, Math.max(plane, fz0(0, gy + ry*.55)) + .01], [bx, gy + ry*.35, fz(bx, gy + ry*.35)]], [r*.8, r*.8, r*.8], 4));
   return { frame: MK.build(frame), lens: MK.build([{ verts: lv, idx: li, center: [0, gy, -1] }]) };
 };
+// Headwear modelled in Blender (tools/blender/build_models.py, HEADWEAR): white-based meshes that the
+// material tints (main / trim colour), built on the Classic head and fitted here to each head shape.
+const Wear = { GY: -.02 };
+Wear.has = id => hasMesh(id + "_m");
+Wear.raw = name => { const g = meshGeos(name)[0].geo.clone(), P = g.attributes.position; for (let i = 0; i < P.array.length; i++) P.array[i] /= TILE; return g; };
+// hats: widen / deepen by the ratio of this head's width to the Classic head's at each height
+Wear.hat = (name, head) => cachedGeo("wear" + name + head.id, () => { const g = Wear.raw(name), P = g.attributes.position, ref = HeadShape.get("head_classic");
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i), yy = clamp(y, -.6, .85), kx = head.halfWidthAt(yy * head.H) / Math.max(.05, ref.halfWidthAt(yy)), kz = kx * head.depth / ref.depth;
+    P.setXYZ(i, P.getX(i) * kx, y * head.H, P.getZ(i) * kz); }
+  g.computeBoundingSphere(); return g; });
+// glasses: the front moves to the eyes and scales with the sliders; the arms reach back to this head's sides
+Wear.glasses = (name, head, f, d) => cachedGeo(["wear", name, head.id, f.gy, f.s, f.st].join("|"), () => {
+  const g = Wear.raw(name), P = g.attributes.position, ref = HeadShape.get("head_classic");
+  const zf0 = Glasses.plane(d, ref, Wear.GY, 1, 1), zf = Glasses.plane(d, head, f.gy, f.s, f.st), kw = (head.halfWidthAt(f.gy) + .03) / (ref.halfWidthAt(Wear.GY) + .03), kd = (zf + .22) / (zf0 + .22);
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), w = smoothstep(zf0 - .03, zf0 - .13, z);
+    P.setXYZ(i, lerp(x * f.s * f.st, x * kw, w), f.gy + (y - Wear.GY) * f.s, lerp(zf + (z - zf0) * f.s, zf + (z - zf0) * kd, w)); }
+  g.computeBoundingSphere(); return g; });
+// a rendered picture of a hat for the creator's grid
+Wear.icons = {};
+Wear.icon = (id, col, col2) => { const k = [id, col, col2].join("|"); if (Wear.icons[k]) return Wear.icons[k];
+  if (!Wear.R) { Wear.R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); Wear.R.setSize(96, 96); }
+  const sc = new THREE.Scene(), grp = new THREE.Group(), head = HeadShape.get("head_classic");
+  for (const [suf, c] of [["m", col], ["t", col2], ["f", "#ffffff"]]) if (hasMesh(id + "_" + suf)) grp.add(new THREE.Mesh(Wear.hat(id + "_" + suf, head), matte(c, true)));
+  sc.add(grp); const box = new THREE.Box3().setFromObject(grp), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).length();
+  const cam = new THREE.PerspectiveCamera(30, 1, .01, 100); cam.position.copy(c).add(new THREE.Vector3(.55, .45, 1).normalize().multiplyScalar(s * 1.7)); cam.lookAt(c);
+  const dt0 = DAY_TINT.value.clone(); DAY_TINT.value.set(1, 1, 1); Wear.R.render(sc, cam); DAY_TINT.value.copy(dt0); return (Wear.icons[k] = Wear.R.domElement.toDataURL()); };
 // Hats (port of HatBuilder.gd): replace the hair, fitted to the head shape
 const Hat = { COLS: 28 };
 Hat.line = (d, th) => { const l = d.line || [.3, .45]; let a = Math.abs(((th + Math.PI) % (Math.PI*2) + Math.PI*2) % (Math.PI*2) - Math.PI) / Math.PI; a = a*a*(3 - 2*a); return lerp(l[0], l[1], a); };
@@ -1531,7 +1507,11 @@ class Character {
     // a hat replaces the hair
     const hatD = getDef("hats", F.hat.id), wearingHat = (hatD.kind || "none") !== "none";
     const hg = wearingHat ? null : Hair.build(F.hair.id, head, F.hair.flip); if (hg && hg.index.count) this.attach("Head", hg, matte(F.hair.color, true));
-    if (wearingHat) {
+    if (wearingHat && Wear.has(F.hat.id)) {   // modelled in Blender: main, trim and fixed-colour meshes fitted to this head
+      const hs2 = fScale(F.hat), hy = FL.SY * F.hat.y, c2 = hatD.secondary ? F.hat.color2 : toHex(darken(hex(F.hat.color), .2));
+      for (const [suf, col] of [["m", F.hat.color], ["t", c2], ["f", "#ffffff"]]) { if (!hasMesh(F.hat.id + "_" + suf)) continue;
+        const a = this.attach("Head", Wear.hat(F.hat.id + "_" + suf, head), matte(col, true)); a.scale.setScalar(hs2); a.position.y = hy; }
+    } else if (wearingHat) {
       const hm = cachedGeo("hat" + F.hat.id + head.id, () => Hat.build(hatD, head)), hs2 = fScale(F.hat), hy = FL.SY * F.hat.y;
       const a = this.attach("Head", hm.main, hatMat(F.hat.color)); a.scale.setScalar(hs2); a.position.y = hy;
       if (hm.trim) { const t = this.attach("Head", hm.trim, hatMat(hatD.secondary ? F.hat.color2 : toHex(darken(hex(F.hat.color), .2)))); t.scale.setScalar(hs2); t.position.y = hy; }
@@ -1549,13 +1529,9 @@ class Character {
     }
     const G = F.glasses, gd = getDef("glasses", G.id), gy = FL.GLASSES.y + FL.SY * (G.y + F.eyes.y);
     const gk = [G.id, head.id, G.y + F.eyes.y, G.scale, G.stretch].join("|");
-    const gm = Mask.worn(F) ? null : cachedGeo("glasses" + gk, () => Glasses.build(gd, head, gy, fScale(G), 1 + FL.SST * G.stretch));
-    if (Mask.worn(F)) { // a real mask shell in front of the face
-      const ny = FL.NOSE.y + FL.SY * F.nose.y, ey = FL.EYE.y + FL.SY * F.eyes.y, mm = cachedGeo(["mask", head.id, ny, ey].join("|"), () => Mask.build(head, ny, ey));
-      const sh = this.attach("Head", mm.shell, Mask.material(Mask.texture(getDef("masks", F.mask.id), F.mask.color, Mask.holesFor(head, F))));
-      const st = this.attach("Head", mm.strap, matte("#2a2220"));
-      for (const n of [sh, st]) { n.scale.setScalar(fScale(F.mask)); n.position.y = FL.SY * F.mask.y; }
-    }
+    const fit = { gy, s: fScale(G), st: 1 + FL.SST * G.stretch };
+    if (Wear.has(G.id)) for (const [suf, mat] of [["m", matte(G.color, true)], ["l", lensMat(gd.tint ?? .22)], ["f", matte("#ffffff", true)]]) { if (hasMesh(G.id + "_" + suf)) this.attach("Head", Wear.glasses(G.id + "_" + suf, head, fit, gd), mat); }
+    const gm = Wear.has(G.id) ? null : cachedGeo("glasses" + gk, () => Glasses.build(gd, head, gy, fScale(G), 1 + FL.SST * G.stretch));
     if (gm) { this.attach("Head", gm.frame, matte(G.color)); this.attach("Head", gm.lens, lensMat(gd.tint ?? .22)); }
     this.attachGear(c);
     this.updateFace();
@@ -1612,8 +1588,6 @@ class Character {
     u.wrinT.value = featTex("wrinkles", F.wrinkles.id, darken(skin, .38)); u.wrinXf.value = single(FL.FACEMARK, F.wrinkles);
     u.tatT.value = featTex("tattoos", F.tattoo.id, hex(F.tattoo.color)); u.tatXf.value = single(FL.FACEMARK, F.tattoo);
     u.markT.value = featTex("markings", F.markings.id, hex(F.markings.color)); u.markXf.value = single(FL.FACEMARK, F.markings);
-    // under a 3D mask the painted nose, mouth and facial hair are hidden
-    if (Mask.worn(F)) for (const k of ["noseXf", "mouthXf", "mustXf", "beardXf"]) u[k].value = new THREE.Vector4(0, 9, .01, .01);
     u.cheekT.value = featTex("cheeks", F.cheeks.id); u.cheekXf.value = paired(FL.CHEEKS, F.cheeks);
     const mo = F.mole; u.moleXf.value.set(FL.MOLE.x + FL.SX * mo.x, FL.MOLE.y + FL.SY * mo.y, FL.MOLE.r * fScale(mo), mo.id !== "mole_none" ? 1 : 0);
   }
@@ -1734,6 +1708,7 @@ function gearURL(lib, id) {
 }
 function hatURL(d, col, col2) {
   if (!d.kind || d.kind === "none") return null;
+  if (Wear.has(d.id)) return Wear.icon(d.id, col, d.secondary ? col2 : toHex(darken(hex(col), .2)));
   const cv = new PC(32, 26, null, 4), c = hex(col), tr = d.secondary ? hex(col2) : darken(hex(col), .2), ink = ICON_INK;
   const shape = (p, k) => { cv.polygon(p, k); cv.stroke([...p, p[0]], .9, ink); }, dome = (cx, cy, rx, ry) => { const p = []; for (let i = 0; i <= 12; i++) { const a = Math.PI + Math.PI*i/12; p.push([cx + Math.cos(a)*rx, cy + Math.sin(a)*ry]); } return p; };
   const k = d.kind;
@@ -1763,7 +1738,6 @@ function optionIcon(lib, id) {
     case "moles": return moleURL(id);
     case "tattoos": return faceMarkURL("tattoos", id, F.tattoo.color, F.head.color);
     case "markings": return faceMarkURL("markings", id, F.markings.color, F.head.color);
-    case "masks": return Mask.iconURL(id, F.mask.color, F.head.color);
     case "wrinkles": return faceMarkURL("wrinkles", id, toHex(darken(hex(F.head.color), .45)), F.head.color);
     case "backpacks": case "weapons": case "pets": return gearURL(lib, id);
     case "hats": return hatURL(getDef("hats", id), F.hat.color, F.hat.color2);
@@ -1804,7 +1778,6 @@ const CATS = [
     { name: "Hem", custom: "swatch", palette: { name: "shoes", target: "shoes" } }] },
   { name: "ACCESSORIES", tab: "glasses", pages: [
     { name: "Hat", grid: { lib: "hats", slot: "hat" }, palette: { name: "hats", target: "hat" }, palette2: { name: "hats", target: "hat2" }, adjust: { slot: "hat", actions: RS }, sliders: [["SIZE", "scale"], ["UP/DOWN", "y"]] },
-    { name: "Mask", grid: { lib: "masks", slot: "mask" }, palette: { name: "clothing", target: "mask" }, adjust: { slot: "mask", actions: RS }, sliders: [["SIZE", "scale"], ["UP/DOWN", "y"]] },
     { name: "Glasses", grid: { lib: "glasses", slot: "glasses" }, palette: { name: "glasses", target: "glasses" }, adjust: { slot: "glasses", actions: RS }, sliders: BS }] },
   { name: "GEAR", tab: "gear", pages: [
     { name: "Weapon", grid: { lib: "weapons", slot: "weapon" }, palette: { name: "gear", target: "weapon" }, palette2: { name: "gear", target: "weapon2" }, tryIt: true },
@@ -2578,7 +2551,8 @@ function buildOutside() {
     for (let x = 0; x < W; x++) { if (x < GATE.x || x >= GATE.x + GATE.w) segs.push([x, -.25, 0]); segs.push([x + 1, D + .25, Math.PI]); }
     for (let z = 0; z < D; z++) { segs.push([-.25, z + 1, Math.PI / 2]); segs.push([W + .25, z, -Math.PI / 2]); }
     for (const part of meshGeos("fence")) { const im = new THREE.InstancedMesh(part.geo, vcMat("matte"), segs.length), o = new THREE.Object3D();
-      segs.forEach((sg, i) => { o.position.set(sg[0] * TILE, 0, sg[1] * TILE); o.rotation.y = sg[2]; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.frustumCulled = false; A.root.add(im); } }
+      segs.forEach((sg, i) => { o.position.set(sg[0] * TILE, 0, sg[1] * TILE); o.rotation.y = sg[2]; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.frustumCulled = false; A.root.add(im); }
+    if (hasMesh("fence_post")) for (const [x, z] of [[-.25, -.25], [W + .25, -.25], [-.25, D + .25], [W + .25, D + .25]]) { const n = meshNode("fence_post", "matte"); n.position.set(x * TILE, 0, z * TILE); A.root.add(n); } }   // stout posts close the corners
   buildGate(A);
   return A;
 }
@@ -3162,6 +3136,7 @@ const Work = {
       else { F.stage++; lines.push(who + (step === "sow" ? " sowed " + fd.name.toLowerCase() + " with " + crop.name.toLowerCase() + "." : " watered the " + crop.name.toLowerCase() + ".")); }
       F.today = []; });
     const builders = sv.filter(q => q.job === "build");
+    Gate.daily(lines, builders.filter(q => !(q.injury > 0)));
     if (builders.length) { const site = W.sites.find(st => !st.done && !Work.P(st).skips && !Work.P(st).craft), who = list(builders.map(nm));
       if (!site) lines.push(who + (builders.length > 1 ? " had" : " had") + " nothing to build. Start a project in the Work app.");
       else { const P = Work.P(site); site.cp = Math.max(0, Math.round(site.cp - builders.reduce((a2, q) => a2 + Work.mult(q) * Work.luck(q), 0) * WK.creation_per_builder_day));
@@ -3783,6 +3758,7 @@ const Mini = {
       if (st.kind === "hospital_tent" && st.done) return { kind: "tend", label: "TEND", tent: st };
       if (PJ.craft) return { kind: "craft", label: "CRAFT", site: st, obj: st.obj };
       if (!st.done && !PJ.skips) return { kind: "build", label: "BUILD", site: st, cx, cz }; }
+    { const GS = Gate.st(); if ((GS.hp < CB.gate.hp || GS.down) && P.z > 0 && P.z < 2.4 * TILE && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE) return { kind: "repair", label: "REPAIR" }; }
     for (let i = 0; i < HS.inner_trees; i++) { if (felled.has(i)) continue; const t = Work.treePos(i); if (near(t.x, t.z, 1.25)) return { kind: "chop", label: "CHOP", tree: i }; }
     if (Research.has("extraction")) for (const i of Rocks.alive()) { const r = Rocks.pos(i); if (near(r.x, r.z, 1.3)) return { kind: "mine", label: "MINE", rock: i }; }
     return null;
@@ -3796,6 +3772,7 @@ const Mini = {
     if (t.kind === "mine" && Game.state.minePhase === day + "/" + ph) { toast("Your arms are too tired to mine again yet"); return; }
     if (t.kind === "tend") { const w = Health.worst(); if (!w || (w.uid === Game.state.player && Health.patients().length === 1)) { toast("Nobody needs tending"); return; } if (Game.state.tendPhase === day + "/" + ph) { toast("Let them rest. Come back later"); return; } }
     if (t.kind === "research") { if (!Research.st().current) { toast("Pick a research project in the FingerRaised app first"); return; } if (Game.state.researchPhase === day + "/" + ph) { toast("Your head's full. Come back later"); return; } }
+    if (t.kind === "repair") { if (Game.state.repairPhase === day + "/" + ph) { toast("Your arms need a rest. Come back later"); return; } if (Work.stock("timber") < CB.gate.repair_cost) { toast("Repairs need " + CB.gate.repair_cost + " timber"); return; } }
     if (t.kind === "cook") { if (Game.state.cookPhase === day + "/" + ph) { toast("You've cooked enough for now"); return; } Mini.pickBill(t); return; }
     Mini.open(t);
   },
@@ -3816,14 +3793,15 @@ const Mini = {
     if (t.kind === "tend") { const w = Health.patients().filter(q => q.uid !== Game.state.player).sort((a, b) => b.injury - a.injury)[0], c = w && Health.cot(w); t.patient = w;
       return c ? { x: c.x + .5 * TILE, z: c.z + .3 * TILE, face: -Math.PI / 2, anim: "tend" } : { x: (t.tent.x + 1.5) * TILE, z: (t.tent.z + 2.6) * TILE, face: Math.PI, anim: "tend" }; }
     if (t.kind === "research") return { x: (t.table.x + Work.P(t.table).size[0] / 2) * TILE, z: (t.table.z + Work.P(t.table).size[1] + .45) * TILE, face: Math.PI, anim: "tinker", table: t.table };
+    if (t.kind === "repair") return { x: clamp(P.x, (GATE.x + .4) * TILE, (GATE.x + 2.6) * TILE), z: .95 * TILE, face: Math.PI, anim: "hammer" };
     if (t.kind === "craft") { const def = HS.objects[t.obj.id], [w, d] = objSize(t.obj.id, t.obj.rot); return { x: (t.obj.x + w / 2) * TILE, z: (t.obj.z + d + .55) * TILE, face: Math.PI, anim: "hammer" }; }
     const bread = t.bill === "bread", st = t.station; return { x: (st.x + (bread ? .45 : 1.45)) * TILE, z: (st.z + 1.42) * TILE, face: Math.PI, anim: bread ? "knead" : t.bill === "stew" ? "stir" : "roast", station: st };
   },
   open(t) {
     Mini.close(true); const T = Mini.pose(t), P = Game.player; Game.busy = true; P.wt = 0;
-    Mini.cur = { t, T, k: t.kind === "farm" ? "mash" : t.kind === "build" || t.kind === "craft" ? "rhythm" : "timing", score: 0, tries: 0, hits: 0, v: 0, time: 0, pos: 0, dir: 1, beat: 0, done: false, moved: false };
+    Mini.cur = { t, T, k: t.kind === "farm" ? "mash" : t.kind === "build" || t.kind === "craft" || t.kind === "repair" ? "rhythm" : "timing", score: 0, tries: 0, hits: 0, v: 0, time: 0, pos: 0, dir: 1, beat: 0, done: false, moved: false };
     const M = Mini.cur, box = $("gmini"); box.hidden = false; box.innerHTML = "";
-    const titles = { chop: "Chop the tree", farm: WK.step_names[T.anim] + " the plants", build: "Build", cook: WK.bills[t.bill || "meat"].name, research: "Research: " + (Research.node(Research.st().current) || {}).name, mine: "Mine the rock", tend: "Tend " + (t.patient ? Work.name(t.patient) : "the injured"), craft: "Make a " + (t.obj ? HS.objects[t.obj.id].name.toLowerCase() : "") };
+    const titles = { chop: "Chop the tree", farm: WK.step_names[T.anim] + " the plants", build: "Build", cook: WK.bills[t.bill || "meat"].name, research: "Research: " + (Research.node(Research.st().current) || {}).name, mine: "Mine the rock", tend: "Tend " + (t.patient ? Work.name(t.patient) : "the injured"), craft: "Make a " + (t.obj ? HS.objects[t.obj.id].name.toLowerCase() : ""), repair: Gate.st().down ? "Rebuild the gate" : "Repair the gate" };
     box.append(Mini.head(titles[t.kind]));
     const help = { timing: "Hit when the marker is in the green", mash: "Mash as fast as you can!", rhythm: "Hit when the ring meets the circle" }[M.k];
     box.append(el("div", "tkinfo", help + " (Space)"));
@@ -3882,6 +3860,9 @@ const Mini = {
           else { site.done = true; Homes.refresh(); if (P2.faith) Faith.done(site); msg = site.name + " is finished!"; Settlement.get().log.push({ day, text: "You finished " + site.name.toLowerCase() + "." }); } }
         else msg = "-" + add + " creation points \u00B7 " + site.cp + " left"; Work.refreshWorld(); }
       else msg = "Missed every beat. Try again"; }
+    if (t.kind === "repair") { const add = Math.round(M.score * 7); if (add > 0) { Game.state.repairPhase = day + "/" + ph; Work.add("timber", -CB.gate.repair_cost); const was = Gate.st().down, up = Gate.repair(add);
+      msg = up ? "The gate is back up!" : was ? "Rebuilding: " + Math.round(Gate.st().hp / CB.gate.rebuild_at * 100) + "%" : "Gate repaired +" + add; Settlement.get().log.push({ day, text: "You " + (up ? "put the gate back up" : "repaired the gate") + "." }); }
+      else msg = "Missed every beat. Try again"; }
     if (t.kind === "mine") { if (M.hits > 0) { Game.state.minePhase = day + "/" + ph; const got = Rocks.chip(t.rock, M.hits); Work.refreshWorld(); msg = "+" + got * 3 + " stone" + (Rocks.left(t.rock) <= 0 ? ". The rock's gone!" : ""); } else msg = "You barely scratched it. Try again"; }
     if (t.kind === "tend") { const w = t.patient; if (w && M.hits >= 2) { Game.state.tendPhase = day + "/" + ph; w.injury = Math.max(0, Math.round((w.injury - M.hits * .5) * 100) / 100); w.tendedDay = day; msg = Work.name(w) + (w.injury <= 0 ? " is back on their feet!" : " feels better (injury " + Math.ceil(w.injury) + ")"); } else msg = "Not quite. Try again"; }
     if (t.kind === "research") { const pts = Math.round(M.score / 3 * .5 * 100) / 100; if (pts > 0) { Game.state.researchPhase = day + "/" + ph; const n2 = Research.node(Research.st().current); Research.add(pts); msg = n2.name + ": -" + pts + " RP" + (Research.has(n2.id) ? ". Done!" : ", " + Research.left(n2.id) + " left"); } else msg = "Nothing came of it. Try again"; }
@@ -3938,7 +3919,8 @@ const Rocks = {
   pick(r) { const claimed = new Set(Work.settlers().filter(q => q !== r && q.job === "mine" && q.rock != null).map(q => q.rock)), cx = (CAB.x + 1.5) * TILE, cz = (CAB.z + CAB.d + 4) * TILE;
     let best = null, bd = 1e9; for (const i of Rocks.alive()) { if (claimed.has(i)) continue; const p2 = Rocks.pos(i), d = Math.hypot(p2.x - cx, p2.z - cz); if (d < bd) { bd = d; best = i; } } r.rock = best; return best; },
   render(group) { for (const i of Rocks.alive()) { const r = HS.rocks[i], k = Math.cbrt(Rocks.left(i) / Rocks.full(i)), s2 = (.28 + .1 * r[2]) * k, x = r[0] + .5, z = r[1] + .5;
-    const g = buildParts([{ t: "ell", c: [0, s2 * .55, 0], r: [s2, s2 * .75, s2 * .85], col: "#8e8a82" }, { t: "ell", c: [s2 * .55, s2 * .35, s2 * .3], r: [s2 * .6, s2 * .5, s2 * .55], col: "#a29e96" }, { t: "ell", c: [-s2 * .5, s2 * .3, -s2 * .2], r: [s2 * .55, s2 * .42, s2 * .5], col: "#7e7a72" }, { t: "ell", c: [s2 * .1, s2 * 1.05, -s2 * .1], r: [s2 * .4, s2 * .2, s2 * .35], col: "#b2aea6" }]);
+    const g = hasMesh("rock0") ? meshNode("rock" + (i % 3), "matte") : buildParts([{ t: "ell", c: [0, s2 * .55, 0], r: [s2, s2 * .75, s2 * .85], col: "#8e8a82" }]);   // a Blender boulder (3 shapes)
+    if (hasMesh("rock0")) g.scale.setScalar(s2 * 1.2);
     g.position.set(x * TILE, 0, z * TILE); g.rotation.y = i * 1.7; group.add(g); } },
 };
 window.Rocks = Rocks;
@@ -4027,7 +4009,8 @@ const Raid = {
   // left alone overnight: they get in and eat
   overnight(lines) {
     const R = Raid.st(); if (!R.active) return; let lost = 0;
-    for (const k of Food.foods()) { const n = Math.floor(Work.stock(k) * CB.steal); if (n > 0) { Work.add(k, -n); lost += n * RES[k].nutrition; } }
+    const steal = CB.steal * (Gate.st().down ? 2 : 1);   // a broken gate lets them all in
+    for (const k of Food.foods()) { const n = Math.floor(Work.stock(k) * steal); if (n > 0) { Work.add(k, -n); lost += n * RES[k].nutrition; } }
     lines.push("The infected got in during the night and ate " + lost + " nutrition worth of food."); R.active = false; Raid.clear();
     const sv = Work.settlers(); if (sv.length) Health.injure(pick(sv), 3, "attacked by the infected in the night", lines);
   },
@@ -4044,15 +4027,22 @@ const Raid = {
     for (const e of Raid.enemies) {
       e.ring.visible = !e.dead && out; e.ring.position.set(e.x, .03, e.z); const pulse = Gun.target === e ? 1 + Math.sin(Game.t * 10) * .12 : 1; e.ring.scale.setScalar(pulse);
       if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = e.dead > 1.6 ? -(e.dead - 1.6) * .4 : 0; continue; }
-      const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz), chase = out && d < CB.infected.sight * TILE && !Game.sleep;
-      let tx, tz; if (chase) { tx = P.x; tz = P.z; } else { tx = (GATE.x + 1.5 + Math.sin(e.t) * 1.2) * TILE; tz = -1.4 * TILE; }
-      tz = Math.min(tz, -.9 * TILE);                                                   // they don't come through the gate
+      const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz), GS = Gate.st(), gx = (GATE.x + 1.5) * TILE, eIn = e.z > 0, pIn = P.z > 0;
+      const chase = out && d < CB.infected.sight * TILE && !Game.sleep && (GS.down || eIn === pIn);
+      let tx, tz; e.pound = false;
+      if (chase) { tx = P.x; tz = P.z; }
+      else if (GS.down) { const cf = Work.campfire(); tx = cf ? cf.x : gx; tz = cf ? cf.z + TILE : 8 * TILE; }    // through the broken gate, into the settlement
+      else { e.gx = e.gx ?? (Math.random() - .5) * 2.2; tx = gx + e.gx * TILE; tz = -1.0 * TILE;                   // at the gate: pound on it
+        if (Math.hypot(tx - e.x, tz - e.z) < .45 * TILE) { e.pound = true; Gate.hurt(CB.gate.pound * dt); if (Math.random() < dt * 1.5) FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(e.x, .9, -.35 * TILE), "dust"); } }
+      if ((tz > 0) !== eIn) { if (!GS.down) tz = eIn ? Math.max(tz, .9 * TILE) : Math.min(tz, -.9 * TILE);   // the gate holds
+        else if (Math.abs(e.x - gx) > 1.1 * TILE && Math.abs(e.z) < 2.5 * TILE) { tx = gx; tz = eIn ? 1.2 * TILE : -1.2 * TILE; } }   // walk round through the gap
       e.t += dt; e.stagger = Math.max(0, e.stagger - dt * 3);
       const mx = tx - e.x, mz = tz - e.z, md = Math.hypot(mx, mz), moving = md > (chase ? CB.infected.reach * .8 : .2);
       if (moving && e.stagger <= 0) { const sp = CB.infected.speed * (.85 + .3 * Math.sin(e.t * 1.7 + e.seed)) * dt; e.x += mx / md * Math.min(md, sp); e.z += mz / md * Math.min(md, sp); }
       e.dir = angTo(e.dir, Math.atan2(mx, mz), 1 - Math.exp(-dt * 5));
       animatePlayer(e, dt * .7, moving, false);
       // the shamble: arms out in front, head lolling, lurching from side to side
+      if (e.pound) { e.lunge = Math.max(0, Math.sin(e.t * 7 + e.seed)) * 1.1; e.dir = angTo(e.dir, Math.PI * 0, 1 - Math.exp(-dt * 6)); }   // fists on the planks
       const r = e.ch.rig, Rr = k => r[k].userData.rest, lunge = Math.max(0, e.lunge || 0);
       r.ShoulderL.rotation.set(Rr("ShoulderL").x - 1.35 + Math.sin(e.t * 2.1) * .12 - lunge * .6, 0, Rr("ShoulderL").z - .1);
       r.ShoulderR.rotation.set(Rr("ShoulderR").x - 1.35 + Math.sin(e.t * 2.1 + 1) * .12 - lunge * .6, 0, Rr("ShoulderR").z + .1);
@@ -4060,7 +4050,7 @@ const Raid = {
       r.Chest.rotation.set(Rr("Chest").x + .22 + lunge * .3 - e.stagger * .5, Rr("Chest").y, Rr("Chest").z + Math.sin(e.t * 2) * .12);
       e.ch.root.position.y = 0;
       // attacks
-      e.atk -= dt; e.lunge = (e.lunge || 0) - dt * 3;
+      e.atk -= dt; if (!e.pound) e.lunge = (e.lunge || 0) - dt * 3;
       if (chase && d < CB.infected.reach && e.atk <= 0 && !Game.busy) { e.atk = CB.infected.attack_every; e.lunge = 1; Game.state.hp -= CB.infected.damage; Raid.hurtT = .35;
         FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(P.x, .6, P.z), "splat"); if (Game.state.hp <= 0) Raid.knockout(); }
     }
@@ -4074,6 +4064,8 @@ const Raid = {
     Raid.hud();
   },
   hud() {
+    const GS = Gate.st(), gb = $("ggate"), gshow = Game.where === "outside" && (Raid.st().active || GS.hp < CB.gate.hp || GS.down); gb.hidden = !gshow;
+    if (gshow) { $("ggatefill").style.width = GS.hp / CB.gate.hp * 100 + "%"; gb.classList.toggle("low", GS.hp < 35); gb.classList.toggle("down", GS.down); gb.classList.toggle("hit", (Gate.shake || 0) > 0); }
     const show = Raid.st().active || Game.state.hp < CB.player_hp || Gun.state !== "holstered", box = $("gcombat"); box.hidden = !show; if (!show) return;
     $("ghpfill").style.width = Math.max(0, Game.state.hp) / CB.player_hp * 100 + "%";
     const sh = $("gshells"); if (sh.dataset.n !== String(Gun.shells)) { sh.dataset.n = Gun.shells; sh.innerHTML = ""; for (let i = 0; i < CB.shotgun.shells; i++) sh.append(el("span", "gshell" + (i < Gun.shells ? "" : " spent"))); }
@@ -4249,12 +4241,30 @@ function updateNPCs(dt) {
   if (Game.visitorNPC) animateNPC(Game.visitorNPC, dt, false);
   Game.leavers = Game.leavers.filter(n => { const m = npcWalk(n, dt, 1.6); animateNPC(n, dt, m); if (!m) { n.ch.root.parent && n.ch.root.parent.remove(n.ch.root); return false; } return true; });
   // the gate swings, the ! bobs over it while someone waits
-  { const P = Game.player, nearG = Game.where === "outside" && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE && Math.abs(P.z) < 2.6 * TILE; Gate.open = nearG || (Gate.until || 0) > performance.now(); }
-  const G = Game.scenes.outside.gate; if (G) { const want = Gate.open ? 1.4 : 0; G.l.rotation.y += (want - G.l.rotation.y) * Math.min(1, dt * 4); G.r.rotation.y = -G.l.rotation.y;
+  const GS = Gate.st();
+  { const P = Game.player, nearG = Game.where === "outside" && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE && Math.abs(P.z) < 2.6 * TILE; Gate.open = GS.down || ((nearG || (Gate.until || 0) > performance.now()) && !Raid.alive().some(e => e.pound)); }
+  const G = Game.scenes.outside.gate; if (G) {
+    if (GS.down) { G.fall = Math.min(1, (G.fall || 0) + dt * 1.4); const u = G.fall * G.fall;   // torn off: the leaves topple flat into the settlement
+      G.l.rotation.set(u * Math.PI / 2 * .97, .25 * u, 0); G.r.rotation.set(u * Math.PI / 2 * .97, -.4 * u, 0); G.l.position.z = G.r.position.z = 0; }
+    else { G.fall = 0; G.l.rotation.x = G.r.rotation.x = 0; const want = Gate.open ? 1.4 : 0; G.l.rotation.y += (want - G.l.rotation.y) * Math.min(1, dt * 4); G.r.rotation.y = -G.l.rotation.y;
+      Gate.shake = Math.max(0, (Gate.shake || 0) - dt); const j = Gate.shake > 0 ? Math.sin(Game.t * 60) * .03 * Gate.shake * 4 : 0; G.l.position.z = j; G.r.position.z = -j; G.l.rotation.z = j * .3; G.r.rotation.z = -j * .3; }
     G.bang.visible = !!Visitors.st().current || Raid.st().active; G.bang.position.y = 4.4 * TILE + Math.sin(Game.t * 3) * .25; G.bang.lookAt(Game.camera.position.x, G.bang.getWorldPosition(new THREE.Vector3()).y, Game.camera.position.z); }
 }
 function animateNPC(n, dt, moving) { const P = { ...n }; animatePlayer(n, dt, moving, false); }
-const Gate = { open: false };
+// The gate: infected pound it during raids; untended it rots a little every day. At 0 it's torn down (or falls)
+// and stays down until it's repaired back up to rebuild_at (REPAIR at the gate, or builders tending it).
+const Gate = { open: false,
+  st() { const s = Game.state; if (!s.gate) s.gate = { hp: CB.gate.hp, down: false }; return s.gate; },
+  hurt(n) { const G = Gate.st(); if (G.down) return; G.hp = Math.max(0, G.hp - n); Gate.shake = .25; if (G.hp <= 0) Gate.fall("The infected tore the gate down!"); },
+  fall(msg, lines) { const G = Gate.st(); G.down = true; G.hp = 0; Settlement.get().log.push({ day: Clock.day(), text: msg }); if (lines) lines.push(msg); else toast(msg); },
+  repair(n) { const G = Gate.st(); G.hp = Math.min(CB.gate.hp, G.hp + n); G.tended = Clock.day(); if (G.down && G.hp >= CB.gate.rebuild_at) { G.down = false; Settlement.get().log.push({ day: Clock.day(), text: "The gate is back up." }); return true; } return false; },
+  // end of the day: builders tend it (timber), otherwise it rots; at 0 it falls down
+  daily(lines, builders) { const G = Gate.st(), day = Clock.day(), nm = Work.name;
+    if (builders.length && (G.hp < CB.gate.hp || G.down) && Work.stock("timber") >= CB.gate.tend_cost) { Work.add("timber", -CB.gate.tend_cost); const up = Gate.repair(CB.gate.tend);
+      lines.push(nm(builders[0]) + (up ? " put the gate back up." : " patched up the gate.")); return; }
+    if (G.tended === day || builders.length || G.down) return;
+    G.hp = Math.max(0, G.hp - CB.gate.decay); if (G.hp <= 0) Gate.fall("Nobody tended the gate and it fell down.", lines); else if (G.hp < 35) lines.push("The gate is rotting. Someone should repair it."); },
+};
 function buildGate(A) {
   const g = new THREE.Group(); g.position.set(GATE.x * TILE, 0, -.25 * TILE); A.root.add(g);
   if (hasMesh("gate_frame")) g.add(meshNode("gate_frame", "matte"));
@@ -4889,7 +4899,7 @@ function drawOral(scr) {
   for (const [k, v] of [["Where", st.place], ["Doing", st.act]]) { const r = el("div", "ostat col"); r.append(el("span", null, k), el("b", null, v)); box.append(r); }
   left.append(box);
   const table = (title, rows) => { page.append(el("div", "osec", title)); const t = el("div", "otable"); for (const [k, v] of rows) { const r = el("div", "otr"), kc = el("div", "otk", k), vc = el("div", "otv"); if (typeof v === "string") vc.textContent = v; else vc.append(v); r.append(kc, vc); t.append(r); } page.append(t); };
-  const hat = getDef("hats", F.hat.id), glasses = getDef("glasses", F.glasses.id), mask = getDef("masks", F.mask.id);
+  const hat = getDef("hats", F.hat.id), glasses = getDef("glasses", F.glasses.id);
   const h = d.body.height || 0;
   const pre = VIS.presets.find(v => v.character.uid === p.uid);
   if (pre) table("Who they are", [["About", pre.bio], ["Carries", pre.carries]]);
@@ -4902,7 +4912,7 @@ function drawOral(scr) {
   table("About", [["Gender", d.gender === "female" ? "Female" : "Male"], ["Role", p.role + (me ? " (you)" : "")], ["Joined", "Day " + p.joined],
     ["Wearing", getDef("tops", F.top.id).name + (getDef("tops", F.top.id).outfit ? "" : ", " + getDef("bottoms", F.bottom.id).name)],
     [hat.kind !== "none" ? "Hat" : "Hair", hat.kind !== "none" ? hat.name : getDef("hairstyles", F.hair.id).name],
-    ...(glasses.kind && glasses.kind !== "none" ? [["Glasses", glasses.name]] : []), ...((mask.ops || []).length ? [["Mask", mask.name]] : []),
+    ...(glasses.kind && glasses.kind !== "none" ? [["Glasses", glasses.name]] : []),
     ["Build", (h > 1.5 ? "Tall" : h < -1.5 ? "Short" : "Average height") + ((d.body.width || 0) > 1.5 ? ", broad" : (d.body.width || 0) < -1.5 ? ", slim" : "")]]);
   // traits with their icons and what they do
   const tr = el("div", "otraits"); let any = false;

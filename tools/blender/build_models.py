@@ -31,7 +31,7 @@ def _shade(col, f):
     return "#%02x%02x%02x" % tuple(max(0, min(255, round(v * f))) for v in (r, g, b))
 
 SUBTLE = [0.0]   # set per model by the build loop below
-TEXTURED = {"cabin_outside", "fence", "gate_frame", "gate_leaf", "door", "church", "mosque", "gurdwara", "community_centre", "hospital_tent", "cooking_station"}
+TEXTURED = {"cabin_outside", "cabin_inside", "rock0", "rock1", "rock2", "fence", "gate_frame", "gate_leaf", "door", "church", "mosque", "gurdwara", "community_centre", "hospital_tent", "cooking_station"}
 
 class Model:
     def __init__(self, subtle=0.0):
@@ -1374,19 +1374,394 @@ def cooking_station():
         x = 1.3 + k * .18; tube(M, [(x, .05, 1.05), (x, .05, .95)], .006, "#5a5a60"); cyl(M, (x, .04, .85 - r2), (x, .06, .85 - r2), r2, "#5a5a62", 16, .005)
     return M
 
+# ================================================================ headwear (hats, glasses)
+# Modelled on the "Classic" head in head units (top of head y = 1, face towards +z in the game,
+# so towards +y here). The game fits each one to the character's own head shape at runtime.
+# Each item exports up to three meshes: _m (white base, tinted with the main colour), _t (tinted
+# with the trim / second colour) and _f (fixed colours). Glasses: _m frame, _l lenses, _f fixed.
+HEAD = dict(fw=1.0, cw=1.0, jw=.93, chw=.67, chin=1.6, W=.74, H=1.0, depth=.86)
+
+def _cat(p0, p1, p2, p3, t):
+    t2, t3 = t * t, t * t * t
+    return .5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+
+def h_profile(y):
+    h = HEAD
+    if y >= .40:
+        e = (y - .40) / .60; return h["fw"] * math.sqrt(max(0, 1 - e * e))
+    if y <= -.62:
+        e = (-.62 - y) / .38; return h["chw"] * max(0, 1 - e * e) ** h["chin"]
+    ys, ws = [.40, .02, -.32, -.62], [h["fw"], h["cw"], h["jw"], h["chw"]]
+    seg = 0
+    if y < ys[1]: seg = 1
+    if y < ys[2]: seg = 2
+    t = (ys[seg] - y) / (ys[seg] - ys[seg + 1])
+    p0 = h["fw"] if seg == 0 else ws[seg - 1]
+    p3 = h["chw"] * .75 if seg == 2 else ws[seg + 2]
+    return _cat(p0, ws[seg], ws[seg + 1], p3, t)
+
+def h_point(th, t):
+    """Game coordinates (x, y, z) of the head surface; th = 0 is the face, t = 0 the top."""
+    h = HEAD; ny = math.cos(max(0, min(1, t)) * math.pi); w = h_profile(ny) * h["W"]
+    c, s = math.cos(th), math.sin(th); e = 2.7 if c > 0 else 2.15
+    wd = w
+    if ny < 0:
+        k = max(0, min(1, ny / -.6)); k = k * k * (3 - 2 * k)
+        wd = w + (math.sqrt(max(0, w) * h["cw"] * h["W"]) - w) * .55 * k
+    d = wd * h["depth"] * (.93 if c > 0 else 1.04)
+    se = lambda v: math.copysign(abs(v) ** (2 / e), v)
+    return Vector((w * se(s), ny * h["H"], d * se(c)))
+
+def h_normal(th, t):
+    eps = .004; tt = max(eps, min(1 - eps, t))
+    du = h_point(th + eps, tt) - h_point(th - eps, tt); dv = h_point(th, tt + eps) - h_point(th, tt - eps)
+    n = dv.cross(du)
+    if n.length < 1e-9: return Vector((0, 1, 0))
+    n.normalize()
+    if n.dot(h_point(th, tt)) < 0: n = -n
+    return n
+
+def h_surf(th, t, off):
+    return h_point(th, t) + h_normal(th, t) * (.02 + off)
+
+def G(v):   # game (x, y, z) -> Blender (x, z, y)
+    return (v[0], v[2], v[1])
+
+def hat_line(line, th):
+    a = abs(((th + math.pi) % math.tau + math.tau) % math.tau - math.pi) / math.pi; a = a * a * (3 - 2 * a)
+    return line[0] + (line[1] - line[0]) * a
+
+def grid_mesh(M, rows, col, closed=True, top=None, thick=0.0, colorfn=None, smooth=True):
+    """rows: list of rings (lists of Blender points). closed: rings wrap round. top: optional pole point
+    before the first ring. thick: solidify inwards."""
+    bm = bmesh.new(); vs = [[bm.verts.new(p) for p in r] for r in rows]; n = len(rows[0])
+    cols = n if closed else n - 1
+    for j in range(len(vs) - 1):
+        for i in range(cols):
+            i2 = (i + 1) % n
+            bm.faces.new((vs[j][i], vs[j][i2], vs[j + 1][i2], vs[j + 1][i]))
+    if top is not None:
+        tv = bm.verts.new(top)
+        for i in range(n):
+            bm.faces.new((tv, vs[0][(i + 1) % n], vs[0][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if thick:
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=thick)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    M.add_bm(bm, col, smooth=smooth, colorfn=colorfn)
+
+NU = 48
+def ths(n=NU): return [-math.pi + math.tau * i / n for i in range(n)]
+
+def dome(M, col, line, off, lift=0.0, rows=12, thick=.022, colorfn=None, shape=None, t0=None):
+    """A crown over the head from the top down to the hat line; lift raises the top; shape(p, kf) edits points."""
+    out = []
+    for k in range(1, rows + 1):
+        kf = k / rows; ring = []
+        for th in ths():
+            t = (hat_line(line, th) if t0 is None else t0(th)) * kf
+            p = h_surf(th, t, off); p.y += lift * (1 - kf * kf)
+            if shape: p = shape(p, kf, th)
+            ring.append(G(p))
+        out.append(ring)
+    top = h_surf(0, 0, off); top.y += lift
+    if shape: top = shape(top, 0, 0)
+    grid_mesh(M, out, col, top=G(top), thick=thick, colorfn=colorfn)
+    return out[-1]
+
+def band(M, col, ta, tb, off, rows=3, thick=.02, colorfn=None):
+    rings = []
+    for k in range(rows + 1):
+        f = k / rows; rings.append([G(h_surf(th, ta(th) + (tb(th) - ta(th)) * f, off)) for th in ths()])
+    grid_mesh(M, rings, col, thick=thick, colorfn=colorfn)
+
+def brim(M, col, base, width, droop, thick=.025, steps=5, curl=None, colorfn=None):
+    """A brim out from a ring of Blender points: width(th) outwards, droop (down per unit out), curl(th, f) extra lift."""
+    rings = []
+    cx = sum(p[0] for p in base) / len(base); cy = sum(p[1] for p in base) / len(base)
+    for s in range(steps + 1):
+        f = s / steps; ring = []
+        for i, p in enumerate(base):
+            th = -math.pi + math.tau * i / len(base); dx, dy = p[0] - cx, p[1] - cy; L = math.hypot(dx, dy) or 1
+            w = width(th) * f
+            z = p[2] - droop * w + (curl(th, f) if curl else 0)
+            ring.append((p[0] + dx / L * w, p[1] + dy / L * w, z))
+        rings.append(ring)
+    grid_mesh(M, rings, col, thick=thick, colorfn=colorfn)
+
+def knit(c, n):   # vertical ribs
+    a = math.atan2(c.x, c.y); return "#ffffff" if int((a + math.pi) / math.tau * 64) % 2 else "#e4e4e4"
+
+def felt(c, n):
+    v = vnoise(c.x * 14 + c.z * 5, c.y * 14 - c.z * 3); return "#ffffff" if v < .55 else "#f0f0f0"
+
+def tweed(c, n):
+    v = hash2(int(c.x * 90 + 300), int(c.y * 90 + c.z * 70 + 300)); return "#ffffff" if v < .5 else "#ececec" if v < .85 else "#d8d8d8"
+
+def hw_beanie():
+    m, t, f = Model(), Model(), Model(); L = [.32, .62]
+    dome(m, "#ffffff", L, .05, .07, colorfn=knit)
+    band(t, "#ffffff", lambda th: hat_line(L, th) - .08, lambda th: hat_line(L, th) + .012, .085, thick=.03, colorfn=knit)
+    tp = h_surf(0, 0, .05); tp.y += .07
+    pom = [('BALL', (tp.x + math.cos(a) * .06, tp.z + math.sin(a) * .06, tp.y + .1 + (k % 2) * .04), .17) for k, a in enumerate([i * 1.26 for i in range(5)])] + [('BALL', (tp.x, tp.z, tp.y + .13), .18)]
+    blobs(t, pom, "#ffffff", res=.012)
+    return {"m": m, "t": t}
+
+def hw_cap():   # flat cap: a soft crown pulled forward onto a short stiff peak
+    m, t = Model(), Model(); L = [.34, .58]
+    def shape(p, kf, th):
+        top = 1 - kf; p.y = .45 + (p.y - .45) * .78; p.z += .1 * top * top; return p
+    ring = dome(m, "#ffffff", L, .04, .02, colorfn=tweed, shape=shape)
+    brim(m, "#ffffff", ring, lambda th: .26 * max(0, math.cos(min(1, abs(th) / 1.1) * math.pi / 2)) ** .7, .25, thick=.022, colorfn=tweed)
+    tp = shape(h_surf(0, 0, .04), 0, 0); ell(t, (tp.x, tp.z + .06, tp.y + .005), (.05, .05, .025), "#ffffff", 12, 6)
+    return {"m": m, "t": t}
+
+def hw_baseball():
+    m, t = Model(), Model(); L = [.33, .6]
+    ring = dome(m, "#ffffff", L, .035, .05)
+    for k in range(6):   # stitched seams between the six panels
+        th0 = -math.pi + math.tau * k / 6
+        pts = []
+        for j in range(0, 9):
+            kf = 1 - j / 8; p = h_surf(th0, hat_line(L, th0) * kf, .05); p.y += .05 * (1 - kf * kf); pts.append(G(p))
+        tube(t, pts, .008, "#ffffff", res=2, segs=6, bev_res=1)
+    tp = h_surf(0, 0, .05); tp.y += .05; ell(t, G(tp), (.045, .045, .025), "#ffffff", 12, 6)
+    # curved peak at the front (rolled down at the sides)
+    brim(t, "#ffffff", ring, lambda th: .5 * max(0, math.cos(min(1, abs(th) / 1.2) * math.pi / 2)) ** .55, .12, thick=.026,
+         curl=lambda th, f: -.09 * (math.sin(min(1, abs(th) / 1.2) * math.pi / 2) ** 2) * f, steps=7)
+    for k in (-1, 1):   # little air eyelets
+        p = h_surf(k * .9, .22, .052); ell(t, G(p), (.016, .016, .016), "#ffffff", 8, 5)
+    return {"m": m, "t": t}
+
+def hw_bowler():
+    m, t = Model(), Model(); L = [.33, .55]
+    ring = dome(m, "#ffffff", L, .04, .2, colorfn=felt)
+    band(t, "#ffffff", lambda th: hat_line(L, th) - .055, lambda th: hat_line(L, th), .055, thick=.012)
+    brim(m, "#ffffff", ring, lambda th: .14, -.05, thick=.022, curl=lambda th, f: .07 * f * f * abs(math.sin(th)), colorfn=felt)
+    return {"m": m, "t": t}
+
+def _ring_stats(ring):
+    cx = sum(p[0] for p in ring) / len(ring); cy = sum(p[1] for p in ring) / len(ring)
+    rx = max(abs(p[0] - cx) for p in ring); ry = max(abs(p[1] - cy) for p in ring); zb = max(p[2] for p in ring)
+    return cx, cy, rx, ry, zb
+
+def hw_tophat():
+    m, t = Model(), Model(); L = [.33, .52]
+    base = [G(h_surf(th, hat_line(L, th), .04)) for th in ths()]
+    cx, cy, rx, ry, _ = _ring_stats(base); top = max(G(h_surf(th, 0, .04))[2] for th in ths())
+    zb = G(h_surf(0, hat_line(L, 0), .04))[2]; tall = top - zb + .62
+    prof = [(1.0, 0), (1.0, .12), (1.02, tall * .5), (1.06, tall)]
+    rings = [[(cx + math.sin(a) * rx * k, cy + math.cos(a) * ry * k, zb + z) for a in [math.tau * i / NU for i in range(NU)]] for k, z in prof]
+    grid_mesh(m, rings, "#ffffff", top=(cx, cy, zb + tall), colorfn=felt)
+    bandr = [[(cx + math.sin(a) * rx * 1.012, cy + math.cos(a) * ry * 1.012, zb + z) for a in [math.tau * i / NU for i in range(NU)]] for z in (.03, .17)]
+    grid_mesh(t, bandr, "#ffffff", thick=.01)
+    brim(m, "#ffffff", rings[0], lambda th: .17, 0, thick=.022, curl=lambda th, f: .08 * f * f * abs(math.sin(th)) ** 1.5, colorfn=felt)
+    return {"m": m, "t": t}
+
+def straw(c, n):
+    a = math.atan2(c.x, c.y); r = math.hypot(c.x, c.y)
+    return "#ffffff" if (int(r * 60) + int((a + math.pi) * 9)) % 2 else "#ebe6dc"
+
+def hw_sunhat():
+    m, t = Model(), Model(); L = [.33, .52]
+    ring = dome(m, "#ffffff", L, .04, .06, colorfn=straw)
+    band(t, "#ffffff", lambda th: hat_line(L, th) - .07, lambda th: hat_line(L, th), .05, thick=.012)
+    brim(m, "#ffffff", ring, lambda th: .46, .18, thick=.02, steps=8, curl=lambda th, f: .05 * math.sin(th * 5) * f * f, colorfn=straw)
+    p = h_surf(-1.9, hat_line(L, -1.9) - .04, .07); b = G(p)   # a bow on the left side
+    for s in (-1, 1):
+        ell(t, (b[0] - .02, b[1] + s * .07, b[2] + .02), (.035, .07, .045), "#ffffff", 12, 8)
+    ell(t, (b[0] - .03, b[1], b[2] + .01), (.035, .035, .035), "#ffffff", 10, 6)
+    for s in (-1, 1):
+        rbox(t, (b[0] - .02, b[1] + s * .05, b[2] - .1), (.012, .04, .16), "#ffffff", .005, rot=(s * 12, 0, 0), segs=1)
+    return {"m": m, "t": t}
+
+def hw_crown():
+    m, f = Model(), Model(); n = 10; TC = .27; N = n * 8
+    rows = []
+    for layer in range(4):   # a band round the head with tall and short points
+        r = []
+        for i in range(N):
+            th = -math.pi + math.tau * i / N; q = G(h_surf(th, TC, .025)); L = math.hypot(q[0], q[1]) or 1
+            ph = (i % 8) / 8; big = (i // 8) % 2 == 0; spike = max(0, 1 - abs(ph - .5) * 2.2) * (.26 if big else .13)
+            h = [0, .1, .11 + spike * .25, .11 + spike][layer]; o = .015 * min(layer, 2)
+            r.append((q[0] + q[0] / L * o, q[1] + q[1] / L * o, q[2] + h - .03))
+        rows.append(r)
+    grid_mesh(m, rows, "#ffffff", thick=.02)
+    for i in range(n):
+        th = -math.pi + math.tau * (i * 8 + 4) / N; q = G(h_surf(th, TC, .025)); L = math.hypot(q[0], q[1]) or 1; big = i % 2 == 0
+        o = .03
+        ell(m, (q[0] + q[0] / L * o, q[1] + q[1] / L * o, q[2] - .03 + .11 + (.26 if big else .13) * (1 - .5 * .2) + .012), (.026, .026, .026), "#ffffff", 10, 6)
+        if big:
+            ell(f, (q[0] + q[0] / L * .055, q[1] + q[1] / L * .055, q[2] + .025), (.032, .02, .032), ["#e0203a", "#2a6ae0", "#22b04a"][(i // 2) % 3], 12, 8)
+    return {"m": m, "f": f}
+
+def terry(c, n):
+    return "#ffffff" if int(c.z * 220) % 2 else "#eeeeee"
+
+def hw_headband():
+    m, t = Model(), Model()
+    L0 = [.27, .4]
+    band(m, "#ffffff", lambda th: hat_line(L0, th), lambda th: hat_line(L0, th) + .085, .018, rows=4, thick=.02, colorfn=terry)
+    for tc in (.025, .055):
+        band(t, "#ffffff", lambda th, a=tc: hat_line(L0, th) + a, lambda th, a=tc: hat_line(L0, th) + a + .01, .042, rows=1, thick=.004)
+    return {"m": m, "t": t}
+
+def hw_party():
+    m, t = Model(), Model()
+    a = h_surf(.3, .05, .02); dn = Vector((.12, 1, .05)).normalized(); base = a - dn * .04
+    def P(f, ang, r): # point on the cone: f along, ang round
+        u = dn.cross(Vector((1, 0, 0))).normalized(); v = dn.cross(u)
+        return base + dn * (.72 * f) + (u * math.cos(ang) + v * math.sin(ang)) * r
+    rings = [[G(P(f, math.tau * i / 32, .27 * (1 - f) + .004)) for i in range(32)] for f in [k / 10 for k in range(11)]]
+    grid_mesh(m, rings, "#ffffff", top=None, thick=.012)
+    for s in range(3):   # spiral stripes in the trim colour
+        pts = [G(P(f, f * 9 + s * math.tau / 3, (.27 * (1 - f) + .004) * 1.04)) for f in [k / 24 * .92 for k in range(25)]]
+        tube(t, pts, .016, "#ffffff", res=2, segs=6, bev_res=1)
+    tip = G(base + dn * .74); blobs(t, [('BALL', (tip[0] + math.cos(k) * .04, tip[1] + math.sin(k) * .04, tip[2] + (k % 2) * .03), .1) for k in range(5)] + [('BALL', tip, .11)], "#ffffff", res=.01)
+    return {"m": m, "t": t}
+
+def hw_hardhat():
+    """A hard helmet: a high glossy shell with three raised ribs and a short brim all round, deeper over the eyes."""
+    m, t, f = Model(), Model(), Model(); L = [.3, .44]
+    ring = dome(m, "#ffffff", L, .07, .14, rows=14, thick=.03)
+    for th0, h in ((0, .03), (-.35, .018), (.35, .018)):
+        pts = []
+        for j in range(13):
+            kf = 1 - j / 12; tt = hat_line(L, 0) * kf; p = h_surf(th0 * kf + (0 if j < 12 else 0), tt, .07 + h * .5); p.y += .14 * (1 - kf * kf)
+            q = h_surf(math.pi, hat_line(L, math.pi) * kf, .07 + h * .5); q.y += .14 * (1 - kf * kf)
+            pts.append(G(p))
+        for j in range(12, -1, -1):
+            kf = 1 - j / 12; q = h_surf(math.pi - th0 * kf, hat_line(L, math.pi) * kf, .07 + h * .5); q.y += .14 * (1 - kf * kf); pts.append(G(q))
+        tube(t, pts, .03 if th0 == 0 else .018, "#ffffff", res=2, segs=8, bev_res=2)
+    brim(m, "#ffffff", ring, lambda th: .08 + .14 * max(0, math.cos(min(1, abs(th) / 1.3) * math.pi / 2)), .2, thick=.028, steps=4,
+         curl=lambda th, f: .03 * f * f)
+    band(f, "#3a3a40", lambda th: hat_line(L, th) - .03, lambda th: hat_line(L, th) + .015, .025, rows=1, thick=.015)   # suspension band under the shell
+    return {"m": m, "t": t, "f": f}
+
+# ---- glasses: built at the default height (GY) on the classic head; the game shifts and fits them
+GY, GPX = -.02, 1.5 / 64
+def face_z(x, y):
+    t = math.acos(max(-1, min(1, y / HEAD["H"]))) / math.pi; best, bd = 0, 1e9
+    for i in range(41):
+        p = h_point(math.pi * .5 * i / 40, t); d = abs(p.x - abs(x))
+        if d < bd: bd, best = d, p.z
+    return best
+
+def g_path(kind, cx, cy, rx, ry, n=36):
+    pts = []
+    for i in range(n):
+        a = math.tau * i / n; c, s = math.cos(a), math.sin(a)
+        if kind == "rect": c = math.copysign(abs(c) ** .35, c); s = math.copysign(abs(s) ** .35, s)
+        pts.append((cx + c * rx, cy + s * ry))
+    return pts
+
+def hw_glasses(d):
+    m, l, f = Model(), Model(), Model(); u = GPX
+    rx, ry, r = d["rx"] * u, d["ry"] * u, d["th"] * u * .6; off = .05 + r; cxs = 16 * u
+    fz0 = lambda x, y: face_z(x, y) + off
+    plane = face_z(0, GY) + off * .6
+    for sg in (-1, 1):
+        for p in g_path(d["kind"], sg * cxs, GY, rx * 1.15, ry * 1.15, 18): plane = max(plane, fz0(p[0], p[1]))
+    span = cxs + rx; fz = lambda x, y: max(plane - .04 * (abs(x) / span) ** 2, fz0(x, y))
+    thick = d["th"] >= 2
+    for sg in (-1, 1):
+        cx = sg * cxs; path = g_path(d["kind"], cx, GY, rx, ry)
+        if thick or d["kind"] == "rect":   # acetate rims: a flat ring with depth, wider along the top
+            wout = [r * (1.9 if thick else 1.3) * (1.35 if math.sin(math.tau * i / len(path)) > .3 else 1) for i in range(len(path))]
+            inner = [(x, y, fz(x, y)) for x, y in path]
+            outer = []
+            for i, (x, y) in enumerate(path):
+                dx, dy = x - cx, y - GY; L = math.hypot(dx, dy) or 1; outer.append((x + dx / L * wout[i], y + dy / L * wout[i], fz(x, y)))
+            depth = r * 1.4
+            rings = [[(p[0], p[2] - depth / 2, p[1]) for p in inner], [(p[0], p[2] + depth / 2, p[1]) for p in inner], [(p[0], p[2] + depth / 2, p[1]) for p in outer], [(p[0], p[2] - depth / 2, p[1]) for p in outer]]
+            rings.append(rings[0])
+            grid_mesh(m, rings, "#ffffff")
+        else:   # thin round wire rims
+            pts = [(x, fz(x, y), y) for x, y in path]; pts += pts[:2]; tube(m, pts, r, "#ffffff", res=2, segs=8, bev_res=1)
+        # lens: a gently domed disc just behind the rim
+        bm = bmesh.new(); c0 = bm.verts.new((cx, fz(cx, GY) - r * .3 + .006, GY)); ring = [bm.verts.new((x, fz(x, y) - r * .3, y)) for x, y in path]
+        for i in range(len(ring)): bm.faces.new((c0, ring[i], ring[(i + 1) % len(ring)]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); l.add_bm(bm, "#ffffff")
+        # hinge block and arm back to the ear
+        ox = cx + sg * rx; hw = h_profile(GY) * HEAD["W"] + .03; oz = fz(ox, GY); sx = max(abs(ox), hw)
+        rbox(m, (ox + sg * r * 1.2, oz - r * .6, GY + ry * .3), (r * 2.6, r * 2.4, r * 2.2), "#ffffff", r * .5, segs=1)
+        tube(m, [(ox + sg * r * 1.5, oz - r, GY + ry * .3), (sg * (sx + .012), max(oz - .15, fz0(hw * .98, GY)), GY + ry * .3), (sg * (hw + .008), -.12, GY + ry * .22), (sg * (hw + .002), -.22, GY + ry * .05)],
+             r * (1.0 if thick else .75), "#ffffff", res=3, segs=8, bev_res=1)
+        # nose pad
+        ell(f, (sg * (cxs - rx * .92), fz(sg * (cxs - rx), GY - ry * .3) - .03, GY - ry * .3), (.012, .02, .03), "#e8edf2", 8, 6)
+    bx = cxs - rx
+    tube(m, [(-bx, fz(-bx, GY + ry * .35), GY + ry * .35), (0, max(plane, fz0(0, GY + ry * .55)) + .012, GY + ry * .58), (bx, fz(bx, GY + ry * .35), GY + ry * .35)], r * (1.1 if thick else .8), "#ffffff", res=3, segs=8, bev_res=1)
+    return {"m": m, "l": l, "f": f}
+
+GLASSES = {"glasses_round": dict(kind="ellipse", rx=8.5, ry=8.0, th=1.3), "glasses_square": dict(kind="rect", rx=10, ry=6.5, th=1.3),
+           "glasses_thick": dict(kind="rect", rx=10.5, ry=7, th=2.4), "glasses_sun": dict(kind="rect", rx=11, ry=6.5, th=1.8)}
+HEADWEAR = {"hat_cap": hw_cap, "hat_beanie": hw_beanie, "hat_bowler": hw_bowler, "hat_tophat": hw_tophat, "hat_sunhat": hw_sunhat, "hat_crown": hw_crown,
+            "hat_headband": hw_headband, "hat_party": hw_party, "hat_baseball": hw_baseball, "hat_hardhat": hw_hardhat}
+for _k, _d in GLASSES.items(): HEADWEAR[_k] = (lambda d: (lambda: hw_glasses(d)))(_d)
+
+# ================================================================ rocks and fence corners
+def rock(seed):
+    """A weathered boulder (about 1 unit across, sitting on z = 0): a noisy, faceted icosphere with
+    flat-ish facets, lichen and moss on the top, and a few loose stones at its foot."""
+    M = Model(); rr = random.Random(seed)
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1.0)
+    ox, oy = rr.random() * 50, rr.random() * 50
+    for v in bm.verts:
+        p = v.co.normalized()
+        n1 = vnoise(p.x * 1.6 + ox, p.y * 1.6 + p.z * 1.1 + oy); n2 = vnoise(p.x * 4.2 + oy, p.z * 4.2 + p.y * 2 + ox)
+        k = .78 + .32 * n1 + .1 * n2
+        v.co = p * k
+        v.co.x *= 1.0 + seed * .07; v.co.y *= .85; v.co.z = (v.co.z * .95 if v.co.z > 0 else v.co.z * .2)
+    # chop flat planes (cleaved faces) by snapping a few directions
+    for _ in range(3):
+        d = Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-.2, .8))).normalized(); lim = rr.uniform(.55, .7)
+        for v in bm.verts:
+            s = v.co.dot(d)
+            if s > lim: v.co -= d * (s - lim)
+    bmesh.ops.translate(bm, vec=Vector((0, 0, .14)), verts=bm.verts)
+    def paint(c, n):
+        v = vnoise(c.x * 3 + ox, c.y * 3 + c.z * 2 + oy)
+        if n.z > .55 and v > .52: return "#6a8a3c" if v > .66 else "#7e9a4a"
+        if n.z > .3 and vnoise(c.x * 7, c.y * 7 + oy) > .74: return "#c8c6a0"   # pale lichen
+        return ["#7a766e", "#86827a", "#928e86", "#9e9a92"][min(3, int(v * 4))]
+    M.add_bm(bm, "#8e8a82", smooth=True, colorfn=paint)
+    for k in range(4):   # loose stones round the foot
+        a = rr.random() * math.tau; d = rr.uniform(1.0, 1.25); s = rr.uniform(.08, .16)
+        b2 = bmesh.new(); bmesh.ops.create_icosphere(b2, subdivisions=1, radius=1.0)
+        for v in b2.verts: v.co *= .85 + .3 * hash2(int(v.co.x * 9 + k), int(v.co.y * 9))
+        bmesh.ops.scale(b2, vec=Vector((s * 1.2, s, s * .6)), verts=b2.verts); bmesh.ops.translate(b2, vec=Vector((math.cos(a) * d, math.sin(a) * d * .82, s * .4)), verts=b2.verts)
+        M.add_bm(b2, ["#8a867e", "#9a968e", "#7e7a72"][k % 3], smooth=False)
+    return M
+
+def fence_post():
+    """A stout corner post where two palisade walls meet: thicker log, bound with rope, sharpened top."""
+    M = Model(); h = 2.35
+    lathe(M, (0, 0, 0), [(.0001, 0), (.24, 0), (.23, h * .5), (.22, h), (.0001, h + .3)], "#7a4c28", 14)
+    for z in (.5, 1.6):
+        cyl(M, (0, 0, z - .05), (0, 0, z + .05), .245, "#c8a870", 14)
+    return M
+
+
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "rug": rug,
          "flowers0": lambda: flowers(0), "flowers1": lambda: flowers(1), "flowers2": lambda: flowers(2), "flowers3": lambda: flowers(3), "tree0": tree_pine, "tree1": tree_round, "tree2": tree_birch,
-         "church": church, "mosque": mosque, "gurdwara": gurdwara, "community_centre": community_centre, "hospital_tent": hospital_tent, "cooking_station": cooking_station}
+         "church": church, "mosque": mosque, "gurdwara": gurdwara, "community_centre": community_centre, "hospital_tent": hospital_tent, "cooking_station": cooking_station,
+         "rock0": lambda: rock(0), "rock1": lambda: rock(1), "rock2": lambda: rock(2), "fence_post": fence_post}
 
 if __name__ == "__main__":
     import sys
     only = sys.argv[1:] or list(BUILD)
     path = ROOT / "data" / "game" / "meshes.json"
     out = json.loads(path.read_text()) if path.exists() else {}
+    if sys.argv[1:] == ["headwear"]: only = list(HEADWEAR)
+    elif not sys.argv[1:]: only += list(HEADWEAR)
     for name in only:
-        SUBTLE[0] = .045 if name in TEXTURED else 0.0
+        SUBTLE[0] = .045 if name in TEXTURED else .03 if name in HEADWEAR else 0.0
+        if name in HEADWEAR:   # several meshes: main / trim / fixed / lens
+            for suf, M in HEADWEAR[name]().items():
+                out[name + "_" + suf] = M.export(); print("%-14s %6d tris" % (name + "_" + suf, M.tris()))
+            continue
         M = BUILD[name]()
         out[name] = M.export()
         print("%-14s %6d tris" % (name, M.tris()))
