@@ -676,106 +676,201 @@ def hospital_tent():
 
 
 # ------------------------------------------------------------ faith buildings (single room; research happens here)
-# 4 x 6 tiles, door at the front (+z). Which one you can build depends on your character's ideology.
-def _door_arch(p, x, z, w, h, col="#5a3418"):
-    p += [box([x, h / 2, z], [w, h, .06], col), ell([x, h, z], [w / 2, w / 2.4, .03], col), box([x, h * .5, z + .035], [.03, h * .9, .01], "#3a2010"), ell([x + w * .25, h * .5, z + .04], [.03, .03, .02], "#e6b52c")]
-def _windows(p, xs, zs, y, col, h=.6):
-    for x in xs:
-        for z in zs:
-            p += [box([x, y, z], [.06, h, .36], col, e=1), ell([x, y + h / 2, z], [.03, .18, .18], col, e=1)]
+# Footprint x 0..W, z 0..D; the front (door) faces +z like the cabin. Which one you can build depends on your character.
+import math
+def _arch_window(p, x, y, z, w, h, glass, frame, axis="z"):
+    """An arched window: glowing glass, a round top and a frame, set in a wall facing along axis."""
+    if axis == "z":
+        p += [box([x, y, z], [w, h, .04], glass, e=1), ell([x, y + h / 2, z], [w / 2, w / 2.2, .02], glass, e=1),
+              box([x, y - h / 2 - .03, z + .02], [w + .1, .05, .08], frame), box([x - w / 2 - .03, y, z + .01], [.05, h, .06], frame), box([x + w / 2 + .03, y, z + .01], [.05, h, .06], frame)]
+    else:
+        p += [box([x, y, z], [.04, h, w], glass, e=1), ell([x, y + h / 2, z], [.02, w / 2.2, w / 2], glass, e=1),
+              box([x + (.02 if x > 1 else -.02), y - h / 2 - .03, z], [.08, .05, w + .1], frame)]
+def _door(p, x, z, w, h, col, trim):
+    p += [box([x, h / 2, z], [w, h, .06], col), ell([x, h, z], [w / 2, w / 2.4, .03], col), box([x, h / 2, z + .035], [.025, h * .95, .01], "#2a1a10"),
+          box([x - w * .3, h * .3, z + .04], [w * .3, .025, .01], "#3a3a40"), box([x - w * .3, h * .75, z + .04], [w * .3, .025, .01], "#3a3a40"),
+          ell([x + w * .18, h * .5, z + .045], [.025, .025, .02], "#e6b52c"), ell([x - w * .18, h * .5, z + .045], [.025, .025, .02], "#e6b52c")]
+    p += [box([x - w / 2 - .05, h / 2, z + .02], [.08, h + .05, .1], trim), box([x + w / 2 + .05, h / 2, z + .02], [.08, h + .05, .1], trim)]
+def _steps(p, x, z, w, n, col):
+    for i in range(n):
+        p.append(box([x, .04 + i * .08, z + .18 * (n - i)], [w - i * .1, .08, .2], col))
+def _shrub(p, x, z, s=1.0):
+    p += [ell([x, .16 * s, z], [.2 * s, .18 * s, .2 * s], "#3a8c44"), ell([x + .08 * s, .24 * s, z - .05 * s], [.12 * s, .11 * s, .12 * s], "#4aa050")]
+
 def church():
-    W, D, H = 4, 6, 2.2; p = [box([W / 2, .06, D / 2 + .2], [W + .3, .12, D + .6], "#9a948a")]
-    p += [box([W / 2, H / 2, D / 2], [W - .4, H, D - .6], "#ece6da"), box([W / 2, .12, D / 2], [W - .3, .24, D - .5], "#b8b0a2")]
-    for sg in (-1, 1):
-        p.append(box([W / 2 + sg * .95, H + .62, D / 2], [2.3, .1, D - .2], "#7a4a34", rot=[0, 0, sg * -32]))
-    p += [box([W / 2, H + .32, .32], [1.4, .7, .05], "#ece6da"), box([W / 2, H + .32, D - .32], [1.4, .7, .05], "#ece6da")]
-    p += [box([W / 2, (1.45 + H + 1.1) / 2, .35], [.5, H + 1.1 - 1.45, .5], "#e2dccf"), box([W / 2, 1.42, .3], [.62, .08, .62], "#c8c0b2"), cone([W / 2, H + 1.1, .35], .42, 1.1, "#5a6a7a"), box([W / 2, H + 2.4, .35], [.05, .4, .05], "#e6b52c"), box([W / 2, H + 2.47, .35], [.22, .05, .05], "#e6b52c")]
-    p += [ell([W / 2, H + .55, .09], [.13, .13, .02], "#5a6a7a")]
-    _door_arch(p, W / 2, .27, .6, 1.0)
-    _windows(p, [.18, W - .18], [1.6, 2.8, 4.0, 5.2], 1.25, "#7ab0e8")
-    p += [box([W / 2, .1, -.05], [1.2, .2, .4], "#a8a298")]
+    W, D, H = 4, 6, 2.2; p = [box([W / 2, .06, D / 2 - .1], [W + .3, .12, D + .4], "#9a948a")]
+    p += [box([W / 2, .2, D / 2], [W - .3, .4, D - .3], "#b8b0a2"), box([W / 2, H / 2 + .2, D / 2], [W - .4, H, D - .4], "#ece6da")]
+    for x in (.2, W - .2):                      # quoins on the corners
+        for z in (.2, D - .2):
+            for k in range(6):
+                p.append(box([x, .5 + k * .34, z], [.26 if k % 2 else .22, .15, .22 if k % 2 else .26], "#d4ccbe"))
+    for z in (1.4, 2.8, 4.2):                   # buttresses along the sides
+        for x, sg in ((.12, -1), (W - .12, 1)):
+            p += [box([x + sg * .08, .8, z], [.22, 1.6, .26], "#d4ccbe"), box([x + sg * .02, 1.65, z], [.16, .2, .22], "#c8c0b2", rot=[0, 0, sg * -25])]
+    for sg in (-1, 1):                          # roof: slopes, tile ribs, a ridge cap
+        p.append(box([W / 2 + sg * .98, H + .82, D / 2], [2.35, .1, D + .1], "#7a4a34", rot=[0, 0, sg * -32]))
+        for k in range(7):
+            p.append(box([W / 2 + sg * .98, H + .89, .55 + k * .82], [2.3, .03, .05], "#6a3e2a", rot=[0, 0, sg * -32]))
+    p.append(box([W / 2, H + 1.45, D / 2], [.14, .1, D + .14], "#5a3424"))
+    for z in (.22, D - .22):                    # gable ends
+        for k in range(5):
+            wd = 3.4 - k * .68; p.append(box([W / 2, H + .3 + k * .25, z], [wd, .25, .06], "#ece6da"))
+    p += [ell([W / 2, H + .55, D - .17], [.32, .32, .03], "#a87ad8", e=1), ell([W / 2, H + .55, D - .15], [.36, .36, .02], "#c8c0b2")]   # rose window
+    for k in range(6):
+        a = k / 6 * 6.283; p.append(box([W / 2 + math.cos(a) * .16, H + .55 + math.sin(a) * .16, D - .14], [.03, .03, .02], "#6a4a9a"))
+    for z in (1.0, 2.1, 3.2, 4.3):              # stained-glass lancets
+        for x in (.18, W - .18):
+            _arch_window(p, x, 1.3, z, .3, .75, "#6aa0e8" if z < 2 or z > 4 else "#e8a04a", "#c8c0b2", axis="x")
+    # belfry over the front gable: open bell chamber, louvres, bell, spire, cross
+    tz = D - .45
+    p += [box([W / 2, H + 1.1, tz], [.7, .5, .7], "#e2dccf"), box([W / 2, H + 1.55, tz], [.8, .1, .8], "#c8c0b2")]
+    for sx, sz in ((-.3, -.3), (.3, -.3), (-.3, .3), (.3, .3)):
+        p.append(box([W / 2 + sx, H + 1.9, tz + sz], [.1, .6, .1], "#e2dccf"))
+    p += [ell([W / 2, H + 1.85, tz], [.16, .2, .16], "#b88a30"), box([W / 2, H + 2.25, tz], [.85, .1, .85], "#c8c0b2"),
+          cone([W / 2, H + 2.3, tz], .45, 1.3, "#5a6a7a"), ell([W / 2, H + 3.62, tz], [.05, .05, .05], "#e6b52c"),
+          box([W / 2, H + 3.85, tz], [.04, .42, .04], "#e6b52c"), box([W / 2, H + 3.92, tz], [.22, .04, .04], "#e6b52c")]
+    _door(p, W / 2, D - .18, .75, 1.15, "#6a3a1a", "#c8c0b2")
+    _steps(p, W / 2, D - .1, 1.3, 3, "#a8a298")
+    p += [rod([.9, 0, D + .3], [.9, .9, D + .3], .025, "#2a2a30"), box([.9, .95, D + .3], [.12, .16, .12], "#ffe7a0", e=1),
+          rod([W - .9, 0, D + .3], [W - .9, .9, D + .3], .025, "#2a2a30"), box([W - .9, .95, D + .3], [.12, .16, .12], "#ffe7a0", e=1)]
+    _shrub(p, .45, D + .25); _shrub(p, W - .45, D + .25)
     return p
+
 def mosque():
-    W, D, H = 4, 6, 2.0; p = [box([W / 2, .06, D / 2 + .2], [W + .3, .12, D + .6], "#c8b898")]
-    p += [box([W / 2, H / 2, D / 2], [W - .4, H, D - .6], "#f2ead8"), box([W / 2, H + .06, D / 2], [W - .2, .12, D - .4], "#d8cbb0")]
-    for x in (.35, W - .35):
-        for z in (.45, D - .45):
-            p += [ell([x, H + .14, z], [.12, .1, .12], "#2a8a6a")]
-    p += [rod([W / 2, H, D / 2], [W / 2, H + .4, D / 2], .95, "#f2ead8"), ell([W / 2, H + .45, D / 2], [1.05, .95, 1.05], "#2a8a6a"), rod([W / 2, H + 1.38, D / 2], [W / 2, H + 1.6, D / 2], .03, "#e6b52c"), ell([W / 2, H + 1.66, D / 2], [.08, .1, .02], "#e6b52c")]
-    mx, mz = W - .15, .15
-    p += [rod([mx, 0, mz], [mx, 3.6, mz], .2, "#f2ead8"), rod([mx, 2.6, mz], [mx, 2.7, mz], .27, "#d8cbb0"), ell([mx, 3.65, mz], [.22, .3, .22], "#2a8a6a"), rod([mx, 3.9, mz], [mx, 4.1, mz], .02, "#e6b52c")]
-    _door_arch(p, W / 2, .27, .7, 1.15, "#2a5a4a")
-    _windows(p, [.18, W - .18], [1.5, 2.7, 3.9, 5.1], 1.15, "#8ad8c0")
-    p += [box([W / 2, .1, -.05], [1.3, .2, .4], "#b8a888")]
-    return p
-def gurdwara():
-    W, D, H = 4, 6, 2.0; p = [box([W / 2, .06, D / 2 + .2], [W + .3, .12, D + .6], "#d8d0c0")]
-    p += [box([W / 2, H / 2, D / 2], [W - .4, H, D - .6], "#fbf6ec"), box([W / 2, H + .07, D / 2], [W - .2, .14, D - .4], "#e8dcc4")]
-    p += [rod([W / 2, H, D / 2], [W / 2, H + .3, D / 2], .85, "#fbf6ec"), ell([W / 2, H + .38, D / 2], [.9, .9, .9], "#f2c23a")]
-    for k in range(8):   # lotus petals round the base of the dome
-        import math
-        a = k / 8 * 6.283
-        p.append(ell([W / 2 + math.cos(a) * .82, H + .35, D / 2 + math.sin(a) * .82], [.16, .1, .16], "#e8b030"))
-    p += [cone([W / 2, H + 1.2, D / 2], .14, .4, "#f2c23a")]
-    for x in (.3, W - .3):   # little domed kiosks on the corners
-        for z in (.4, D - .4):
-            p += [rod([x, H, z], [x, H + .35, z], .16, "#fbf6ec"), ell([x, H + .4, z], [.18, .16, .18], "#f2c23a"), cone([x, H + .52, z], .04, .12, "#f2c23a")]
-    p += [rod([-.4, 0, -.1], [-.4, 4.4, -.1], .045, "#d8a020"), box([-.4, .3, -.1], [.3, .6, .3], "#fbf6ec"), cone([-.4, 4.38, -.1], .07, .18, "#d8a020")]
-    p += [box([-.4 + .45, 3.95, -.1], [.9, .55, .02], "#f28a1a")]   # the saffron flag (Nishan Sahib)
-    _door_arch(p, W / 2, .27, .7, 1.1, "#7a4a1a")
-    _windows(p, [.18, W - .18], [1.5, 2.7, 3.9, 5.1], 1.1, "#ffd98a")
-    p += [box([W / 2, .1, -.05], [1.3, .2, .4], "#c8c0b0")]
-    return p
-def community_centre():
-    W, D, H = 4, 6, 1.9; p = [box([W / 2, .06, D / 2 + .2], [W + .3, .12, D + .6], "#9a948a")]
-    for i in range(10):   # log walls, like the cabin
-        y = .1 + i * .19
-        for z in (.32, D - .32):
-            p.append(rod([.2, y, z], [W - .2, y, z], .1, "#8b5a2b" if i % 2 else "#6a4220"))
-        for x in (.22, W - .22):
-            p.append(rod([x, y, .3], [x, y, D - .3], .1, "#8b5a2b" if i % 2 else "#6a4220"))
-    for sg in (-1, 1):
-        p.append(box([W / 2 + sg * .98, H + .55, D / 2], [2.35, .1, D + .1], "#4a6a8a", rot=[0, 0, sg * -28]))
-    p += [box([W / 2, H + .3, .3], [1.5, .6, .06], "#8b5a2b"), box([W / 2, H + .3, D - .3], [1.5, .6, .06], "#8b5a2b")]
-    p += [box([W / 2, 1.55, .22], [1.6, .32, .04], "#f2e6c8"), box([W / 2, 1.55, .2], [1.7, .38, .02], "#6a4220")]   # the sign
-    _door_arch(p, W / 2, .27, .7, 1.05, "#3a6a9a")
-    for x in (.8, W - .8):
-        p.append(box([x, .95, .25], [.6, .5, .04], "#ffd98a", e=1))
-    _windows(p, [.16, W - .16], [1.6, 3.0, 4.4], 1.0, "#ffd98a", h=.5)
-    p += [box([W / 2, .1, -.05], [1.2, .2, .4], "#a8a298"), rod([W + .3, 0, .2], [W + .3, 2.8, .2], .03, "#c0c8d0"), box([W + .62, 2.55, .2], [.6, .38, .02], "#34c759")]
-    return p
-def _trim(p, W, D, H, col, pill):
-    """Corner pillars and a cornice: a bit of detail on plain walls."""
+    W, D, H = 4, 4, 1.9; p = [box([W / 2, .06, D / 2], [W + .3, .12, D + .3], "#c8b898")]
+    p += [box([W / 2, .2, D / 2], [W - .2, .4, D - .2], "#d8cbb0"), box([W / 2, H / 2 + .2, D / 2], [W - .4, H, D - .4], "#f4ecdc")]
+    for side in range(4):                       # blind arcades: recessed arches all round
+        for k in range(3):
+            u = .9 + k * 1.1
+            x, z, ax = {0: (u, D - .19, "z"), 1: (u, .19, "z"), 2: (.19, u, "x"), 3: (W - .19, u, "x")}[side]
+            if side == 0 and k == 1: continue
+            _arch_window(p, x, 1.15, z, .42, .8, "#5ab8a0", "#2a8a6a", axis=ax)
     for x in (.2, W - .2):
-        for z in (.3, D - .3):
-            p.append(box([x, H / 2, z], [.22, H, .22], pill))
-    p += [box([W / 2, H - .04, .3], [W - .3, .1, .08], col), box([W / 2, H - .04, D - .3], [W - .3, .1, .08], col),
-          box([.2, H - .04, D / 2], [.08, .1, D - .5], col), box([W - .2, H - .04, D / 2], [.08, .1, D - .5], col),
-          box([W / 2, .3, D - .3], [W - .3, .06, .06], col), box([W / 2, .3, .3], [W - .3, .06, .06], col)]
-def front_south(make):
-    """The models above are drawn with the door at z = 0; the cabin's door faces +z, so flip them front to back."""
-    def f():
-        out = []
-        for q in make():
-            q = dict(q)
-            if q["t"] in ("box", "ell", "cone"):
-                q["c"] = [q["c"][0], q["c"][1], round(6 - q["c"][2], 3)]
-            else:
-                q["a"] = [q["a"][0], q["a"][1], round(6 - q["a"][2], 3)]; q["b"] = [q["b"][0], q["b"][1], round(6 - q["b"][2], 3)]
-            out.append(q)
-        return out
-    return f
-_m0, _g0 = mosque, gurdwara
-def mosque():
-    p = _m0(); _trim(p, 4, 6, 2.0, "#2a8a6a", "#e8dcc4"); return p
+        for z in (.2, D - .2):
+            p += [box([x, H / 2 + .2, z], [.26, H + .4, .26], "#e8dcc4"), ell([x, H + .5, z], [.13, .14, .13], "#2a8a6a")]
+    p.append(box([W / 2, H + .25, D / 2], [W - .2, .12, D - .2], "#d8cbb0"))
+    for k in range(14):                         # crenellated parapet
+        u = .2 + k * (W - .4) / 13
+        for z in (.12, D - .12):
+            p.append(box([u, H + .42, z], [.14, .2, .1], "#e8dcc4"))
+        for x in (.12, W - .12):
+            p.append(box([x, H + .42, u], [.1, .2, .14], "#e8dcc4"))
+    # the dome on a drum ringed with little windows, a gold finial and crescent
+    p += [rod([W / 2, H + .3, D / 2], [W / 2, H + .75, D / 2], .95, "#f4ecdc")]
+    for k in range(10):
+        a = k / 10 * 6.283; p.append(box([W / 2 + math.cos(a) * .96, H + .53, D / 2 + math.sin(a) * .96], [.1, .22, .1], "#5ab8a0", e=1))
+    p += [ell([W / 2, H + .78, D / 2], [1.0, .95, 1.0], "#2a8a6a"), box([W / 2, H + .78, D / 2], [2.02, .06, 2.02], "#e6b52c"),
+          rod([W / 2, H + 1.7, D / 2], [W / 2, H + 1.95, D / 2], .03, "#e6b52c"), ell([W / 2, H + 1.98, D / 2], [.07, .07, .07], "#e6b52c"),
+          ell([W / 2, H + 2.14, D / 2], [.09, .1, .02], "#e6b52c"), ell([W / 2 + .04, H + 2.16, D / 2], [.07, .08, .025], "#f4ecdc")]
+    # minaret with two balconies
+    mx, mz = W + .05, D - .05
+    p += [rod([mx, 0, mz], [mx, 4.2, mz], .22, "#f4ecdc"), rod([mx, 0, mz], [mx, .5, mz], .3, "#d8cbb0")]
+    for y in (2.4, 3.5):
+        p += [rod([mx, y, mz], [mx, y + .1, mz], .34, "#d8cbb0"), rod([mx, y + .1, mz], [mx, y + .3, mz], .33, "#e8dcc4")]
+        for k in range(8):
+            a = k / 8 * 6.283; p.append(rod([mx + math.cos(a) * .3, y + .1, mz + math.sin(a) * .3], [mx + math.cos(a) * .3, y + .3, mz + math.sin(a) * .3], .015, "#2a8a6a"))
+    for y in (1.2, 1.8, 3.0):
+        p.append(ell([mx, y, mz + .21], [.06, .12, .02], "#5ab8a0", e=1))   # little minaret windows
+    p += [cone([mx, 4.2, mz], .26, .7, "#2a8a6a"), ell([mx, 4.95, mz], [.05, .05, .05], "#e6b52c"), ell([mx, 5.05, mz], [.06, .07, .015], "#e6b52c")]
+    # front porch: three arches on columns
+    for x in (.9, 1.6, 2.4, 3.1):
+        p += [rod([x, .12, D + .35], [x, 1.35, D + .35], .07, "#f4ecdc"), box([x, 1.38, D + .35], [.18, .06, .18], "#e6b52c")]
+    p += [box([W / 2, 1.55, D + .3], [2.6, .3, .7], "#f4ecdc"), box([W / 2, 1.72, D + .3], [2.7, .06, .76], "#2a8a6a"), box([W / 2, .1, D + .3], [2.7, .08, .8], "#d8cbb0")]
+    for k in range(3):   # pointed arches between the columns
+        x = 1.25 + k * .75
+        for j in range(7):
+            a = math.pi * j / 6; p.append(box([x + math.cos(a) * .3, 1.12 + math.sin(a) * .22, D + .66], [.07, .07, .05], "#e6b52c"))
+    _door(p, W / 2, D - .18, .7, 1.15, "#2a5a4a", "#e6b52c")
+    p += [rod([.55, 0, D + 1.0], [.55, .25, D + 1.0], .22, "#d8cbb0"), ell([.55, .26, D + 1.0], [.2, .03, .2], "#6ac0e8"), rod([.55, .25, D + 1.0], [.55, .45, D + 1.0], .02, "#c8b898")]   # ablution fountain
+    _shrub(p, W - .4, D + .9, .9)
+    return p
+
 def gurdwara():
-    p = _g0(); _trim(p, 4, 6, 2.0, "#f2c23a", "#f2ead8"); return p
-church, mosque, gurdwara, community_centre = front_south(church), front_south(mosque), front_south(gurdwara), front_south(community_centre)
-FAITH = {"church": ("Church", church, "trait_christian"), "mosque": ("Mosque", mosque, "trait_muslim"),
-         "gurdwara": ("Gurdwara", gurdwara, "trait_sikh"), "community_centre": ("Community centre", community_centre, "trait_atheist")}
+    W, D, H = 4, 4, 1.9; p = [box([W / 2, .06, D / 2], [W + .3, .12, D + .3], "#e0d8c8")]
+    p += [box([W / 2, .2, D / 2], [W - .2, .4, D - .2], "#ece4d4"), box([W / 2, H / 2 + .2, D / 2], [W - .4, H, D - .4], "#fdfaf2")]
+    for side in range(4):
+        for k in range(3):
+            u = .9 + k * 1.1
+            x, z, ax = {0: (u, D - .19, "z"), 1: (u, .19, "z"), 2: (.19, u, "x"), 3: (W - .19, u, "x")}[side]
+            if side == 0 and k == 1: continue
+            _arch_window(p, x, 1.1, z, .38, .7, "#ffd98a", "#e6b52c", axis=ax)
+    p += [box([W / 2, .45, D - .19], [W - .3, .06, .06], "#e6b52c"), box([W / 2, H + .15, D / 2], [W - .2, .1, D - .2], "#e6b52c")]
+    for k in range(10):                         # a row of tiny domes on the parapet
+        u = .45 + k * (W - .9) / 9
+        for z in (.15, D - .15):
+            p += [box([u, H + .3, z], [.12, .2, .1], "#fdfaf2"), ell([u, H + .43, z], [.06, .06, .06], "#f2c23a")]
+    # the central dome: drum, lotus petals, golden dome, kalash finial
+    p += [rod([W / 2, H + .2, D / 2], [W / 2, H + .55, D / 2], .85, "#fdfaf2")]
+    for k in range(12):
+        a = k / 12 * 6.283
+        p += [ell([W / 2 + math.cos(a) * .82, H + .55, D / 2 + math.sin(a) * .82], [.17, .1, .17], "#e8b030"), box([W / 2 + math.cos(a) * .86, H + .38, D / 2 + math.sin(a) * .86], [.08, .18, .08], "#ffd98a", e=1)]
+    p += [ell([W / 2, H + .6, D / 2], [.92, .95, .92], "#f2c23a"), ell([W / 2, H + 1.55, D / 2], [.12, .1, .12], "#e8b030"), cone([W / 2, H + 1.6, D / 2], .1, .35, "#f2c23a"), ell([W / 2, H + 1.98, D / 2], [.05, .06, .05], "#f2c23a")]
+    for x in (.35, W - .35):                    # chhatris: little pillared kiosks on the corners
+        for z in (.35, D - .35):
+            for sx, sz in ((-.14, -.14), (.14, -.14), (-.14, .14), (.14, .14)):
+                p.append(rod([x + sx, H + .2, z + sz], [x + sx, H + .6, z + sz], .025, "#fdfaf2"))
+            p += [box([x, H + .62, z], [.38, .05, .38], "#e6b52c"), ell([x, H + .68, z], [.2, .2, .2], "#f2c23a"), cone([x, H + .84, z], .04, .14, "#f2c23a")]
+    # front porch with arches
+    for x in (1.0, 1.65, 2.35, 3.0):
+        p.append(rod([x, .12, D + .35], [x, 1.3, D + .35], .065, "#fdfaf2"))
+    p += [box([W / 2, 1.45, D + .3], [2.4, .25, .7], "#fdfaf2"), box([W / 2, 1.6, D + .3], [2.5, .06, .76], "#e6b52c"), box([W / 2, .1, D + .3], [2.5, .08, .8], "#ece4d4")]
+    for k in range(3):   # scalloped arches between the columns
+        x = 1.32 + k * .68
+        for j in range(7):
+            a = math.pi * j / 6; p.append(box([x + math.cos(a) * .27, 1.08 + math.sin(a) * .2, D + .66], [.06, .06, .05], "#e6b52c"))
+    _door(p, W / 2, D - .18, .7, 1.1, "#8a5a1a", "#e6b52c")
+    # Nishan Sahib: tall flagpole wrapped in saffron, the flag with a khanda
+    fx, fz = -.55, D + .4
+    p += [box([fx, .2, fz], [.4, .4, .4], "#fdfaf2"), rod([fx, .4, fz], [fx, 4.6, fz], .05, "#f28a1a"), cone([fx, 4.6, fz], .09, .22, "#d8a020")]
+    p += [box([fx + .5, 4.15, fz], [1.0, .6, .02], "#f28a1a"), ell([fx + .5, 4.15, fz + .015], [.12, .12, .01], "#1a3a8a"), box([fx + .5, 4.15, fz + .02], [.025, .3, .01], "#1a3a8a")]
+    _shrub(p, W + .1, D + .8, .9)
+    return p
+
+def community_centre():
+    W, D, H = 5, 3, 1.8; p = [box([W / 2, .06, D / 2], [W + .3, .12, D + .3], "#9a948a")]
+    for i in range(9):                          # log walls with crossed corners
+        y = .12 + i * .19
+        for z in (.25, D - .25):
+            p.append(rod([.05, y, z], [W - .05, y, z], .1, "#8b5a2b" if i % 2 else "#6a4220"))
+        for x in (.25, W - .25):
+            p.append(rod([x, y + .09, .05], [x, y + .09, D - .05], .1, "#8b5a2b" if i % 2 else "#6a4220"))
+    for sg in (-1, 1):                          # roof: a long ridge across the front
+        p.append(box([W / 2, H + .42, D / 2 + sg * .8], [W + .4, .1, 1.95], "#4a6a8a", rot=[sg * 28, 0, 0]))
+        for k in range(8):
+            p.append(box([.3 + k * .63, H + .47, D / 2 + sg * .8], [.05, .03, 1.9], "#3a5a7a", rot=[sg * 28, 0, 0]))
+    p += [box([W / 2, H + .9, D / 2], [W + .45, .12, .14], "#3a5070")]
+    for x in (.25, W - .25):                    # gable ends
+        for k in range(4):
+            p.append(box([x, H + .2 + k * .2, D / 2], [.08, .2, 2.6 - k * .6], "#7a4a24"))
+    p += [box([W - .8, H + .8, .8], [.36, 1.0, .36], "#8e8a84"), box([W - .8, H + 1.32, .8], [.44, .08, .44], "#6a6864")]   # chimney
+    # porch: a lean-to roof on posts across the front, with a rail
+    for x in (.4, 1.6, 3.4, W - .4):
+        p.append(rod([x, .12, D + .7], [x, 1.5, D + .7], .05, "#7a4a24"))
+    p += [box([W / 2, 1.55, D + .4], [W + .1, .07, 1.0], "#4a6a8a", rot=[-12, 0, 0]), box([W / 2, .12, D + .4], [W, .08, .9], "#a07040")]
+    for x0, x1 in ((.4, 1.6), (3.4, W - .4)):
+        p += [rod([x0, .55, D + .7], [x1, .55, D + .7], .025, "#7a4a24"), rod([x0, .3, D + .7], [x1, .3, D + .7], .02, "#7a4a24")]
+    # big shuttered windows and the door
+    for x in (1.0, 4.0):
+        p += [box([x, 1.0, D - .17], [.8, .6, .04], "#ffd98a", e=1), box([x, 1.0, D - .15], [.04, .6, .02], "#5a3a1a"), box([x, 1.0, D - .15], [.8, .04, .02], "#5a3a1a"),
+              box([x - .5, 1.0, D - .14], [.18, .66, .04], "#34a058"), box([x + .5, 1.0, D - .14], [.18, .66, .04], "#34a058"), box([x, .66, D - .1], [.9, .06, .12], "#6a4220")]
+    for z in (.9, 2.1):
+        p += [box([.17, 1.0, z], [.04, .5, .6], "#ffd98a", e=1), box([W - .17, 1.0, z], [.04, .5, .6], "#ffd98a", e=1)]
+    _door(p, W / 2, D - .18, .75, 1.15, "#3a6a9a", "#6a4220")
+    p += [box([W / 2, 1.58, D - .12], [1.7, .34, .05], "#f2e6c8"), box([W / 2, 1.58, D - .14], [1.8, .42, .03], "#6a4220")]   # sign
+    for k, c in enumerate(["#e04a4a", "#f2c94c", "#34c759", "#4a8ae8"]):   # bunting under the porch
+        p.append(box([.7 + k * 1.2, 1.3, D + .72], [.12, .12, .01], c, rot=[0, 0, 45]))
+    p += [box([.9, 1.0, D + .74], [.5, .6, .04], "#c8945a"), box([.9, 1.0, D + .77], [.4, .5, .01], "#f2ead8")]   # notice board
+    p += [box([3.9, .32, D + .95], [.9, .05, .25], "#a86a30"), box([3.55, .16, D + .95], [.05, .3, .22], "#5a3a1a"), box([4.25, .16, D + .95], [.05, .3, .22], "#5a3a1a")]   # bench
+    p += [rod([W + .35, 0, D + .5], [W + .35, 3.0, D + .5], .03, "#c0c8d0"), box([W + .67, 2.75, D + .5], [.6, .38, .02], "#34c759")]
+    for x in (.35, W - .35):
+        p += [box([x, .15, D + 1.0], [.4, .3, .3], "#8a5a32")]; _shrub(p, x, D + 1.0, .7)
+    return p
+
+FAITH = {"church": ("Church", church, "trait_christian", [4, 6]), "mosque": ("Mosque", mosque, "trait_muslim", [4, 4]),
+         "gurdwara": ("Gurdwara", gurdwara, "trait_sikh", [4, 4]), "community_centre": ("Community centre", community_centre, "trait_atheist", [5, 3])}
 
 BLUEPRINTS = {
-    **{k: {"name": v[0], "tab": "buildings", "size": [4, 6], "where": "outside", "project": True, "parts": v[1]()} for k, v in FAITH.items()},
+    **{k: {"name": v[0], "tab": "buildings", "size": v[3], "where": "outside", "project": True, "parts": v[1]()} for k, v in FAITH.items()},
     "hospital_tent": {"name": "Hospital tent", "tab": "buildings", "size": [3, 3], "where": "outside", "project": True, "parts": hospital_tent()},
     "farm_plot": {"name": "Farm plot", "tab": "buildings", "size": [1, 1], "where": "outside", "project": True, "floor_like": True, "parts": farm_plot()},
     "crafting_table": {"name": "Crafting table", "tab": "buildings", "size": [2, 1], "where": "outside", "project": True, "parts": crafting_table()},
@@ -799,8 +894,8 @@ COMBAT = {
 
 # faith buildings: one per settlement, the kind follows your character (Christian: church, Muslim: mosque,
 # Sikh: gurdwara, anyone else: community centre). Research happens there. Finishing one brings a newcomer of that faith.
-for k, (nm, _, trait) in FAITH.items():
-    WORK["projects"][k] = {"name": nm, "cost": {"timber": 1000}, "cp": 60, "days": 6, "beds": 0, "size": [4, 6], "cat": "community", "faith": trait}
+for k, (nm, _, trait, size) in FAITH.items():
+    WORK["projects"][k] = {"name": nm, "cost": {"timber": 1000}, "cp": 60, "days": 6, "beds": 0, "size": size, "cat": "community", "faith": trait}
 WORK["build_cats"].insert(3, ["community", "Community"])
 WORK["faith_names"] = {
     "trait_christian": {"male": ["John", "Peter", "Thomas", "Luke", "Matthew"], "female": ["Grace", "Mary", "Ruth", "Hannah", "Clare"]},
