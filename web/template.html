@@ -179,7 +179,12 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .bgrid { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; } .btile { position: relative; width: 70px; height: 70px; padding: 4px; border-radius: 12px; border: 1px solid #fff; cursor: pointer;
   background: linear-gradient(#ffffff, #dff1fc); box-shadow: 0 2px 6px rgba(0,60,120,.25), inset 0 1px 0 #fff; display: grid; place-items: center; }
 .btile img { width: 50px; height: 50px; margin-top: -10px; image-rendering: auto; } .btile svg { width: 42px; height: 42px; } .btile:hover { box-shadow: 0 0 0 2px #5ab8ff, 0 2px 6px rgba(0,60,120,.25); }
-.btile.on { box-shadow: 0 0 0 3px #34c759; } .btile.cant { opacity: .55; } .btile.locked img, .btile.locked svg:first-child { filter: grayscale(1) opacity(.45); }
+.btile.on { box-shadow: 0 0 0 3px #34c759; }
+.bseeds { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; padding: 6px; border-radius: 14px; background: rgba(174,230,251,.35); border: 1px solid #fff; }
+.bseed { position: relative; width: 50px; height: 50px; border-radius: 25px; border: 1px solid #fff; cursor: pointer; padding: 0;
+  background: linear-gradient(#fff 0%, #e6f6ff 48%, #aee6fb 52%, #d8f2ff 100%); box-shadow: 0 2px 5px rgba(0,60,120,.25); }
+.bseed img { width: 34px; height: 34px; image-rendering: pixelated; } .bseed.on { box-shadow: 0 0 0 3px #34c759, 0 2px 5px rgba(0,60,120,.25); background: linear-gradient(#fff 0%, #e8fbe8 48%, #9be8a8 52%, #d8f8dc 100%); }
+.bsday { position: absolute; right: -3px; bottom: -3px; font: 700 10px/1 sans-serif; color: #fff; background: linear-gradient(#5ab8ff, #0288d1); border: 1px solid #fff; border-radius: 8px; padding: 2px 4px; } .btile.cant { opacity: .55; } .btile.locked img, .btile.locked svg:first-child { filter: grayscale(1) opacity(.45); }
 .bcosts { position: absolute; right: 2px; bottom: 2px; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; } .bcost { display: flex; align-items: center; gap: 1px; padding: 0 4px 0 1px; border-radius: 8px; font: 800 11px var(--font); color: #5a3a10; background: rgba(255,255,255,.92); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
 .bcost img { width: 14px; height: 14px; image-rendering: pixelated; } .bcount { position: absolute; right: 3px; top: 2px; font: 800 11px var(--font); color: #0b5a8e; }
 .block { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); } .block svg { width: 22px !important; height: 22px !important; }
@@ -3126,8 +3131,10 @@ const Work = {
     for (const [k, n] of Object.entries(P.cost)) Work.add(k, -n);
     const W = Work.st(), num = W.sites.filter(st => st.kind === o.id).length + 1;
     const st = { id: o.id + "_" + (++W.made), kind: o.id, name: P.name + " " + num, x: o.x, z: o.z, cp: P.cp || 0, done: false };
-    if (P.field) st.farm = { stage: 0, crop: "wheat", next: null, today: [] };
-    if (P.instant) { st.done = true; st.cp = 0; W.sites.push(st); Work.refreshWorld(); return true; }   // placed at once (a touching patch shares its crop)
+    if (P.field) st.farm = { stage: 0, crop: Game.build.seed || "wheat", next: null, today: [] };
+    if (P.instant) { st.done = true; st.cp = 0; W.sites.push(st);
+      if (P.field && Game.build.seed) { const fd = Work.fields().find(f => f.plots.includes(st)); if (fd && fd.farm.stage === 0 && !fd.farm.today.length) { fd.farm.crop = Game.build.seed; fd.farm.next = null; } }   // the whole unsown bed takes the picked seed
+      Work.refreshWorld(); return true; }   // placed at once (a touching patch shares its crop)
     W.sites.push(st); Settlement.get().log.push({ day: Clock.day(), text: "Work started on " + st.name.toLowerCase() + "." }); Work.refreshWorld(); toast(st.name + " marked out. Builders will put it up."); return true;
   },
   // ---- the day's results (sleeping through midday into the night)
@@ -3275,7 +3282,7 @@ const Work = {
       const pile = buildParts(RES.timber.parts); pile.position.set((w + 1.1) * TILE, 0, (d - .8) * TILE); pile.scale.setScalar(1.6); g.add(pile); }
     Work.buildFarm(); Paths.render(); Rocks.render(A.work);
   },
-  buildFarm() {
+  buildFarm() {   // (SEED_LOOK: how sown seeds of each crop look in the row)
     const A = Game.scenes.outside; if (!A) return; if (A.farm) A.farm.parent.remove(A.farm); A.farm = new THREE.Group(); A.root.add(A.farm);
     const parts = [];
     for (const fd of Work.fields()) {
@@ -3284,10 +3291,22 @@ const Work = {
         const x0 = pl.x, z0 = pl.z, done = S.today.includes(i);
         const real = done && step === "sow" ? 1 : done && step === "harvest" ? 0 : S.stage, wet = done && step === "water";
         const stage = real === 0 ? 0 : real === 1 && last > 1 ? 1 : real >= last ? 3 : 2;   // looks: bare, seeds, sprouts, ripe
-        parts.push({ t: "box", c: [x0 + .5, .03, z0 + .5], s: [.96, .06, .96], col: wet ? "#4a2e1a" : "#6e4a2c" });
-        for (const fz of [.28, .72]) parts.push({ t: "box", c: [x0 + .5, .075, z0 + fz], s: [.86, .05, .16], col: wet ? "#40281a" : "#5e3e24" });
+        // a raised bed: dark tilled soil, two mounded rows with a furrow between, timber edging round the patch's outside
+        const soil = wet ? "#3e2616" : "#5a3a22", ridge = wet ? "#4a2e1a" : "#6e4a2c";
+        parts.push({ t: "box", c: [x0 + .5, .035, z0 + .5], s: [1, .07, 1], col: soil });
+        for (const fz of [.28, .72]) { parts.push({ t: "box", c: [x0 + .5, .085, z0 + fz], s: [.98, .06, .26], col: ridge }, { t: "box", c: [x0 + .5, .118, z0 + fz], s: [.98, .02, .14], col: ridge });
+          for (let k = 0; k < 3; k++) parts.push({ t: "ell", c: [x0 + .15 + hashF(x0 + k, z0 + fz * 9) * .7, .12, z0 + fz + (hashF(z0 + k, x0) - .5) * .16], r: [.035, .018, .03], col: wet ? "#36220f" : "#4e321c" }); }
+        const edge = (dx, dz) => !fd.plots.some(q => q.x === pl.x + dx && q.z === pl.z + dz), wood = "#a07040";
+        if (edge(0, -1)) parts.push({ t: "box", c: [x0 + .5, .07, z0 + .03], s: [1, .14, .06], col: wood });
+        if (edge(0, 1)) parts.push({ t: "box", c: [x0 + .5, .07, z0 + .97], s: [1, .14, .06], col: wood });
+        if (edge(-1, 0)) parts.push({ t: "box", c: [x0 + .03, .072, z0 + .5], s: [.06, .144, .88], col: "#94663a" });
+        if (edge(1, 0)) parts.push({ t: "box", c: [x0 + .97, .072, z0 + .5], s: [.06, .144, .88], col: "#94663a" });
+        if (i === 0) {   // a seed packet on a stake shows the bed's crop, picked before planting
+          const C0 = WK.crops[S.next && S.stage === 0 ? S.next : S.crop], px = x0 + (edge(-1, 0) ? .1 : .5), pz = z0 + .5;
+          parts.push({ t: "rod", a: [px, .05, pz], b: [px, .42, pz], r: .014, col: "#c89a5a" }, { t: "box", c: [px, .4, pz], s: [.035, .17, .13], col: "#f4ecd8" }, { t: "box", c: [px, .38, pz], s: [.04, .1, .1], col: C0.colors[1] }, { t: "ell", c: [px, .45, pz], r: [.022, .016, .04], col: C0.colors[0] }); }
         for (const [fx, fz] of [[.25, .28], [.75, .28], [.25, .72], [.75, .72]]) { const x = x0 + fx + (hashF(x0 * 7 + i, fx * 9) - .5) * .06, z = z0 + fz;
-          if (stage === 1) parts.push({ t: "ell", c: [x, .11, z], r: [.035, .02, .035], col: "#d8c08a" });
+          if (stage === 1) for (let k = 0; k < 3; k++) { const sx = x + (k - 1) * .09, sd = SEED_LOOK[S.crop] || SEED_LOOK.wheat;   // sown seeds sitting in the row
+            parts.push({ t: "ell", c: [sx, .128 + sd.r[1], z + (hashF(sx * 13, z) - .5) * .04], r: sd.r, col: sd.col }); }
           if (stage === 2) parts.push({ t: "cone", c: [x, .09, z], r: .05, h: .14, col: "#6ac04a" }, { t: "ell", c: [x + .03, .2, z], r: [.04, .015, .025], col: "#7ad05a" });
           if (stage === 3 && S.crop === "wheat") for (let k = 0; k < 3; k++) { const ox = (k - 1) * .07; parts.push({ t: "rod", a: [x + ox, .1, z], b: [x + ox * 1.3, .55, z + .02], r: .012, col: C.colors[0] }, { t: "ell", c: [x + ox * 1.3, .6, z + .02], r: [.025, .07, .025], col: C.colors[1] }); }
           if (stage === 3 && S.crop === "potato") parts.push({ t: "ell", c: [x, .2, z], r: [.15, .12, .14], col: C.colors[0] }, { t: "ell", c: [x + .06, .28, z - .04], r: [.09, .08, .09], col: C.colors[1] }, { t: "ell", c: [x - .04, .33, z + .03], r: [.025, .02, .025], col: "#f4f0f8" });
@@ -3317,6 +3336,8 @@ window.Work = Work;
 
 // ---- props settlers hold while they work (made of the same parts as the furniture,
 // in the character's own units; the hand points down its -y axis, +z is forward)
+const SEED_LOOK = { wheat: { col: "#e2c27a", r: [.022, .012, .014] }, corn: { col: "#f2cc3a", r: [.022, .016, .02] }, pumpkin: { col: "#f4ead0", r: [.03, .008, .02] },
+  potato: { col: "#b8864a", r: [.045, .03, .04] }, lettuce: { col: "#3a2a1a", r: [.012, .008, .012] }, carrot: { col: "#8a5a2a", r: [.012, .008, .012] }, cloth: { col: "#f8f6f0", r: [.024, .02, .024] } };
 const Props = {
   defs: {
     axe: [{ t: "rod", a: [0, .05, 0], b: [0, -.72, 0], r: .024, col: "#8a5a30" }, { t: "box", c: [0, -.66, -.08], s: [.035, .13, .15], col: "#8a9098" }, { t: "box", c: [0, -.66, -.165], s: [.025, .17, .03], col: "#dfe4e8" }, { t: "box", c: [0, -.66, .03], s: [.045, .08, .05], col: "#6a7078" }],
@@ -4424,8 +4445,12 @@ function fillBuildBar() {
     t.onclick = () => { B.hover = tl; if (tl.locked) { toast(tl.info); return; } if (!tl.can) { toast("Not enough materials"); return; } tl.go(); };
     grid.append(t); }
   if (!tiles.length) grid.append(el("span", "bmsg", B.cat === "storage" ? "Storage is empty." : "Nothing here yet."));
-  const info = el("div", "binfo", B.tool === "farm" ? "Farm plots: tap tiles to dig plots (5 timber each), tap a plot again to clear it" : B.tool ? WK.paths[B.tool].name + ": tap tiles to dig, tap a path to grass it over" : "Drag to move the camera \u00B7 pinch or scroll to zoom \u00B7 tap something placed to move it");
-  bar.append(tabs, grid, info, btn("gold", "DONE", "Leave build mode", closeBuild));
+  if (B.tool === "farm") { const row = el("div", "bseeds"); B.seed = B.seed || "wheat";
+    for (const [id, C] of Object.entries(WK.crops)) { const b = el("button", "bseed" + (B.seed === id ? " on" : "")), im = el("img"); b.type = "button"; b.title = C.name + " seeds"; b.setAttribute("aria-label", C.name + " seeds"); im.src = resThumb(id); im.alt = ""; b.append(im, el("span", "bsday", C.days + "d"));
+      b.onclick = () => { B.seed = id; fillBuildBar(); }; row.append(b); }
+    bar.append(tabs, grid, row); }
+  const info = el("div", "binfo", B.tool === "farm" ? "Pick seeds, then tap tiles to dig plots (5 timber each); tap an unsown bed to sow it with the picked seed; tap a plot again to clear it" : B.tool ? WK.paths[B.tool].name + ": tap tiles to dig, tap a path to grass it over" : "Drag to move the camera \u00B7 pinch or scroll to zoom \u00B7 tap something placed to move it");
+  if (B.tool === "farm") bar.append(info, btn("gold", "DONE", "Leave build mode", closeBuild)); else bar.append(tabs, grid, info, btn("gold", "DONE", "Leave build mode", closeBuild));
 }
 function selectObj(n) {
   const B = Game.build; B.sel = n; if (B.selBox) { B.selBox.parent && B.selBox.parent.remove(B.selBox); B.selBox = null; }
@@ -4499,7 +4524,9 @@ const Paths = {
   plotAt(x, z) { return Work.st().sites.find(st => st.kind === "farm_plot" && st.x === x && st.z === z); },
   // queue a tile. Paths: a path on grass, grass on a path. Farm: a plot on grass, grass on a plot.
   toggle(x, z, type) { const i = Paths.queue.findIndex(q => q.x === x && q.z === z); if (i >= 0) { Paths.queue.splice(i, 1); Paths.marks(); return; }
-    if (type === "farm") { if (Paths.plotAt(x, z)) Paths.queue.push({ x, z, to: "unfarm" }); else if (Paths.at(x, z) || !Paths.ok(x, z)) { toast("Can't plant there"); return; } else Paths.queue.push({ x, z, to: "farm" }); Paths.marks(); return; }
+    if (type === "farm") { const pl = Paths.plotAt(x, z), fd = pl && Work.fields().find(f => f.plots.includes(pl)), seed = Game.build.seed || "wheat";
+      if (fd && fd.farm.stage === 0 && !fd.farm.today.length && fd.farm.crop !== seed) { fd.farm.crop = seed; fd.farm.next = null; Work.buildFarm(); return; }   // re-seed a bed not sown yet
+      if (pl) Paths.queue.push({ x, z, to: "unfarm" }); else if (Paths.at(x, z) || !Paths.ok(x, z)) { toast("Can't plant there"); return; } else Paths.queue.push({ x, z, to: "farm" }); Paths.marks(); return; }
     if (!Paths.ok(x, z)) { toast("Can't dig there"); return; } Paths.queue.push({ x, z, to: Paths.at(x, z) ? null : type }); Paths.marks(); },
     pay(type) { const c = (WK.paths[type] || {}).cost; if (!c) return true; if (!Object.entries(c).every(([k, n]) => Work.stock(k) >= n)) return false; for (const [k, n] of Object.entries(c)) Work.add(k, -n); return true; },
   cancel() { Paths.queue = []; Paths.cur = null; Props.show(Game.player, null); Paths.marks(); },

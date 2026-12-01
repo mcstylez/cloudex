@@ -26,9 +26,17 @@ for ob in list(bpy.data.objects):
 SCENE = bpy.context.scene
 
 # ---------------------------------------------------------------- output buffers
+def _shade(col, f):
+    r, g, b = (int(col[i:i + 2], 16) for i in (1, 3, 5))
+    return "#%02x%02x%02x" % tuple(max(0, min(255, round(v * f))) for v in (r, g, b))
+
+SUBTLE = [0.0]   # set per model by the build loop below
+TEXTURED = {"cabin_outside", "fence", "gate_frame", "gate_leaf", "door", "church", "mosque", "gurdwara", "community_centre", "hospital_tent", "cooking_station"}
+
 class Model:
-    def __init__(self):
+    def __init__(self, subtle=0.0):
         self.parts = {}   # glow -> {verts: {key: idx}, p, n, c, i, pal}
+        self.subtle = subtle or SUBTLE[0]   # minimal texture: plain surfaces get a faint, soft light/dark wash
 
     def add_mesh(self, me, color, glow=False, matrix=None, gradient=None, colorfn=None):
         """Append a Blender mesh: triangulated, split normals (sharp by angle)."""
@@ -53,6 +61,10 @@ class Model:
                 co = me.vertices[vi].co
                 nv = cn[li].vector
                 col = tcol if colorfn else color
+                if colorfn and self.subtle: col = colorfn(co, tri.normal)   # minimal look: paint per corner so patches blend, no triangle edges
+                if self.subtle and not glow and not gradient:   # 3 shades from smooth noise, per vertex, so faces blend softly
+                    v = vnoise(co.x * 1.7 + co.z * .9, co.y * 1.7 - co.z * .7)
+                    col = _shade(col, 1 - self.subtle if v < .36 else 1 + self.subtle if v > .64 else 1)
                 if gradient:   # flames: colour by height
                     t = (co.z - z0) / max(1e-6, z1 - z0)
                     col = gradient[min(len(gradient) - 1, int(t * len(gradient)))]
@@ -396,7 +408,7 @@ def shingles(M, x0, x1, y0, y1, z0, z1, rows, cols_a, cols_b, slope_axis="x"):
             ya, yb = max(y0, ya), min(y1, yb)
             if yb - ya < .05: continue
             col = cols_a if (k + r) % 3 else cols_b
-            rbox(M, ((xa + xb) / 2, (ya + yb) / 2, (za + zb) / 2 + .035), (L, yb - ya - .015, .045), col, 0, rot=(0, -ang, 0), segs=1)
+            rbox(M, ((xa + xb) / 2, (ya + yb) / 2, (za + zb) / 2 + .035 + (r % 2) * .02), (L, yb - ya - .015, .045), col, 0, rot=(0, -ang, 0), segs=1)
 
 def plaster(base, alt, dark=None):
     """Colour function: a lime-washed wall with soft patches (and darker plinth up to z = .35)."""
@@ -831,7 +843,7 @@ def cabin_outside():
                 wdt = .18 + .08 * hash2(int(yy * 50), rr); y1 = min(d + .26, yy + wdt)
                 if y1 - max(-.26, yy) > .04:
                     col = ["#5a3a26", "#6a4630", "#4e3220", "#735038", "#5e4028", "#664229"][int(hash2(int(yy * 37), rr * 7 + sg) * 6)]
-                    rbox(M, ((xa + xb) / 2, (max(-.26, yy) + y1) / 2, (za + zb) / 2 + .08), (L, y1 - max(-.26, yy) - .012, .03), col, 0, rot=(0, -a2, 0), segs=1)
+                    rbox(M, ((xa + xb) / 2, (max(-.26, yy) + y1) / 2, (za + zb) / 2 + .08 + (rr % 2) * .016), (L, y1 - max(-.26, yy) - .012, .03), col, 0, rot=(0, -a2, 0), segs=1)
                 yy += wdt
     cyl(M, (w / 2, -.3, ridge + .02), (w / 2, d + .3, ridge + .02), .09, "#3e2a1c", 10)
     # stone chimney rising from inside the walls through the roof
@@ -1240,7 +1252,7 @@ def community_centre():
                 off = .16 if r % 2 else 0; xa = -.25 + k * .32 - off; xb = xa + .31
                 xa, xb = max(-.25, xa), min(W + .25, xb)
                 if xb - xa < .05: continue
-                rbox(M, ((xa + xb) / 2, (ya + yb) / 2, (za + zb) / 2 + .04), (xb - xa - .015, L, .045), "#4a6a8a" if (k + r) % 3 else "#3e5c7a", 0, rot=(-sg * ang, 0, 0), segs=1)
+                rbox(M, ((xa + xb) / 2, (ya + yb) / 2, (za + zb) / 2 + .04 + (r % 2) * .02), (xb - xa - .015, L, .045), "#4a6a8a" if (k + r) % 3 else "#3e5c7a", 0, rot=(-sg * ang, 0, 0), segs=1)
     cyl(M, (-.28, D / 2, ridge + .05), (W + .28, D / 2, ridge + .05), .07, "#33465e", 10)
     # chimney of stones
     for i in range(9):
@@ -1254,7 +1266,7 @@ def community_centre():
     for k in range(14):
         rbox(M, (.2 + k * .36, D + .45, .145), (.34, .95, .01), "#8a5a32" if k % 2 else "#9a6a3e", .004, segs=1)
     for sg2 in range(6):
-        rbox(M, (W / 2, D + .15 + sg2 * .18, 1.6 - sg2 * .045), (W + .3, .2, .045), "#4a6a8a" if sg2 % 2 else "#3e5c7a", .012, rot=(-14, 0, 0), segs=1)
+        rbox(M, (W / 2, D + .15 + sg2 * .18, 1.6 - sg2 * .045 + (sg2 % 2) * .018), (W + .3, .2, .045), "#4a6a8a" if sg2 % 2 else "#3e5c7a", .012, rot=(-14, 0, 0), segs=1)
     for x0, x1 in ((.35, 1.55), (3.45, W - .35)):
         tube(M, [(x0, py, .6), (x1, py, .6)], .03, "#7a4a24"); tube(M, [(x0, py, .25), (x1, py, .25)], .022, "#7a4a24")
         n = int((x1 - x0) / .16)
@@ -1374,6 +1386,7 @@ if __name__ == "__main__":
     path = ROOT / "data" / "game" / "meshes.json"
     out = json.loads(path.read_text()) if path.exists() else {}
     for name in only:
+        SUBTLE[0] = .045 if name in TEXTURED else 0.0
         M = BUILD[name]()
         out[name] = M.export()
         print("%-14s %6d tris" % (name, M.tris()))
