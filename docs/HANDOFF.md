@@ -92,7 +92,8 @@ party at the infected cabin, unlocks research, and has a god mode.
   infected, rots if untended, REPAIR it); the shotgun auto-aims at infected, or at an animal you
   pick (SHOOT button or tap it).
 - **Expeditions** (Navigation app): `Expedition` sends settler parties (one needs a shotgun) to
-  places on the map; most resolve themselves, the infected cabin can be led live, with the squad
+  key points on the map (`NavMap`: a zoomable, tiled map of procedural forest and mountains made by
+  `Terrain`; map data and key points in `expeditions` in `tools/make_game.py`, in metres); most resolve themselves, the infected cabin can be led live, with the squad
   AI and swapping. `PathNav` is the shared A* pathfinding (any area with `w`, `d`, `blocked`,
   `where`); settlers at home use it too, so nobody walks through buildings.
 - **Wild** / **Wildlife**: the outer forest (tree collision grid, border) and the deer and cattle

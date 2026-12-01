@@ -917,22 +917,50 @@ COMBAT = {
     "gate": {"hp": 100, "pound": .5, "decay": 12, "tend": 30, "tend_cost": 5, "repair_cost": 8, "rebuild_at": 40},
 }
 
-# expeditions (Navigation app): places in the forest a party can be sent to. phases: travel time each way,
-# in parts of the day (3 a day; 1 = the next part of the day, 9 = three days). map: x, y on the 100 x 140 map.
+# expeditions (Navigation app): key points in the forest a party can be sent to. The map is a 32.8 km square of
+# forest with a few mountains, in metres (x east, y south). A party walks straight there; phases (travel time each way,
+# in parts of the day: 3 a day) come from the distance, about 2.3 km a part of the day.
 # infected: how many are there; scene: places you can walk round yourself if you go along (else it's told in the report).
+MAP_BASE = [15200, 20800]
+def _loc(**k):
+    d = ((k["x"] - MAP_BASE[0]) ** 2 + (k["y"] - MAP_BASE[1]) ** 2) ** .5
+    k["phases"] = max(1, round(d / 2300)); k["dist"] = round(d)
+    return k
 EXPEDITIONS = {
-    "map": {"w": 100, "h": 140, "base": [50, 118]},
+    "map": {"size": 32768, "seed": 4127, "base": MAP_BASE,
+            # mountains: peak position, height (m) and footprint radius (m); everything else is forest
+            "peaks": [{"name": "Greyhorn", "x": 12100, "y": 4300, "h": 2480, "r": 5300},
+                      {"name": "Kestrel Peak", "x": 16900, "y": 5300, "h": 2210, "r": 4600},
+                      {"name": "Ravensfell", "x": 6600, "y": 5900, "h": 1960, "r": 4300},
+                      {"name": "Mount Ashby", "x": 27400, "y": 15600, "h": 1840, "r": 4800},
+                      {"name": "Old Man of Larch", "x": 5200, "y": 27100, "h": 1520, "r": 4200}],
+            # area names, drawn like a map's natural-feature labels
+            "labels": [{"name": "Greyhorn Range", "x": 12000, "y": 1500, "min": 0, "max": 3.2, "kind": "range"},
+                       {"name": "Larchwood", "x": 6800, "y": 21500, "min": 0, "max": 4.5, "kind": "forest"},
+                       {"name": "The Deepwood", "x": 23000, "y": 25500, "min": 0, "max": 4.5, "kind": "forest"},
+                       {"name": "Whitepine Forest", "x": 21500, "y": 10500, "min": 0, "max": 4.5, "kind": "forest"},
+                       {"name": "Hollow Wood", "x": 3800, "y": 13500, "min": .8, "max": 4.5, "kind": "forest"},
+                       {"name": "Ashby Woods", "x": 28500, "y": 23000, "min": .8, "max": 4.5, "kind": "forest"},
+                       {"name": "Fernmoor", "x": 15500, "y": 30000, "min": .8, "max": 4.5, "kind": "forest"}]},
     "gun_needed": True,                                       # someone in the party must carry a shotgun
     "join_gun_chance": .5,                                    # chance a survivor who joins brings a shotgun
     "locations": [
-        {"id": "infected_cabin", "name": "Infected cabin", "icon": "cabin", "x": 24, "y": 52, "phases": 3, "infected": 5, "loot": {"gold": [20, 20]}, "once": True, "scene": "cabin_woods",
-         "about": "An old cabin deep in the woods. The fences are broken and the infected wander round it. Something glints inside."},
-        {"id": "berry_glade", "name": "Berry glade", "icon": "berries", "x": 74, "y": 92, "phases": 1, "infected": 0, "loot": {"lettuce": [3, 6], "carrot": [2, 5], "pumpkin": [0, 2]},
-         "about": "A sunny glade full of wild greens, close to home."},
-        {"id": "ranger_tower", "name": "Ranger tower", "icon": "tower", "x": 82, "y": 40, "phases": 5, "infected": 2, "loot": {"cloth": [5, 10], "timber": [15, 30], "raw_meat": [2, 5]},
-         "about": "A fire lookout on the ridge. The rangers left in a hurry."},
-        {"id": "old_quarry", "name": "Old quarry", "icon": "quarry", "x": 40, "y": 14, "phases": 9, "infected": 4, "loot": {"stone": [40, 70], "gold": [0, 6]},
-         "about": "A flooded quarry three days' walk north. Good stone, and they say there's still gold in the rock."},
+        _loc(id="infected_cabin", name="Infected cabin", icon="cabin", x=9000, y=17500, infected=5, loot={"gold": [20, 20]}, once=True, scene="cabin_woods",
+             about="An old cabin deep in the woods. The fences are broken and the infected wander round it. Something glints inside."),
+        _loc(id="berry_glade", name="Berry glade", icon="berries", x=17000, y=22200, infected=0, loot={"lettuce": [3, 6], "carrot": [2, 5], "pumpkin": [0, 2]},
+             about="A sunny glade full of wild greens, close to home."),
+        _loc(id="ranger_tower", name="Ranger tower", icon="tower", x=25500, y=14100, infected=2, loot={"cloth": [5, 10], "timber": [15, 30], "raw_meat": [2, 5]},
+             about="A fire lookout on the shoulder of Mount Ashby. The rangers left in a hurry."),
+        _loc(id="old_quarry", name="Old quarry", icon="quarry", x=8400, y=1900, infected=4, loot={"stone": [40, 70], "gold": [0, 6]},
+             about="A flooded quarry under Greyhorn, three days' walk north. Good stone, and they say there's still gold in the rock."),
+        _loc(id="old_campsite", name="Old campsite", icon="tent", x=18600, y=18300, infected=0, loot={"potato": [2, 5], "corn": [1, 4], "cloth": [1, 3]},
+             about="Tents left standing under the pines. Somebody packed food and never came back for it."),
+        _loc(id="logging_camp", name="Logging camp", icon="logs", x=8700, y=26700, infected=1, loot={"timber": [60, 120]},
+             about="Stacks of felled larch by a mill shed in the Larchwood. Too heavy to carry it all."),
+        _loc(id="hunting_lodge", name="Hunting lodge", icon="lodge", x=20100, y=26900, infected=3, loot={"raw_meat": [4, 9], "cloth": [3, 6], "gold": [0, 4]},
+             about="A timber lodge in the Deepwood with a smokehouse out the back."),
+        _loc(id="mountain_hut", name="Mountain hut", icon="hut", x=15000, y=7600, infected=2, loot={"cloth": [4, 8], "bread": [2, 5], "stone": [10, 25]},
+             about="A stone refuge below Kestrel Peak, stocked for climbers who never came."),
     ],
     # the infected cabin, walked in person: 32 x 30 tiles, entered (and left) from the trail at the bottom
     "cabin_woods": {"w": 32, "d": 30, "entry": [16, 27.5], "cabin": [13, 7], "chest": [16, 8.6], "fence": [8, 3, 24, 17], "fence_gaps": [15, 16, 9, 21],

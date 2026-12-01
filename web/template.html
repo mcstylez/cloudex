@@ -147,8 +147,75 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
   background: linear-gradient(rgba(255,255,255,.92), rgba(215,240,255,.85)); box-shadow: 0 3px 10px rgba(0,60,120,.3); }
 .gcombat { position: absolute; left: 0; top: 46px; display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px; border-radius: 19px; border: 1px solid #fff; background: linear-gradient(rgba(255,255,255,.92), rgba(215,240,255,.85)); box-shadow: 0 3px 10px rgba(0,60,120,.3); }
 .gcombat[hidden] { display: none !important; } .ghp { width: 90px; height: 10px; border-radius: 5px; background: #d8e4ee; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.25); }
-.nmap { margin: 8px 8px 4px; border-radius: 14px; overflow: hidden; border: 1px solid #fff; box-shadow: 0 2px 8px rgba(0,60,120,.3), inset 0 1px 0 #fff; }
-.nmapsvg { display: block; width: 100%; height: auto; } .nloc { cursor: pointer; } .nloc:hover circle:first-child { stroke: #34c759; }
+/* ---- Navigation: a full-screen map with glossy pins, frosted controls and a bottom sheet */
+.ipane.nmpane { padding: 0; overflow: hidden; position: relative; display: flex; background: #cfe6c4; }
+.nmview { position: relative; flex: 1; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; font-family: var(--font); }
+.nmview:active { cursor: grabbing; } .nmcanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.nmlayer { position: absolute; inset: 0; pointer-events: none; }
+.nmlayer > * { position: absolute; left: 0; top: 0; will-change: transform; }
+.nmarea { margin: -8px 0 0 -60px; width: 120px; text-align: center; font: italic 700 11px var(--font); letter-spacing: .6px; color: #2a6a34; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px rgba(255,255,255,.8); }
+.nmarea.range { color: #5a4a3a; text-transform: uppercase; letter-spacing: 2.4px; font-size: 10px; }
+.nmview.sat .nmarea { color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; } .nmview.sat .nmarea.range { color: #f2ead8; }
+.nmpeak { display: flex; flex-direction: column; align-items: center; margin: -7px 0 0 -50px; width: 100px; line-height: 1.05; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.nmpeak i { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 9px solid #6a5a48; filter: drop-shadow(0 0 1.5px #fff); }
+.nmpeak b { font: 800 10.5px var(--font); color: #4a3a2a; } .nmpeak small { font: 700 9px var(--font); color: #6a5a48; }
+.nmview.sat .nmpeak b, .nmview.sat .nmpeak small { color: #fff; text-shadow: 0 1px 2px #000, 0 0 2px #000; } .nmview.sat .nmpeak i { border-bottom-color: #fff; filter: drop-shadow(0 1px 1px #000); }
+.nmpin { pointer-events: auto; cursor: pointer; width: 0; height: 0; }
+.nmbub { position: absolute; left: -19px; top: -46px; width: 38px; height: 38px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); display: grid; place-items: center;
+  background: linear-gradient(135deg, #fff, #aee6fb 45%, #5ab8ff 70%, #0288d1); border: 1.5px solid #fff; box-shadow: 0 3px 6px rgba(0,40,90,.45), inset 0 -2px 4px rgba(0,60,140,.35); transition: transform .15s; }
+.nmbub > svg { transform: rotate(45deg); filter: drop-shadow(0 1px 1px rgba(0,40,90,.4)); }
+.nmbub::after { content: ""; position: absolute; left: 5px; top: 3px; width: 22px; height: 12px; border-radius: 50%; background: linear-gradient(rgba(255,255,255,.85), rgba(255,255,255,0)); transform: rotate(45deg) translate(3px, -1px); pointer-events: none; }
+.nmpin::before { content: ""; position: absolute; left: -7px; top: -3px; width: 14px; height: 6px; border-radius: 50%; background: radial-gradient(rgba(0,30,60,.45), transparent 70%); }
+.nmpin.on .nmbub { background: linear-gradient(135deg, #fff, #b8f5c8 45%, #55d675 70%, #1c9a44); transform: rotate(-45deg) scale(1.18); transform-origin: 4px 34px; }
+.nmlab { display: none; position: absolute; left: 0; top: -2px; transform: translateX(-50%); white-space: nowrap; font: 800 11px var(--font); color: #063a66; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 4px #fff; }
+.nmpin.lab .nmlab { display: block; } .nmpin.on .nmlab { color: #0f6a2e; font-size: 12px; }
+.nmview.sat .nmlab { color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+.nmbadge { position: absolute; left: 8px; top: -54px; min-width: 16px; height: 16px; padding: 0 3px; box-sizing: border-box; border-radius: 8px; border: 1.5px solid #fff; display: none; font: 800 10px/13px var(--font); color: #fff; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.nmbadge.bad { display: block; background: linear-gradient(#ff7a6a, #d81e2a); }
+.nmbadge.done { display: block; background: linear-gradient(#8af0a4, #2db552) center / 100% no-repeat; }
+.nmbadge.done::after { content: ""; position: absolute; left: 3.5px; top: 2.5px; width: 3px; height: 6px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(40deg); }
+.nmbase .nmbub { background: linear-gradient(135deg, #fff, #c8f5d0 45%, #55d675 70%, #1c9a44); }
+.nmparty { width: 0; height: 0; pointer-events: auto; cursor: pointer; }
+.nmparty > i { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,154,26,.35); animation: nmpulse 1.6s ease-out infinite; }
+.nmparty > svg { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; padding: 3px; box-sizing: border-box; border-radius: 50%; border: 2px solid #fff; background: linear-gradient(#ffd08a, #ff9a1a 55%, #e8780a); box-shadow: 0 2px 4px rgba(0,0,0,.4); }
+.nmparty > b { position: absolute; left: 6px; top: -16px; min-width: 13px; height: 13px; border-radius: 7px; background: #fff; color: #c8640a; font: 800 9px/13px var(--font); text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.nmparty.back > svg { background: linear-gradient(#aef3be, #34c759 55%, #1c9a44); } .nmparty.back > i { background: rgba(52,199,89,.35); }
+.nmparty.there > svg { margin: -30px 0 0 16px; }
+.nmparty.there > i, .nmparty.there > b { margin: -30px 0 0 16px; }
+@keyframes nmpulse { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+.nmchips { position: absolute; left: 0; right: 0; top: 0; display: flex; gap: 6px; padding: 8px 8px 10px; overflow-x: auto; scrollbar-width: none; z-index: 2; }
+.nmchips::-webkit-scrollbar { display: none; }
+.nmchip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px 0 4px; border-radius: 14px; cursor: pointer; font: 800 11.5px var(--font); color: #0b3a5e; white-space: nowrap;
+  background: linear-gradient(rgba(255,255,255,.97), rgba(255,255,255,.82) 50%, rgba(226,244,253,.92) 51%, rgba(244,251,255,.95)); border: 1px solid rgba(255,255,255,.95); box-shadow: 0 2px 6px rgba(0,50,100,.3), inset 0 0 0 1px rgba(90,184,255,.35); }
+.nmchip.on { color: #fff; background: linear-gradient(#aef3be, #55d675 50%, #2db552 51%, #5bd97b); border-color: #1c8a3c; text-shadow: 0 -1px 0 #1a7a3a; }
+.nmside { position: absolute; right: 8px; top: 50px; display: flex; flex-direction: column; gap: 8px; z-index: 2; }
+.nmbtn { width: 38px; height: 38px; border-radius: 19px; border: 1px solid rgba(255,255,255,.95); cursor: pointer; display: grid; place-items: center; padding: 0;
+  background: linear-gradient(rgba(255,255,255,.98), rgba(255,255,255,.85) 50%, rgba(214,238,252,.95) 51%, rgba(240,250,255,.97)); box-shadow: 0 2px 6px rgba(0,50,100,.35), inset 0 0 0 1px rgba(90,184,255,.3); }
+.nmbtn:active { background: linear-gradient(#d6eefc, #aee6fb); }
+.nmzoom { display: flex; flex-direction: column; border-radius: 19px; box-shadow: 0 2px 6px rgba(0,50,100,.35); }
+.nmzoom .nmbtn { box-shadow: inset 0 0 0 1px rgba(90,184,255,.3); } .nmzin { border-radius: 19px 19px 0 0; border-bottom: 1px solid #c4e2f4; } .nmzout { border-radius: 0 0 19px 19px; }
+.nmview.sat .nmlay { background: linear-gradient(#5ab8ff, #0288d1 50%, #0277bd 51%, #2a9ae0); } .nmview.sat .nmlay path { stroke: #fff; } .nmview.sat .nmlay path:first-child { fill: #5ab8ff; }
+.nmscale { position: absolute; left: 10px; bottom: 74px; display: flex; flex-direction: column; gap: 1px; pointer-events: none; z-index: 1; }
+.nmscale i { display: block; height: 5px; border: 2px solid #33475a; border-top: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.85); }
+.nmscale span { font: 800 10px var(--font); color: #1a2c3c; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.nmview.sat .nmscale i { border-color: #fff; box-shadow: 0 0 2px #000; } .nmview.sat .nmscale span { color: #fff; text-shadow: 0 1px 2px #000; }
+.nmsheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; max-height: 62%; display: flex; flex-direction: column; border-radius: 16px 16px 0 0;
+  background: linear-gradient(rgba(255,255,255,.9), rgba(236,248,255,.88)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid #fff; box-shadow: 0 -3px 12px rgba(0,50,100,.3), inset 0 1px 0 #fff; transition: max-height .25s; }
+.nmsheet.min { max-height: 34px; } .nmsheet.empty { max-height: 64px; } .nmsheet.empty.min { max-height: 34px; }
+.nmsheet.sel:not(.min) ~ .nmside .nmlay, .nmsheet.sel:not(.min) ~ .nmside .nmhome, .nmsheet.sel:not(.min) ~ .nmscale { display: none; }
+.nmgrip { flex: 0 0 auto; height: 18px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.nmgrip::before { content: ""; width: 38px; height: 5px; border-radius: 3px; background: linear-gradient(#a8c8de, #7aa4c4); box-shadow: inset 0 1px 1px rgba(0,0,0,.2), 0 1px 0 #fff; }
+.nmsheetin { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 10px; }
+.nmsheet.min .nmsheetin { visibility: hidden; }
+.nmhd { color: #0b4a7a; font: 800 12px var(--font); letter-spacing: .3px; text-transform: uppercase; margin: 8px 4px 5px; }
+.nmtip { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 0 4px; font: 800 13px var(--font); color: #0b3a5e; }
+.nmcard { position: relative; display: flex; align-items: center; gap: 9px; padding: 4px 30px 4px 2px; }
+.nmcard .imtext b { font-size: 16px; color: #063a66; } .nmcard .imtext span { font-size: 11.5px; color: #3c5468; line-height: 1.3; }
+.nmclose { position: absolute; right: 0; top: 2px; width: 26px; height: 26px; border-radius: 13px; border: 1px solid #fff; cursor: pointer; display: grid; place-items: center; padding: 0; background: linear-gradient(#fff, #dcecf6); box-shadow: 0 1px 3px rgba(0,50,100,.3); }
+.nmhere { display: flex; align-items: center; gap: 6px; margin: 2px 4px 6px; padding: 4px 8px; border-radius: 12px; font: 800 12px var(--font); color: #8a4a0a; background: linear-gradient(#fff6e8, #ffe6c4); border: 1px solid #ffd09a; }
+.nmhere span { flex: 1; }
+.nmsheetin .nfacts { margin: 4px 2px 6px; } .nmsheetin .nsend { margin: 8px 2px 4px; } .nmsheetin .nfood { margin: 6px 4px; }
+.nsendbtn svg { margin-right: 5px; vertical-align: -3px; }
 .nhint { text-align: center; } .ncard { margin: 6px 8px; } .nxic { flex: 0 0 auto; display: grid; place-items: center; } .nxic svg { filter: drop-shadow(0 1px 2px rgba(0,60,120,.35)); }
 .nfacts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 10px 8px; } .nfact { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 12px; font: 800 12px var(--font); color: #0b3a5e;
   background: linear-gradient(#fff, #e2f4fd); border: 1px solid #aee6fb; box-shadow: 0 1px 2px rgba(0,60,120,.15); } .nfact img { width: 20px; height: 20px; image-rendering: pixelated; }
@@ -262,6 +329,7 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .ihomebtn::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -8px 0 0 -8px; border: 1.5px solid #8a8a90; border-radius: 3px; }
 .iscreen { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; display: flex; flex-direction: column; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; box-shadow: 0 0 0 2px #000; }
 .iphone.land { width: min(640px, calc(100vw - 16px)); height: min(330px, calc(100vh - 16px)); padding: 13px 70px 13px 54px; }
+.iphone.tall { width: min(372px, calc(100vw - 24px)); height: min(720px, calc(100vh - 24px)); }
 .iphone.land .ispk { left: 24px; top: 50%; width: 7px; height: 46px; margin: -23px 0 0 0; }
 .iphone.land .ihomebtn { left: auto; right: 12px; top: 50%; bottom: auto; margin: -24px 0 0 0; }
 .istatus { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; height: 18px; padding: 0 5px; font-size: 11px; font-weight: bold; color: #fff; background: linear-gradient(#3a3a3a, #000 55%, #111); text-shadow: 0 -1px 0 #000; }
@@ -5020,60 +5088,267 @@ function buildCabinWoods() {
   A.blocked = blocked; A.where = "expedition"; return A;
 }
 
-// ---- the Navigation app: the forest map with your base, the places to go, and parties on the move
+// ---- the Navigation app: a big map of the forest you can drag and zoom like a phone maps app. No trails:
+// key points (the places in HS.expeditions.locations) that a party can be sent to, straight across country.
+// The land is made on the fly: rolling forest from noise, a few mountains from EX.map.peaks, drawn in
+// 256 px tiles for each zoom level and cached, with the next-coarser tile stretched in while a tile is made.
 const NAV_ICON = {
   cabin: '<path d="M-6 1l6-5 6 5v6h-12z" fill="#c8945a" stroke="#5a3418" stroke-width="1"/><path d="M-7 1.5l7-6 7 6" fill="none" stroke="#7a2a20" stroke-width="1.6" stroke-linecap="round"/><path d="M-1.5 7v-3.5h3v3.5" fill="#3a2414"/><circle cx="4.5" cy="-4" r="2.6" fill="#8ad06a" stroke="#2a6a2a" stroke-width=".8"/><circle cx="3.6" cy="-4.4" r=".6" fill="#fff"/><circle cx="5.4" cy="-4.4" r=".6" fill="#fff"/>',
   berries: '<circle cx="-2.5" cy="1" r="3" fill="#e0304a"/><circle cx="2.5" cy="1.5" r="3" fill="#c8203a"/><circle cx="0" cy="-2.5" r="3" fill="#f04a64"/><path d="M0 -5l2-3" stroke="#2a8a2a" stroke-width="1.4"/><ellipse cx="3" cy="-7" rx="3" ry="1.5" fill="#4ac04a"/><circle cx="-3.4" cy="0" r=".8" fill="#fff" opacity=".8"/>',
   tower: '<path d="M-4 8l2-12h4l2 12z" fill="#b8875a" stroke="#5a3418" stroke-width="1"/><path d="M-6 -4h12l-6-5z" fill="#d8503a" stroke="#7a2a20" stroke-width="1"/><path d="M-3 2h6M-3.5 5h7" stroke="#5a3418" stroke-width=".8"/>',
   quarry: '<path d="M-7 6l3-8 4 3 3-6 4 11z" fill="#a8a49c" stroke="#5a5650" stroke-width="1"/><ellipse cx="0" cy="6" rx="6" ry="2" fill="#5ab8ff" opacity=".8"/><circle cx="3" cy="-1" r="1.2" fill="#ffd24a"/>',
   base: '<rect x="-8" y="-6" width="16" height="13" rx="2" fill="#8ad06a" stroke="#8a5a32" stroke-width="1.6" stroke-dasharray="1.6 .8"/><path d="M-4 3l4-4 4 4v4h-8z" fill="#c8945a" stroke="#5a3418" stroke-width=".9"/><path d="M-5 3.5l5-5 5 5" fill="none" stroke="#7a2a20" stroke-width="1.3" stroke-linecap="round"/>',
+  tent: '<path d="M-7.5 6L0-6 7.5 6z" fill="#f2a23a" stroke="#8a4a10" stroke-width="1" stroke-linejoin="round"/><path d="M0-6L-2.5 6h5z" fill="#5a3010"/><path d="M0-6V-8.5" stroke="#5a3418" stroke-width="1.2"/><path d="M-6.5 6h13" stroke="#5a3418" stroke-width="1.2"/>',
+  logs: '<g stroke="#5a3418" stroke-width=".9"><rect x="-7" y="1" width="14" height="4.4" rx="2.2" fill="#c8945a"/><rect x="-5.5" y="-3.6" width="11" height="4.4" rx="2.2" fill="#d8a46a"/><rect x="-7" y="-8.2" width="0" height="0"/></g><circle cx="5" cy="3.2" r="1.8" fill="#f2d2a0" stroke="#8a5a32" stroke-width=".7"/><circle cx="3.5" cy="-1.4" r="1.8" fill="#f2d2a0" stroke="#8a5a32" stroke-width=".7"/><path d="M-4 -5l3-3 1.4 1.4-3 3z" fill="#9aa4ae" stroke="#4a5058" stroke-width=".6"/>',
+  lodge: '<path d="M-7 1l7-6 7 6v6h-14z" fill="#a8743e" stroke="#5a3418" stroke-width="1"/><path d="M-8 1.5l8-7 8 7" fill="none" stroke="#3a5a2a" stroke-width="1.8" stroke-linecap="round"/><rect x="-4.5" y="2.5" width="3" height="2.6" fill="#ffe08a" stroke="#5a3418" stroke-width=".5"/><path d="M1.5 7V3h3v4" fill="#3a2414"/><path d="M-3 -6.5l-1.4-2.4M-3 -6.5l1.4-2.4M3 -6.5l1.4-2.4M3 -6.5l-1.4-2.4" stroke="#8a5a32" stroke-width=".9" stroke-linecap="round"/>',
+  hut: '<path d="M-7 7V0l7-6 7 6v7z" fill="#b8b4ac" stroke="#5a5650" stroke-width="1"/><path d="M-8 .5l8-7 8 7" fill="none" stroke="#c8503a" stroke-width="1.8" stroke-linecap="round"/><path d="M-1.6 7V2.6h3.2V7" fill="#5a3418"/><path d="M-5 3h2M3 3h2M-5 5h2M3 5h2" stroke="#8a867e" stroke-width=".7"/><path d="M-8-2l3-5 2 2.6" fill="#fff" stroke="#c8d8e4" stroke-width=".5"/>',
 };
 const SHOTGUN_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1 4.5h15l1-1h6v2.2h-6.5l-1 1H9.5l-3.5 4H3.2l2.4-4H1z" fill="#3a3e46" stroke="#fff" stroke-width=".6"/><path d="M6 6.7l-2.8 4" stroke="#8a5a32" stroke-width="2.2" stroke-linecap="round"/></svg>';
-function navMap() {
-  const M = EX.map, B = M.base, S = Expedition.st(), hf = (a, b) => hashF(Math.round(a * 31 + 7), Math.round(b * 19 + 2)); let s = '<svg viewBox="0 0 ' + M.w + " " + M.h + '" class="nmapsvg"><defs><radialGradient id="ngl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#aee6fb"/><stop offset="1" stop-color="#0288d1"/></radialGradient>'
-    + '<linearGradient id="nbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a9a4a"/><stop offset="1" stop-color="#7ac05a"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#nbg)"/>';
-  s += '<path d="M-5 70 C 20 62, 30 80, 52 74 S 85 60, 105 66" fill="none" stroke="#5ab8ff" stroke-width="4" opacity=".85"/><path d="M-5 70 C 20 62, 30 80, 52 74 S 85 60, 105 66" fill="none" stroke="#bfe9ff" stroke-width="1.2" opacity=".8"/>';
-  for (let i = 0; i < 190; i++) { const x = hf(i, 1) * M.w, y = hf(1, i) * M.h; if (Math.hypot(x - B[0], y - B[1]) < 13 || EX.locations.some(L => Math.hypot(x - L.x, y - L.y) < 8)) continue;
-    const r = 2.2 + hf(i, i) * 2.4, c = ["#2e7a34", "#3a8a3a", "#4a9a40", "#26703a"][i % 4]; s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + c + '"/><circle cx="' + (x - r * .3).toFixed(1) + '" cy="' + (y - r * .35).toFixed(1) + '" r="' + (r * .4).toFixed(1) + '" fill="#fff" opacity=".18"/>'; }
-  for (const L of EX.locations) { const c = Expedition.bend(L); s += '<path d="M' + B[0] + " " + B[1] + " Q " + c[0].toFixed(1) + " " + c[1].toFixed(1) + " " + L.x + " " + L.y + '" fill="none" stroke="#f2e2b0" stroke-width="1.6" stroke-dasharray="2.4 1.6" stroke-linecap="round" opacity=".9"/>'; }
-  s += '<g transform="translate(' + B[0] + " " + B[1] + ')"><circle r="11" fill="url(#ngl)" stroke="#fff" stroke-width="1.2"/>' + NAV_ICON.base + "</g>";
-  for (const L of EX.locations) { const st = Expedition.locSt(L.id), done = L.once ? st.looted && !st.infected : false, on = Phone.navSel === L.id;
-    s += '<g class="nloc' + (on ? " on" : "") + '" data-loc="' + L.id + '" transform="translate(' + L.x + " " + L.y + ')"><circle r="' + (on ? 11 : 9.5) + '" fill="url(#ngl)" stroke="' + (on ? "#34c759" : "#fff") + '" stroke-width="' + (on ? 2 : 1.2) + '"/>' + NAV_ICON[L.icon];
-    if (st.infected) s += '<g transform="translate(8 -8)"><circle r="4" fill="#e0302a" stroke="#fff" stroke-width=".8"/><text y="1.6" text-anchor="middle" font-size="5" font-weight="800" fill="#fff">' + st.infected + "</text></g>";
-    if (done) s += '<g transform="translate(8 -8)"><circle r="4" fill="#34c759" stroke="#fff" stroke-width=".8"/><path d="M-2 0l1.4 1.4 2.6-2.8" stroke="#fff" stroke-width="1.2" fill="none"/></g>';
-    s += "</g>"; }
-  for (const x of S.list) { const p = Expedition.mapPos(x); s += '<g class="nparty" data-x="' + x.id + '" transform="translate(' + p[0].toFixed(2) + " " + p[1].toFixed(2) + ')"><circle r="5.5" fill="#fff" opacity=".45"><animate attributeName="r" values="4;7;4" dur="1.6s" repeatCount="indefinite"/></circle><circle r="3.6" fill="#ff9a1a" stroke="#fff" stroke-width="1"/><circle cy="-.8" r="1.1" fill="#fff"/><path d="M-1.7 1.8a1.7 1.4 0 0 1 3.4 0" fill="#fff"/></g>'; }
-  return s + "</svg>";
-}
-// keep the party markers walking while the app is open
-function navTick() { const svg = document.querySelector(".nmapsvg"); if (!svg) return; for (const g of svg.querySelectorAll(".nparty")) { const x = Expedition.st().list.find(q => q.id === g.dataset.x); if (!x) continue; const p = Expedition.mapPos(x); g.setAttribute("transform", "translate(" + p[0].toFixed(2) + " " + p[1].toFixed(2) + ")"); }
-  for (const b of document.querySelectorAll(".nxbar i")) { const x = Expedition.st().list.find(q => q.id === b.dataset.x); if (x) b.style.width = (x.leg === "there" ? 100 : Expedition.progress(x) * 100) + "%"; } }
+let navGlobeN = 0;   /* each icon has its own gradient: one inside a hidden pin wouldn't paint for the others */
+const navGlobe = (icon, size) => { const id = "ngl" + (++navGlobeN); return '<svg viewBox="-12 -12 24 24" width="' + size + '" height="' + size + '"><defs><radialGradient id="' + id + '" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#aee6fb"/><stop offset="1" stop-color="#0288d1"/></radialGradient></defs><circle r="11" fill="url(#' + id + ')"/>' + NAV_ICON[icon] + "</svg>"; };
+const fmtKm = m => m < 1000 ? Math.round(m / 10) * 10 + " m" : (m / 1000).toFixed(m < 10000 ? 1 : 0) + " km";
+const fmtElev = m => Math.round(m).toLocaleString("en-GB") + " m";
+
+// ---- the land: heights in metres from gradient noise plus the mountains; colours, hill shading and contours per pixel
+const Terrain = (() => {
+  const M = EX.map, SZ = M.size, perm = new Uint8Array(512), GX = [1, -1, 1, -1, 1.41, -1.41, 0, 0], GY = [1, 1, -1, -1, 0, 0, 1.41, -1.41];
+  { let s = M.seed >>> 0; const rnd = () => ((s = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) >>> 0) / 4294967296); const p = [...Array(256).keys()];
+    for (let i = 255; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } for (let i = 0; i < 512; i++) perm[i] = p[i & 255]; }
+  function noise(x, y) {   // Perlin gradient noise, about -1..1
+    let xi = Math.floor(x), yi = Math.floor(y); const xf = x - xi, yf = y - yi; xi &= 255; yi &= 255;
+    const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10), v = yf * yf * yf * (yf * (yf * 6 - 15) + 10), a = perm[xi] + yi, b = perm[xi + 1] + yi;
+    const h0 = perm[a] & 7, h1 = perm[b] & 7, h2 = perm[a + 1] & 7, h3 = perm[b + 1] & 7;
+    const n0 = GX[h0] * xf + GY[h0] * yf, n1 = GX[h1] * (xf - 1) + GY[h1] * yf, n2 = GX[h2] * xf + GY[h2] * (yf - 1), n3 = GX[h3] * (xf - 1) + GY[h3] * (yf - 1);
+    const x1 = n0 + (n1 - n0) * u, x2 = n2 + (n3 - n2) * u; return (x1 + (x2 - x1) * v) * .8; }
+  // octaves only down to about two pixels: the map gets more detailed as you zoom in, and stays quick zoomed out
+  const octs = (wave, mpp, max) => { let n = 1; while (n < max && wave / (1 << n) > 1.6 * mpp) n++; return n; };
+  function fbm(x, y, n) { let s = 0, a = 1, f = 1; for (let i = 0; i < n; i++) { s += a * noise(x * f + i * 17.3, y * f - i * 9.1); a *= .4; f *= 2.03; } return s; }
+  function ridged(x, y, n) { let s = 0, a = .55, f = 1, w = 1; for (let i = 0; i < n; i++) { let r = 1 - Math.abs(noise(x * f - i * 7.7, y * f + i * 3.1)); r *= r * w; w = Math.min(1, r * 1.6); s += a * r; a *= .44; f *= 2.1; } return s; }
+  const peaks = M.peaks;
+  function height(x, y, mpp) {
+    let h = 300 + 150 * fbm(x / 7000, y / 7000, octs(7000, mpp, 9));
+    // mountains: a warped bump per peak (so they're lobed, not round) carved by ridged noise into ridges and gullies
+    let m = 0; const wx = x + 1300 * noise(x / 6500 + 3.3, y / 6500 - 1.7) + 350 * noise(x / 1900 - 2.2, y / 1900 + 6.1), wy = y + 1300 * noise(x / 6500 - 8.1, y / 6500 + 4.4) + 350 * noise(x / 1900 + 9.4, y / 1900 - .7);
+    for (let i = 0; i < peaks.length; i++) { const P = peaks[i], dx = (wx - P.x) / P.r, dy = (wy - P.y) / P.r, d2 = dx * dx + dy * dy; if (d2 >= 2.6) continue;
+      m += (P.h - 330) * 1.12 * (Math.exp(-d2 * 2.2) - .0033) / .9967; }
+    if (m > 0) { const r = ridged(wx / 4600, wy / 4600, octs(4600, mpp, 9)); h += m * (.28 + .82 * r); }
+    return h; }
+  // a peak's real height (the label shows what the map draws)
+  const peakH = peaks.map(P => { let best = 0; for (let dx = -300; dx <= 300; dx += 50) for (let dy = -300; dy <= 300; dy += 50) best = Math.max(best, height(P.x + dx, P.y + dy, 2)); return best; });
+  const hashT = (x, y) => { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + 1013904223) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
+  const sst = (a, b, t) => { t = (t - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
+  // colours for the two looks: Map (bright and clean, with contours) and Satellite (the real canopy, tree by tree close up)
+  const PAL = {
+    map: { dec: [138, 198, 108], con: [78, 150, 92], bir: [176, 210, 112], alp: [196, 204, 158], rock: [192, 184, 172], snow: [250, 252, 255], mead: [184, 222, 134], clear: [200, 228, 160], dirt: [214, 196, 150], bg: "#cfe6c4" },
+    sat: { dec: [72, 110, 48], con: [36, 72, 44], bir: [108, 126, 56], alp: [128, 132, 96], rock: [132, 124, 112], snow: [236, 242, 248], mead: [126, 150, 74], clear: [134, 150, 84], dirt: [150, 132, 98], bg: "#3a5a34" },
+  };
+  const B = M.base, BW = HS.outside.w * HS.tile / 2 + 6, BD = HS.outside.d * HS.tile / 2 + 6, LOCS = EX.locations;
+  // one 256 px tile at zoom z: the world is 256 * 2^z px across at that zoom
+  function tile(z, tx, ty, style) {
+    const N = 256, G = N + 2, mpp = SZ / (N * (1 << z)), x0 = tx * N * mpp, y0 = ty * N * mpp, H = new Float32Array(G * G), C = PAL[style], sat = style === "sat";
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) H[j * G + i] = height(x0 + (i - .5) * mpp, y0 + (j - .5) * mpp, mpp);
+    const cv = document.createElement("canvas"); cv.width = cv.height = N; const cx = cv.getContext("2d"), img = cx.createImageData(N, N), D = img.data;
+    const ex = 1 + Math.log2(Math.max(mpp, 1)) * .16, cI = mpp > 7 ? 100 : mpp > 1.6 ? 50 : 20, cIdx = cI * 5, crowns = sat && mpp < 2.2, cs = 7;
+    const near = LOCS.filter(L => L.x > x0 - 200 && L.x < x0 + N * mpp + 200 && L.y > y0 - 200 && L.y < y0 + N * mpp + 200);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const k = (j + 1) * G + i + 1, h = H[k], x = x0 + (i + .5) * mpp, y = y0 + (j + .5) * mpp;
+      const gx = (H[k + 1] - H[k - 1]) / (2 * mpp), gy = (H[k + G] - H[k - G]) / (2 * mpp), sl = Math.sqrt(gx * gx + gy * gy);
+      const c1 = noise(x / 2300 + 41.7, y / 2300 - 12.2) + .5 * noise(x / 560 - 3.1, y / 560 + 8.8), c2 = noise(x / 1300 - 21.5, y / 1300 + 5.9), c3 = mpp < 30 ? noise(x / 140 + 5.5, y / 140 - 2.2) : 0;
+      // forest: stands of broadleaf, birch and conifer, more conifers as it climbs; then alpine grass, rock on the steeps, snow on the tops
+      const kc = sst(-.5, .5, (h - 650) / 600 + c1 * .85 + c3 * .25), tl = 1480 + 150 * c1 + 50 * c3, al = sst(tl - 120, tl + 120, h), bi = sst(.3, .6, c2) * (1 - kc) * .55;
+      let r = C.dec[0] + (C.con[0] - C.dec[0]) * kc, g = C.dec[1] + (C.con[1] - C.dec[1]) * kc, b = C.dec[2] + (C.con[2] - C.dec[2]) * kc;
+      if (bi > 0) { r += (C.bir[0] - r) * bi; g += (C.bir[1] - g) * bi; b += (C.bir[2] - b) * bi; }
+      const md = sst(.6, .74, noise(x / 1500 + 7.7, y / 1500 + 3.3) + .2 * c1 + .12 * c3) * (1 - al) * .8;
+      if (md > 0) { r += (C.mead[0] - r) * md; g += (C.mead[1] - g) * md; b += (C.mead[2] - b) * md; }
+      if (al > 0) { r += (C.alp[0] - r) * al; g += (C.alp[1] - g) * al; b += (C.alp[2] - b) * al; }
+      const rk = Math.min(1, sst(.45, .9, sl) * sst(1050, 1450, h) + sst(tl + 80, tl + 600, h) * (.55 + .35 * sst(-.3, .5, c3 + c2 * .5)));
+      if (rk > 0) { r += (C.rock[0] - r) * rk; g += (C.rock[1] - g) * rk; b += (C.rock[2] - b) * rk; }
+      const sn = sst(2000 + 90 * c1 + 40 * c3, 2140 + 90 * c1, h) * (1 - sst(.8, 1.3, sl));
+      if (sn > 0) { r += (C.snow[0] - r) * sn; g += (C.snow[1] - g) * sn; b += (C.snow[2] - b) * sn; }
+      // clearings: your settlement and each key point
+      let cl = 0; if (Math.abs(x - B[0]) < BW && Math.abs(y - B[1]) < BD) cl = 1;
+      for (const L of near) { const d = Math.hypot(x - L.x, y - L.y); if (d < 60) cl = Math.max(cl, sst(60, 36, d)); }
+      if (cl > 0) { const cc = sat ? C.clear : C.clear; r += (cc[0] - r) * cl; g += (cc[1] - g) * cl; b += (cc[2] - b) * cl; }
+      const woods = (1 - al) * (1 - cl) * (1 - md * .8);
+      // texture: soft canopy mottling, and close up on Satellite every tree crown, lit from the north-west
+      if (sat) { const t = .9 + .14 * c3 + (mpp < 12 ? .12 * noise(x / 34, y / 34) + .07 * noise(x / 9, y / 9) : 0); r *= t; g *= t; b *= t; }
+      else if (mpp < 10) { const t = 1 + .045 * noise(x / 70, y / 70) * woods; r *= t; g *= t; b *= t; }
+      if (crowns && woods > .05) { const ci = Math.floor(x / cs), cj = Math.floor(y / cs); let best = -1, bl = 0;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const a = ci + di, c = cj + dj, hv = hashT(a, c); if (hv > woods * .95 + .02) continue;
+          const px = (a + .2 + .6 * hashT(c, a + 91)) * cs, py = (c + .2 + .6 * hashT(a - 37, c)) * cs, rr = cs * (.42 + .3 * hashT(a + 5, c - 5)), dx = (x - px) / rr, dy = (y - py) / rr, d2 = dx * dx + dy * dy;
+          if (d2 < 1) { const sc = (1 - d2) * rr; if (sc > best) { best = sc; bl = .62 + .5 * Math.sqrt(1 - d2) - .3 * (dx + dy) * .7; } } }
+        const f = best < 0 ? .5 : bl, w = Math.min(1, woods * 1.2) * sst(2.2, 1.2, mpp); r *= 1 + (f - 1) * w; g *= 1 + (f - 1) * w; b *= 1 + (f - 1) * w; }
+      // hill shading (light from the north-west); slopes exaggerated a little when zoomed out, as maps do
+      const nl = Math.sqrt(gx * gx * ex * ex + gy * gy * ex * ex + 1), dot = (.55 * gx * ex + .55 * gy * ex + .63) / nl / .63;
+      let sh = 1 + (dot - 1) * (sat ? .7 : .55); sh = sh < .45 ? .45 : sh > 1.25 ? 1.25 : sh; r *= sh; g *= sh; b *= sh;
+      // contours on Map: every cI metres, a darker one every 5
+      if (!sat && mpp < 26) { const a = Math.floor(h / cI); if (a !== Math.floor(H[k + 1] / cI) || a !== Math.floor(H[k + G] / cI)) {
+        const big = Math.floor(h / cIdx) !== Math.floor(H[k + 1] / cIdx) || Math.floor(h / cIdx) !== Math.floor(H[k + G] / cIdx), f = big ? .72 : .86 + .06 * sst(6, 26, mpp); r = r * f + 20 * (1 - f); g = g * f + 8 * (1 - f); b *= f; } }
+      const o = (j * N + i) * 4; D[o] = r; D[o + 1] = g; D[o + 2] = b; D[o + 3] = 255; }
+    cx.putImageData(img, 0, 0); return cv; }
+  return { height, tile, peakH, noise, PAL, SZ };
+})();
+
+// ---- the map view: tiles, pins, labels and parties; drag to move, pinch / wheel / buttons to zoom, tap a pin
+const NavMap = {
+  v: null, style: "map", tiles: new Map(), need: [], ptr: new Map(), vel: [0, 0], fly: null, dirty: true, running: false, pinEls: {},
+  MAXZ: 8.6, TMAX: 10,
+  ppm(z = NavMap.v.z) { return 256 * Math.pow(2, z) / Terrain.SZ; },   // css px per metre
+  minZ() { const w = NavMap.W || 280, h = NavMap.H || 400; return Math.log2(Math.min(w, h) / 256) - .05; },
+  build() {
+    const N = NavMap, root = el("div", "nmview"); N.el = root; N.cv = el("canvas", "nmcanvas"); N.ctx = N.cv.getContext("2d");
+    N.layer = el("div", "nmlayer"); root.append(N.cv, N.layer);
+    // labels for areas and peaks, then the key points, your base and the parties
+    for (const A of EX.map.labels) { const d = el("div", "nmarea " + A.kind, A.name); d.dataset.min = A.min; d.dataset.max = A.max; d._w = [A.x, A.y]; N.layer.append(d); }
+    EX.map.peaks.forEach((P, i) => { const d = el("div", "nmpeak"); d.innerHTML = '<i></i><b>' + P.name + "</b><small>" + fmtElev(Terrain.peakH[i]) + "</small>"; d._w = [P.x, P.y]; N.layer.append(d); });
+    const base = el("div", "nmpin nmbase"); base.innerHTML = '<span class="nmbub">' + ICON_SVG.house.replace('width="16" height="16"', 'width="22" height="22"') + '</span><span class="nmlab">Home</span>'; base._w = EX.map.base; base.dataset.base = "1"; N.layer.append(base);
+    for (const L of EX.locations) { const p = el("div", "nmpin"); p.dataset.loc = L.id; p._w = [L.x, L.y]; p.innerHTML = '<span class="nmbub">' + navGlobe(L.icon, 30) + '</span><span class="nmlab">' + L.name + '</span><span class="nmbadge"></span>'; N.layer.append(p); N.pinEls[L.id] = p; }
+    N.parties = el("div", "nmparties"); N.layer.append(N.parties);
+    // controls: place chips along the top, zoom / layers / home down the side, a scale bar
+    const chips = el("div", "nmchips"); for (const L of EX.locations) { const c = el("button", "nmchip"); c.type = "button"; c.dataset.loc = L.id; c.innerHTML = navGlobe(L.icon, 18) + "<span>" + L.name + "</span>"; c.onclick = () => NavMap.select(L.id); chips.append(c); }
+    const side = el("div", "nmside"), btn = (cls, label, svg, fn) => { const b = el("button", "nmbtn " + cls); b.type = "button"; b.title = label; b.setAttribute("aria-label", label); b.innerHTML = svg; b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
+    N.layBtn = btn("nmlay", "Map or satellite", '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3l9 5-9 5-9-5z" fill="#aee6fb" stroke="#0288d1" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 12.5l9 5 9-5M3 16.5l9 5 9-5" fill="none" stroke="#0288d1" stroke-width="1.5" stroke-linejoin="round"/></svg>', () => NavMap.setStyle(NavMap.style === "map" ? "sat" : "map"));
+    const zin = btn("nmzin", "Zoom in", '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="#0b5a96" stroke-width="2.6" stroke-linecap="round"/></svg>', () => NavMap.zoomBy(1));
+    const zout = btn("nmzout", "Zoom out", '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12h14" stroke="#0b5a96" stroke-width="2.6" stroke-linecap="round"/></svg>', () => NavMap.zoomBy(-1));
+    const zg = el("div", "nmzoom"); zg.append(zin, zout);
+    const home = btn("nmhome", "Back to your settlement", '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="4.2" fill="#0288d1" stroke="#fff" stroke-width="1.6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="#0288d1" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="#0288d1" stroke-width="1.6"/></svg>', () => NavMap.flyTo(EX.map.base[0], EX.map.base[1], 5.2));
+    side.append(N.layBtn, zg, home);
+    N.scale = el("div", "nmscale"); N.scale.append(el("i"), el("span"));
+    N.sheet = el("div", "nmsheet"); N.sheetIn = el("div", "nmsheetin"); const grip = el("button", "nmgrip"); grip.type = "button"; grip.setAttribute("aria-label", "Show more or less");
+    grip.onclick = () => { N.sheet.classList.toggle("min"); }; N.sheet.append(grip, N.sheetIn); N.sheetIn.addEventListener("scroll", () => { N.sheetScroll = N.sheetIn.scrollTop; });
+    root.append(chips, N.sheet, side, N.scale); N.chips = chips;
+    // touch and mouse
+    root.addEventListener("pointerdown", e => NavMap.down(e)); root.addEventListener("pointermove", e => NavMap.move(e));
+    root.addEventListener("pointerup", e => NavMap.up(e)); root.addEventListener("pointercancel", e => NavMap.up(e, true));
+    root.addEventListener("wheel", e => { if (e.target.closest(".nmsheet,.nmchips")) return; e.preventDefault(); const r = N.cv.getBoundingClientRect(); N.fly = null; N.zoomAt(e.clientX - r.left, e.clientY - r.top, N.v.z - e.deltaY * (e.deltaMode ? .05 : .0022)); }, { passive: false });
+    root.addEventListener("dblclick", e => { if (e.target.closest(".nmsheet,.nmchips,.nmside")) return; const r = N.cv.getBoundingClientRect(), [wx, wy] = N.toWorld(e.clientX - r.left, e.clientY - r.top); N.flyTo(wx, wy, N.v.z + 1, 350, [e.clientX - r.left, e.clientY - r.top]); });
+    N.v = { x: EX.map.base[0], y: EX.map.base[1] - 5200, z: 1.15 };
+  },
+  toWorld(sx, sy) { const N = NavMap, p = N.ppm(); return [N.v.x + (sx - N.W / 2) / p, N.v.y + (sy - N.H / 2) / p]; },
+  toScreen(wx, wy) { const N = NavMap, p = N.ppm(); return [N.W / 2 + (wx - N.v.x) * p, N.H / 2 + (wy - N.v.y) * p]; },
+  clampView() { const v = NavMap.v, S = Terrain.SZ; v.z = clamp(v.z, NavMap.minZ(), NavMap.MAXZ); v.x = clamp(v.x, 0, S); v.y = clamp(v.y, 0, S); NavMap.dirty = true; },
+  zoomAt(sx, sy, z) { const N = NavMap, [wx, wy] = N.toWorld(sx, sy); N.v.z = clamp(z, N.minZ(), N.MAXZ); const p = N.ppm(); N.v.x = wx - (sx - N.W / 2) / p; N.v.y = wy - (sy - N.H / 2) / p; N.clampView(); },
+  zoomBy(d) { const N = NavMap; N.flyTo(N.v.x, N.v.y, Math.round(N.v.z + d), 280); },
+  // a smooth move: pan and zoom together; with keep, the world point under that screen spot stays put
+  flyTo(x, y, z, ms = 650, keep) { const N = NavMap; z = clamp(z, N.minZ(), N.MAXZ); N.vel = [0, 0];
+    if (keep) { const p = 256 * Math.pow(2, z) / Terrain.SZ; x = x - (keep[0] - N.W / 2) / p; y = y - (keep[1] - N.H / 2) / p; }
+    N.fly = { a: { ...N.v }, b: { x, y, z }, t: 0, ms }; N.dirty = true; },
+  // centre a point in the part of the map the sheet doesn't cover
+  focus(x, y, z) { const N = NavMap, sh = N.sheet && !N.sheet.classList.contains("min") ? N.sheet.offsetHeight : 0, p = 256 * Math.pow(2, z) / Terrain.SZ; N.flyTo(x, y + Math.min(sh, N.H * .6) / 2 / p, z); },
+  select(id) { const N = NavMap; if (Phone.navSel !== id) Phone.navPick = null; Phone.navSel = id; N.sheet.classList.remove("min"); N.sheetScroll = 0; drawPhone();
+    const L = Expedition.loc(id); requestAnimationFrame(() => N.focus(L.x, L.y, Math.max(N.v.z, Math.min(5.6, Math.max(4.2, N.v.z + 1))))); },
+  setStyle(s) { const N = NavMap; N.style = s; N.tiles.clear(); N.el.classList.toggle("sat", s === "sat"); N.dirty = true; },
+  down(e) { const N = NavMap; if (e.target.closest(".nmsheet,.nmchips,.nmside")) return; N.el.setPointerCapture(e.pointerId);
+    N.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), tgt: e.target }); N.fly = null; N.vel = [0, 0]; N.pinch = null; N.lastMove = performance.now(); },
+  move(e) { const N = NavMap, p = N.ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (N.ptr.size >= 2) { const [a, b] = [...N.ptr.values()], r = N.cv.getBoundingClientRect(), d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+      if (N.pinch) { N.zoomAt(N.pinch.mx, N.pinch.my, N.v.z + Math.log2(d / N.pinch.d)); const q = N.ppm(); N.v.x -= (mx - N.pinch.mx) / q; N.v.y -= (my - N.pinch.my) / q; N.clampView(); }
+      N.pinch = { d, mx, my }; p.moved = true; return; }
+    if (!p.moved && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 6) return; p.moved = true;
+    const q = N.ppm(), now = performance.now(), dt = Math.max(1, now - N.lastMove); N.lastMove = now; N.v.x -= dx / q; N.v.y -= dy / q; N.vel = [dx / dt, dy / dt]; N.clampView(); },
+  up(e, cancel) { const N = NavMap, p = N.ptr.get(e.pointerId); if (!p) return; N.ptr.delete(e.pointerId); if (N.ptr.size < 2) N.pinch = null;
+    if (cancel) return; if (!p.moved && performance.now() - p.t < 450 && !N.ptr.size) { N.tap(p.tgt); return; }
+    if (performance.now() - N.lastMove > 80) N.vel = [0, 0]; },
+  tap(t) { const pin = t.closest && t.closest("[data-loc]"), party = t.closest && t.closest("[data-party]"), base = t.closest && t.closest("[data-base]");
+    if (pin) { NavMap.select(pin.dataset.loc); return; }
+    if (party) { const x = Expedition.st().list.find(q => q.id === party.dataset.party); if (x) { const [px, py] = NavMap.partyPos(x); NavMap.focus(px, py, Math.max(NavMap.v.z, 5)); } return; }
+    if (base) { NavMap.flyTo(EX.map.base[0], EX.map.base[1], Math.max(NavMap.v.z, 7.2)); return; }
+    if (Phone.navSel) { Phone.navSel = null; Phone.navPick = null; drawPhone(); } },
+  // a party walks straight across country there and back; at the place it waits beside the pin
+  partyPos(x) { const L = Expedition.loc(x.loc), B = EX.map.base, p = x.leg === "there" ? 1 : x.leg === "out" ? Expedition.progress(x) : 1 - Expedition.progress(x); return [B[0] + (L.x - B[0]) * p, B[1] + (L.y - B[1]) * p]; },
+  start() { const N = NavMap; if (N.running) return; N.running = true; N.last = performance.now(); requestAnimationFrame(N.frame); },
+  frame(now) { const N = NavMap; if (!N.el || !N.el.isConnected || $("phone").hidden || Phone.app !== "navigation") { N.running = false; return; }
+    const dt = Math.min(.05, (now - N.last) / 1000); N.last = now;
+    const W = N.el.clientWidth, H = N.el.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (W !== N.W || H !== N.H || dpr !== N.dpr) { N.W = W; N.H = H; N.dpr = dpr; N.cv.width = Math.max(1, Math.round(W * dpr)); N.cv.height = Math.max(1, Math.round(H * dpr)); N.clampView(); }
+    if (N.fly) { const F = N.fly; F.t = Math.min(1, F.t + dt * 1000 / F.ms); const e = F.t < .5 ? 4 * F.t ** 3 : 1 - (-2 * F.t + 2) ** 3 / 2;
+      N.v.z = F.a.z + (F.b.z - F.a.z) * e; N.v.x = F.a.x + (F.b.x - F.a.x) * e; N.v.y = F.a.y + (F.b.y - F.a.y) * e; N.clampView(); if (F.t >= 1) N.fly = null; }
+    else if (!N.ptr.size && Math.hypot(N.vel[0], N.vel[1]) > .02) { const q = N.ppm(); N.v.x -= N.vel[0] * dt * 1000 / q; N.v.y -= N.vel[1] * dt * 1000 / q; const k = Math.exp(-dt * 5); N.vel = [N.vel[0] * k, N.vel[1] * k]; N.clampView(); }
+    if (N.dirty || Expedition.st().list.length) { N.draw(); N.place(); N.dirty = false; }
+    // make missing tiles, the ones nearest the middle first, for about 10 ms a frame
+    if (N.need.length) { const t0 = performance.now(); N.need.sort((a, b) => a[4] - b[4]);
+      while (N.need.length && performance.now() - t0 < 10) { const [z, tx, ty, key] = N.need.shift(); if (!N.tiles.has(key)) { N.tiles.set(key, Terrain.tile(z, tx, ty, N.style)); N.dirty = true; } }
+      if (N.tiles.size > 260) for (const k of [...N.tiles.keys()].slice(0, N.tiles.size - 220)) N.tiles.delete(k); }
+    requestAnimationFrame(N.frame); },
+  getTile(z, tx, ty) { const k = NavMap.style + "/" + z + "/" + tx + "/" + ty, t = NavMap.tiles.get(k); if (t) { NavMap.tiles.delete(k); NavMap.tiles.set(k, t); } return t; },
+  draw() { const N = NavMap, c = N.ctx, W = N.W, H = N.H, dpr = N.dpr, v = N.v, p = N.ppm(); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.fillStyle = Terrain.PAL[N.style].bg; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = true;
+    const tz = clamp(Math.ceil(v.z + Math.log2(dpr) - .2), 0, N.TMAX), n = 1 << tz, ts = 256 * Math.pow(2, v.z - tz), ox = W / 2 - v.x * p, oy = H / 2 - v.y * p;
+    const ax = clamp(Math.floor(-ox / ts), 0, n - 1), bx = clamp(Math.floor((W - ox) / ts), 0, n - 1), ay = clamp(Math.floor(-oy / ts), 0, n - 1), by = clamp(Math.floor((H - oy) / ts), 0, n - 1);
+    N.need = [];
+    for (let ty = ay; ty <= by; ty++) for (let tx = ax; tx <= bx; tx++) { const dx = ox + tx * ts, dy = oy + ty * ts, t = N.getTile(tz, tx, ty);
+      if (t) { c.drawImage(t, dx, dy, ts + .6, ts + .6); continue; }
+      // stretch the nearest coarser tile in while this one is made (and queue its parent too, so there's always something)
+      for (let k = 1; k <= tz; k++) { const a = N.getTile(tz - k, tx >> k, ty >> k); if (!a) continue; const sw = 256 / (1 << k), sx = (tx & ((1 << k) - 1)) * sw, sy = (ty & ((1 << k) - 1)) * sw; c.drawImage(a, sx, sy, sw, sw, dx, dy, ts + .6, ts + .6); break; }
+      const d = Math.hypot(dx + ts / 2 - W / 2, dy + ts / 2 - H / 2); N.need.push([tz, tx, ty, N.style + "/" + tz + "/" + tx + "/" + ty, d]);
+      for (const k of [2, 4]) if (tz - k >= 0) { const pz = tz - k, key = N.style + "/" + pz + "/" + (tx >> k) + "/" + (ty >> k); if (!N.tiles.has(key) && !N.need.some(q => q[3] === key)) N.need.push([pz, tx >> k, ty >> k, key, -1e6 + pz]); } }
+    // the world's edge
+    c.strokeStyle = "rgba(2,136,209,.35)"; c.lineWidth = 2; c.strokeRect(ox, oy, Terrain.SZ * p, Terrain.SZ * p);
+    // close up: the palisade and the cabin at home, and little buildings at the key points
+    if (p > .5) { const B = EX.map.base, bw = HS.outside.w * HS.tile, bd = HS.outside.d * HS.tile, [sx, sy] = N.toScreen(B[0] - bw / 2, B[1] - bd / 2), a = clamp((p - .5) / .6, 0, 1);
+      c.globalAlpha = a; c.strokeStyle = "#7a5230"; c.lineWidth = Math.max(1.2, p * .5); c.strokeRect(sx, sy, bw * p, bd * p);
+      const CB = HS.outside.cabin; c.fillStyle = "#a86a3a"; c.fillRect(sx + CB.x * HS.tile * p, sy + CB.z * HS.tile * p, CB.w * HS.tile * p, CB.d * HS.tile * p);
+      c.fillStyle = "rgba(255,255,255,.25)"; c.fillRect(sx + CB.x * HS.tile * p, sy + CB.z * HS.tile * p, CB.w * HS.tile * p / 2, CB.d * HS.tile * p);
+      for (const L of EX.locations) { if (L.icon === "berries") continue; const [lx, ly] = N.toScreen(L.x, L.y), s = (L.icon === "tent" ? 4 : L.icon === "logs" ? 9 : 7) * p;
+        c.fillStyle = { tent: "#e8902a", logs: "#b88a5a", tower: "#9a6a3a", quarry: "#9a968e", hut: "#a8a49c", lodge: "#8a5a32", cabin: "#8a5a32" }[L.icon]; c.fillRect(lx - s / 2 + 18 * p, ly - s / 2 - 10 * p, s, s * .8); }
+      c.globalAlpha = 1; }
+    // scale bar: a round length about 70 px long
+    const m = 70 / p, pw = Math.pow(10, Math.floor(Math.log10(m))), nice = [1, 2, 5].map(k => k * pw).filter(k => k <= m).pop() || pw;
+    N.scale.querySelector("i").style.width = nice * p + "px"; N.scale.querySelector("span").textContent = fmtKm(nice); },
+  // pins and labels follow the map; some only show from a certain zoom, and labels that would overlap a pin hide
+  place() { const N = NavMap, z = N.v.z, S = Expedition.st();
+    for (const d of N.layer.children) { if (!d._w) continue; const [sx, sy] = N.toScreen(d._w[0], d._w[1]); let show = sx > -80 && sx < N.W + 80 && sy > -40 && sy < N.H + 60;
+      if (d.classList.contains("nmarea")) show = show && z >= +d.dataset.min && z <= +d.dataset.max;
+      if (d.classList.contains("nmpeak")) show = show && z >= .9;
+      if (d.classList.contains("nmpin")) d.classList.toggle("lab", z >= 2.6 || d.dataset.loc === Phone.navSel || !!d.dataset.base);
+      d.style.display = show ? "" : "none"; if (show) d.style.transform = "translate(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px)"; }
+    for (const L of EX.locations) { const pe = N.pinEls[L.id], st = Expedition.locSt(L.id), done = L.once ? st.looted && !st.infected : false, b = pe.querySelector(".nmbadge");
+      pe.classList.toggle("on", Phone.navSel === L.id); b.className = "nmbadge" + (st.infected ? " bad" : done ? " done" : ""); b.textContent = st.infected ? st.infected : ""; }
+    const have = new Set(); for (const x of S.list) { have.add(x.id); let d = N.parties.querySelector('[data-party="' + x.id + '"]');
+      if (!d) { d = el("div", "nmparty"); d.dataset.party = x.id; d.innerHTML = '<i></i><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="5.4" r="2.6" fill="#fff"/><path d="M3.4 13.4a4.6 4 0 0 1 9.2 0z" fill="#fff"/></svg><b>' + x.members.length + "</b>"; N.parties.append(d); }
+      const [px, py] = N.partyPos(x), [sx, sy] = N.toScreen(px, py); d.classList.toggle("there", x.leg === "there"); d.classList.toggle("back", x.leg === "back"); d.style.transform = "translate(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px)"; }
+    for (const d of [...N.parties.children]) if (!have.has(d.dataset.party)) d.remove();
+    for (const c of N.chips.children) c.classList.toggle("on", c.dataset.loc === Phone.navSel); },
+};
+window.NavMap = NavMap; window.Terrain = Terrain;
+// keep the progress bars in the sheet moving while the app is open
+function navTick() { for (const b of document.querySelectorAll(".nxbar i")) { const x = Expedition.st().list.find(q => q.id === b.dataset.x); if (x) b.style.width = (x.leg === "there" ? 100 : Expedition.progress(x) * 100) + "%"; } }
 const phaseIcons = n => { let s = ""; for (let i = 0; i < Math.min(n, 9); i++) s += PHASES[i % PHASES.length][0] === "night" ? '<svg viewBox="0 0 12 12" width="13" height="13"><path d="M7.5 1.5a4.5 4.5 0 1 0 3 7.5 3.6 3.6 0 0 1-3-7.5z" fill="#ffe680" stroke="#c8a020" stroke-width=".8"/></svg>' : '<svg viewBox="0 0 12 12" width="13" height="13"><circle cx="6" cy="6" r="3.2" fill="#ffc81a" stroke="#e08a00" stroke-width=".8"/></svg>'; return s; };
 function drawNavigation(pane) {
-  const S = Expedition.st(), me = Game.state.player, map = el("div", "nmap"); map.innerHTML = navMap();
-  map.onclick = e => { const g = e.target.closest("[data-loc]"); if (g) { Phone.navSel = Phone.navSel === g.dataset.loc ? null : g.dataset.loc; Phone.navPick = null; drawPhone(); } }; pane.append(map);
+  const N = NavMap; if (!N.el) N.build(); pane.classList.add("nmpane"); pane.append(N.el); N.dirty = true; N.start();
+  const box = N.sheetIn, keep = N.sheetScroll || 0; box.innerHTML = ""; N.sheet.classList.toggle("sel", !!Phone.navSel);
+  const S = Expedition.st(), me = Game.state.player, L = Phone.navSel && Expedition.loc(Phone.navSel);
+  N.sheet.classList.toggle("empty", !L && !S.list.length);
   // parties on the move
-  if (S.list.length) { pane.append(el("div", "igrouphd", "On the road")); const g = el("div", "igroup");
-    for (const x of S.list) { const L = Expedition.loc(x.loc), r = el("div", "irow nxrow"), ic = el("span", "nxic"); ic.innerHTML = '<svg viewBox="-12 -12 24 24" width="30" height="30"><circle r="11" fill="url(#ngl)"/>' + NAV_ICON[L.icon] + "</svg>";
+  if (S.list.length && !L) { box.append(el("div", "nmhd", "On the road")); const g = el("div", "igroup");
+    for (const x of S.list) { const L2 = Expedition.loc(x.loc), r = el("div", "irow nxrow"), ic = el("span", "nxic"); ic.innerHTML = navGlobe(L2.icon, 30);
       const info = el("div", "nxinfo"); info.append(el("b", null, x.members.map(Expedition.name).join(", ")));
       const bar = el("div", "nxbar " + x.leg), fill = el("i"); fill.dataset.x = x.id; fill.style.width = (x.leg === "there" ? 100 : Expedition.progress(x) * 100) + "%"; bar.append(fill); info.append(bar);
       const left = Math.max(0, x.arrive - Expedition.abs()), eta = el("span", "nxeta"); eta.innerHTML = (x.leg === "back" ? '<svg viewBox="0 0 12 12" width="13" height="13"><path d="M2 6h8M5 3L2 6l3 3" stroke="#0288d1" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 12 12" width="13" height="13"><path d="M10 6H2M7 3l3 3-3 3" stroke="#0288d1" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>') + (x.leg === "there" ? "" : phaseIcons(left));
-      r.append(ic, info, eta);
-      if (x.leg === "there" && L.scene) { const lead = el("button", "imbtn green nlead"); lead.type = "button"; lead.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 14V2M4 3h8l-2 3 2 3H4" stroke="#fff" stroke-width="1.6" fill="#fff" stroke-linejoin="round"/></svg>Lead'; lead.onclick = () => Expedition.watch(x); r.append(lead); }
+      r.append(ic, info, eta); r.onclick = e => { if (e.target.closest("button")) return; const [px, py] = N.partyPos(x); N.focus(px, py, Math.max(N.v.z, 5)); };
+      if (x.leg === "there" && L2.scene) { const lead = el("button", "imbtn green nlead"); lead.type = "button"; lead.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 14V2M4 3h8l-2 3 2 3H4" stroke="#fff" stroke-width="1.6" fill="#fff" stroke-linejoin="round"/></svg>Lead'; lead.onclick = () => Expedition.watch(x); r.append(lead); }
       g.append(r); }
-    pane.append(g); }
-  const L = Phone.navSel && Expedition.loc(Phone.navSel); if (!L) { pane.append(el("div", "inote nhint", "Tap a place on the map")); return; }
-  const st = Expedition.locSt(L.id), card = el("div", "imcard ncard"), ic = el("span", "nxic big"); ic.innerHTML = '<svg viewBox="-12 -12 24 24" width="46" height="46"><circle r="11" fill="url(#ngl)"/>' + NAV_ICON[L.icon] + "</svg>";
-  const tx = el("div", "imtext"); tx.append(el("b", null, L.name), el("span", null, L.about)); card.append(ic, tx); pane.append(card);
-  // the facts as icons: travel time, infected, what's there
-  const facts = el("div", "nfacts"), tr = el("span", "nfact"); tr.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 13c2-3 2-7 5-10M8 3c3 3 3 7 5 10" stroke="#8a5a32" stroke-width="2" fill="none" stroke-dasharray="2 1.4" stroke-linecap="round"/></svg>' + phaseIcons(L.phases); facts.append(tr);
+    box.append(g); }
+  if (!L) { if (!S.list.length) { const h = el("div", "nmtip"); h.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="#34c759" stroke="#1c8a3c" stroke-width="1.2"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>'; h.append(el("span", null, "Tap a place on the map")); box.append(h); } return; }
+  // the place: a card, then its facts as icons
+  const st = Expedition.locSt(L.id), card = el("div", "nmcard"), ic = el("span", "nxic big"); ic.innerHTML = navGlobe(L.icon, 46);
+  const tx = el("div", "imtext"); tx.append(el("b", null, L.name), el("span", null, L.about));
+  const x2 = el("button", "nmclose"); x2.type = "button"; x2.setAttribute("aria-label", "Close"); x2.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 4l8 8M12 4l-8 8" stroke="#4c6a84" stroke-width="2" stroke-linecap="round"/></svg>';
+  x2.onclick = () => { Phone.navSel = null; Phone.navPick = null; drawPhone(); }; card.append(ic, tx, x2); box.append(card);
+  const facts = el("div", "nfacts"), dist = el("span", "nfact"); dist.title = "As the crow flies"; dist.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="3" cy="13" r="2" fill="#0288d1"/><circle cx="13" cy="3" r="2" fill="#34c759"/><path d="M4.5 11.5l7-7" stroke="#0288d1" stroke-width="1.4" stroke-dasharray="1.6 1.4"/></svg>' + fmtKm(L.dist); facts.append(dist);
+  const tr = el("span", "nfact"); tr.title = "Each way"; tr.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="5.5" cy="3" r="1.8" fill="#0288d1"/><path d="M5.5 6l-1 4 2.5 2v3M4.5 10L3 15M5.5 6l3 2 2-1" stroke="#0288d1" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' + phaseIcons(L.phases); facts.append(tr);
+  const elev = el("span", "nfact"); elev.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M1 14l5-9 3 5 2-3 4 7z" fill="#a8a49c" stroke="#5a5650" stroke-width="1" stroke-linejoin="round"/><path d="M5 6.8L6 5l1 1.8z" fill="#fff"/></svg>' + fmtElev(L.elev ??= Terrain.height(L.x, L.y, 1)); facts.append(elev);
   const inf = el("span", "nfact" + (st.infected ? " bad" : "")); inf.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="#8ad06a" stroke="#2a6a2a"/><circle cx="6" cy="7" r="1.1" fill="#fff"/><circle cx="10" cy="7" r="1.1" fill="#fff"/><path d="M5.5 11h5" stroke="#2a6a2a" stroke-width="1.2"/><circle cx="11.5" cy="4.5" r="1.6" fill="#e47a92"/></svg>×' + st.infected; facts.append(inf);
   const lootLeft = !(L.once && st.looted); for (const [k, [a2, b2]] of Object.entries(L.loot)) { const f = el("span", "nfact" + (lootLeft ? "" : " gone")), im = el("img"); im.src = resThumb(k); im.alt = RES[k].name; f.append(im, a2 === b2 ? String(a2) : a2 + "-" + b2); facts.append(f); }
-  if (L.scene) { const f = el("span", "nfact"); f.title = "You can explore it yourself"; f.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="4" r="2.4" fill="#0288d1"/><path d="M8 7v4l-3 4M8 11l3 4M4.5 9l3.5-2 3.5 2" stroke="#0288d1" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>'; facts.append(f); }
-  pane.append(facts);
+  if (L.scene) { const f = el("span", "nfact"); f.title = "You can lead them there"; f.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 14V2M4 3h8l-2 3 2 3H4" stroke="#34c759" stroke-width="1.6" fill="#34c759" stroke-linejoin="round"/></svg>'; facts.append(f); }
+  box.append(facts);
+  // anyone already there or on the way
+  for (const x of S.list.filter(q => q.loc === L.id)) { const r = el("div", "nmhere"); r.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle r="6" cx="8" cy="8" fill="#ff9a1a" stroke="#fff" stroke-width="1.2"/></svg>'; r.append(el("span", null, x.members.map(Expedition.name).join(", ")));
+    if (x.leg === "there" && L.scene) { const lead = el("button", "imbtn green nlead"); lead.type = "button"; lead.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 14V2M4 3h8l-2 3 2 3H4" stroke="#fff" stroke-width="1.6" fill="#fff" stroke-linejoin="round"/></svg>Lead'; lead.onclick = () => Expedition.watch(x); r.append(lead); }
+    box.append(r); }
   // who goes: tick them; a shotgun shows who's armed
   const pick2 = Phone.navPick ||= { members: [], supplies: {} };
-  pane.append(el("div", "igrouphd", "Party")); const g = el("div", "igroup");
+  box.append(el("div", "nmhd", "Party")); const g = el("div", "igroup");
   const people = Work.settlers().concat(Settlement.get().residents.filter(r => r.uid !== me && Expedition.away(r.uid) && library()[r.uid]));
   if (!people.length) g.append(el("div", "irow iempty", "Nobody to send yet. You stay to run the settlement."));
   for (const r of people) { const away = Expedition.away(r.uid), hurt = r.injury > 0, row = el("label", "irow nprow" + (away || hurt ? " off" : "")), cb = el("input"); cb.type = "checkbox"; cb.checked = pick2.members.includes(r.uid); cb.disabled = away || hurt;
@@ -5081,21 +5356,22 @@ function drawNavigation(pane) {
     const im = el("img"); im.src = characterPortrait(r.uid); im.alt = ""; row.append(cb, im, el("span", "irowname", Expedition.name(r.uid)));
     const st2 = el("span", "npstate"); if (Expedition.hasGun(r.uid)) st2.innerHTML += SHOTGUN_SVG; if (hurt) st2.innerHTML += '<svg viewBox="0 0 16 16" width="18" height="18"><rect x="1" y="1" width="14" height="14" rx="4" fill="#fff" stroke="#e0302a"/><path d="M8 4v8M4 8h8" stroke="#e0302a" stroke-width="2.4"/></svg>';
     if (away) st2.innerHTML += '<svg viewBox="0 0 16 16" width="18" height="18"><path d="M2 8h10M8 4l4 4-4 4" stroke="#ff9a1a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'; row.append(st2); g.append(row); }
-  pane.append(g);
-  // food to take: + / - per food; a bar shows how many days it lasts the party there and back
-  pane.append(el("div", "igrouphd", "Supplies")); const sg = el("div", "igroup"), foods = Food.foods().filter(k => Work.stock(k) > 0);
+  box.append(g);
+  // food to take: + / - per food; a bar shows how much of the trip there and back it covers
+  box.append(el("div", "nmhd", "Supplies")); const sg = el("div", "igroup"), foods = Food.foods().filter(k => Work.stock(k) > 0);
   if (!foods.length) sg.append(el("div", "irow iempty", "No food in storage."));
   for (const k of foods) { const n = pick2.supplies[k] || 0, row = el("div", "irow"), im = el("img"); im.src = resThumb(k); im.alt = "";
     const step = (d) => { pick2.supplies[k] = clamp(n + d, 0, Work.stock(k)); drawPhone(); }, minus = el("button", "nstep", "−"), plus = el("button", "nstep", "+"); minus.type = plus.type = "button"; minus.onclick = () => step(-1); plus.onclick = () => step(1);
     row.append(im, el("span", "irowname", RES[k].name), minus, el("span", "nqty", n + "/" + Work.stock(k)), plus); sg.append(row); }
-  pane.append(sg);
+  box.append(sg);
   const need = pick2.members.reduce((a, u) => a + Food.need(u), 0) * Math.ceil(L.phases * 2 / PHASES.length), have = Object.entries(pick2.supplies).reduce((a, [k, n]) => a + n * RES[k].nutrition, 0);
-  if (pick2.members.length) { const fb = el("div", "nfood" + (have < need ? " short" : "")), f = el("i"); f.style.width = Math.min(100, need ? have / need * 100 : 100) + "%"; fb.append(f); const lab = el("span", "nfoodlab"); lab.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 7h10a5 5 0 0 1-10 0z" fill="#f2c27a" stroke="#8a5a32"/><path d="M6 5c0-1.5 1-1.5 1-3M9 5c0-1.5 1-1.5 1-3" stroke="#aaa" stroke-width="1" fill="none"/></svg>' + have + "/" + need; fb.append(lab); pane.append(fb); }
+  if (pick2.members.length) { const fb = el("div", "nfood" + (have < need ? " short" : "")), f = el("i"); f.style.width = Math.min(100, need ? have / need * 100 : 100) + "%"; fb.append(f); const lab = el("span", "nfoodlab"); lab.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 7h10a5 5 0 0 1-10 0z" fill="#f2c27a" stroke="#8a5a32"/><path d="M6 5c0-1.5 1-1.5 1-3M9 5c0-1.5 1-1.5 1-3" stroke="#aaa" stroke-width="1" fill="none"/></svg>' + have + "/" + need; fb.append(lab); box.append(fb); }
   const why = Expedition.why(L.id, pick2.members), row = el("div", "nsend");
   if (why) { const w = el("span", "nwhy"); if (/shotgun/.test(why)) w.innerHTML = SHOTGUN_SVG + '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" fill="#e0302a"/><path d="M5 5l6 6M11 5l-6 6" stroke="#fff" stroke-width="2"/></svg>'; w.append(why); row.append(w); }
-  const go = el("button", "imbtn green nsendbtn", "Send"); go.type = "button"; go.disabled = !!why;
-  go.onclick = () => { const x = Expedition.send(L.id, pick2.members, { ...pick2.supplies }); if (x) { Phone.navPick = null; drawPhone(); } };
-  row.append(go); pane.append(row);
+  const go = el("button", "imbtn green nsendbtn"); go.type = "button"; go.disabled = !!why; go.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 8.5L14 2 9.5 14 8 9.5z" fill="#fff" stroke="#1a7a3a" stroke-width=".8" stroke-linejoin="round"/></svg>Send';
+  go.onclick = () => { const x = Expedition.send(L.id, pick2.members, { ...pick2.supplies }); if (x) { Phone.navPick = null; Phone.navSel = null; N.sheetScroll = 0; drawPhone(); N.flyTo((EX.map.base[0] + L.x) / 2, (EX.map.base[1] + L.y) / 2, Math.min(N.v.z, Math.log2(Math.min(N.W, N.H) * .7 / 256 * Terrain.SZ / Math.max(800, L.dist)))); } };
+  row.append(go); box.append(row);
+  requestAnimationFrame(() => { box.scrollTop = keep; });
 }
 
 // ---- the Debug app: shortcuts for trying things out
@@ -5287,6 +5563,7 @@ function appIcon(a, small) {
 }
 function drawPhone() {
   const scr = $("phoneScreen"), body = $("iphone"); scr.innerHTML = "";
+  body.classList.toggle("tall", Phone.app === "navigation");   /* the map gets a bigger screen */
   body.classList.toggle("land", Phone.app === "oral"); // Oral turns the phone sideways, like early iPhone apps did
   const sb = el("div", "istatus"); sb.append(el("span", "icarrier", "\u25AE\u25AE\u25AE\u25AE TouchAble"), el("span", "itime", Clock.time()), el("span", "ibatt", "")); scr.append(sb);
   if (!Phone.app) {
