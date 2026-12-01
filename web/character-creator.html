@@ -99,7 +99,7 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .mrow .mst { width: 70px; flex: 0 0 70px; font-weight: 700; color: #5a7a90; font-size: 11px; } .mrow .mst.on { color: #1e9440; }
 .mrow .btn { padding: 6px 8px; white-space: nowrap; }
 .btn.red, .btn.red:hover, .btn.red:active { color: #fff; border-color: #8a1e1a; background: linear-gradient(#ffb0a8, #ef5a50 47%, #d23a32 53%, #ef6a60); text-shadow: 0 1px 1px rgba(90,0,0,.5); }
-@media (max-width: 600px) { .mrow { flex-wrap: wrap; } .mrow .mname { flex-basis: calc(100% - 120px); } .fbar { flex-wrap: wrap; } .fhint { display: none; } }
+@media (max-width: 600px) { #fieldEmpty, #card { top: calc(104px + env(safe-area-inset-top, 0px)); } .mrow { flex-wrap: wrap; } .mrow .mname { flex-basis: calc(100% - 120px); } .fbar { flex-wrap: wrap; } .fhint { display: none; } }
 /* the homestead */
 #game { position: fixed; inset: 0; background: #000; overflow: hidden; z-index: 30; }
 #gameView { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
@@ -111,7 +111,8 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
   border: 1px solid #1c8a3c; background: linear-gradient(#aef3be, #55d675 47%, #2db552 53%, #5bd97b); box-shadow: 0 4px 12px rgba(20,100,50,.4), inset 0 1px 0 rgba(255,255,255,.9); text-shadow: 0 1px 1px rgba(0,80,30,.55); }
 .gsit[hidden] { display: none !important; }
 .garrow { position: absolute; z-index: 3; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 900 24px var(--font); color: #7a2a00; background: radial-gradient(circle at 50% 30%, #fff6a0, #ffc81a 60%, #e08a00); border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.4); pointer-events: none; }
-.garrow[hidden] { display: none !important; }
+.garrow[hidden] { display: none !important; } .garrow b { position: relative; z-index: 1; }
+.garrowtip { position: absolute; inset: -9px; pointer-events: none; } .garrowtip::after { content: ""; position: absolute; right: -4px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-left: 11px solid #e08a00; }
 .gtalk { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(620px, calc(100% - 24px)); z-index: 4; padding: 12px 14px; border-radius: 18px; display: flex; flex-direction: column; gap: 8px;
   background: linear-gradient(rgba(255,255,255,.94), rgba(225,245,255,.9)); border: 1px solid #fff; box-shadow: 0 10px 30px rgba(0,50,100,.35); }
 .gtalk[hidden] { display: none !important; } .tkhead b { font-size: 15px; color: #0b5a8e; } .tkline { font-size: 15px; font-weight: 600; } .tkinfo { color: #4a6a80; font-size: 12px; }
@@ -137,15 +138,15 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .gfade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 5; }
 /* time of day and work */
 .gtint { position: absolute; inset: 0; pointer-events: none; transition: background 1s; }
-.gday { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px 0 8px; border-radius: 19px; border: 1px solid #fff; cursor: pointer; font: 800 14px var(--font); color: #0b5a8e;
+.gday { display: flex; align-items: center; gap: 6px; white-space: nowrap; min-width: 0; height: 38px; padding: 0 14px 0 8px; border-radius: 19px; border: 1px solid #fff; cursor: pointer; font: 800 14px var(--font); color: #0b5a8e;
   background: linear-gradient(rgba(255,255,255,.92), rgba(215,240,255,.85)); box-shadow: 0 3px 10px rgba(0,60,120,.3); }
-.gcombat { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px; border-radius: 19px; border: 1px solid #fff; background: linear-gradient(rgba(255,255,255,.92), rgba(215,240,255,.85)); box-shadow: 0 3px 10px rgba(0,60,120,.3); }
+.gcombat { position: absolute; left: 0; top: 46px; display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px; border-radius: 19px; border: 1px solid #fff; background: linear-gradient(rgba(255,255,255,.92), rgba(215,240,255,.85)); box-shadow: 0 3px 10px rgba(0,60,120,.3); }
 .gcombat[hidden] { display: none !important; } .ghp { width: 90px; height: 10px; border-radius: 5px; background: #d8e4ee; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.25); }
 .ghp i { display: block; height: 100%; background: linear-gradient(#ffb0be, #ff4a6a 50%, #e0304e 51%, #ff6a84); transition: width .2s; }
 .gshells { display: flex; gap: 3px; } .gshell { width: 7px; height: 16px; border-radius: 2px 2px 1px 1px; background: linear-gradient(90deg, #c0282e, #ff5a5a 50%, #c0282e); border-bottom: 4px solid #d8b04a; } .gshell.spent { opacity: .25; }
 .ghurt { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 50%, rgba(255,0,0,0) 40%, rgba(255,0,30,.55)); transition: opacity .1s; }
 .gday.night { color: #e8eeff; border-color: #8aa0e0; background: linear-gradient(rgba(60,80,150,.92), rgba(20,30,80,.9)); }
-.gday svg { flex: 0 0 auto; } .gdaytime { font-variant-numeric: tabular-nums; opacity: .8; margin-left: 2px; }
+.gday svg { flex: 0 0 auto; } @media (max-width: 420px) { .gday { font-size: 12px; padding: 0 10px 0 6px; } } .gdaytime { font-variant-numeric: tabular-nums; opacity: .8; margin-left: 2px; }
 #gSleep { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); border-color: #3a4aa8; background: linear-gradient(#c8d0ff, #6a7ae8 47%, #4a5ad0 53%, #7484ec); box-shadow: 0 4px 12px rgba(30,40,120,.4), inset 0 1px 0 rgba(255,255,255,.9); text-shadow: 0 1px 1px rgba(10,20,80,.55); }
 #gListen { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); border-color: #2a6aa8; background: linear-gradient(#bfe6ff, #4aa8ec 47%, #2a8ad8 53%, #5ab4f0); }
 #gTalkBtn { bottom: calc(158px + env(safe-area-inset-bottom, 0px)); border-color: #b02a5a; background: linear-gradient(#ffc8dc, #f06a9a 47%, #e04a80 53%, #f27aa6); }
@@ -481,7 +482,7 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
   <button class="gsit" id="gTalkBtn" type="button" hidden>TALK</button>
   <div class="gtalk" id="gconvo" hidden></div>
   <div class="gtalk" id="greport" hidden></div>
-  <div class="garrow" id="gArrow" hidden>!</div>
+  <div class="garrow" id="gArrow" hidden><span class="garrowtip"></span><b>!</b></div>
   <div class="gtalk" id="gtalk" hidden></div>
   <div class="buildbar" id="buildBar" hidden></div>
   <div class="gcaption" id="gcaption"></div>
@@ -2944,7 +2945,8 @@ window.Clock = Clock;
 function bedSpots() {
   if (Game.where !== "inside") return [];
   const blocked = areaBlocked("inside"), [w, h] = HS.objects.bed.size;
-  return Game.state.placed.inside.filter(o => o.id === "bed").map(o => {
+  const taken = new Set(Object.values(Indoor.npcs).filter(n => n.mode === "sleep").map(n => Settlement.find(n.uid)).filter(Boolean).map(r => r.bed));   // someone's asleep in it
+  return Game.state.placed.inside.filter(o => o.id === "bed" && !taken.has(o.oid)).map(o => {
     const [ew, eh] = objSize("bed", o.rot), th = -o.rot * Math.PI / 2;
     const at = (lx, lz) => { const x = lx - w / 2, z = lz - h / 2; return [(o.x + ew / 2 + x * Math.cos(th) + z * Math.sin(th)) * TILE, (o.z + eh / 2 - x * Math.sin(th) + z * Math.cos(th)) * TILE]; };
     let side = null; for (const [lx, lz] of [[w + .5, 1.1], [-.5, 1.1], [.5, h + .5]]) { const q = at(lx, lz); if (walkable(q[0], q[1], blocked)) { side = q; break; } }
@@ -3985,8 +3987,9 @@ function sitPose(n, lap) { const r = n.ch.rig; r.Hips.rotation.x = r.Hips.userDa
 function makeNPC(data, x, z) { const ch = new Character(); ch.apply(validate(data)); ch.root.scale.setScalar(HS.character_scale); Game.scenes.outside.scene.add(ch.root);
   return { ch, x, z, dir: Math.PI, t: Math.random() * 9, walk: 0, run: 0, target: null, wait: Math.random() * 3 }; }
 function spawnResidents() {
-  for (const n of (Game.npcs || []).concat(Game.leavers || [])) n.ch.root.parent && n.ch.root.parent.remove(n.ch.root);
-  Game.npcs = []; Game.leavers = [];
+  // remove the old settlers with their bubbles and markers, and their conversations
+  for (const n of (Game.npcs || []).concat(Game.leavers || [])) for (const x of [n.ch.root, n.bubble, n.heart, n.food]) if (x && x.parent) x.parent.remove(x);
+  Game.npcs = []; Game.leavers = []; Social.convos = []; Social.listening = null; $("gconvo").hidden = true;
   for (const r of Settlement.residents()) { if (r.uid === Game.state.player) continue;
     const n = makeNPC(r.data, (CAB.x + 1.5 + (Math.random() - .5) * 8) * TILE, (CAB.z + CAB.d + 3 + Math.random() * 4) * TILE); n.uid = r.uid; Game.npcs.push(n); }
   if (Game.visitorNPC) Game.visitorNPC.ch.root.parent && Game.visitorNPC.ch.root.parent.remove(Game.visitorNPC.ch.root);
@@ -4040,7 +4043,7 @@ function updateGateArrow() {
   const v = new THREE.Vector3((GATE.x + 1.5) * TILE, 4 * TILE, -.25 * TILE).project(Game.camera);
   if (Math.abs(v.x) < .92 && Math.abs(v.y) < .9 && v.z < 1) { a.hidden = true; return; }
   const r = $("game").getBoundingClientRect(), ang = Math.atan2(-v.y * (v.z > 1 ? -1 : 1), v.x * (v.z > 1 ? -1 : 1)), R = Math.min(r.width, r.height) * .42;
-  a.hidden = false; a.style.left = (r.width / 2 + Math.cos(ang) * R) + "px"; a.style.top = (r.height / 2 + Math.sin(ang) * R) + "px"; a.style.transform = "translate(-50%,-50%) rotate(" + ang + "rad)";
+  a.hidden = false; a.style.left = (r.width / 2 + Math.cos(ang) * R) + "px"; a.style.top = (r.height / 2 + Math.sin(ang) * R) + "px"; a.style.transform = "translate(-50%,-50%)"; a.firstChild.style.transform = "rotate(" + ang + "rad)";
 }
 // ---- the gate conversation
 function nearGate() { const P = Game.player; return Game.where === "outside" && Visitors.st().current && Math.abs(P.x / TILE - (GATE.x + 1.5)) < 2.6 && P.z / TILE < 2.4; }
