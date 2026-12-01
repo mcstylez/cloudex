@@ -565,6 +565,7 @@ RESOURCES = {
     "cloth":       {"name": "Cloth", "tab": "materials", "nutrition": 0, "parts": [box([0, .05, 0], [.5, .1, .34], "#e8e0cc"), box([0, .15, 0], [.46, .1, .3], "#d8cfb8"), box([0, .25, 0], [.42, .1, .28], "#f0e8d6")]},
     "bread":       {"name": "Bread", "tab": "food", "nutrition": 10, "meal": True, "parts": res_parts("bread")},
     "cooked_meat": {"name": "Cooked meat", "tab": "food", "nutrition": 12, "meal": True, "parts": res_parts("cooked_meat")},
+    "gold":        {"name": "Gold", "tab": "materials", "nutrition": 0, "parts": [ell([x, .03 + k * .045, z], [.13, .025, .13], ["#f2b828", "#ffd24a"][k % 2]) for (x, z, n) in ((-.12, 0, 4), (.13, .05, 3), (0, -.14, 2)) for k in range(n)]},
 }
 WORK = {
     "jobs": [
@@ -895,6 +896,28 @@ COMBAT = {
     "gate": {"hp": 100, "pound": .5, "decay": 12, "tend": 30, "tend_cost": 5, "repair_cost": 8, "rebuild_at": 40},
 }
 
+# expeditions (Navigation app): places in the forest a party can be sent to. phases: travel time each way,
+# in parts of the day (3 a day; 1 = the next part of the day, 9 = three days). map: x, y on the 100 x 140 map.
+# infected: how many are there; scene: places you can walk round yourself if you go along (else it's told in the report).
+EXPEDITIONS = {
+    "map": {"w": 100, "h": 140, "base": [50, 118]},
+    "gun_needed": True,                                       # someone in the party must carry a shotgun
+    "join_gun_chance": .5,                                    # chance a survivor who joins brings a shotgun
+    "locations": [
+        {"id": "infected_cabin", "name": "Infected cabin", "icon": "cabin", "x": 24, "y": 52, "phases": 3, "infected": 5, "loot": {"gold": [20, 20]}, "once": True, "scene": "cabin_woods",
+         "about": "An old cabin deep in the woods. The fences are broken and the infected wander round it. Something glints inside."},
+        {"id": "berry_glade", "name": "Berry glade", "icon": "berries", "x": 74, "y": 92, "phases": 1, "infected": 0, "loot": {"lettuce": [3, 6], "carrot": [2, 5], "pumpkin": [0, 2]},
+         "about": "A sunny glade full of wild greens, close to home."},
+        {"id": "ranger_tower", "name": "Ranger tower", "icon": "tower", "x": 82, "y": 40, "phases": 5, "infected": 2, "loot": {"cloth": [5, 10], "timber": [15, 30], "raw_meat": [2, 5]},
+         "about": "A fire lookout on the ridge. The rangers left in a hurry."},
+        {"id": "old_quarry", "name": "Old quarry", "icon": "quarry", "x": 40, "y": 14, "phases": 9, "infected": 4, "loot": {"stone": [40, 70], "gold": [0, 6]},
+         "about": "A flooded quarry three days' walk north. Good stone, and they say there's still gold in the rock."},
+    ],
+    # the infected cabin, walked in person: 32 x 30 tiles, entered (and left) from the trail at the bottom
+    "cabin_woods": {"w": 32, "d": 30, "entry": [16, 27.5], "cabin": [13, 7], "chest": [16, 8.6], "fence": [8, 3, 24, 17], "fence_gaps": [15, 16, 9, 21],
+                    "infected_at": [[11, 12], [20, 10], [17, 14], [22, 15], [12, 6]]},
+}
+
 # faith buildings: one per settlement, the kind follows your character (Christian: church, Muslim: mosque,
 # Sikh: gurdwara, anyone else: community centre). Research happens there. Finishing one brings a newcomer of that faith.
 for k, (nm, _, trait, size) in FAITH.items():
@@ -925,6 +948,7 @@ out = {
     "work": WORK,
     "time": TIME,
     "combat": COMBAT,
+    "expeditions": EXPEDITIONS,
     "objects": {**OBJECTS, **BLUEPRINTS},
     "cabin_outside": cabin_outside(),
     "cabin_inside": cabin_inside(),

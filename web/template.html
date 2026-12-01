@@ -143,6 +143,23 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
   background: linear-gradient(rgba(255,255,255,.92), rgba(215,240,255,.85)); box-shadow: 0 3px 10px rgba(0,60,120,.3); }
 .gcombat { position: absolute; left: 0; top: 46px; display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px; border-radius: 19px; border: 1px solid #fff; background: linear-gradient(rgba(255,255,255,.92), rgba(215,240,255,.85)); box-shadow: 0 3px 10px rgba(0,60,120,.3); }
 .gcombat[hidden] { display: none !important; } .ghp { width: 90px; height: 10px; border-radius: 5px; background: #d8e4ee; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.25); }
+.nmap { margin: 8px 8px 4px; border-radius: 14px; overflow: hidden; border: 1px solid #fff; box-shadow: 0 2px 8px rgba(0,60,120,.3), inset 0 1px 0 #fff; }
+.nmapsvg { display: block; width: 100%; height: auto; } .nloc { cursor: pointer; } .nloc:hover circle:first-child { stroke: #34c759; }
+.nhint { text-align: center; } .ncard { margin: 6px 8px; } .nxic { flex: 0 0 auto; display: grid; place-items: center; } .nxic svg { filter: drop-shadow(0 1px 2px rgba(0,60,120,.35)); }
+.nfacts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 10px 8px; } .nfact { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 12px; font: 800 12px var(--font); color: #0b3a5e;
+  background: linear-gradient(#fff, #e2f4fd); border: 1px solid #aee6fb; box-shadow: 0 1px 2px rgba(0,60,120,.15); } .nfact img { width: 20px; height: 20px; image-rendering: pixelated; }
+.nfact.bad { color: #d81e2a; } .nfact.gone { opacity: .45; text-decoration: line-through; }
+.nprow { cursor: pointer; } .nprow.off { opacity: .55; } .nprow input { width: 20px; height: 20px; accent-color: #34c759; flex: 0 0 auto; } .nprow img { width: 32px; height: 32px; border-radius: 8px; }
+.npstate { display: inline-flex; gap: 4px; align-items: center; margin-left: auto; } .nstep { width: 28px; height: 28px; border-radius: 14px; border: 1px solid #0a72b8; color: #fff; font: 800 16px var(--font); cursor: pointer;
+  background: linear-gradient(#8fd6ff, #2a9ae8 50%, #0a82d8 51%, #3aa8f0); } .nqty { min-width: 44px; text-align: center; font: 700 12px var(--font); color: #4a6a80; }
+.nfood { position: relative; margin: 6px 12px; height: 22px; border-radius: 11px; background: #d8e4ee; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.2); }
+.nfood i { display: block; height: 100%; background: linear-gradient(#aef3be, #55d675 50%, #2db552 51%, #5bd97b); } .nfood.short i { background: linear-gradient(#ffb0b0, #ff4a4a 50%, #e03030 51%, #ff6a6a); }
+.nfoodlab { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4px; font: 800 12px var(--font); color: #0b3a5e; }
+.nsend { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 8px 12px 14px; } .nsendbtn { height: 36px; padding: 0 22px; font-size: 14px; } .nsendbtn:disabled { filter: grayscale(.8); opacity: .6; }
+.nwhy { display: inline-flex; align-items: center; gap: 3px; color: #d81e2a; font: 800 12px var(--font); }
+.nxrow { gap: 8px; } .nxinfo { flex: 1; min-width: 0; } .nxinfo b { display: block; font-size: 13px; color: #0b3a5e; } .nxbar { height: 8px; border-radius: 4px; background: #d8e4ee; overflow: hidden; margin-top: 4px; }
+.nxbar i { display: block; height: 100%; background: linear-gradient(#ffe0a8, #ff9a1a); } .nxbar.back i { background: linear-gradient(#aef3be, #34c759); } .nxeta { display: inline-flex; flex-wrap: wrap; max-width: 70px; gap: 1px; }
+.dbgrid { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 10px 10px; } .imbtn.dbg { height: 32px; background: linear-gradient(#ffe0b0, #ff9a1a 50%, #f07a0a 51%, #ffaa3a); border-color: #c8640a; text-shadow: 0 -1px 0 #9a4a0a; }
 .ggate { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 16px; background: rgba(255,255,255,.72); border: 1px solid #fff; box-shadow: 0 2px 8px rgba(0,60,120,.22); backdrop-filter: blur(6px); }
 .ggate[hidden] { display: none !important; } .ggate .ghp { width: 70px; } .ggate .ghp i { background: linear-gradient(#ffe0a8, #c8945a 50%, #a87040 51%, #d8a46a); }
 .ggate.low .ghp i { background: linear-gradient(#ffb0b0, #ff4a4a 50%, #e03030 51%, #ff6a6a); } .ggate .ggx { display: none; } .ggate.down .ggx { display: block; } .ggate.down .ghp { display: none; }
@@ -2565,6 +2582,7 @@ function buildInside() {
 // blocked tiles (for walking) and reserved ones (no building)
 function areaBlocked(where, ignore) {
   const b = new Set(), A = Game.scenes[where];
+  if (where === "expedition") return A.blocked;
   if (where === "outside") {
     for (let x = CAB.x; x < CAB.x + CAB.w; x++) for (let z = CAB.z; z < CAB.z + CAB.d; z++) b.add(x + "," + z);
     const felled = new Set((Game.state.work && Game.state.work.felled) || []);
@@ -2637,7 +2655,8 @@ function enterGame(state, opening) {
   if (Game.player) Game.player.ch.root.parent && Game.player.ch.root.parent.remove(Game.player.ch.root);
   const ch = new Character(); ch.apply(d); ch.root.scale.setScalar(HS.character_scale);
   Game.player = { ch, data: d, x: state.pos[0] * TILE, z: state.pos[1] * TILE, dir: state.dir || 0, t: 0, walk: 0, run: 0 }; Game.sit = null;
-  setArea(state.where);
+  if (state.where === "expedition") { const x = state.expOn && state.exped && state.exped.list.find(q => q.id === state.expOn); if (x) Expedition.enter(x); else { state.where = "outside"; state.expOn = null; setArea("outside"); } }
+  else setArea(state.where);
   closeBuild(); $("phone").hidden = true; $("gmenu").hidden = true; $("gtalk").hidden = true; Game.peek = false;
   Clock.ensure(state); Work.ensure(state); Raid.st(); Game.awakeAt = performance.now(); Clock.apply(); Work.refreshWorld(); Game.sleep = null; $("greport").hidden = true;
   Game.playStart = performance.now(); Homes.refresh(); { const me = Settlement.find(state.player); if (me && me.bed === undefined) Homes.autoAssign(me); } spawnResidents();
@@ -2736,7 +2755,7 @@ function walkable(x, z, blocked) {
 // Seats come from def.seats (object footprint tiles); this turns them into world spots.
 function seatSpots(where) {
   const out = [];
-  for (const o of Game.state.placed[where]) {
+  for (const o of Game.state.placed[where] || []) {
     const def = HS.objects[o.id]; if (!def.seats) continue;
     const [w, h] = def.size, [ew, eh] = objSize(o.id, o.rot), th = -o.rot * Math.PI / 2;
     def.seats.forEach((st, k) => {
@@ -2923,11 +2942,13 @@ const Clock = {
   time() { const m = Clock.minutes(); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); },
   tick() { const t = Clock.time(); if (t === Clock.last) return; Clock.last = t; const e = $("gDayTime"); if (e) e.textContent = t; for (const x of document.querySelectorAll(".itime")) x.textContent = t; },
   isNight() { return Clock.phaseId() === "night"; },
+  frac() { const i = (Game.state && Game.state.phase) || 0, hm = t => +t.slice(0, 2) * 60 + +t.slice(3), start = hm(PHASES[i][2]), len = (hm(PHASES[(i + 1) % PHASES.length][2]) - start + 1440) % 1440 || 1440;
+    return clamp(((Clock.minutes() - start + 1440) % 1440) / len, 0, .999); },   // how far through this part of the day
   label() { return "Day " + Clock.day() + " \u00B7 " + Clock.phaseName(); },
   apply() {
-    const L = DAY_LOOK[Clock.phaseId()], A = Game.scenes.outside;
+    const L = DAY_LOOK[Clock.phaseId()];
     DAY_TINT.value.set(...(Game.where === "inside" ? L.inside : L.tint));
-    if (A) { A.scene.background.set(L.sky); A.scene.fog.color.set(L.sky); A.ground.material.color.set(L.ground); }
+    for (const A of [Game.scenes.outside, Game.scenes.expedition]) if (A) { A.scene.background.set(L.sky); A.scene.fog.color.set(L.sky); A.ground.material.color.set(L.ground); }
     $("gtint").style.background = Game.where === "inside" ? "none" : L.veil;
     const b = $("gDay"), night = Clock.isNight(); b.classList.toggle("night", night);
     b.innerHTML = (night ? '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 15 7 7 0 0 1-5-15z" fill="#ffe680" stroke="#c8a020" stroke-width="1.2"/></svg>'
@@ -2941,6 +2962,7 @@ const Clock = {
     const nightLines = []; Raid.overnight(nightLines);
     if (s.phase === 0) { s.day++; const lines = [...nightLines]; Food.morning(lines); for (const l of lines) Settlement.get().log.push({ day: s.day, text: l }); out = { day: s.day, lines, title: "Morning of day " + s.day }; }
     if (nightLines.length && s.phase !== 0) { if (out) out.lines.push(...nightLines); else out = { day: s.day, lines: nightLines, title: Clock.label() }; }
+    { const xl = []; Expedition.advance(xl); if (xl.length) { if (out) out.lines.push(...xl); else out = { day: s.day, lines: xl, title: Clock.label() }; } }   // parties on the road
     for (const C of Social.convos.slice()) Social.finish(C);
     for (const st of Work.st().sites) { const P = Work.P(st); if (P.skips && !st.done && ++st.progress >= P.skips) { st.done = true; const t = st.name + " is ready.";
       Settlement.get().log.push({ day: s.day, text: t }); if (out) out.lines.push(t); else out = { day: s.day, lines: [t], title: Clock.label() }; } }
@@ -3043,7 +3065,7 @@ const Work = {
     return W;
   },
   st() { return Work.ensure(Game.state); },
-  settlers() { return Settlement.get().residents.filter(r => r.uid !== Game.state.player && library()[r.uid]); },
+  settlers() { return Settlement.get().residents.filter(r => r.uid !== Game.state.player && library()[r.uid] && !Expedition.away(r.uid)); },
   name(r) { return (library()[r.uid] || { data: {} }).data.name || "Someone"; },
   job(id) { return WK.jobs.find(j => j.id === id) || WK.jobs[0]; },
   jobName(r) { if (!r) return ""; const j = Work.job(r.job || "none"); return j.name + (r.job === "cook" ? " (" + WK.bills[r.bill || "meat"].name.toLowerCase() + ")" : ""); },
@@ -3688,9 +3710,10 @@ const Food = {
   state(r) { const h = r.hungry || 0, left = Food.starveDays(r) - h; return h <= 0 ? "Fed" : h < 2 ? "Hungry" : "Starving (" + Math.max(0, Math.ceil(left)) + (Math.ceil(left) === 1 ? " day" : " days") + " left)"; },
   eat(r) {   // a varied plate: never the same food twice in a row while there's a choice
     const need = Food.need(r.uid), ate = {}, picky = TraitFX.get(r.uid).picky && (r.hungry || 0) < 2; let got = 0, last = null;
-    while (got < need) { const have = Food.foods().filter(k => Work.stock(k) > 0 && (!picky || RES[k].meal)); if (!have.length) break;
+    const pack = Expedition.pack(r), stock = k => pack ? (pack[k] || 0) : Work.stock(k), take = k => { if (pack) pack[k]--; else Work.add(k, -1); };   // away: they eat what they carried
+    while (got < need) { const have = Food.foods().filter(k => stock(k) > 0 && (!picky || RES[k].meal)); if (!have.length) break;
       const choice = have.filter(k => k !== last), pool2 = choice.length ? choice : have; pool2.sort((a, b) => (ate[a] || 0) - (ate[b] || 0) || RES[b].nutrition - RES[a].nutrition);
-      const k = pool2[0]; Work.add(k, -1); got += Food.value(r.uid, k); ate[k] = (ate[k] || 0) + 1; last = k; }
+      const k = pool2[0]; take(k); got += Food.value(r.uid, k); ate[k] = (ate[k] || 0) + 1; last = k; }
     r.ate = Object.entries(ate).map(([k, n]) => n + " " + foodName(k, n));
     r.hungry = got >= need ? 0 : got >= need / 2 ? (r.hungry || 0) + .5 : (r.hungry || 0) + 1;
     return got;
@@ -3748,6 +3771,7 @@ const Mini = {
   cur: null,
   // what's in reach
   target() {
+    if (Game.where === "expedition" && !Game.busy && $("phone").hidden) return Expedition.target();
     if (Game.where !== "outside" || Game.busy || Game.sit || Game.sleep || Game.build.on || !$("phone").hidden || !$("gtalk").hidden) return null;
     const P = Game.player, W = Work.st(), felled = new Set(W.felled), near = (x, z, r) => Math.hypot(P.x - x, P.z - z) < r * TILE;
     for (const st of W.sites) { const PJ = Work.P(st), [w, d] = PJ.size, cx = (st.x + w / 2) * TILE, cz = (st.z + d / 2) * TILE, inside = P.x > st.x * TILE - TILE && P.x < (st.x + w) * TILE + TILE && P.z > st.z * TILE - TILE && P.z < (st.z + d) * TILE + TILE;
@@ -3765,7 +3789,7 @@ const Mini = {
   },
   update() { const t = Mini.cur ? null : Mini.target(); Mini.near = t; const b = $("gWork"); b.hidden = !t; if (t) b.textContent = t.label; },
   start() {
-    const t = Mini.near; if (!t) return; const W = Work.st(), day = Clock.day(), ph = Game.state.phase;
+    const t = Mini.near; if (!t) return; if (t.kind === "loot" || t.kind === "leave") { Expedition.act(t); return; } const W = Work.st(), day = Clock.day(), ph = Game.state.phase;
     if (t.kind === "farm" && t.field.farm.playerDay === day) { toast("You've already worked this field today"); return; }
     if (t.kind === "build" && t.site.playerPhase === day + "/" + ph) { toast("Give your arms a rest. Come back later"); return; }
     if (t.kind === "chop" && Game.state.chopPhase === day + "/" + ph) { toast("Your arms are too tired to chop again yet"); return; }
@@ -3991,7 +4015,7 @@ const Raid = {
   st() { const s = Game.state; if (!s.raid) s.raid = { next: CB.raid_days[0], active: false }; if (s.hp == null) s.hp = CB.player_hp; return s.raid; },
   outerTrees() { if (!Raid._trees) { const Z = CB.outside_zone; Raid._trees = HS.trees.slice(HS.inner_trees).filter(t => t[1] > Z.z[0] - 1 && t[1] < 0 && t[0] > Z.x[0] - 1 && t[0] < Z.x[1] + 1).map(t => ({ x: t[0] * TILE, z: t[1] * TILE, s: t[3] })); } return Raid._trees; },
   check() {
-    const R = Raid.st(); if (R.active || Clock.day() < R.next || Clock.isNight() || Game.opening || Game.sleep) return;
+    const R = Raid.st(); if (R.active || Clock.day() < R.next || Clock.isNight() || Game.opening || Game.sleep || Game.where === "expedition" || Expedition.away(Game.state.player)) return;
     if (performance.now() - (Game.awakeAt || 0) < (Clock.day() === 1 ? CB.first_raid_after : CB.raid_after) * 1000) return;
     Raid.start();
   },
@@ -4003,8 +4027,30 @@ const Raid = {
     toast("Infected outside the gate! Go out and deal with them.");
   },
   spawn(n) { Raid.clear(); for (let i = 0; i < n; i++) Raid.enemies.push(makeInfected((16 + Math.random() * 18) * TILE, -(8 + Math.random() * 5) * TILE)); },
-  clear() { for (const e of Raid.enemies) for (const x of [e.ch.root, e.ring]) x.parent && x.parent.remove(x); Raid.enemies = []; },
-  alive() { return Raid.enemies.filter(e => !e.dead); },
+  clear() { for (const e of Raid.enemies) if ((e.area || "outside") === "outside") for (const x of [e.ch.root, e.ring]) x.parent && x.parent.remove(x); Raid.enemies = Raid.enemies.filter(e => (e.area || "outside") !== "outside"); },
+  alive() { return Raid.enemies.filter(e => !e.dead && (e.area || "outside") === "outside"); },
+  here() { return Raid.enemies.filter(e => !e.dead && (e.area || "outside") === Game.where); },
+  hit(n) { if (Game.god) return; Game.state.hp -= n; Raid.hurtT = .35; if (Game.state.hp <= 0) Raid.knockout(); },
+  // infected out in the woods: they shuffle round where they are until they see you (or one of your party)
+  wild(e, dt) {
+    const P = Game.player; e.ring.visible = !e.dead; e.ring.position.set(e.x, .03, e.z); e.ring.scale.setScalar(Gun.target === e ? 1 + Math.sin(Game.t * 10) * .12 : 1);
+    if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = e.dead > 1.6 ? -(e.dead - 1.6) * .4 : 0; return; }
+    let tgt = P, d = Math.hypot(P.x - e.x, P.z - e.z); for (const n of Expedition.party || []) { const d2 = Math.hypot(n.x - e.x, n.z - e.z); if (d2 < d) { d = d2; tgt = n; } }
+    const chase = d < CB.infected.sight * .75 * TILE && !Game.busy; let tx, tz;
+    if (chase) { tx = tgt.x; tz = tgt.z; } else { if ((e.wt = (e.wt || 0) - dt) <= 0) { e.wt = 2 + Math.random() * 3; e.wx = e.hx + (Math.random() - .5) * 4 * TILE; e.wz = e.hz + (Math.random() - .5) * 4 * TILE; } tx = e.wx; tz = e.wz; }
+    e.t += dt; e.stagger = Math.max(0, e.stagger - dt * 3);
+    const mx = tx - e.x, mz = tz - e.z, md = Math.hypot(mx, mz), moving = md > (chase ? CB.infected.reach * .8 : .2);
+    if (moving && e.stagger <= 0) { const sp = CB.infected.speed * (chase ? 1 : .45) * (.85 + .3 * Math.sin(e.t * 1.7 + e.seed)) * dt; e.x += mx / md * Math.min(md, sp); e.z += mz / md * Math.min(md, sp); }
+    e.dir = angTo(e.dir, Math.atan2(mx, mz), 1 - Math.exp(-dt * 5)); animatePlayer(e, dt * .7, moving, false); Raid.shamble(e);
+    e.atk -= dt; e.lunge = (e.lunge || 0) - dt * 3;
+    if (chase && d < CB.infected.reach && e.atk <= 0) { e.atk = CB.infected.attack_every; e.lunge = 1; FX.spawn(Game.scene, new THREE.Vector3(tgt.x, .6, tgt.z), "splat");
+      if (tgt === P) Raid.hit(CB.infected.damage); else tgt.hits = (tgt.hits || 0) + 1; }
+  },
+  shamble(e) { const r = e.ch.rig, Rr = k => r[k].userData.rest, lunge = Math.max(0, e.lunge || 0);
+    r.ShoulderL.rotation.set(Rr("ShoulderL").x - 1.35 + Math.sin(e.t * 2.1) * .12 - lunge * .6, 0, Rr("ShoulderL").z - .1);
+    r.ShoulderR.rotation.set(Rr("ShoulderR").x - 1.35 + Math.sin(e.t * 2.1 + 1) * .12 - lunge * .6, 0, Rr("ShoulderR").z + .1);
+    r.Head.rotation.set(Rr("Head").x + .25, Rr("Head").y + Math.sin(e.t * .8) * .3, Rr("Head").z + .35 + Math.sin(e.t * 1.3) * .1);
+    r.Chest.rotation.set(Rr("Chest").x + .22 + lunge * .3 - e.stagger * .5, Rr("Chest").y, Rr("Chest").z + Math.sin(e.t * 2) * .12); e.ch.root.position.y = 0; },
   win() { const R = Raid.st(); R.active = false; Settlement.get().log.push({ day: Clock.day(), text: "You fought off the infected." }); toast("The infected are dealt with."); },
   // left alone overnight: they get in and eat
   overnight(lines) {
@@ -4017,6 +4063,7 @@ const Raid = {
   // on loading a save mid-raid, they're back
   restore() { const R = Raid.st(); Raid.clear(); if (R.active) Raid.spawn(CB.raid_size.later[0]); },
   knockout() {
+    if (Game.where === "expedition") { const x = Expedition.cur(); Gun.reset(); toast("You were knocked out!"); Game.state.hp = 60; if (x) Expedition.leave(x, true); return; }
     const P = Game.player; Game.busy = true; Gun.reset(); toast("You were knocked out!");
     fade(true, 700).then(() => { const lines = []; Raid.overnight(lines); Game.state.hp = 60; Health.injure(Settlement.find(Game.state.player), 2, "knocked down by the infected", lines);
       const tent = Health.tents()[0]; if (tent) { setArea("outside"); P.x = (tent.x + 1.5) * TILE; P.z = (tent.z + 3.6) * TILE; P.dir = 0; } else { setArea("inside"); P.x = 2.2 * TILE; P.z = 3 * TILE; P.dir = Math.PI; } Game.camInit = false;
@@ -4025,6 +4072,8 @@ const Raid = {
   update(dt) {
     Raid.check(); const P = Game.player, R = Raid.st(), out = Game.where === "outside";
     for (const e of Raid.enemies) {
+      const here = (e.area || "outside") === Game.where; e.ch.root.visible = here;
+      if (e.area === "expedition") { if (here) Raid.wild(e, dt); else e.ring.visible = false; continue; }
       e.ring.visible = !e.dead && out; e.ring.position.set(e.x, .03, e.z); const pulse = Gun.target === e ? 1 + Math.sin(Game.t * 10) * .12 : 1; e.ring.scale.setScalar(pulse);
       if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = e.dead > 1.6 ? -(e.dead - 1.6) * .4 : 0; continue; }
       const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz), GS = Gate.st(), gx = (GATE.x + 1.5) * TILE, eIn = e.z > 0, pIn = P.z > 0;
@@ -4051,13 +4100,13 @@ const Raid = {
       e.ch.root.position.y = 0;
       // attacks
       e.atk -= dt; if (!e.pound) e.lunge = (e.lunge || 0) - dt * 3;
-      if (chase && d < CB.infected.reach && e.atk <= 0 && !Game.busy) { e.atk = CB.infected.attack_every; e.lunge = 1; Game.state.hp -= CB.infected.damage; Raid.hurtT = .35;
-        FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(P.x, .6, P.z), "splat"); if (Game.state.hp <= 0) Raid.knockout(); }
+      if (chase && d < CB.infected.reach && e.atk <= 0 && !Game.busy) { e.atk = CB.infected.attack_every; e.lunge = 1;
+        FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(P.x, .6, P.z), "splat"); Raid.hit(CB.infected.damage); }
     }
     Raid.enemies = Raid.enemies.filter(e => { if (e.dead > 3.5) { for (const x of [e.ch.root, e.ring]) x.parent && x.parent.remove(x); return false; } return true; });
-    if (R.active && !Raid.alive().length && Raid.enemies.length === 0) Raid.win();
+    if (R.active && !Raid.alive().length && !Raid.enemies.some(e => (e.area || "outside") === "outside")) Raid.win();
     // hp comes back once nothing is attacking
-    const near = Raid.alive().some(e => Math.hypot(P.x - e.x, P.z - e.z) < 3 * TILE);
+    const near = Raid.here().some(e => Math.hypot(P.x - e.x, P.z - e.z) < 3 * TILE);
     const me2 = Settlement.find(Game.state.player), cap = me2 && me2.injury > 0 ? CB.player_hp / 2 : CB.player_hp; if (Game.state.hp > cap) Game.state.hp = cap;
     if (!near && Game.state.hp < cap) Game.state.hp = Math.min(cap, Game.state.hp + CB.regen * dt * (Research.has("medicine") ? 2 : 1));
     Raid.hurtT = Math.max(0, (Raid.hurtT || 0) - dt); $("ghurt").style.opacity = Raid.hurtT > 0 ? Raid.hurtT * 2 : 0;
@@ -4072,10 +4121,10 @@ const Raid = {
   },
 };
 window.Raid = Raid;
-function makeInfected(x, z) {
+function makeInfected(x, z, area = "outside") {
   const c = randomCharacter(); c.name = "Infected";
   c.features.head.color = pick(["#b9c0a2", "#aab49c", "#c4bba8", "#b0a89a"]); c.features.top.color = pick(["#4a463e", "#3e4448", "#5a4a3a"]); c.features.top.color2 = "#2a2622";
-  const ch = new Character(); ch.apply(validate(c)); ch.root.scale.setScalar(HS.character_scale); Game.scenes.outside.scene.add(ch.root); ch.setEyes("blink");
+  const ch = new Character(); ch.apply(validate(c)); ch.root.scale.setScalar(HS.character_scale); Game.scenes[area].scene.add(ch.root); ch.setEyes("blink");
   // tumours: lumpy pink growths on the head, body and arms
   const mats = [matte("#e47a92"), matte("#c85a78"), matte("#f09aac")], hh = ch.head.H;
   for (let k = 0; k < 9; k++) { const bone = pick(["Head", "Head", "Head", "Chest", "Chest", "Spine", "UpperArmL", "UpperArmR", "ElbowL"]), m = new THREE.Mesh(PartGeo.ell, pick(mats)), s = .07 + Math.random() * .13;
@@ -4085,8 +4134,8 @@ function makeInfected(x, z) {
     else m.position.set((Math.random() - .5) * .06, -.08 - Math.random() * .15, .06);
     ch.rig[bone].add(m); for (let j = 0; j < 2; j++) { const b2 = new THREE.Mesh(PartGeo.ell, pick(mats)); b2.scale.setScalar(s * .5); b2.position.copy(m.position).add(new THREE.Vector3((Math.random() - .5) * s * 1.6, (Math.random() - .5) * s * 1.6, (Math.random() - .5) * s * 1.6)); ch.rig[bone].add(b2); } }
   const ring = new THREE.Mesh(new THREE.RingGeometry(.36, .46, 36), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide }));
-  ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; Game.scenes.outside.scene.add(ring);
-  return { ch, x, z, dir: 0, t: Math.random() * 9, seed: Math.random() * 9, walk: 0, run: 0, hp: CB.infected.hp, atk: 1, ring, dead: 0, stagger: 0 };
+  ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; Game.scenes[area].scene.add(ring);
+  return { area, ch, x, z, dir: 0, t: Math.random() * 9, seed: Math.random() * 9, walk: 0, run: 0, hp: CB.infected.hp, atk: 1, ring, dead: 0, stagger: 0 };
 }
 
 // ---- the double-barrelled shotgun: holstered on your back, drawn over the shoulder, aims and fires itself
@@ -4106,10 +4155,10 @@ const Gun = {
   holster() { const P = Game.player, g = Gun.model; P.ch.rig.Chest.add(g); g.position.set(.12, .32, -.3); g.rotation.set(Math.PI, 0, .55); },
   inHand() { const P = Game.player, g = Gun.model; P.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); g.rotation.set(0, 0, 0); },
   reset() { if (!Game.player) return; if (!Gun.model || Gun.owner !== Game.player) { Gun.model = Gun.make(); Gun.owner = Game.player; } Gun.state = "holstered"; Gun.t = 0; Gun.shells = CB.shotgun.shells; Gun.target = null; Gun.holster(); },
-  pickTarget() { const P = Game.player; let best = null, bd = CB.shotgun.range * TILE; for (const e of Raid.alive()) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; best = e; } } return best; },
+  pickTarget() { const P = Game.player; let best = null, bd = CB.shotgun.range * TILE; for (const e of Raid.here()) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; best = e; } } return best; },
   update(dt) {
     const P = Game.player; if (!P || !Gun.model) return; const S = CB.shotgun, r = P.ch.rig, R = k => r[k].userData.rest;
-    const ok = Game.where === "outside" && !Game.sit && !Game.sleep && !Mini.cur && !Game.busy;
+    const ok = Game.where !== "inside" && !Game.sit && !Game.sleep && !Mini.cur && !Game.busy;
     if (!ok) { if (Gun.state !== "holstered") Gun.reset(); return; }
     Gun.target = Gun.pickTarget(); Gun.t += dt; Gun.gap -= dt; Gun.recoil = Math.max(0, Gun.recoil - dt * 6);
     if (Gun.target) Gun.idle = 0; else Gun.idle += dt;
@@ -4150,7 +4199,7 @@ const Gun = {
     // holstered: nothing to do (the gun rides on the back)
   },
   fire(T) {
-    const P = Game.player, S = CB.shotgun, scene = Game.scenes.outside.scene; Gun.shells--; Gun.gap = S.fire_gap; Gun.recoil = 1;
+    const P = Game.player, S = CB.shotgun, scene = Game.scene; Gun.shells--; Gun.gap = S.fire_gap; Gun.recoil = 1;
     const tip = new THREE.Vector3(); Gun.model.userData.tip.getWorldPosition(tip);
     // muzzle flash and smoke
     const flash = new THREE.Mesh(FX.geo, new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true })); flash.position.copy(tip); flash.scale.setScalar(.14); scene.add(flash);
@@ -4207,13 +4256,13 @@ const Indoor = {
 function sitPose(n, lap) { const r = n.ch.rig; r.Hips.rotation.x = r.Hips.userData.rest.x - Math.PI / 2 * lap; r.Spine.rotation.x = r.Spine.userData.rest.x + Math.PI / 2 * lap; }
 
 // ---- residents walking around the settlement (everyone except you)
-function makeNPC(data, x, z) { const ch = new Character(); ch.apply(validate(data)); ch.root.scale.setScalar(HS.character_scale); Game.scenes.outside.scene.add(ch.root);
+function makeNPC(data, x, z, scene) { const ch = new Character(); ch.apply(validate(data)); ch.root.scale.setScalar(HS.character_scale); (scene || Game.scenes.outside.scene).add(ch.root);
   return { ch, x, z, dir: Math.PI, t: Math.random() * 9, walk: 0, run: 0, target: null, wait: Math.random() * 3 }; }
 function spawnResidents() {
   // remove the old settlers with their bubbles and markers, and their conversations
   for (const n of (Game.npcs || []).concat(Game.leavers || [])) for (const x of [n.ch.root, n.bubble, n.heart, n.food]) if (x && x.parent) x.parent.remove(x);
   Game.npcs = []; Game.leavers = []; Social.convos = []; Social.listening = null; $("gconvo").hidden = true;
-  for (const r of Settlement.residents()) { if (r.uid === Game.state.player) continue;
+  for (const r of Settlement.residents()) { if (r.uid === Game.state.player || Expedition.away(r.uid)) continue;
     const n = makeNPC(r.data, (CAB.x + 1.5 + (Math.random() - .5) * 8) * TILE, (CAB.z + CAB.d + 3 + Math.random() * 4) * TILE); n.uid = r.uid; Game.npcs.push(n); }
   if (Game.visitorNPC) Game.visitorNPC.ch.root.parent && Game.visitorNPC.ch.root.parent.remove(Game.visitorNPC.ch.root);
   Game.visitorNPC = null; if (Visitors.st().current) spawnVisitorNPC();
@@ -4328,7 +4377,7 @@ function gameFrame(now) {
     const sp = (running ? 5.6 : 3.0) * dt * Paths.speed(), nx = P.x + mx * sp, nz = P.z + mz * sp, blocked = areaBlocked(Game.where);
     // doors: walking into the cabin's door (outside) or out of the doorway (inside)
     if (Game.where === "outside") { const dX = (CAB.x + CAB.door_x) * TILE, front = (CAB.z + CAB.d) * TILE; if (mz < -.3 && Math.abs(P.x - dX) < .45 * TILE && nz < front + .3 && P.z > front - .1 * TILE && P.z < front + 1.2 * TILE) { useDoor("inside"); } }
-    else { const dX = INS.door_x * TILE; if (mz > .3 && Math.abs(P.x - dX) < .45 * TILE && nz > (INS.d - .25) * TILE) { useDoor("outside"); } }
+    else if (Game.where === "inside") { const dX = INS.door_x * TILE; if (mz > .3 && Math.abs(P.x - dX) < .45 * TILE && nz > (INS.d - .25) * TILE) { useDoor("outside"); } }
     if (!Game.busy) {
       const stuck = !walkable(P.x, P.z, blocked);   // standing somewhere blocked (after a job, a seat...): you can always walk out
       if (stuck || walkable(nx, nz, blocked)) { P.x = nx; P.z = nz; } else if (walkable(nx, P.z, blocked)) P.x = nx; else if (walkable(P.x, nz, blocked)) P.z = nz;
@@ -4339,7 +4388,8 @@ function gameFrame(now) {
   Gun.update(dt);
   updateSitButton(); updateSleepButton(); Mini.update();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
-  Visitors.tick(); updateNPCs(dt); Work.update(dt); if (!Game.opening) Raid.update(dt); updateGateArrow(); Clock.tick();
+  Visitors.tick(); updateNPCs(dt); Work.update(dt); if (!Game.opening) Raid.update(dt); Expedition.update(dt); updateGateArrow(); Clock.tick();
+  if (!$("phone").hidden && Phone.app === "navigation" && (Game.navT = (Game.navT || 0) + dt) > .25) { Game.navT = 0; navTick(); }
   $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on);
   if (Game.opening) runOpening(dt); else if (!Game.peek) followCamera(dt);
   // timed autosave
@@ -4347,26 +4397,34 @@ function gameFrame(now) {
   Game.renderer.render(Game.scene, Game.camera);
   Game.raf = requestAnimationFrame(gameFrame);
 }
+// infected on the map you're on (the raid outside, or out on an expedition)
+const dangerNear = () => Raid.enemies.some(e => !e.dead && (e.area || "outside") === Game.where);
 function animatePlayer(P, dt, moving, running) {
   const ch = P.ch, r = ch.rig, root = ch.root; root.position.set(P.x, 0, P.z); root.rotation.y = P.dir;
   P.walk += (moving ? 1 : -1) * dt * 5; P.walk = clamp(P.walk, 0, 1);
   P.run = clamp((P.run || 0) + ((running && moving) ? 1 : -1) * dt * 4, 0, 1); P.t += dt * (moving ? lerp(9, 14, P.run) : 1.4);
-  const ph = P.t, amt = P.walk, rn = P.run, rest = n => r[n].userData.rest, hip = r.Hips.userData.restPos.y, lean = .06 * amt + .3 * rn, swing = lerp(.8, 1.3, rn) * amt;
+  // the whole body leans into a run (tipped from the feet), more when infected are about; the head stays level
+  P.danger = clamp((P.danger || 0) + (dangerNear() ? 1 : -1) * dt * 2, 0, 1);
+  const ph = P.t, amt = P.walk, rn = P.run, rest = n => r[n].userData.rest, hip = r.Hips.userData.restPos.y, swing = lerp(.8, 1.3, rn) * amt;
+  const tilt = (.035 * amt + .13 * rn) * (1 + .9 * P.danger), lean = .03 * amt + .12 * rn + .08 * rn * P.danger;
+  root.rotation.order = "YXZ"; root.rotation.x = tilt; root.rotation.z = 0;
   r.Hips.position.y = hip + Math.abs(Math.sin(ph)) * lerp(.07, .14, rn) * amt;
+  r.Spine.rotation.set(rest("Spine").x + lean * .6, rest("Spine").y, rest("Spine").z);
   r.Chest.rotation.set(rest("Chest").x + lean, rest("Chest").y + Math.sin(ph) * .06 * amt, rest("Chest").z);
-  r.Head.rotation.set(rest("Head").x - lean - .06, rest("Head").y + Math.sin(Game.t * .7) * .1 * (1 - amt), rest("Head").z + Math.sin(ph) * .04 * rn);
+  r.Head.rotation.set(rest("Head").x - (tilt + lean * 1.6) * .55 - .04, rest("Head").y + Math.sin(Game.t * .7) * .1 * (1 - amt), rest("Head").z + Math.sin(ph) * .04 * rn);
   r.ShoulderL.rotation.set(rest("ShoulderL").x + Math.sin(ph) * swing, 0, rest("ShoulderL").z + .25 * rn);
   r.ShoulderR.rotation.set(rest("ShoulderR").x - Math.sin(ph) * swing, 0, rest("ShoulderR").z - .25 * rn);
-  for (const k of ["ElbowL", "ElbowR", "HandL", "HandR", "Hips", "Spine"]) r[k].rotation.copy(rest(k));
+  for (const k of ["ElbowL", "ElbowR", "HandL", "HandR", "Hips"]) r[k].rotation.copy(rest(k));
+  if (rn > .05) { r.ElbowL.rotation.x = rest("ElbowL").x - .9 * rn; r.ElbowR.rotation.x = rest("ElbowR").x - .9 * rn; }   // pumping arms
   ch.animate(Game.t, dt, Game.scene);
   if (Math.random() < dt * .35) { ch.setEyes("blink"); setTimeout(() => ch.setEyes("open"), 110); }
 }
 const CAM_OUT = new THREE.Vector3(0, 7.2, 7.8), CAM_IN = new THREE.Vector3(0, 7.6, 7.4);
 function followCamera(dt) {
   const P = Game.player, cam = Game.camera; let target;
-  if (Game.where === "outside") target = new THREE.Vector3(P.x, .6, P.z);
+  if (Game.where !== "inside") target = new THREE.Vector3(P.x, .6, P.z);
   else target = new THREE.Vector3(lerp(INS.w * TILE / 2, P.x, .35), .5, lerp(INS.d * TILE / 2, P.z, .35));
-  const BC = Game.build.on && Game.build.cam, off = (Game.where === "outside" ? CAM_OUT : CAM_IN).clone().multiplyScalar(BC ? BC.d : 1);
+  const BC = Game.build.on && Game.build.cam, off = (Game.where !== "inside" ? CAM_OUT : CAM_IN).clone().multiplyScalar(BC ? BC.d : 1);
   if (BC) target = new THREE.Vector3(BC.x, .6, BC.z);
   const want = target.clone().add(off);
   if (!Game.camInit) { cam.position.copy(want); Game.camInit = true; } else cam.position.lerp(want, 1 - Math.exp(-dt * 6));
@@ -4412,6 +4470,7 @@ function runOpening(dt) {
 
 // ---- build mode (hammer)
 function openBuild() {
+  if (Game.where === "expedition") { toast("You can't build out here"); return; }
   if (Game.sit) { const st = Game.sit.seat; Game.player.x = st.fx; Game.player.z = st.fz; Game.player.ch.root.position.y = 0; Game.sit = null; }
   if (Game.busy) return; Game.build.on = true; $("gBuild").classList.add("on"); $("buildBar").hidden = false;
   Game.build.cam = { x: Game.player.x, z: Game.player.z, d: 1 }; $("game").classList.add("building");   // free camera: drag to move, pinch / scroll to zoom
@@ -4597,6 +4656,287 @@ function buildTiles(cat) {
   return out;
 }
 
+// ======================================================================
+// Expeditions (the Navigation app). Pick a place on the forest map, tick who
+// goes (someone must carry a shotgun) and what food they take, and watch them
+// walk there: 1 part of the day for the nearest place, up to 3 days. A party
+// without you finds out what happens on its own and tells you in the report;
+// if you go along you walk the place yourself (the infected cabin) and leave
+// by the trail you came in on. Data: HS.expeditions (tools/make_game.py).
+// ======================================================================
+const EX = HS.expeditions, XW = EX.cabin_woods;
+const Expedition = {
+  st() { const s = Game.state; if (!s.exped) s.exped = { list: [], locs: {}, made: 0 }; return s.exped; },
+  loc(id) { return EX.locations.find(l => l.id === id); },
+  locSt(id) { const L = Expedition.st().locs; if (!L[id]) L[id] = { infected: Expedition.loc(id).infected, looted: false, visits: 0, killed: [] }; return L[id]; },
+  abs() { return (Clock.day() - 1) * PHASES.length + ((Game.state && Game.state.phase) || 0); },
+  now() { return Expedition.abs() + Clock.frac(); },
+  of(uid) { return Game.state && Game.state.exped ? Game.state.exped.list.find(x => x.members.includes(uid)) : null; },
+  away(uid) { return !!Expedition.of(uid); },
+  pack(r) { const x = Expedition.of(r.uid); return x ? x.supplies : null; },
+  hasGun(uid) { return uid === Game.state.player || !!(Settlement.find(uid) || {}).gun; },
+  name(uid) { return uid === Game.state.player ? "You" : Work.name(Settlement.find(uid)); },
+  why(locId, members) {   // what stops a party leaving (null = good to go)
+    const L = Expedition.loc(locId), S = Expedition.locSt(locId);
+    if (!members.length) return "Pick who goes";
+    if (EX.gun_needed && !members.some(Expedition.hasGun)) return "Someone needs a shotgun";
+    if (members.some(u => Expedition.away(u))) return "Someone is already away";
+    if (members.some(u => (Settlement.find(u) || {}).injury > 0 && u !== Game.state.player)) return "Someone is injured";
+    if (L.once && S.looted && !L.infected) return "Nothing left there";
+    if (Raid.st().active && members.includes(Game.state.player)) return "Not while the infected are at the gate";
+    return null;
+  },
+  // ---- sending and travelling
+  send(locId, members, supplies) {
+    if (Expedition.why(locId, members)) return null; const S = Expedition.st(), L = Expedition.loc(locId), a = Expedition.abs();
+    for (const [k, n] of Object.entries(supplies)) { const m = Math.min(n, Work.stock(k)); supplies[k] = m; Work.add(k, -m); }
+    const x = { id: "x" + (++S.made), loc: locId, members: members.slice(), supplies, leg: "out", start: a, arrive: a + L.phases, player: members.includes(Game.state.player), carry: {}, hurt: {} };
+    S.list.push(x); Expedition.locSt(locId).visits++;
+    Settlement.get().log.push({ day: Clock.day(), text: members.map(Expedition.name).join(", ") + " set off for the " + L.name.toLowerCase() + "." });
+    spawnResidents(); if (x.player) Expedition.travel(x); else toast("The party sets off for the " + L.name.toLowerCase()); return x;
+  },
+  progress(x) { const span = Math.max(1, x.arrive - x.start); return clamp((Expedition.now() - x.start) / span, 0, 1); },
+  mapPos(x) { const L = Expedition.loc(x.loc), B = EX.map.base, p = x.leg === "there" ? 1 : x.leg === "out" ? Expedition.progress(x) : 1 - Expedition.progress(x), c = Expedition.bend(L);
+    const u = 1 - p; return [u * u * B[0] + 2 * u * p * c[0] + p * p * L.x, u * u * B[1] + 2 * u * p * c[1] + p * p * L.y]; },
+  bend(L) { const B = EX.map.base; return [(B[0] + L.x) / 2 + (L.y - B[1]) * .18, (B[1] + L.y) / 2 - (L.x - B[0]) * .12]; },   // the trail curves a little
+  // every part of the day (Clock.advance): parties arrive, sort things out, and come home
+  advance(lines) {
+    const S = Expedition.st(), a = Expedition.abs();
+    for (const x of S.list.slice()) {
+      if (x.player) continue;   // your own party moves with you (travel / walkHome)
+      if (x.leg === "out" && a >= x.arrive) { x.leg = "there"; if (!x.player) { Expedition.resolve(x, lines); x.leg = "back"; x.start = a; x.arrive = a + Expedition.loc(x.loc).phases; } }
+      else if (x.leg === "back" && a >= x.arrive) Expedition.home(x, lines);
+    }
+  },
+  // a party without you: their strength (shotguns count most) against the infected there
+  resolve(x, lines) {
+    const L = Expedition.loc(x.loc), S = Expedition.locSt(x.loc), who = x.members.map(Expedition.name).join(", ");
+    const power = x.members.reduce((a, u) => a + (Expedition.hasGun(u) ? 3 : 1) * (1 + .08 * Work.stat(u, "combat")), 0), inf = S.infected;
+    const win = !inf || Math.random() < power / (power + inf * 1.1);
+    if (win) { S.infected = 0; Expedition.loot(x); for (const u of x.members) if (inf && Math.random() < .15 + .05 * inf) x.hurt[u] = 2;
+      lines.push(who + " reached the " + L.name.toLowerCase() + (inf ? " and cleared out " + inf + " infected." : ".") + " They're on their way back."); }
+    else { const k = Math.max(0, Math.floor(inf * power / (power + inf * 2))); S.infected -= k; for (const u of x.members) if (Math.random() < .55) x.hurt[u] = 3;
+      lines.push(who + " were driven off from the " + L.name.toLowerCase() + (k ? " (they got " + k + " of the infected)" : "") + ". They're coming home empty-handed."); }
+    Settlement.get().log.push({ day: Clock.day(), text: lines[lines.length - 1] });
+  },
+  loot(x, only) { const L = Expedition.loc(x.loc), S = Expedition.locSt(x.loc); if (L.once && S.looted) return;
+    for (const [k, [a2, b2]] of Object.entries(L.loot)) { if (only && k !== only) continue; const n = rnd(a2, b2); if (n > 0) x.carry[k] = (x.carry[k] || 0) + n; }
+    if (L.once && !only) S.looted = true; },
+  home(x, lines) {
+    const S = Expedition.st(), L = Expedition.loc(x.loc); S.list = S.list.filter(q => q !== x);
+    const got = []; for (const [k, n] of Object.entries(x.carry)) { Work.add(k, n); got.push(n + " " + foodName(k, n)); }
+    for (const [k, n] of Object.entries(x.supplies)) if (n > 0) Work.add(k, n);
+    for (const [u, sev] of Object.entries(x.hurt)) { const r = Settlement.find(u); if (r) Health.injure(r, sev, "hurt on the way to the " + L.name.toLowerCase(), lines); }
+    const t = x.members.map(Expedition.name).join(", ") + " came back from the " + L.name.toLowerCase() + (got.length ? " with " + got.join(", ") + "." : ".");
+    lines.push(t); Settlement.get().log.push({ day: Clock.day(), text: t }); if (Game.scenes.outside) spawnResidents();
+  },
+  // ---- going yourself: the screen fades while the days go by
+  async travel(x) {
+    closePhone(); Game.busy = true; Gun.reset(); await fade(true, 600); const lines = [];
+    while (Expedition.abs() < x.arrive) { const rep = Clock.advance(); if (rep) lines.push(...rep.lines); }
+    Game.awakeAt = performance.now(); x.leg = "there"; const L = Expedition.loc(x.loc);
+    if (L.scene) { Expedition.enter(x); await fade(false, 600); Game.busy = false; toast("The " + L.name.toLowerCase() + ". Get the gold, then head back down the trail");
+      if (lines.length) showReport({ day: Clock.day(), title: "On the road", lines }); return; }
+    Expedition.resolve(x, lines); x.leg = "back"; x.start = Expedition.abs(); x.arrive = x.start + L.phases;
+    await Expedition.walkHome(x, lines);
+  },
+  async walkHome(x, lines) {
+    if (!lines) { Game.busy = true; await fade(true, 600); lines = []; }
+    while (Expedition.abs() < x.arrive) { const rep = Clock.advance(); if (rep) lines.push(...rep.lines); }
+    Expedition.home(x, lines); Expedition.clearScene(); setArea("outside"); const P = Game.player; P.x = (GATE.x + 1.5) * TILE; P.z = 2.2 * TILE; P.dir = Math.PI; Game.camInit = false;
+    Game.awakeAt = performance.now(); Gun.reset(); await fade(false, 600); Game.busy = false; showReport({ day: Clock.day(), title: "Home again", lines });
+  },
+  // ---- the infected cabin in the woods
+  enter(x) {
+    if (!Game.scenes.expedition) Game.scenes.expedition = buildCabinWoods();
+    const A = Game.scenes.expedition, S = Expedition.locSt(x.loc), P = Game.player; Expedition.clearScene();
+    A.gold.visible = !S.looted; Game.state.expOn = x.id; setArea("expedition");
+    P.x = XW.entry[0] * TILE; P.z = (XW.entry[1] - .3) * TILE; P.dir = Math.PI; Game.camInit = false;
+    XW.infected_at.slice(0, S.infected).forEach(([ix, iz], i) => { const e = makeInfected(ix * TILE, iz * TILE, "expedition"); e.hx = e.x; e.hz = e.z; Raid.enemies.push(e); });
+    Expedition.party = x.members.filter(u => u !== Game.state.player && library()[u]).map((u, i) => { const n = makeNPC(library()[u].data, P.x + (i % 2 ? 1 : -1) * .9, P.z + .8 + Math.floor(i / 2) * .7, A.scene);
+      n.uid = u; n.idx = i; n.gun = Expedition.hasGun(u); n.cool = 1 + Math.random(); if (n.gun) { const g = Gun.make(); n.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); n.gunModel = g; } return n; });
+  },
+  cur() { return Game.state && Game.state.expOn ? Expedition.st().list.find(x => x.id === Game.state.expOn) : null; },
+  clearScene() { for (const n of Expedition.party || []) n.ch.root.parent && n.ch.root.parent.remove(n.ch.root); Expedition.party = [];
+    for (const e of Raid.enemies.filter(e => e.area === "expedition")) for (const o of [e.ch.root, e.ring]) o.parent && o.parent.remove(o);
+    Raid.enemies = Raid.enemies.filter(e => e.area !== "expedition"); },
+  // what you can do here: take the gold, or leave by the trail
+  target() { const x = Expedition.cur(), P = Game.player; if (!x) return null; const S = Expedition.locSt(x.loc);
+    if (!S.looted && Math.hypot(P.x - XW.chest[0] * TILE, P.z - XW.chest[1] * TILE) < 1.6 * TILE) return { kind: "loot", label: "TAKE" };
+    if (Math.hypot(P.x - XW.entry[0] * TILE, P.z - XW.entry[1] * TILE) < 1.2 * TILE) return { kind: "leave", label: "LEAVE" };
+    return null; },
+  act(t) { const x = Expedition.cur(); if (!x) return;
+    if (t.kind === "loot") { Expedition.loot(x, "gold"); Expedition.locSt(x.loc).looted = true; Game.scenes.expedition.gold.visible = false;
+      FX.spawn(Game.scene, new THREE.Vector3(XW.chest[0] * TILE, .7, XW.chest[1] * TILE), "ember"); toast("+" + (x.carry.gold || 0) + " gold! Head back down the trail"); }
+    if (t.kind === "leave") Expedition.leave(x); },
+  async leave(x, knocked) {
+    Game.busy = true; await fade(true, 600); const S = Expedition.locSt(x.loc); S.infected = Raid.enemies.filter(e => e.area === "expedition" && !e.dead).length;
+    for (const n of Expedition.party || []) if (n.hits >= 3) x.hurt[n.uid] = Math.min(3, 1 + Math.floor(n.hits / 3));
+    if (knocked) { x.hurt[Game.state.player] = 2; x.carry = {}; }
+    Game.state.expOn = null; Expedition.clearScene(); x.leg = "back"; x.start = Expedition.abs(); x.arrive = x.start + Expedition.loc(x.loc).phases;
+    await Expedition.walkHome(x, [knocked ? "You were knocked down. The others carried you home." : "You left the " + Expedition.loc(x.loc).name.toLowerCase() + "."]);
+  },
+  // the party walks behind you; those with a shotgun fire at infected that come close
+  update(dt) {
+    if (Game.where !== "expedition") return; const P = Game.player, A = Game.scenes.expedition;
+    A.mark.rotation.z += dt; A.mark.scale.setScalar(1 + Math.sin(Game.t * 3) * .06);
+    for (const n of Expedition.party || []) {
+      const back = P.dir + Math.PI + (n.idx % 2 ? .5 : -.5), dist = (1 + Math.floor(n.idx / 2) * .7) * TILE;
+      n.target = { x: P.x + Math.sin(back) * dist, z: P.z + Math.cos(back) * dist }; const far = Math.hypot(n.target.x - n.x, n.target.z - n.z);
+      const moving = far > .25 * TILE && npcWalk(n, dt, far > 2 * TILE ? 5.2 : 3); animatePlayer(n, dt, moving, far > 2 * TILE);
+      n.cool -= dt; if (!n.gun) continue;
+      let best = null, bd = 6 * TILE; for (const e of Raid.enemies) if (e.area === "expedition" && !e.dead) { const d = Math.hypot(e.x - n.x, e.z - n.z); if (d < bd) { bd = d; best = e; } }
+      if (best) { n.dir = angTo(n.dir, Math.atan2(best.x - n.x, best.z - n.z), 1 - Math.exp(-dt * 10)); n.ch.root.rotation.y = n.dir; const r = n.ch.rig;
+        r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55);
+        if (n.cool <= 0) { n.cool = 1.5 + Math.random() * .6; Expedition.shoot(n, best, bd); } }
+    }
+  },
+  shoot(n, T, d) {
+    const scene = Game.scene, tip = new THREE.Vector3(); n.gunModel.userData.tip.getWorldPosition(tip);
+    const flash = new THREE.Mesh(FX.geo, new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true })); flash.position.copy(tip); flash.scale.setScalar(.12); scene.add(flash); setTimeout(() => scene.remove(flash), 70);
+    FX.spawn(scene, tip.clone(), "smoke");
+    for (let i = 0; i < 4; i++) { const a = Math.atan2(T.x - tip.x, T.z - tip.z) + (Math.random() - .5) * .2, end = new THREE.Vector3(tip.x + Math.sin(a) * (d + .3), .5 + Math.random() * .3, tip.z + Math.cos(a) * (d + .3));
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip.clone(), end]), new THREE.LineBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .9 })); scene.add(line); setTimeout(() => scene.remove(line), 90); }
+    T.hp -= d / TILE < 3 ? 55 : 30; T.stagger = 1; FX.spawn(scene, new THREE.Vector3(T.x, .6, T.z), "splat"); if (T.hp <= 0 && !T.dead) { T.dead = .001; T.ring.visible = false; }
+  },
+};
+window.Expedition = Expedition;
+
+function buildCabinWoods() {
+  const A = makeScene(0xbfe9ff); A.w = XW.w; A.d = XW.d; A.scene.fog = new THREE.Fog(0xbfe9ff, 24, 60); const blocked = new Set(), hf = (a, b) => hashF(Math.round(a * 13 + 3), Math.round(b * 17 + 1));
+  const gt = grassTexture(); gt.repeat.set(30, 30);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), new THREE.MeshBasicMaterial({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.set(XW.w * TILE / 2, 0, XW.d * TILE / 2); A.root.add(ground); A.ground = ground;
+  // the trail in, from the bottom edge to the gap in the fence and up to the door
+  const [fx0, fz0, fx1, fz1] = XW.fence, trail = [];
+  for (let z = fz1 - 1; z < XW.d; z++) for (const x of [15, 16]) trail.push({ t: "box", c: [x + .5, .012, z + .5], s: [1, .02, 1], col: hf(x, z) > .5 ? "#9a7448" : "#8e6a40" });
+  for (let z = 12; z < fz1; z++) for (const x of [15, 16]) trail.push({ t: "box", c: [x + .5, .012, z + .5], s: [1, .02, 1], col: "#86643e" });
+  A.root.add(buildParts(trail));
+  // the ruined cabin: walls on the edge tiles, the doorway at x 15-16 on its front
+  const [cx, cz] = XW.cabin, cab = meshNode("cabin_ruin", "matte"); cab.position.set(cx * TILE, 0, cz * TILE); A.root.add(cab);
+  for (let x = cx; x < cx + 6; x++) for (let z = cz; z < cz + 5; z++) { const edge = x === cx || x === cx + 5 || z === cz || z === cz + 4, door = z === cz + 4 && (x === cx + 2 || x === cx + 3); if (edge && !door) blocked.add(x + "," + z); }
+  const ch = meshNode("chest", "satin"); ch.position.set(XW.chest[0] * TILE, 0, (XW.chest[1] - .45) * TILE); A.root.add(ch);
+  A.gold = meshNode("gold_pile", "satin"); A.gold.position.copy(ch.position); A.root.add(A.gold);
+  // the broken fence round the yard: whole, snapped and missing panels; a gap where the trail comes in
+  const panel = (x, z, rot) => { const k = hf(x * 3 + rot, z * 5), kind = k < .18 ? null : k < .45 ? "fence_broken0" : k < .65 ? "fence_broken1" : "fence"; if (!kind) return;
+    const n = meshNode(kind, "matte"); n.position.set(x * TILE, 0, z * TILE); n.rotation.set(kind === "fence" ? 0 : (hf(x, z) - .5) * .12, rot, (hf(z, x) - .5) * .15); A.root.add(n); return true; };
+  for (let x = fx0; x < fx1; x++) { if (panel(x, fz0 + .5, 0)) blocked.add(x + "," + fz0); if (x !== 15 && x !== 16 && panel(x + 1, fz1 + .5, Math.PI)) blocked.add(x + "," + fz1); }
+  for (let z = fz0; z < fz1; z++) { if (panel(fx0 + .5, z + 1, Math.PI / 2)) blocked.add(fx0 + "," + z); if (panel(fx1 + .5, z, -Math.PI / 2)) blocked.add(fx1 + "," + z); }
+  // forest all round (instanced trees), none on the trail or in the yard
+  const kinds = HS.tree_kinds.map(() => []);
+  for (let x = -10; x < XW.w + 10; x++) for (let z = -10; z < XW.d + 10; z++) {
+    const yard = x >= fx0 - 1 && x <= fx1 + 1 && z >= fz0 - 1 && z <= fz1 + 1, onTrail = x >= 13 && x <= 18 && z > fz1, outside = x < 1 || z < 1 || x > XW.w - 2 || z > XW.d - 2, h = hf(x * 7, z * 11);
+    if (yard || onTrail) continue; if (!(outside ? h < .55 : h < .14)) continue; const k = Math.floor(hf(z, x * 3) * kinds.length);
+    kinds[k].push([x + .5 + (hf(x, z * 3) - .5) * .4, z + .5 + (hf(z * 3, x) - .5) * .4, .8 + hf(x + z, x) * .5]); if (x >= 0 && z >= 0 && x < XW.w && z < XW.d) blocked.add(x + "," + z); }
+  kinds.forEach((list, k) => { if (!list.length) return; for (const part of meshGeos("tree" + k)) { const im = new THREE.InstancedMesh(part.geo, vcMat("matte"), list.length), o = new THREE.Object3D();
+    list.forEach((t, i) => { o.position.set(t[0] * TILE, 0, t[1] * TILE); o.scale.setScalar(t[2]); o.rotation.set(0, (t[0] * 7.3 + t[1] * 3.1) % 6.28, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.frustumCulled = false; A.root.add(im); } });
+  // rocks and flowers for a bit of life
+  for (let i = 0; i < 10; i++) { const x = 2 + hf(i, 1) * (XW.w - 4), z = 2 + hf(1, i) * (XW.d - 4); if (blocked.has(Math.floor(x) + "," + Math.floor(z)) || (x > fx0 - 1 && x < fx1 + 1 && z > fz0 - 1 && z < fz1 + 1) || (x > 13 && x < 19)) continue;
+    const r = meshNode("rock" + (i % 3), "matte"); r.scale.setScalar(.35 + hf(i, i) * .3); r.position.set(x * TILE, 0, z * TILE); r.rotation.y = i; A.root.add(r); blocked.add(Math.floor(x) + "," + Math.floor(z)); }
+  // where you came in (and leave): a glowing green ring with an arrow
+  const mark = new THREE.Group(), mm = new THREE.MeshBasicMaterial({ color: 0x34c759, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.55, .72, 40), mm); mark.add(ring);
+  for (let k = 0; k < 3; k++) { const ar = new THREE.Mesh(new THREE.ConeGeometry(.12, .24, 3), mm); ar.rotation.x = Math.PI / 2; ar.position.set(0, -.22 - k * .2, .01); ar.scale.z = .2; mark.add(ar); }
+  mark.rotation.x = -Math.PI / 2; mark.position.set(XW.entry[0] * TILE, .05, XW.entry[1] * TILE); A.scene.add(mark); A.mark = ring;
+  A.blocked = blocked; return A;
+}
+
+// ---- the Navigation app: the forest map with your base, the places to go, and parties on the move
+const NAV_ICON = {
+  cabin: '<path d="M-6 1l6-5 6 5v6h-12z" fill="#c8945a" stroke="#5a3418" stroke-width="1"/><path d="M-7 1.5l7-6 7 6" fill="none" stroke="#7a2a20" stroke-width="1.6" stroke-linecap="round"/><path d="M-1.5 7v-3.5h3v3.5" fill="#3a2414"/><circle cx="4.5" cy="-4" r="2.6" fill="#8ad06a" stroke="#2a6a2a" stroke-width=".8"/><circle cx="3.6" cy="-4.4" r=".6" fill="#fff"/><circle cx="5.4" cy="-4.4" r=".6" fill="#fff"/>',
+  berries: '<circle cx="-2.5" cy="1" r="3" fill="#e0304a"/><circle cx="2.5" cy="1.5" r="3" fill="#c8203a"/><circle cx="0" cy="-2.5" r="3" fill="#f04a64"/><path d="M0 -5l2-3" stroke="#2a8a2a" stroke-width="1.4"/><ellipse cx="3" cy="-7" rx="3" ry="1.5" fill="#4ac04a"/><circle cx="-3.4" cy="0" r=".8" fill="#fff" opacity=".8"/>',
+  tower: '<path d="M-4 8l2-12h4l2 12z" fill="#b8875a" stroke="#5a3418" stroke-width="1"/><path d="M-6 -4h12l-6-5z" fill="#d8503a" stroke="#7a2a20" stroke-width="1"/><path d="M-3 2h6M-3.5 5h7" stroke="#5a3418" stroke-width=".8"/>',
+  quarry: '<path d="M-7 6l3-8 4 3 3-6 4 11z" fill="#a8a49c" stroke="#5a5650" stroke-width="1"/><ellipse cx="0" cy="6" rx="6" ry="2" fill="#5ab8ff" opacity=".8"/><circle cx="3" cy="-1" r="1.2" fill="#ffd24a"/>',
+  base: '<rect x="-8" y="-6" width="16" height="13" rx="2" fill="#8ad06a" stroke="#8a5a32" stroke-width="1.6" stroke-dasharray="1.6 .8"/><path d="M-4 3l4-4 4 4v4h-8z" fill="#c8945a" stroke="#5a3418" stroke-width=".9"/><path d="M-5 3.5l5-5 5 5" fill="none" stroke="#7a2a20" stroke-width="1.3" stroke-linecap="round"/>',
+};
+const SHOTGUN_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1 4.5h15l1-1h6v2.2h-6.5l-1 1H9.5l-3.5 4H3.2l2.4-4H1z" fill="#3a3e46" stroke="#fff" stroke-width=".6"/><path d="M6 6.7l-2.8 4" stroke="#8a5a32" stroke-width="2.2" stroke-linecap="round"/></svg>';
+function navMap() {
+  const M = EX.map, B = M.base, S = Expedition.st(), hf = (a, b) => hashF(Math.round(a * 31 + 7), Math.round(b * 19 + 2)); let s = '<svg viewBox="0 0 ' + M.w + " " + M.h + '" class="nmapsvg"><defs><radialGradient id="ngl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#aee6fb"/><stop offset="1" stop-color="#0288d1"/></radialGradient>'
+    + '<linearGradient id="nbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a9a4a"/><stop offset="1" stop-color="#7ac05a"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#nbg)"/>';
+  s += '<path d="M-5 70 C 20 62, 30 80, 52 74 S 85 60, 105 66" fill="none" stroke="#5ab8ff" stroke-width="4" opacity=".85"/><path d="M-5 70 C 20 62, 30 80, 52 74 S 85 60, 105 66" fill="none" stroke="#bfe9ff" stroke-width="1.2" opacity=".8"/>';
+  for (let i = 0; i < 190; i++) { const x = hf(i, 1) * M.w, y = hf(1, i) * M.h; if (Math.hypot(x - B[0], y - B[1]) < 13 || EX.locations.some(L => Math.hypot(x - L.x, y - L.y) < 8)) continue;
+    const r = 2.2 + hf(i, i) * 2.4, c = ["#2e7a34", "#3a8a3a", "#4a9a40", "#26703a"][i % 4]; s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + c + '"/><circle cx="' + (x - r * .3).toFixed(1) + '" cy="' + (y - r * .35).toFixed(1) + '" r="' + (r * .4).toFixed(1) + '" fill="#fff" opacity=".18"/>'; }
+  for (const L of EX.locations) { const c = Expedition.bend(L); s += '<path d="M' + B[0] + " " + B[1] + " Q " + c[0].toFixed(1) + " " + c[1].toFixed(1) + " " + L.x + " " + L.y + '" fill="none" stroke="#f2e2b0" stroke-width="1.6" stroke-dasharray="2.4 1.6" stroke-linecap="round" opacity=".9"/>'; }
+  s += '<g transform="translate(' + B[0] + " " + B[1] + ')"><circle r="11" fill="url(#ngl)" stroke="#fff" stroke-width="1.2"/>' + NAV_ICON.base + "</g>";
+  for (const L of EX.locations) { const st = Expedition.locSt(L.id), done = L.once ? st.looted && !st.infected : false, on = Phone.navSel === L.id;
+    s += '<g class="nloc' + (on ? " on" : "") + '" data-loc="' + L.id + '" transform="translate(' + L.x + " " + L.y + ')"><circle r="' + (on ? 11 : 9.5) + '" fill="url(#ngl)" stroke="' + (on ? "#34c759" : "#fff") + '" stroke-width="' + (on ? 2 : 1.2) + '"/>' + NAV_ICON[L.icon];
+    if (st.infected) s += '<g transform="translate(8 -8)"><circle r="4" fill="#e0302a" stroke="#fff" stroke-width=".8"/><text y="1.6" text-anchor="middle" font-size="5" font-weight="800" fill="#fff">' + st.infected + "</text></g>";
+    if (done) s += '<g transform="translate(8 -8)"><circle r="4" fill="#34c759" stroke="#fff" stroke-width=".8"/><path d="M-2 0l1.4 1.4 2.6-2.8" stroke="#fff" stroke-width="1.2" fill="none"/></g>';
+    s += "</g>"; }
+  for (const x of S.list) { const p = Expedition.mapPos(x); s += '<g class="nparty" data-x="' + x.id + '" transform="translate(' + p[0].toFixed(2) + " " + p[1].toFixed(2) + ')"><circle r="5.5" fill="#fff" opacity=".45"><animate attributeName="r" values="4;7;4" dur="1.6s" repeatCount="indefinite"/></circle><circle r="3.6" fill="#ff9a1a" stroke="#fff" stroke-width="1"/><circle cy="-.8" r="1.1" fill="#fff"/><path d="M-1.7 1.8a1.7 1.4 0 0 1 3.4 0" fill="#fff"/></g>'; }
+  return s + "</svg>";
+}
+// keep the party markers walking while the app is open
+function navTick() { const svg = document.querySelector(".nmapsvg"); if (!svg) return; for (const g of svg.querySelectorAll(".nparty")) { const x = Expedition.st().list.find(q => q.id === g.dataset.x); if (!x) continue; const p = Expedition.mapPos(x); g.setAttribute("transform", "translate(" + p[0].toFixed(2) + " " + p[1].toFixed(2) + ")"); }
+  for (const b of document.querySelectorAll(".nxbar i")) { const x = Expedition.st().list.find(q => q.id === b.dataset.x); if (x) b.style.width = (x.leg === "there" ? 100 : Expedition.progress(x) * 100) + "%"; } }
+const phaseIcons = n => { let s = ""; for (let i = 0; i < Math.min(n, 9); i++) s += PHASES[i % PHASES.length][0] === "night" ? '<svg viewBox="0 0 12 12" width="13" height="13"><path d="M7.5 1.5a4.5 4.5 0 1 0 3 7.5 3.6 3.6 0 0 1-3-7.5z" fill="#ffe680" stroke="#c8a020" stroke-width=".8"/></svg>' : '<svg viewBox="0 0 12 12" width="13" height="13"><circle cx="6" cy="6" r="3.2" fill="#ffc81a" stroke="#e08a00" stroke-width=".8"/></svg>'; return s; };
+function drawNavigation(pane) {
+  const S = Expedition.st(), me = Game.state.player, map = el("div", "nmap"); map.innerHTML = navMap();
+  map.onclick = e => { const g = e.target.closest("[data-loc]"); if (g) { Phone.navSel = Phone.navSel === g.dataset.loc ? null : g.dataset.loc; Phone.navPick = null; drawPhone(); } }; pane.append(map);
+  // parties on the move
+  if (S.list.length) { pane.append(el("div", "igrouphd", "On the road")); const g = el("div", "igroup");
+    for (const x of S.list) { const L = Expedition.loc(x.loc), r = el("div", "irow nxrow"), ic = el("span", "nxic"); ic.innerHTML = '<svg viewBox="-12 -12 24 24" width="30" height="30"><circle r="11" fill="url(#ngl)"/>' + NAV_ICON[L.icon] + "</svg>";
+      const info = el("div", "nxinfo"); info.append(el("b", null, x.members.map(Expedition.name).join(", ")));
+      const bar = el("div", "nxbar " + x.leg), fill = el("i"); fill.dataset.x = x.id; fill.style.width = (x.leg === "there" ? 100 : Expedition.progress(x) * 100) + "%"; bar.append(fill); info.append(bar);
+      const left = Math.max(0, x.arrive - Expedition.abs()), eta = el("span", "nxeta"); eta.innerHTML = (x.leg === "back" ? '<svg viewBox="0 0 12 12" width="13" height="13"><path d="M2 6h8M5 3L2 6l3 3" stroke="#0288d1" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 12 12" width="13" height="13"><path d="M10 6H2M7 3l3 3-3 3" stroke="#0288d1" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>') + (x.leg === "there" ? "" : phaseIcons(left));
+      r.append(ic, info, eta); g.append(r); }
+    pane.append(g); }
+  const L = Phone.navSel && Expedition.loc(Phone.navSel); if (!L) { pane.append(el("div", "inote nhint", "Tap a place on the map")); return; }
+  const st = Expedition.locSt(L.id), card = el("div", "imcard ncard"), ic = el("span", "nxic big"); ic.innerHTML = '<svg viewBox="-12 -12 24 24" width="46" height="46"><circle r="11" fill="url(#ngl)"/>' + NAV_ICON[L.icon] + "</svg>";
+  const tx = el("div", "imtext"); tx.append(el("b", null, L.name), el("span", null, L.about)); card.append(ic, tx); pane.append(card);
+  // the facts as icons: travel time, infected, what's there
+  const facts = el("div", "nfacts"), tr = el("span", "nfact"); tr.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 13c2-3 2-7 5-10M8 3c3 3 3 7 5 10" stroke="#8a5a32" stroke-width="2" fill="none" stroke-dasharray="2 1.4" stroke-linecap="round"/></svg>' + phaseIcons(L.phases); facts.append(tr);
+  const inf = el("span", "nfact" + (st.infected ? " bad" : "")); inf.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="#8ad06a" stroke="#2a6a2a"/><circle cx="6" cy="7" r="1.1" fill="#fff"/><circle cx="10" cy="7" r="1.1" fill="#fff"/><path d="M5.5 11h5" stroke="#2a6a2a" stroke-width="1.2"/><circle cx="11.5" cy="4.5" r="1.6" fill="#e47a92"/></svg>×' + st.infected; facts.append(inf);
+  const lootLeft = !(L.once && st.looted); for (const [k, [a2, b2]] of Object.entries(L.loot)) { const f = el("span", "nfact" + (lootLeft ? "" : " gone")), im = el("img"); im.src = resThumb(k); im.alt = RES[k].name; f.append(im, a2 === b2 ? String(a2) : a2 + "-" + b2); facts.append(f); }
+  if (L.scene) { const f = el("span", "nfact"); f.title = "You can explore it yourself"; f.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="4" r="2.4" fill="#0288d1"/><path d="M8 7v4l-3 4M8 11l3 4M4.5 9l3.5-2 3.5 2" stroke="#0288d1" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>'; facts.append(f); }
+  pane.append(facts);
+  // who goes: tick them; a shotgun shows who's armed
+  const pick2 = Phone.navPick ||= { members: [], supplies: {} };
+  pane.append(el("div", "igrouphd", "Party")); const g = el("div", "igroup");
+  const people = [Settlement.find(me), ...Work.settlers().filter(r => !Expedition.away(r.uid))].filter(Boolean).concat(Settlement.get().residents.filter(r => r.uid !== me && Expedition.away(r.uid)));
+  for (const r of people) { const away = Expedition.away(r.uid), hurt = r.uid !== me && r.injury > 0, row = el("label", "irow nprow" + (away || hurt ? " off" : "")), cb = el("input"); cb.type = "checkbox"; cb.checked = pick2.members.includes(r.uid); cb.disabled = away || hurt;
+    cb.onchange = () => { pick2.members = cb.checked ? [...pick2.members, r.uid] : pick2.members.filter(u => u !== r.uid); drawPhone(); };
+    const im = el("img"); im.src = characterPortrait(r.uid); im.alt = ""; row.append(cb, im, el("span", "irowname", Expedition.name(r.uid)));
+    const st2 = el("span", "npstate"); if (Expedition.hasGun(r.uid)) st2.innerHTML += SHOTGUN_SVG; if (hurt) st2.innerHTML += '<svg viewBox="0 0 16 16" width="18" height="18"><rect x="1" y="1" width="14" height="14" rx="4" fill="#fff" stroke="#e0302a"/><path d="M8 4v8M4 8h8" stroke="#e0302a" stroke-width="2.4"/></svg>';
+    if (away) st2.innerHTML += '<svg viewBox="0 0 16 16" width="18" height="18"><path d="M2 8h10M8 4l4 4-4 4" stroke="#ff9a1a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'; row.append(st2); g.append(row); }
+  pane.append(g);
+  // food to take: + / - per food; a bar shows how many days it lasts the party there and back
+  pane.append(el("div", "igrouphd", "Supplies")); const sg = el("div", "igroup"), foods = Food.foods().filter(k => Work.stock(k) > 0);
+  if (!foods.length) sg.append(el("div", "irow iempty", "No food in storage."));
+  for (const k of foods) { const n = pick2.supplies[k] || 0, row = el("div", "irow"), im = el("img"); im.src = resThumb(k); im.alt = "";
+    const step = (d) => { pick2.supplies[k] = clamp(n + d, 0, Work.stock(k)); drawPhone(); }, minus = el("button", "nstep", "−"), plus = el("button", "nstep", "+"); minus.type = plus.type = "button"; minus.onclick = () => step(-1); plus.onclick = () => step(1);
+    row.append(im, el("span", "irowname", RES[k].name), minus, el("span", "nqty", n + "/" + Work.stock(k)), plus); sg.append(row); }
+  pane.append(sg);
+  const need = pick2.members.reduce((a, u) => a + Food.need(u), 0) * Math.ceil(L.phases * 2 / PHASES.length), have = Object.entries(pick2.supplies).reduce((a, [k, n]) => a + n * RES[k].nutrition, 0);
+  if (pick2.members.length) { const fb = el("div", "nfood" + (have < need ? " short" : "")), f = el("i"); f.style.width = Math.min(100, need ? have / need * 100 : 100) + "%"; fb.append(f); const lab = el("span", "nfoodlab"); lab.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 7h10a5 5 0 0 1-10 0z" fill="#f2c27a" stroke="#8a5a32"/><path d="M6 5c0-1.5 1-1.5 1-3M9 5c0-1.5 1-1.5 1-3" stroke="#aaa" stroke-width="1" fill="none"/></svg>' + have + "/" + need; fb.append(lab); pane.append(fb); }
+  const why = Expedition.why(L.id, pick2.members), row = el("div", "nsend");
+  if (why) { const w = el("span", "nwhy"); if (/shotgun/.test(why)) w.innerHTML = SHOTGUN_SVG + '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" fill="#e0302a"/><path d="M5 5l6 6M11 5l-6 6" stroke="#fff" stroke-width="2"/></svg>'; w.append(why); row.append(w); }
+  const go = el("button", "imbtn green nsendbtn", pick2.members.includes(me) ? "Set off" : "Send"); go.type = "button"; go.disabled = !!why;
+  go.onclick = () => { const x = Expedition.send(L.id, pick2.members, { ...pick2.supplies }); if (x) { Phone.navPick = null; if (!x.player) drawPhone(); } };
+  row.append(go); pane.append(row);
+}
+
+// ---- the Debug app: shortcuts for trying things out
+function drawDebug(pane) {
+  const act = (label, fn) => { const b = el("button", "imbtn dbg", label); b.type = "button"; b.onclick = () => { const t = fn(); toast(t || label); if (!$("phone").hidden && Phone.app === "debug") drawPhone(); }; return b; };
+  const group = (title, btns) => { pane.append(el("div", "igrouphd", title)); const g = el("div", "dbgrid"); g.append(...btns); pane.append(g); };
+  const advance = n => { const lines = []; for (let i = 0; i < n; i++) { const r = Clock.advance(); if (r) lines.push(...r.lines); } Game.awakeAt = performance.now() - HS.time.sleep_after_seconds * 1000; if (lines.length) { closePhone(); showReport({ day: Clock.day(), title: "Debug: time skipped", lines }); } return Clock.label(); };
+  group("Stuff", [act("+500 timber", () => { Work.add("timber", 500); }), act("+100 stone", () => { Work.add("stone", 100); }), act("+50 cloth", () => { Work.add("cloth", 50); }),
+    act("+20 of each food", () => { for (const k of Food.foods()) Work.add(k, 20); }), act("+20 gold", () => { Work.add("gold", 20); })]);
+  group("Settlers", [act("New settler", () => { const c = randomCharacter(); c.uid = uid(); const lib = library(); lib[c.uid] = { data: validate(c), thumb: "" }; store.set("cc_library", lib); Settlement.join(c.uid, "Settler", c.name + " turned up (debug)."); spawnResidents(); return c.name + " joined" + (Settlement.find(c.uid).gun ? " with a shotgun" : ""); }),
+    act("Shotguns for all", () => { for (const r of Work.settlers()) r.gun = true; }), act("Take shotguns", () => { for (const r of Work.settlers()) r.gun = false; }),
+    act("Heal everyone", () => { for (const r of Settlement.get().residents) { r.injury = 0; r.hungry = 0; } Game.state.hp = CB.player_hp; }),
+    act("God mode " + (Game.god ? "off" : "on"), () => { Game.god = !Game.god; return "God mode " + (Game.god ? "on" : "off"); })]);
+  group("Time", [act("Next part of day", () => advance(1)), act("Skip a day", () => advance(PHASES.length)), act("Skip 3 days", () => advance(PHASES.length * 3)), act("Wake up rested", () => { Game.awakeAt = performance.now() - HS.time.sleep_after_seconds * 1000; return "You can sleep now"; })]);
+  group("Infected", [act("Raid now", () => { Raid.st().active = false; Raid.start(); }), act("Kill all infected", () => { for (const e of Raid.enemies) if (!e.dead) { e.hp = 0; e.dead = .001; e.ring.visible = false; } }),
+    act("Gate -50", () => { Gate.hurt(50); return "Gate " + Math.round(Gate.st().hp); }), act("Break the gate", () => { Gate.hurt(999); }), act("Fix the gate", () => { const G = Gate.st(); G.hp = CB.gate.hp; G.down = false; })]);
+  group("Expeditions", [act("Finish travel now", () => { const S = Expedition.st(); let n = 0; while (S.list.some(x => !x.player && x.leg !== "there") && n++ < 40) advance(1); return "Parties moved on"; }),
+    act("Go to infected cabin", () => { const S = Expedition.st(), me = Game.state.player; if (Expedition.away(me)) return "You're already away"; const L = Expedition.loc("infected_cabin"), a = Expedition.abs();
+      const x = { id: "x" + (++S.made), loc: L.id, members: [me, ...Work.settlers().filter(r => !Expedition.away(r.uid)).slice(0, 2).map(r => r.uid)], supplies: {}, leg: "there", start: a, arrive: a, player: true, carry: {}, hurt: {} };
+      S.list.push(x); closePhone(); spawnResidents(); Expedition.enter(x); return "Debug: at the infected cabin"; }),
+    act("Reset places", () => { Expedition.st().locs = {}; return "Places restocked"; })]);
+  group("Research", [act("Unlock all research", () => { const R = Research.st(); R.done = RT.map(n => n.id); R.current = null; Work.refreshWorld(); })]);
+}
+
 // ---- the TouchAble phone and its Inventory app
 // ======================================================================
 // Settlement register: who lives in your settlement. A framework for later
@@ -4620,7 +4960,8 @@ const Settlement = {
   join(uid, role = "Settler", note) {
     const S = Settlement.get(); if (Settlement.find(uid) || !library()[uid]) return false;
     const day = Settlement.day(), nm = library()[uid].data.name || "Someone";
-    S.residents.push(Settlement.record(uid, role, day)); S.log.push({ day, text: note || nm + " moved into the settlement." }); S.unseen.push(uid);
+    const rec = Settlement.record(uid, role, day); S.residents.push(rec); S.log.push({ day, text: note || nm + " moved into the settlement." }); S.unseen.push(uid);
+    if (Math.random() < EX.join_gun_chance) { rec.gun = true; S.log.push({ day, text: nm + " brought a shotgun." }); }
     toast(nm + " joined your settlers!"); Settlement.listeners.forEach(f => f("join", uid)); if (!$("phone").hidden) drawPhone(); return true;
   },
   leave(uid, note) {
@@ -4676,7 +5017,9 @@ const APPS = [
   { id: "missionary", name: "Missionary", icon: () => ICON_SVG.scroll, bg: "linear-gradient(#b8f0b0, #4ac84a 55%, #22a03a)" },
   { id: "work", name: "Work", icon: () => ICON_SVG.axe, bg: "linear-gradient(#ffd27a, #d8781e)" },
   { id: "inventory", name: "Inventory", icon: () => ICON_SVG.box, bg: "linear-gradient(#8ed06a, #3a9a2a)" },
+  { id: "navigation", name: "Navigation", icon: () => ICON_SVG.compass, bg: "linear-gradient(#d8f6ff, #5ab8ff 55%, #0288d1)" },
   { id: "settings", name: "Settings", icon: () => ICON_SVG.gear, bg: "linear-gradient(#b8c0c8, #6a7480)" },
+  { id: "debug", name: "Debug", icon: () => ICON_SVG.bug, bg: "linear-gradient(#ffe0b0, #ff9a1a 55%, #d8640a)" },
 ];
 function appIcon(a, small) {
   const b = el("button", "iapp" + (small ? " small" : "")); b.type = "button"; b.setAttribute("aria-label", a.name);
@@ -4692,16 +5035,18 @@ function drawPhone() {
   if (!Phone.app) {
     const home = el("div", "ihomescreen"); home.style.backgroundImage = "url(" + DATA.wallpapers[Game.settings.wallpaper || "meadow"] + ")";
     const grid = el("div", "igrid"); APPS.forEach(a => grid.append(appIcon(a)));
-    const dock = el("div", "idock"); APPS.forEach(a => dock.append(appIcon(a, true)));
+    const dock = el("div", "idock"); APPS.slice(0, 4).forEach(a => dock.append(appIcon(a, true)));   // four in the dock, like the real thing
     home.append(grid, dock); scr.append(home); return;
   }
   if (Phone.app === "oral") { drawOral(scr); return; }
   const nav = el("div", "inav"), back = el("button", "iback", "Home"); back.type = "button"; back.onclick = phoneHome;
-  nav.append(back, el("span", "ititle", { settings: "Settings", work: "Work", inventory: "Inventory", missionary: "Missionary", fingerraised: "FingerRaised" }[Phone.app]), el("span", "inavsp")); scr.append(nav);
+  nav.append(back, el("span", "ititle", { settings: "Settings", work: "Work", inventory: "Inventory", missionary: "Missionary", fingerraised: "FingerRaised", navigation: "Navigation", debug: "Debug" }[Phone.app]), el("span", "inavsp")); scr.append(nav);
   const pane = el("div", "ipane"); scr.append(pane);
   if (Phone.app === "work") { drawWork(pane); return; }
   if (Phone.app === "missionary") { drawMissionary(pane); return; }
   if (Phone.app === "fingerraised") { drawResearch(pane); return; }
+  if (Phone.app === "navigation") { drawNavigation(pane); return; }
+  if (Phone.app === "debug") { drawDebug(pane); return; }
   if (Phone.app === "settings") {
     pane.append(el("div", "igrouphd", "Wallpaper"));
     const grid = el("div", "iwalls");
@@ -4984,6 +5329,8 @@ function objectThumb(id) {
   const dt0 = DAY_TINT.value.clone(); DAY_TINT.value.set(1, 1, 1); Game.thumbR.render(sc, cam); DAY_TINT.value.copy(dt0); return (thumbCache[id] = Game.thumbR.domElement.toDataURL());
 }
 const ICON_SVG = {
+  compass: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="15" fill="#fff" stroke="#0a5a96" stroke-width="2"/><circle cx="20" cy="20" r="12" fill="#e8f6ff"/><path d="M20 8l4 12h-8z" fill="#e0302a" stroke="#8a1010" stroke-width=".8"/><path d="M20 32l-4-12h8z" fill="#4a6a80" stroke="#22303c" stroke-width=".8"/><circle cx="20" cy="20" r="2" fill="#fff" stroke="#22303c"/><path d="M8 16c3-5 8-7 12-7" stroke="#fff" stroke-width="2" fill="none" opacity=".8" stroke-linecap="round"/></svg>',
+  bug: '<svg viewBox="0 0 40 40" width="38" height="38"><ellipse cx="20" cy="23" rx="8" ry="10" fill="#3a2a1e" stroke="#fff" stroke-width="1.4"/><circle cx="20" cy="12" r="5" fill="#3a2a1e" stroke="#fff" stroke-width="1.4"/><path d="M20 15v17M12 19l-6-3M12 25H5M13 30l-5 4M28 19l6-3M28 25h7M27 30l5 4M17 8l-3-4M23 8l3-4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M15 18a6 4 0 0 1 4-2" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/></svg>',
   oral: '<svg viewBox="0 0 40 40" width="40" height="40"><defs><linearGradient id="olu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a9a"/><stop offset="1" stop-color="#e0204a"/></linearGradient><linearGradient id="oll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0305a"/><stop offset="1" stop-color="#b0102e"/></linearGradient></defs><path d="M4 20c4-6 8-9 11-9 2 0 4 1.6 5 3 1-1.4 3-3 5-3 3 0 7 3 11 9-5 .8-11 1.2-16 1.2S9 20.8 4 20z" fill="url(#olu)" stroke="#8a0a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M4 20c5 .8 11 1.2 16 1.2s11-.4 16-1.2c-3 6-9 10-16 10S7 26 4 20z" fill="url(#oll)" stroke="#8a0a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M9 21.6c3.5.5 7 .7 11 .7s7.5-.2 11-.7c-1 1.6-2.4 2.2-11 2.2s-10-.6-11-2.2z" fill="#fff"/><path d="M11 15.5c2-2 4-2.6 5.6-2" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".85" fill="none"/><ellipse cx="22" cy="26.5" rx="5" ry="1.4" fill="#fff" opacity=".55"/></svg>',
   house: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="#f2c27a" stroke="#8a4a1c" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 11.5L12 3.5l10 8" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round"/></svg>',
   boost: '<svg viewBox="0 0 16 16" width="15" height="15"><circle cx="8" cy="8" r="7.2" fill="#4ad060" stroke="#1a8a2a"/><path d="M4.5 9.5L8 5.5l3.5 4M4.5 12L8 8l3.5 4" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',

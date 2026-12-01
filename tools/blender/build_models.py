@@ -31,7 +31,7 @@ def _shade(col, f):
     return "#%02x%02x%02x" % tuple(max(0, min(255, round(v * f))) for v in (r, g, b))
 
 SUBTLE = [0.0]   # set per model by the build loop below
-TEXTURED = {"cabin_outside", "cabin_inside", "rock0", "rock1", "rock2", "fence", "gate_frame", "gate_leaf", "door", "church", "mosque", "gurdwara", "community_centre", "hospital_tent", "cooking_station"}
+TEXTURED = {"cabin_outside", "cabin_inside", "cabin_ruin", "rock0", "rock1", "rock2", "fence", "gate_frame", "gate_leaf", "door", "church", "mosque", "gurdwara", "community_centre", "hospital_tent", "cooking_station"}
 
 class Model:
     def __init__(self, subtle=0.0):
@@ -1741,13 +1741,131 @@ def fence_post():
         cyl(M, (0, 0, z - .05), (0, 0, z + .05), .245, "#c8a870", 14)
     return M
 
+# ================================================================ the infected cabin (expedition location)
+def cabin_ruin():
+    """A ruined log cabin, 6 x 5 tiles. Walls run through the middle of the edge tiles (x .5..5.5, y .5..4.5);
+    the doorway is in the front wall (y = 4.5) over x 2..4. Broken walls, a half-fallen roof, debris."""
+    M = Model(); rr = random.Random(5); r = .12; step = r * 1.85
+    x0, x1, y0, y1 = .5, 5.5, .5, 4.5
+    rbox(M, (3, 2.5, .025), (5.3, 4.3, .05), "#4a3826", .01)   # rotten floor
+    for k in range(17):   # floor boards, some missing
+        if k in (4, 11): continue
+        rbox(M, (.62 + k * .29, 2.5, .055), (.27, 3.9, .02), ["#5e4630", "#54402a", "#665038"][k % 3], .005, segs=1)
+    def wall(a, b, heights, gap=None):
+        """courses of logs from a to b; heights(t) gives how many courses stand at t (broken tops)."""
+        ax = Vector(b) - Vector(a); L = ax.length
+        for i in range(9):
+            z = r + i * step; segs = []; t0 = None
+            for k in range(41):
+                t = k / 40; up = heights(t) > i and not (gap and gap[0] < t * L < gap[1] and i < 7)
+                if up and t0 is None: t0 = t
+                if (not up or k == 40) and t0 is not None:
+                    t1 = t if up else (k - 1) / 40
+                    if (t1 - t0) * L > .2: segs.append((t0, t1))
+                    t0 = None
+            for (ta, tb) in segs:
+                pa = Vector(a) + ax * ta; pb = Vector(a) + ax * tb
+                ext = .16 if (ta == 0 or tb == 1) else 0
+                d = ax.normalized()
+                log(M, (pa - d * (ext if ta == 0 else 0)).to_tuple() if False else tuple(pa - d * (ext if ta == 0 else 0)) [:2] + (z,), tuple(pb + d * (ext if tb == 1 else 0))[:2] + (z,), r, LOG if (i + int(a[0])) % 2 else LOG_D)
+    wall((x0, y0), (x1, y0), lambda t: 8 - (2 if .55 < t < .8 else 0))                        # back: a chunk knocked out
+    wall((x0, y0), (x0, y1), lambda t: 8 - int(3 * max(0, t - .5) * 2))                        # left: slumping to the front
+    wall((x1, y0), (x1, y1), lambda t: 8 if t < .3 else 3 + int(2 * math.sin(t * 9)) if t < .85 else 6)   # right: caved in
+    wall((x0, y1), (x1, y1), lambda t: 8 - (4 if t > .8 else 0), gap=(1.5, 3.5))              # front with the doorway
+    # door frame and the door hanging off one hinge
+    for x in (2.0, 4.0):
+        rbox(M, (x, y1, .8), (.12, .3, 1.6), "#5a3a1c", .02)
+    rbox(M, (3, y1, 1.62), (2.2, .3, .14), "#5a3a1c", .02)
+    rbox(M, (2.35, y1 + .45, .5), (.7, .06, 1.25), "#6a4a2a", .02, rot=(20, 0, -38), cuts=2, colorfn=grain("#6a4a2a", "#563a20", "#7a5832"))
+    # roof: one slope half there, rafters, the other side fallen in
+    ang = 30; h = 9 * step; ridge = h + math.tan(math.radians(ang)) * 2.5
+    for y in (y0, 1.6, 2.7, 3.8):
+        tube(M, [(x0 - .2, y, h - .05), (3, y, ridge)], .07, "#4a2e18", res=1, segs=8, bev_res=1)
+    tube(M, [(3, y0 - .2, ridge), (3, 3.0, ridge - .1), (3.3, 4.2, ridge - 1.2)], .09, "#4a2e18", res=2, segs=8, bev_res=1)   # snapped ridge beam
+    for k in range(7):   # surviving boards on the left slope
+        y = y0 - .2 + k * .32
+        if y > 2.9: break
+        L = 2.7 * (1 - .12 * rr.random()); cx = x0 - .2 + math.cos(math.radians(ang)) * L / 2
+        rbox(M, (cx, y + .15, h + math.sin(math.radians(ang)) * L / 2 + .04), (L, .3, .05), ["#5e4430", "#6a4e36", "#54402c"][k % 3], .01, rot=(0, -ang, 0), segs=1)
+    for k in range(4):   # boards that fell in
+        rbox(M, (3.6 + rr.uniform(-.6, .8), 2.2 + rr.uniform(-1, 1.2), .2 + k * .06), (2.2, .3, .05), "#5a4230", .01, rot=(rr.uniform(-12, 12), rr.uniform(-20, 20), rr.uniform(0, 180)), segs=1)
+    # fallen logs and debris round the walls
+    for (a, b) in (((5.7, 1.4, .12), (6.7, 3.2, .12)), ((5.4, 3.3, .14), (4.4, 4.0, .35)), ((.2, 4.6, .12), (1.3, 5.3, .12)), ((4.2, 1.5, .12), (4.9, 2.8, .12))):
+        log(M, a, b, r, LOG_D)
+    # a table on its side, a broken chair, and stains
+    rbox(M, (1.4, 1.4, .4), (1.0, .06, .7), "#7a5232", .02, rot=(90, 0, 15))
+    for (x, y) in ((1.0, 1.2), (1.8, 1.25)):
+        cyl(M, (x, y, .7), (x + .02, y + .4, .7), .035, "#6a4426", 8)
+    rbox(M, (4.6, 3.6, .2), (.4, .4, .05), "#7a5232", .01, rot=(0, 0, 30))
+    for (x, y, s) in ((2.6, 2.0, .5), (4.0, 3.2, .35), (1.5, 3.4, .3)):
+        bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=True, segments=10, radius=s); bmesh.ops.translate(bm, vec=Vector((x, y, .068)), verts=bm.verts)
+        for v in bm.verts: v.co.x += (hash2(int(v.co.x * 40), int(v.co.y * 40)) - .5) * s * .4
+        M.add_bm(bm, "#3a2a1e", smooth=False)
+    return M
+
+def fence_broken(v):
+    """A tile of palisade gone to ruin: snapped and leaning posts, a rail hanging off."""
+    M = Model(); rr = random.Random(30 + v)
+    for i in range(3):
+        if (v == 1 and i == 1): continue
+        x = .17 + i * .33; h = [2.1, .6 + rr.random() * .5, 1.2 + rr.random() * .6][(i + v) % 3]; lean = [0, 14, -9][(i + v * 2) % 3]
+        bm = bmesh.new(); prof = [(.0001, 0), (.15, 0), (.145, h * .5), (.14, h)]
+        rings = []
+        for (rad, z) in prof:
+            rings.append([bm.verts.new((math.cos(math.tau * k / 10) * rad, math.sin(math.tau * k / 10) * rad, z + (rr.uniform(-.12, .08) if z == h and h < 2 else 0))) for k in range(10)])
+        for j in range(len(rings) - 1):
+            for k in range(10): bm.faces.new((rings[j][k], rings[j][(k + 1) % 10], rings[j + 1][(k + 1) % 10], rings[j + 1][k]))
+        top = bm.verts.new((0, 0, h + (.22 if h >= 2 else -.02)))
+        for k in range(10): bm.faces.new((rings[-1][k], rings[-1][(k + 1) % 10], top))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(lean), 3, 'Y'))
+        bmesh.ops.translate(bm, vec=Vector((x, 0, 0)), verts=bm.verts)
+        M.add_bm(bm, "#7a4c28" if i % 2 else "#6a4224", smooth=True)
+        if h < 2:   # splinters
+            for s in range(3): cyl(M, (x + rr.uniform(-.1, .1), 0, h - .05), (x + rr.uniform(-.15, .15), rr.uniform(-.1, .1), h + .15), .018, "#a07848", 5)
+    rbox(M, (.5, -.16, .5), (1.02, .07, .12), "#5e3a1c", .02)
+    rbox(M, (.65, -.2, .9), (.8, .07, .12), "#5e3a1c", .02, rot=(0, 38 if v == 0 else -30, 0))   # hanging rail
+    for k in range(4):
+        rbox(M, (rr.uniform(.1, .9), rr.uniform(-.5, .4), .04), (.5, .1, .06), "#6a4224", .02, rot=(0, 0, rr.uniform(0, 180)), segs=1)
+    return M
+
+def chest():
+    """An old iron-banded chest with its lid thrown back (gold goes in separately)."""
+    M = Model(); W, D, H = .9, .55, .45
+    rbox(M, (0, 0, H / 2), (W, D, H), "#7a4e2a", .03, cuts=2, colorfn=grain("#7a4e2a", "#664024", "#8a5a32"))
+    rbox(M, (0, 0, H - .02), (W - .08, D - .08, .04), "#2a1a10", .01)   # the dark inside
+    for x in (-.3, .3):
+        rbox(M, (x, 0, H / 2), (.06, D + .02, H + .02), "#5a5650", .01)
+    lid = bmesh.new()
+    bmesh.ops.create_cube(lid, size=1.0); bmesh.ops.scale(lid, vec=Vector((W, D * .9, .12)), verts=lid.verts)
+    bevel_edges(lid, .03, 2)
+    bmesh.ops.rotate(lid, verts=lid.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(-105), 3, 'X'))
+    bmesh.ops.translate(lid, vec=Vector((0, -D / 2 - .06, H + .25)), verts=lid.verts)
+    M.add_bm(lid, "#7a4e2a")
+    ell(M, (0, D / 2 + .01, H - .08), (.05, .03, .06), "#c8a040", 10, 6)
+    return M
+
+def gold_pile():
+    """Gold coins heaped in the chest and spilt on the floor in front of it."""
+    M = Model(); rr = random.Random(9)
+    cols = ["#ffd24a", "#f2b828", "#ffe27a", "#e0a020"]
+    for k in range(46):
+        a = rr.random() * math.tau; d = rr.random() ** .6 * .3
+        x, y = math.cos(a) * d * 1.3, math.sin(a) * d * .7; z = .4 + (1 - d / .3) * .14 + rr.random() * .03
+        cyl(M, (x, y, z), (x + rr.uniform(-.01, .01), y + rr.uniform(-.01, .01), z + .018), .045, cols[k % 4], 10, bev=.006)
+    for k in range(9):
+        x, y = rr.uniform(-.5, .5), rr.uniform(.35, .7)
+        cyl(M, (x, y, .005), (x, y, .023), .045, cols[k % 4], 10, bev=.006)
+    return M
+
 
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "rug": rug,
          "flowers0": lambda: flowers(0), "flowers1": lambda: flowers(1), "flowers2": lambda: flowers(2), "flowers3": lambda: flowers(3), "tree0": tree_pine, "tree1": tree_round, "tree2": tree_birch,
          "church": church, "mosque": mosque, "gurdwara": gurdwara, "community_centre": community_centre, "hospital_tent": hospital_tent, "cooking_station": cooking_station,
-         "rock0": lambda: rock(0), "rock1": lambda: rock(1), "rock2": lambda: rock(2), "fence_post": fence_post}
+         "rock0": lambda: rock(0), "rock1": lambda: rock(1), "rock2": lambda: rock(2), "fence_post": fence_post,
+         "cabin_ruin": cabin_ruin, "fence_broken0": lambda: fence_broken(0), "fence_broken1": lambda: fence_broken(1), "chest": chest, "gold_pile": gold_pile}
 
 if __name__ == "__main__":
     import sys

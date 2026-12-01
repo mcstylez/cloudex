@@ -280,3 +280,9 @@ Characters default to a smaller head on a taller body with longer legs (`BODY_PR
 
 ### The gate
 Infected left at the gate pound on it during a raid; it shakes and its health bar (top left, next to yours) drops. At 0 they tear it down and walk into the settlement. Untended, it also rots a little each day and falls down on its own. Settlers with the Build job tend it each day (5 timber), or stand at the gate and REPAIR it yourself (a rhythm minigame, 8 timber). A fallen gate is back up once it's repaired to 40%. Numbers: `combat.gate` in `tools/make_game.py`.
+
+### Expeditions (Navigation app)
+A forest map with your base and four places (`expeditions` in `tools/make_game.py`): the **Infected cabin** (5 infected, 20 gold), the Berry glade, the Ranger tower and the Old quarry. Tap a place, tick who goes (at least one must carry a shotgun: you always do, and each survivor who joins has a 50% chance of bringing one), add food with +/-, and press Send. The party walks along the trail on the map; travel takes from one part of the day up to three days each way. Without you, the party sorts things out by itself (shotguns count most against the infected) and you read what happened in the day's report; injuries and loot come home with them. If you go along, the days pass while you travel and you walk the infected cabin yourself: ruined fences, infected in the yard, the gold in a chest inside. Party members with shotguns fire at infected that come close. Leave by the green ring on the trail where you came in.
+
+### Debug app
+On the phone: add materials, food and gold; new settlers; shotguns for everyone; heal; god mode; skip time; start a raid; damage, break or fix the gate; finish travel; jump straight to the infected cabin; reset places; unlock all research.
