@@ -220,6 +220,53 @@ OBJECTS = {
 OBJECTS["rug"] = {"name": "Rug", "tab": "items", "size": [3, 2], "where": "both", "floor": 1, "parts": []}
 # Seats (object footprint tiles, unrotated): where you sit, the seat height and the
 # way you face (radians, 0 = +z). "jump" hops up onto it; "sit" sits down normally.
+def lamppost():
+    p = [box([.5, .04, .5], [.36, .08, .36], "#3a3a40"), rod([.5, .06, .5], [.5, 2.0, .5], .045, "#2e3036"), rod([.5, 1.9, .5], [.72, 2.02, .5], .03, "#2e3036"),
+         box([.72, 2.0, .5], [.2, .04, .2], "#2e3036"), box([.72, 1.86, .5], [.16, .22, .16], "#ffe7a0", e=1), box([.72, 1.74, .5], [.2, .03, .2], "#2e3036"),
+         cone([.72, 2.02, .5], .14, .1, "#2e3036")]
+    return p
+def park_bench():
+    p = []
+    for x in (.18, 1.82):
+        p += [box([x, .2, .5], [.06, .4, .5], "#2e3036"), box([x, .55, .78], [.06, .5, .06], "#2e3036"), box([x, .42, .5], [.08, .04, .58], "#2e3036")]
+    for i, z in enumerate((.32, .44, .56, .68)):
+        p.append(box([1, .43, z], [1.84, .035, .09], "#b8783a" if i % 2 else "#a86a30"))
+    for i, y in enumerate((.6, .72)):
+        p.append(box([1, y, .8], [1.84, .09, .03], "#b8783a" if i % 2 else "#a86a30"))
+    return p
+def planter():
+    p = [box([.5, .16, .5], [.8, .32, .8], "#8a5a32"), box([.5, .33, .5], [.86, .04, .86], "#6e4626"), box([.5, .33, .5], [.7, .02, .7], "#4a2e1a")]
+    for i, (x, z, c) in enumerate([(.3, .3, "#e04a6a"), (.6, .35, "#f2c94c"), (.4, .62, "#ffffff"), (.7, .66, "#9a6ae0"), (.5, .48, "#e04a6a")]):
+        p += [rod([x, .34, z], [x, .5, z], .012, "#3a8c44"), ell([x, .52, z], [.06, .045, .06], c), ell([x, .52, z], [.025, .03, .025], "#f2d02c")]
+    return p
+def scarecrow():
+    p = [rod([.5, 0, .5], [.5, 1.6, .5], .035, "#8a5a32"), rod([.1, 1.2, .5], [.9, 1.2, .5], .03, "#8a5a32"), box([.5, 1.05, .5], [.36, .45, .2], "#5a7ab0"),
+         ell([.5, 1.45, .5], [.15, .15, .14], "#e8c88a"), cone([.5, 1.55, .5], .26, .06, "#c8a050"), cone([.5, 1.58, .5], .12, .2, "#c8a050")]
+    for x in (.12, .88):
+        p.append(ell([x, 1.2, .5], [.07, .05, .05], "#e8c88a"))
+    p += [ell([.45, 1.47, .63], [.02, .02, .01], "#2a2a2a"), ell([.55, 1.47, .63], [.02, .02, .01], "#2a2a2a")]
+    return p
+def signpost():
+    return [rod([.5, 0, .5], [.5, 1.3, .5], .04, "#8a5a32"), box([.62, 1.15, .5], [.5, .16, .04], "#c8945a", rot=[0, 0, -4]), box([.38, .9, .5], [.46, .15, .04], "#b8844a", rot=[0, 0, 5]),
+            cone([.88, 1.07, .5], .08, .16, "#c8945a")]
+def crafting_table():
+    p = [box([1, .5, .5], [1.9, .08, .9], "#b07a48"), box([1, .54, .5], [1.94, .02, .94], "#c08a54")]
+    for x, z in ((.12, .12), (1.88, .12), (.12, .88), (1.88, .88)):
+        p.append(box([x, .25, z], [.1, .5, .1], "#7a4a24"))
+    p += [box([1, .15, .5], [1.7, .04, .7], "#8a5a32"), box([.5, .62, .4], [.4, .1, .25], "#8a8a90"), box([.5, .58, .4], [.12, .06, .3], "#5a5a60"),
+          rod([1.3, .56, .3], [1.6, .58, .55], .02, "#a87040"), box([1.62, .6, .58], [.08, .06, .16], "#5a6068"), box([1.2, .56, .7], [.5, .02, .25], "#f0ead8"),
+          rod([1.0, .57, .72], [1.15, .57, .66], .01, "#2a2a2a"), box([.3, .8, .9], [.5, .5, .04], "#a87040")]
+    return p
+def farm_plot():
+    return [box([.5, .03, .5], [.96, .06, .96], "#6e4a2c"), box([.5, .075, .28], [.86, .05, .16], "#5e3e24"), box([.5, .075, .72], [.86, .05, .16], "#5e3e24")]
+# misc buildings: made by you with a quick minigame (no builders), then placed like furniture
+OBJECTS["lamppost"] = {"name": "Lamppost", "tab": "misc", "size": [1, 1], "where": "outside", "light": True, "parts": lamppost(), "craft": {"cost": {"timber": 8}, "research": "lighting"}}
+OBJECTS["park_bench"] = {"name": "Park bench", "tab": "misc", "size": [2, 1], "where": "outside", "parts": park_bench(), "craft": {"cost": {"timber": 12}, "research": "rudimentary"},
+                         "seats": [{"x": .6, "z": .5, "y": .43, "dir": 3.14159, "kind": "sit"}, {"x": 1.4, "z": .5, "y": .43, "dir": 3.14159, "kind": "sit"}]}
+OBJECTS["planter"] = {"name": "Flower planter", "tab": "misc", "size": [1, 1], "where": "outside", "parts": planter(), "craft": {"cost": {"timber": 6}, "research": "rudimentary"}}
+OBJECTS["scarecrow"] = {"name": "Scarecrow", "tab": "misc", "size": [1, 1], "where": "outside", "parts": scarecrow(), "craft": {"cost": {"timber": 10}, "research": "woodworking"}}
+OBJECTS["signpost"] = {"name": "Signpost", "tab": "misc", "size": [1, 1], "where": "outside", "parts": signpost(), "craft": {"cost": {"timber": 4}, "research": "rudimentary"}}
+
 OBJECTS["log_seat"]["seats"] = [{"x": .6, "z": .5, "y": .5, "dir": 0, "kind": "jump"}, {"x": 1.4, "z": .5, "y": .5, "dir": 0, "kind": "jump"}]
 OBJECTS["chair"]["seats"] = [{"x": .5, "z": .48, "y": .46, "dir": 3.14159, "kind": "sit"}]
 
@@ -514,7 +561,7 @@ WORK = {
         {"id": "lumber", "name": "Lumber", "desc": "Fells one tree inside the fence each day for 25-75 timber."},
         {"id": "farm", "name": "Farming", "desc": "Sows, waters and harvests the field, one step a day."},
         {"id": "build", "name": "Building", "desc": "Puts up buildings such as new log cabins, using timber."},
-        {"id": "research", "name": "Research", "desc": "Studies new tech at home. (Research itself isn't in the game yet.)"},
+        {"id": "research", "name": "Research", "desc": "Works on the project picked in the FingerRaised app, at a crafting table."},
         {"id": "cook", "name": "Cooking", "desc": "Cooks meals at the campfire from the assigned bill. Meals feed more than raw food."},
     ],
     "timber": [25, 75],
@@ -522,7 +569,7 @@ WORK = {
     "legacy_farm": {"x": 21, "z": 41},
     # crops: the more nutritious, the longer they take (days = 2 + nutrition): sow, water every day between, harvest.
     # Each has its own yield per harvest. Crop ids are the resource ids they produce.
-    "crops": {k: {"name": n, "days": 2 + RESOURCES[k]["nutrition"], "yield": y, "colors": c} for k, n, y, c in [
+    "crops": {k: {"name": n, "days": 2 + RESOURCES[k]["nutrition"], "yield": [max(1, round(y[0] / 6)), max(2, round(y[1] / 6))], "colors": c} for k, n, y, c in [
         ("lettuce", "Lettuce", [28, 40], ["#6ab83a", "#9ad860"]),
         ("wheat", "Wheat", [24, 36], ["#7aa83a", "#e0c050"]),
         ("carrot", "Carrots", [18, 26], ["#3aa040", "#f07a1a"]),
@@ -530,6 +577,20 @@ WORK = {
         ("corn", "Corn", [11, 16], ["#5a9a3a", "#f2cc3a"]),
         ("pumpkin", "Pumpkins", [8, 12], ["#4a8a2a", "#f08a1a"]),
     ]},
+    # build menu categories, in order (terraforming and storage are added by the game)
+    "build_cats": [["homes", "Homes"], ["farming", "Farming"], ["crafting", "Crafting"], ["misc", "Misc"], ["terraform", "Terraform"], ["storage", "Storage"]],
+    # terraforming: dig a path (a shovel, no builders); tap a path again to grass it back over
+    "paths": {"dirt": {"name": "Dirt path", "color": "#9a7448"}, "stone": {"name": "Stone path", "color": "#a8a49c", "research": "masonry"}, "speed": 1.25},
+    "research": [
+        {"id": "rudimentary", "name": "Rudimentary crafting", "cost": 1, "req": [], "unlocks": "Park benches, planters and signposts", "icon": "hand"},
+        {"id": "woodworking", "name": "Woodworking", "cost": 2, "req": ["rudimentary"], "unlocks": "Scarecrows; building +20%", "icon": "saw"},
+        {"id": "lighting", "name": "Lighting", "cost": 2, "req": ["rudimentary"], "unlocks": "Lampposts", "icon": "bulb"},
+        {"id": "farming", "name": "Better tools", "cost": 2, "req": ["rudimentary"], "unlocks": "Harvests +25%", "icon": "hoe"},
+        {"id": "masonry", "name": "Masonry", "cost": 3, "req": ["woodworking"], "unlocks": "Stone paths", "icon": "brick"},
+        {"id": "cooking", "name": "Kitchen craft", "cost": 3, "req": ["farming"], "unlocks": "Cooking +25%", "icon": "pot"},
+        {"id": "medicine", "name": "Herbal medicine", "cost": 4, "req": ["cooking"], "unlocks": "Faster healing; a day longer without food", "icon": "leaf"},
+        {"id": "gunsmith", "name": "Gunsmithing", "cost": 4, "req": ["masonry", "lighting"], "unlocks": "Faster reloads, harder hits", "icon": "shell"},
+    ],
     "step_names": {"sow": "Sowing", "water": "Watering", "harvest": "Harvesting"},
     "bills": {
         "bread": {"name": "Bake bread", "makes": "bread", "uses": {"wheat": 3}, "per_day": 4},
@@ -538,10 +599,14 @@ WORK = {
     },
     "projects": {
         # placed with the hammer from the Work app; builders then put them up over "days" builder-days
-        "log_cabin": {"name": "Log cabin", "cost": {"timber": 100}, "days": 2, "beds": 2, "size": [3, 5]},
+        "log_cabin": {"name": "Log cabin", "cost": {"timber": 100}, "days": 2, "beds": 2, "size": [3, 5], "cat": "homes"},
+        # one-tile farm plots, placed instantly; plots that touch form a patch growing the same crop
+        "farm_plot": {"name": "Farm plot", "cost": {"timber": 5}, "days": 0, "beds": 0, "size": [1, 1], "field": True, "instant": True, "cat": "farming"},
+        # where research happens (FingerRaised app); built by builders
+        "crafting_table": {"name": "Crafting table", "cost": {"timber": 75}, "days": 1, "beds": 0, "size": [2, 1], "cat": "crafting"},
         # crafted, not built: ready after one time skip (one sleep), no builders needed. Cooks work here.
-        "cooking_station": {"name": "Cooking station", "cost": {"timber": 20}, "skips": 1, "days": 1, "beds": 0, "size": [2, 1]},
-        "farm_field": {"name": "Farm field", "cost": {"timber": 10}, "days": 1, "beds": 0, "size": [6, 4], "field": True},
+        "cooking_station": {"name": "Cooking station", "cost": {"timber": 20}, "skips": 1, "days": 1, "beds": 0, "size": [2, 1], "cat": "crafting"},
+        "farm_field": {"name": "Farm field", "cost": {"timber": 10}, "days": 1, "beds": 0, "size": [6, 4], "field": True, "hidden": True},   # old saves only
     },
     # what a settlement starts with (also given once to saves from before work existed)
     # 300 nutrition of mixed food: 30 days for one person
@@ -576,6 +641,8 @@ def cooking_station():
     return p
 
 BLUEPRINTS = {
+    "farm_plot": {"name": "Farm plot", "tab": "buildings", "size": [1, 1], "where": "outside", "project": True, "floor_like": True, "parts": farm_plot()},
+    "crafting_table": {"name": "Crafting table", "tab": "buildings", "size": [2, 1], "where": "outside", "project": True, "parts": crafting_table()},
     "cooking_station": {"name": "Cooking station", "tab": "buildings", "size": [2, 1], "where": "outside", "project": True, "parts": cooking_station()},
     "log_cabin": {"name": "Log cabin", "tab": "buildings", "size": [3, 5], "where": "outside", "project": True, "model": "cabin_outside", "parts": []},
     "farm_field": {"name": "Farm field", "tab": "buildings", "size": [6, 4], "where": "outside", "project": True, "floor_like": True, "parts": field_parts(6, 4)},

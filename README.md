@@ -226,6 +226,16 @@ A character with the **Married** trait starts the game with their spouse: someon
 ## Item pictures
 Food, timber and furniture are shown as 2D pictures: real public-domain photos and illustrations (CC0 / Public Domain Mark, found through Openverse) with the background removed and pixelated to 32 x 32, like handheld-game item sprites. They're in `assets/items/`, credited in `docs/item-images/CREDITS.md`, and made with `tools/item_images/` + `tools/make_item_images.py` (picks in `tools/item_images/picks.json`).
 
+## Build mode
+The hammer opens the build menu: icon tiles (with their timber cost) in categories: **Homes** (log cabin), **Farming** (farm plots), **Crafting** (cooking station, crafting table), **Misc**, **Terraform** and **Storage** (furniture you've stored). Locked tiles need research first.
+- **Free camera**: drag (mouse or finger) to move the camera, pinch or scroll to zoom, WASD / arrow keys or the stick to pan. Tap or click a spot to put the ghost there, and tap it again (or press PLACE / Enter) to place it. R rotates. Tap something already placed to move, rotate or store it.
+- **Farm plots** are one tile each, cost 5 timber and are placed at once (the ghost moves on so you can paint rows). Plots that touch form a patch that always grows the same crop, all at the same stage; harvests are per plot.
+- **Misc**: lampposts (lit at night), park benches (you can sit on them), flower planters, scarecrows and signposts. You make them yourself with a quick hammering minigame where you placed them; no builders.
+- **Terraform**: dig a dirt path (or, after Masonry, a stone path) with a shovel: tap tiles and you walk over and dig each one. Tap a path again and you grass it back over. Paths are 25% quicker to walk on.
+
+## Research (FingerRaised app)
+Build a **crafting table** (75 timber, put up by builders). Pick a project in the **FingerRaised** app: the tree starts with Rudimentary crafting (park benches, planters, signposts), then Woodworking (scarecrows, building +20%), Lighting (lampposts), Better tools (harvests +25%), Masonry (stone paths), Kitchen craft (cooking +25%), Herbal medicine (faster healing, a day longer without food) and Gunsmithing (faster reloads, harder hits). Settlers with the Research job work on it at the table; you can help there too (RESEARCH, a timing minigame, once each part of the day).
+
 ## Doing the work yourself
 Your own work is deliberately slow: chopping takes 7 good hits and gives 15-40 timber, once each part of the day; building adds up to +0.25 each part of the day. Walk up to a tree, a farm field, a building site or a cooking station and press the orange action button (or F): **CHOP** (timing: hit Space when the marker is in the green, three good hits fell the tree for 25-75 timber depending on accuracy), **FARM** (mash Space to fill the bar: does the field's step for the day), **BUILD** (rhythm: hit when the ring meets the circle, up to +0.5 progress each part of the day) and **COOK** (pick a recipe, then timing: up to 3 batches each part of the day). Your character chops, sows, waters, harvests, hammers, kneads, stirs and roasts while you play.
 
