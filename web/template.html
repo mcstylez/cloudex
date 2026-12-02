@@ -216,6 +216,25 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .nmhere span { flex: 1; }
 .nmsheetin .nfacts { margin: 4px 2px 6px; } .nmsheetin .nsend { margin: 8px 2px 4px; } .nmsheetin .nfood { margin: 6px 4px; }
 .nsendbtn svg { margin-right: 5px; vertical-align: -3px; }
+/* ---- weapon slot: a glossy tile; dashed outline when empty, a little storage button when full */
+.wslot { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.wsrow { position: relative; display: inline-flex; }
+.wsbox { position: relative; width: 52px; height: 40px; border-radius: 11px; display: grid; place-items: center; padding: 0; cursor: pointer; overflow: hidden;
+  border: 1px solid #fff; background: linear-gradient(#f4fbff, #dff3fd 50%, #c6e9fa 51%, #e2f5fe); box-shadow: 0 1px 3px rgba(0,60,120,.35), inset 0 0 0 1px rgba(90,184,255,.35); }
+.wsbox::before { content: ""; position: absolute; left: 2px; right: 2px; top: 1px; height: 45%; border-radius: 10px 10px 50% 50% / 10px 10px 6px 6px; background: linear-gradient(rgba(255,255,255,.95), rgba(255,255,255,.2)); pointer-events: none; }
+.wsbox svg { position: relative; filter: drop-shadow(0 1px 1px rgba(0,40,90,.35)); }
+.wsbox.full { box-shadow: 0 1px 3px rgba(0,60,120,.35), inset 0 0 0 1.5px #0288d1; }
+.wsbox.busy { cursor: default; filter: saturate(.6); }
+.wslot.open .wsbox { box-shadow: 0 0 0 2px #34c759, 0 1px 4px rgba(0,60,120,.4); }
+.wsaway { position: absolute; right: 2px; bottom: 2px; width: 15px; height: 15px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(#ffd08a, #ff9a1a 55%, #e8780a); border: 1px solid #fff; }
+.wsout { position: absolute; right: -8px; top: -8px; width: 22px; height: 22px; border-radius: 11px; padding: 0; display: grid; place-items: center; cursor: pointer; border: 1px solid #fff;
+  background: linear-gradient(#e8f6ff, #aee6fb 50%, #7ccaf4 51%, #b8e8fc); box-shadow: 0 1px 3px rgba(0,60,120,.45); }
+.wspick { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(255,255,255,.75); border: 1px solid #fff; box-shadow: 0 1px 4px rgba(0,60,120,.3); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.wschip { display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 7px 0 4px; border-radius: 13px; cursor: pointer; font: 800 11px var(--font); color: #0b3a5e;
+  border: 1px solid #fff; background: linear-gradient(#fff, #e2f4fd 50%, #c8eafb 51%, #e8f7ff); box-shadow: 0 1px 2px rgba(0,60,120,.3); }
+.wschip:hover { background: linear-gradient(#e6fbe9, #aef3be 50%, #55d675 51%, #8ee6a4); }
+.wsnone { font: 700 10.5px var(--font); color: #5a7488; padding: 3px 6px; }
+.owep { display: flex; flex-direction: column; gap: 3px; } .owep .wsbox { width: 58px; height: 42px; }
 .nhint { text-align: center; } .ncard { margin: 6px 8px; } .nxic { flex: 0 0 auto; display: grid; place-items: center; } .nxic svg { filter: drop-shadow(0 1px 2px rgba(0,60,120,.35)); }
 .nfacts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 10px 8px; } .nfact { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 12px; font: 800 12px var(--font); color: #0b3a5e;
   background: linear-gradient(#fff, #e2f4fd); border: 1px solid #aee6fb; box-shadow: 0 1px 2px rgba(0,60,120,.15); } .nfact img { width: 20px; height: 20px; image-rendering: pixelated; }
@@ -4149,7 +4168,7 @@ const Mini = {
       if (!st.done && !PJ.skips) return { kind: "build", label: "BUILD", site: st, cx, cz }; }
     { const GS = Gate.st(); if ((GS.hp < CB.gate.hp || GS.down) && P.z > 0 && P.z < 2.4 * TILE && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE) return { kind: "repair", label: "REPAIR" }; }
     { const a = Wildlife.near(1.6); if (a && a.dead) return { kind: "butcher", label: "BUTCHER", animal: a }; }
-    { const a = Wildlife.near(CB.shotgun.range - .5); if (a && !a.dead && !Raid.here().length && Gun.hunt !== a) return { kind: "hunt", label: "SHOOT", animal: a }; }
+    { const a = Wildlife.near(CB.shotgun.range - .5); if (a && !a.dead && !Raid.here().length && Gun.hunt !== a && Arms.of(Game.state.player)) return { kind: "hunt", label: "SHOOT", animal: a }; }
     for (let i = 0; i < HS.inner_trees; i++) { if (felled.has(i) || Work.falling[i]) continue; const t = Work.treePos(i); if (near(t.x, t.z, 1.25)) return { kind: "chop", label: "CHOP", tree: i }; }
     if (Research.has("extraction")) for (const i of Rocks.alive()) { const r = Rocks.pos(i); if (near(r.x, r.z, 1.3)) return { kind: "mine", label: "MINE", rock: i }; }
     return null;
@@ -4553,7 +4572,7 @@ const Raid = {
     if (gshow) { $("ggatefill").style.width = GS.hp / CB.gate.hp * 100 + "%"; gb.classList.toggle("low", GS.hp < 35); gb.classList.toggle("down", GS.down); gb.classList.toggle("hit", (Gate.shake || 0) > 0); }
     const ex = Game.where === "expedition", hp = ex ? Game.player.hp : Game.state.hp;
     const show = ex || Raid.st().active || Game.state.hp < CB.player_hp || Gun.state !== "holstered", box = $("gcombat"); box.hidden = !show; if (!show) return;
-    $("ghpfill").style.width = Math.max(0, hp) / CB.player_hp * 100 + "%"; $("gshells").style.visibility = ex && !Game.player.gun ? "hidden" : "";
+    $("ghpfill").style.width = Math.max(0, hp) / CB.player_hp * 100 + "%"; $("gshells").style.visibility = (ex ? !Game.player.gun : !Arms.of(Game.state.player)) ? "hidden" : "";
     const sh = $("gshells"), capacity = Gun.profile().shells, ammo = Gun.shells + "/" + capacity;
     if (sh.dataset.n !== ammo) { sh.dataset.n = ammo; sh.innerHTML = ""; for (let i = 0; i < capacity; i++) sh.append(el("span", "gshell" + (i < Gun.shells ? "" : " spent"))); }
   },
@@ -4604,7 +4623,7 @@ const Gun = {
     if (weapon === "rifle") {
       const model = meshNode("lab_rifle", "satin"), tip = new THREE.Object3D();
       model.scale.setScalar(1.15 / TILE); tip.position.y = -.99 * TILE;
-      model.add(tip); model.userData.tip = tip;
+      model.add(tip); model.userData.tip = tip; model.userData.kind = "rifle";
       return model;
     }
     const g = new THREE.Group(), steel = "#2e3036", wood = "#7a4a24", parts = [
@@ -4613,18 +4632,21 @@ const Gun = {
       { t: "box", c: [0, .03, .0], s: [.1, .1, .09], col: "#55575e" }, { t: "rod", a: [0, .06, .04], b: [0, .14, .07], r: .012, col: steel },
       { t: "box", c: [0, .27, .05], s: [.08, .42, .1], col: wood, rot: [12, 0, 0] }, { t: "box", c: [0, .47, .1], s: [.085, .05, .16], col: "#5a3418", rot: [12, 0, 0] }];
     for (const p of parts) { const m = partMesh(p); m.position.divideScalar(TILE); m.scale.divideScalar(TILE); g.add(m); }
-    const tip = new THREE.Object3D(); tip.position.set(0, -.97, 0); g.add(tip); g.userData.tip = tip; g.scale.setScalar(1.15); return g;
+    const tip = new THREE.Object3D(); tip.position.set(0, -.97, 0); g.add(tip); g.userData.tip = tip; g.userData.kind = "shotgun"; g.scale.setScalar(1.15); return g;
   },
   // where the gun sits: across the back, or in the right hand
   holster() { const P = Game.player, g = Gun.model; P.ch.rig.Chest.add(g); g.position.set(.12, .32, -.3); g.rotation.set(Math.PI, 0, .55); },
   inHand() { const P = Game.player, g = Gun.model; P.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); g.rotation.set(0, 0, 0); },
-  reset() { if (!Game.player) return; if (!Gun.model || Gun.owner !== Game.player) { Gun.model = Gun.make(Game.player.weapon); Gun.owner = Game.player; } Gun.state = "holstered"; Gun.t = 0; Gun.shells = Gun.profile().shells; Gun.target = null; Gun.holster(); },
+  reset() { if (!Game.player) return; if (!Expedition.viewing && Game.state) Game.player.weapon = Arms.of(Game.state.player);   /* at home you carry what's in your weapon slot */
+    const want = Game.player.weapon === "rifle" ? "rifle" : "shotgun";
+    if (!Gun.model || Gun.owner !== Game.player || Gun.model.userData.kind !== want) { if (Gun.model && Gun.model.parent) Gun.model.parent.remove(Gun.model); Gun.model = Gun.make(want); Gun.owner = Game.player; }
+    Gun.model.visible = Expedition.viewing ? !!Game.player.gun : !!Game.player.weapon; Gun.state = "holstered"; Gun.t = 0; Gun.shells = Gun.profile().shells; Gun.target = null; Gun.holster(); },
   pickTarget() { const P = Game.player; let best = null, bd = Gun.profile().range * TILE;
     if (!Raid.here().length && Gun.hunt && !Gun.hunt.dead && Game.where === "outside" && Math.hypot(Gun.hunt.x - P.x, Gun.hunt.z - P.z) < bd) return Gun.hunt;   // the animal you picked
     for (const e of Raid.here()) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd && (Game.where !== "expedition" || PathNav.clear(Game.scenes.expedition, P.x, P.z, e.x, e.z))) { bd = d; best = e; } } return best; },
   update(dt) {
     const P = Game.player; if (!P || !Gun.model) return; const S = Gun.profile(P), r = P.ch.rig, R = k => r[k].userData.rest;
-    const ok = Game.where !== "inside" && (Game.where !== "expedition" || (Game.player.gun && !Game.player.down)) && !Game.sit && !Game.sleep && !Mini.cur && !Game.busy && !Merchant.talking();
+    const ok = Game.where !== "inside" && (Game.where !== "expedition" ? !!Arms.of(Game.state.player) : Game.player.gun && !Game.player.down) && !Game.sit && !Game.sleep && !Mini.cur && !Game.busy && !Merchant.talking();
     if (!ok) { if (Gun.state !== "holstered") Gun.reset(); return; }
     Gun.target = Gun.pickTarget(); Gun.t += dt; Gun.gap -= dt; Gun.recoil = Math.max(0, Gun.recoil - dt * 6);
     if (Gun.target) Gun.idle = 0; else Gun.idle += dt;
@@ -5626,6 +5648,41 @@ const Expedition = {
 };
 window.Expedition = Expedition;
 
+// ---- weapon slots: you and every settler have one. Take a weapon out and it goes into storage;
+// put one in from storage. Settlers on an expedition (or you, while leading one) can't swap.
+const Arms = {
+  kinds: ["shotgun", "rifle"],
+  icon(id) { return id === "rifle" ? RIFLE_SVG : SHOTGUN_SVG; },
+  of(uid) { if (Game.state && uid === Game.state.player) { const a = Game.state.armed; return a === undefined ? "shotgun" : a === "none" ? null : a; } return Expedition.weapon(uid); },
+  busy(uid) { return uid === Game.state.player ? !!Expedition.viewing : Expedition.away(uid); },
+  set(uid, id) {
+    if (Arms.busy(uid)) return false; const cur = Arms.of(uid); if (cur === id) return true; if (id && Work.stock(id) < 1) return false;
+    if (cur) Work.add(cur, 1); if (id) Work.add(id, -1);
+    if (uid === Game.state.player) { Game.state.armed = id || "none"; if (Game.player && Game.where !== "expedition") Gun.reset(); }
+    else { const r = Settlement.find(uid); if (!r) return false; r.gun = id === "shotgun"; r.rifle = id === "rifle"; }
+    return true; },
+};
+window.Arms = Arms;
+const WS_EMPTY = '<svg viewBox="0 0 24 12" width="30" height="15"><path d="M1 4.5h15l1-1h6v2.2h-6.5l-1 1H9.5l-3.5 4H3.2l2.4-4H1z" fill="none" stroke="#8fbcd8" stroke-width=".9" stroke-dasharray="1.6 1.1"/></svg>';
+const WS_STORE = '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M2.5 7.5h11v6h-11z" fill="#fff" stroke="#0a5a96" stroke-width="1.1" stroke-linejoin="round"/><path d="M8 1.5v6.5M5.4 5.4L8 8l2.6-2.6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 1.5v6.5M5.4 5.4L8 8l2.6-2.6" stroke="#0a5a96" stroke-width=".7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// the slot: a glossy tile with the weapon in it (or a dashed outline when it's empty). Tap it to pick a weapon
+// from storage; the little box button sends the weapon back to storage.
+function weaponSlot(uid) {
+  const cur = Arms.of(uid), busy = Arms.busy(uid), open = Phone.wsOpen === uid && !busy, wrap = el("div", "wslot" + (open ? " open" : "")), row = el("div", "wsrow");
+  const slot = el("button", "wsbox" + (cur ? " full" : "") + (busy ? " busy" : "")); slot.type = "button"; slot.title = cur ? RES[cur].name : "Empty weapon slot"; slot.setAttribute("aria-label", slot.title);
+  slot.innerHTML = cur ? Arms.icon(cur) : WS_EMPTY; if (busy) slot.insertAdjacentHTML("beforeend", '<i class="wsaway"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M2 8h10M8 4l4 4-4 4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></i>');
+  slot.disabled = busy; slot.onclick = () => { Phone.wsOpen = open ? null : uid; drawPhone(); }; row.append(slot);
+  if (cur && !busy) { const out = el("button", "wsout"); out.type = "button"; out.title = "Put it in storage"; out.setAttribute("aria-label", "Put the " + RES[cur].name.toLowerCase() + " in storage"); out.innerHTML = WS_STORE;
+    out.onclick = () => { Arms.set(uid, null); Phone.wsOpen = null; drawPhone(); }; row.append(out); }
+  wrap.append(row);
+  if (open) { const pick = el("div", "wspick"), have = Arms.kinds.filter(k => k !== cur && Work.stock(k) > 0);
+    for (const k of have) { const b = el("button", "wschip"); b.type = "button"; b.title = RES[k].name; b.setAttribute("aria-label", "Equip " + RES[k].name.toLowerCase()); b.innerHTML = Arms.icon(k) + "<b>\u00D7" + Work.stock(k) + "</b>";
+      b.onclick = () => { Arms.set(uid, k); Phone.wsOpen = null; drawPhone(); }; pick.append(b); }
+    if (!have.length) pick.append(el("span", "wsnone", "Nothing in storage"));
+    wrap.append(pick); }
+  return wrap;
+}
+
 function buildExpeditionScene(x) {
   if (Biolab.active(x)) {
     const f = Biolab.floor(x), A = Biolab.scenes[f] ??= buildBiolabFloor(x);
@@ -5637,7 +5694,7 @@ function buildExpeditionScene(x) {
   return Expedition.cabinScene ??= buildCabinWoods();
 }
 function buildBiolabFloor(x) {
-  const floor = Biolab.floor(x), plan = LAB.floors[floor], A = makeScene(0x121e26);
+  const floor = Biolab.floor(x), plan = LAB.floors[floor], A = makeScene(0xf3e2d0);   /* DORFic: warm white light round glossy orange */
   Object.assign(A, { floor, lab: true, where: "expedition", w: LAB.w, d: LAB.d,
     blocked: new Set(), sealTiles: [], loot: new Map(), spit: [] });
   const batches = new Map();
@@ -5652,7 +5709,7 @@ function buildBiolabFloor(x) {
     if (c === "#") { A.blocked.add(x + "," + z); continue; }
     const h = hashF(x + floor * 53, z), turn = Math.floor(h * 4) * Math.PI / 2;
     const tile = c === "~" ? "lab_flesh" + Math.floor(h * 3) : "lab_tile" + (x === 12 || x === 16 ? 3 : h > .84 ? 2 : h > .43 ? 1 : 0);
-    instance(tile, centerX, centerZ, turn);
+    instance(tile, centerX, centerZ, tile === "lab_tile3" ? 0 : turn);   /* the corridor's orange inlay always runs along it */
     if (c === "D") A.sealTiles.push(x + "," + z);
     for (const [dx, dz, yaw] of walls) {
       if (cell(x + dx, z + dz) !== "#") continue;
@@ -5661,6 +5718,7 @@ function buildBiolabFloor(x) {
       instance("lab_wall", wx, wz, yaw, cutaway);
       if (c === "~" && h > .22) instance("lab_wall_clot", wx, wz, yaw, cutaway);
       if (dz <= 0 && h > .77) instance(c === "~" ? "lab_alarm" : "lab_light", wx, wz, yaw);
+      else if (dz <= 0 && c !== "~" && hashF(x * 7 + floor, z * 5 + dx * 3) < .2) instance("lab_window", wx, wz, yaw);   /* big round light windows */
     }
   }
   for (const [key, x, z, yaw] of plan.props) {
@@ -5669,7 +5727,7 @@ function buildBiolabFloor(x) {
   }
   for (const [key, transforms] of batches) {
     for (const part of meshGeos(key)) {
-      const set = new THREE.InstancedMesh(part.geo, vcMat(part.glow ? "glow" : key.startsWith("lab_flesh") ? "satin" : "matte"), transforms.length);
+      const set = new THREE.InstancedMesh(part.geo, vcMat(part.glow ? "glow" : "satin"), transforms.length);   /* everything in the lab is glossy */
       const transform = new THREE.Object3D();
       transforms.forEach(([x, z, yaw, height], i) => {
         transform.position.set(x * TILE, 0, z * TILE);
@@ -5706,7 +5764,7 @@ function buildBiolabFloor(x) {
   }
   const [ex, ez] = floor ? LAB.stairs[1] : LAB.entry;
   const marker = new THREE.Mesh(new THREE.RingGeometry(.55, .69, 40),
-    new THREE.MeshBasicMaterial({ color: 0x66e5ca, transparent: true, opacity: .8, side: THREE.DoubleSide }));
+    new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: .85, side: THREE.DoubleSide }));
   marker.rotation.x = -Math.PI / 2;
   marker.position.set(ex * TILE, .035, ez * TILE);
   A.root.add(marker); A.mark = marker;
@@ -5718,9 +5776,10 @@ function biolabSign(text, x, z, warning) {
   if (!labSigns.has(text)) {
     const c = document.createElement("canvas"); c.width = 384; c.height = 80;
     const g = c.getContext("2d");
-    g.fillStyle = warning ? "#57414c" : "#244353"; g.fillRect(0, 0, 384, 80);
-    g.strokeStyle = warning ? "#f3ac71" : "#6cbebc"; g.lineWidth = 5; g.strokeRect(4, 4, 376, 72);
-    g.fillStyle = warning ? "#ffd4a2" : "#d0f4f0";
+    /* DORFic wayfinding: white plates with orange lettering; warnings are orange plates with white */
+    g.fillStyle = warning ? "#f06a10" : "#fbfaf8"; g.beginPath(); g.roundRect(2, 2, 380, 76, 38); g.fill();
+    g.strokeStyle = warning ? "#fff" : "#f06a10"; g.lineWidth = 4; g.beginPath(); g.roundRect(6, 6, 372, 68, 34); g.stroke();
+    g.fillStyle = warning ? "#fff" : "#e0600c";
     g.textAlign = "center"; g.textBaseline = "middle"; g.font = "bold 29px sans-serif";
     g.fillText(text, 192, 40, 344);
     labSigns.set(text, new THREE.CanvasTexture(c));
@@ -5775,7 +5834,7 @@ function buildCabinWoods() {
 // The land is made on the fly: rolling forest from noise, a few mountains from EX.map.peaks, drawn in
 // 256 px tiles for each zoom level and cached, with the next-coarser tile stretched in while a tile is made.
 const NAV_ICON = {
-  biolab: '<path d="M-7 7V-5h14V7z" fill="#77c2c0" stroke="#285361" stroke-width="1.2"/><path d="M-9-5H9M-7 1H7" stroke="#285361" stroke-width="1.2"/><path d="M-2-4h4v4h-4zM-2 3h4v4h-4z" fill="#e5f7e5"/><path d="M-5 4h1m8 0h1" stroke="#e49b77" stroke-width="2" stroke-linecap="round"/>',
+  biolab: '<path d="M-8 7V-3.5a3.5 3.5 0 0 1 3.5-3.5h9A3.5 3.5 0 0 1 8-3.5V7z" fill="#ff8a2a" stroke="#b84a06" stroke-width="1"/><path d="M-8-1.5h16" stroke="#fff" stroke-width="1.6"/><circle cx="-3.4" cy="2.6" r="1.7" fill="none" stroke="#fff" stroke-width="1.1"/><circle cx="0" cy="-.6" r="1.7" fill="none" stroke="#fff" stroke-width="1.1"/><circle cx="3.4" cy="2.6" r="1.7" fill="none" stroke="#fff" stroke-width="1.1"/><circle cx="0" cy="5.4" r="1.4" fill="none" stroke="#fff" stroke-width="1"/>',
   cabin: '<path d="M-6 1l6-5 6 5v6h-12z" fill="#c8945a" stroke="#5a3418" stroke-width="1"/><path d="M-7 1.5l7-6 7 6" fill="none" stroke="#7a2a20" stroke-width="1.6" stroke-linecap="round"/><path d="M-1.5 7v-3.5h3v3.5" fill="#3a2414"/><circle cx="4.5" cy="-4" r="2.6" fill="#8ad06a" stroke="#2a6a2a" stroke-width=".8"/><circle cx="3.6" cy="-4.4" r=".6" fill="#fff"/><circle cx="5.4" cy="-4.4" r=".6" fill="#fff"/>',
   berries: '<circle cx="-2.5" cy="1" r="3" fill="#e0304a"/><circle cx="2.5" cy="1.5" r="3" fill="#c8203a"/><circle cx="0" cy="-2.5" r="3" fill="#f04a64"/><path d="M0 -5l2-3" stroke="#2a8a2a" stroke-width="1.4"/><ellipse cx="3" cy="-7" rx="3" ry="1.5" fill="#4ac04a"/><circle cx="-3.4" cy="0" r=".8" fill="#fff" opacity=".8"/>',
   tower: '<path d="M-4 8l2-12h4l2 12z" fill="#b8875a" stroke="#5a3418" stroke-width="1"/><path d="M-6 -4h12l-6-5z" fill="#d8503a" stroke="#7a2a20" stroke-width="1"/><path d="M-3 2h6M-3.5 5h7" stroke="#5a3418" stroke-width=".8"/>',
@@ -6312,18 +6371,7 @@ function drawWork(pane) {
     if (r.job === "cook") { const bs = el("select"); bs.setAttribute("aria-label", "Bill for " + Work.name(r));
       for (const [id, B] of Object.entries(WK.bills)) { const o = el("option", null, B.name); o.value = id; if ((r.bill || "meat") === id) o.selected = true; bs.append(o); }
       bs.onchange = () => { r.bill = bs.value; Work.refreshWorld(); drawPhone(); }; sels.append(bs); }
-    for (const id of ["shotgun", "rifle"]) {
-      const armed = Expedition.weapon(r.uid), equipped = armed === id;
-      if (!equipped && Work.stock(id) < 1) continue;
-      sels.append(btn("", (equipped ? "Store " : "Issue ") + RES[id].name.toLowerCase(), "", () => {
-        if (!Work.settlers().includes(r) || (!equipped && Work.stock(id) < 1)) return;
-        if (armed) Work.add(armed, 1);
-        if (!equipped) Work.add(id, -1);
-        r.gun = !equipped && id === "shotgun";
-        r.rifle = !equipped && id === "rifle";
-        drawPhone();
-      }));
-    }
+    sels.append(weaponSlot(r.uid));
     if ((r.boostUntil || 0) >= Clock.day()) { const bz = el("span", "iboost"); bz.title = "Fired up"; bz.innerHTML = ICON_SVG.boost; info.querySelector("b").append(bz); }
     row.append(im, info, sels); g.append(row);
   }
@@ -6474,6 +6522,7 @@ function drawOral(scr) {
   const p = people.find(q => q.uid === Oral.active), d = p.data, F = d.features, st = Settlement.status(p), me = p.uid === Game.state.player;
   left.append(el("div", "oname", d.name || "No name"));
   const pic = el("div", "opic"), im = el("img"); im.src = characterPortrait(p.uid); im.alt = d.name || ""; pic.append(im); left.append(pic);
+  { const wb = el("div", "obox owep"); wb.append(el("div", "odark", "Weapon"), weaponSlot(p.uid)); left.append(wb); }   /* their weapon slot */
   const box = el("div", "obox"); box.append(el("div", "odark", (me ? "That's you, " : "Contacting ") + (d.name || "them")), el("div", "ocan", "You can"));
   const find = el("button", "ofind"); find.type = "button"; find.innerHTML = ICON_SVG.pin + "<span>Find</span>"; find.onclick = () => findResident(p); box.append(find);
   for (const [k, v] of [["Where", st.place], ["Doing", st.act]]) { const r = el("div", "ostat col"); r.append(el("span", null, k), el("b", null, v)); box.append(r); }

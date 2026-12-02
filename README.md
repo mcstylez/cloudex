@@ -299,4 +299,10 @@ On the phone: add materials, food and gold; new settlers; shotguns for everyone;
 ### The forest and hunting
 Outside the palisade the forest goes on all round the settlement to an invisible border (`wild` in `tools/make_game.py`: border, meadows, trees). Deer and cattle graze in herds in the meadows. Walk up quietly (running or getting too close scares them; deer are jumpier), then press **SHOOT** or tap an animal to pick it, and the shotgun aims and fires. Wounded animals run slower. Walk up to the carcass and **BUTCHER** it for raw meat (deer 4-6, cattle 8-12). A herd that's been hunted is back the next morning. The far trees are drawn in chunks the camera can skip, so the big forest stays quick.
 
+### Weapon slots
+You and every settler have a weapon slot (Oral: under their picture; Work app: on each settler's row). It shows the shotgun or tactical rifle they carry, or a dashed outline when it's empty. The little box button takes the weapon out and puts it in settlement storage; tap the slot to pick a weapon from storage (with how many are there) and equip it. Your own slot decides what you fight with at home: empty it and you can't shoot (no SHOOT, no shells shown); put the rifle in it and you fire the rifle. Nobody can swap while they're away on an expedition. Code: `Arms` and `weaponSlot` in the web build (`Game.state.armed` for you, `r.gun` / `r.rifle` for settlers).
+
+### Valley Biolab: DORFic style
+The biolab is built in a DORFic style: glossy orange walls with a white skirting and a glowing white light cove, clusters of glowing ring lights, big round light windows with louvres, white resin floors with an orange inlay down the main corridor, white consoles, benches and crates with orange edges, orange-glass specimen columns, floating white stairs on orange stringers, white doors with portholes, rounded white wayfinding plates with orange lettering (warnings are orange plates). The infested rooms keep their flesh. Models: the `lab_*` functions in `tools/blender/build_models.py`.
+
 See `docs/HANDOFF.md` for a guide to the whole project.

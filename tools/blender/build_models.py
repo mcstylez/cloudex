@@ -1981,17 +1981,41 @@ def merchant_pickup():
     return M
 
 
+# ---- Valley Biolab, DORFic style: glossy orange walls and glass, white resin floors and furniture with
+# orange edges, glowing white ring lights in clusters, light coves along the ceiling line, big round light windows.
+DORF_OR, DORF_OR2, DORF_OR3, DORF_W, DORF_W2 = "#f06a10", "#ff8a2a", "#c84e08", "#f6f4f1", "#e4e0dc"
+
+
+def vring(M, c, r, rad, col, n=28, glow=True, m=6):
+    """A torus standing up in the x-z plane (on a wall facing +y): n segments round, m round the tube."""
+    bm = bmesh.new()
+    rows = []
+    for k in range(n):
+        a = math.tau * k / n
+        ca, sa = math.cos(a), math.sin(a)
+        row = []
+        for j in range(m):
+            b = math.tau * j / m
+            rr = r + rad * math.cos(b)
+            row.append(bm.verts.new((c[0] + ca * rr, c[1] + rad * math.sin(b), c[2] + sa * rr)))
+        rows.append(row)
+    for k in range(n):
+        for j in range(m):
+            k2, j2 = (k + 1) % n, (j + 1) % m
+            bm.faces.new((rows[k][j], rows[k2][j], rows[k2][j2], rows[k][j2]))
+    M.add_bm(bm, col, glow)
+
+
 def lab_tile(variant):
     M = Model()
-    glaze = ["#9daeb0", "#bbc8c7", "#879d9f", "#6a939b"][variant]
-    rbox(M, (0, 0, -.046), (.997, .997, .089), "#35464c", b=.012, segs=1)
-    for x in (-.245, .245):
-        for y in (-.245, .245):
-            tint = _shade(glaze, 1 - (.04 if x == y else 0))
-            rbox(M, (x, y, -.019), (.48, .48, .045), tint, b=.009, segs=1)
+    # poured white resin with faint joints; variant 3 lines the main corridor with an orange inlay
+    glaze = ["#f2f0ec", "#ebe8e3", "#f6f4f0", "#efece8"][variant]
+    rbox(M, (0, 0, -.046), (.997, .997, .089), "#d6d1cb", b=.012, segs=1)
+    rbox(M, (0, 0, -.012), (.985, .985, .045), glaze, b=.01, segs=1)
+    if variant == 3:
+        rbox(M, (0, 0, .006), (.12, .995, .02), DORF_OR, b=.006, segs=1)
     if variant == 2:
-        tube(M, [(-.42, -.35, .009), (-.25, -.14, .009), (-.31, .05, .009),
-                 (-.19, .23, .009), (.13, .4, .009)], .012, "#46595c", res=1, segs=4)
+        rbox(M, (0, 0, .004), (.36, .36, .012), "#ffe2c8", b=.18, segs=3)
     return M
 
 
@@ -2024,11 +2048,25 @@ def lab_flesh(variant):
 
 def lab_wall():
     M = Model()
-    rbox(M, (0, 0, .82), (1.0, .16, 1.65), "#30424d", b=.02)
-    rbox(M, (0, .009, .89), (.952, .16, 1.22), "#b2c3c4", b=.016)
-    rbox(M, (0, .018, .47), (.958, .168, .19), "#4e8a91", b=.014)
-    for z, c in ((.14, "#617481"), (1.59, "#c4d0cf")):
-        rbox(M, (0, 0, z), (1, .21, .1), c, b=.018)
+    # a glossy orange panel with a rounded white skirting and a white ceiling cove with a light strip in it
+    rbox(M, (0, 0, .82), (1.0, .16, 1.65), DORF_OR3, b=.02)
+    rbox(M, (0, .012, .86), (.985, .16, 1.32), DORF_OR, b=.05, segs=3)
+    rbox(M, (0, .03, .9), (.985, .13, .5), DORF_OR2, b=.05, segs=3)
+    rbox(M, (0, .02, .1), (1.0, .2, .2), DORF_W, b=.06, segs=3)
+    rbox(M, (0, .02, 1.58), (1.0, .26, .16), DORF_W, b=.06, segs=3)
+    rbox(M, (0, .155, 1.5), (1.0, .03, .035), "#fff8ec", b=.012, glow=True)
+    return M
+
+
+def lab_window():
+    M = Model()
+    # a big round window: warm light through the orange glass, with louvres across it
+    vring(M, (0, .12, .86), .42, .028, DORF_W, n=32, glow=False)
+    cyl(M, (0, .1, .86), (0, .115, .86), .41, "#ffd8a8", segs=32, glow=True)
+    cyl(M, (0, .116, .86), (0, .12, .86), .3, "#fff4e2", segs=28, glow=True)
+    for z in (.62, .74, .86, .98, 1.1):
+        w = 2 * math.sqrt(max(0, .41 ** 2 - (z - .86) ** 2))
+        rbox(M, (0, .13, z), (w, .012, .02), "#ffb066", b=.005)
     return M
 
 
@@ -2046,84 +2084,91 @@ def lab_wall_clot():
 
 def lab_beacon(emergency):
     M = Model()
-    rbox(M, (0, .1, 1.39), (.67, .14, .163), "#344852", b=.025)
-    rbox(M, (0, .178, 1.39), (.52, .047, .084), "#ef9069" if emergency else "#b6ebe1",
-         b=.025, glow=True)
+    # glowing white rings set in a diamond, the DORFic wall light; the emergency one burns red-orange
+    col = "#ff5a3a" if emergency else "#fffaf0"
+    for x, z, r in ((0, 1.18, .13), (-.2, .9, .13), (.2, .9, .13), (0, .62, .13)) if not emergency else ((0, .9, .17),):
+        vring(M, (x, .12, z), r, .017, col)
+        vring(M, (x, .11, z), r + .02, .012, "#ffc890", glow=False)
     return M
 
 
 def lab_console():
     M = Model()
-    rbox(M, (0, 0, .38), (.82, .68, .76), "#63777d", b=.06)
-    rbox(M, (0, .12, .8), (.9, .55, .15), "#9ca9a8", b=.035)
-    rbox(M, (0, -.18, 1.01), (.76, .12, .48), "#283943", b=.05, rot=(12, 0, 0))
-    rbox(M, (0, -.113, 1.02), (.61, .028, .32), "#347c86", b=.008, rot=(12, 0, 0), glow=True)
-    for i in range(5):
-        rbox(M, (-.22 + i * .11, -.09, 1 + (i % 3) * .033), (.034, .015, .04), "#b2ebe2", b=.003, glow=True)
+    # a white console bent from one sheet with an orange edge (like the lounge chairs), a white-glowing screen
+    rbox(M, (0, .04, .4), (.84, .6, .8), DORF_W, b=.09, segs=3)
+    rbox(M, (0, .04, .4), (.86, .56, .72), DORF_OR, b=.05)
+    rbox(M, (0, .12, .82), (.92, .58, .1), DORF_W, b=.045, segs=3)
+    rbox(M, (0, -.2, 1.04), (.8, .1, .48), DORF_W2, b=.05, segs=3, rot=(12, 0, 0))
+    rbox(M, (0, -.145, 1.05), (.66, .03, .34), "#fff3e4", b=.012, rot=(12, 0, 0), glow=True)
     for i in range(3):
-        rbox(M, (-.25 + i * .12, .2, .882), (.076, .076, .026), "#f4c67b", b=.011, glow=True)
+        vring(M, (-.18 + i * .18, .22, .79), .045, .008, "#ff9a3a", n=12)
     return M
 
 
 def lab_bench():
     M = Model()
-    rbox(M, (0, 0, .73), (.92, .84, .16), "#395766", b=.035)
-    for x in (-.35, .35):
-        rbox(M, (x, 0, .36), (.09, .67, .71), "#74898e", b=.018)
-    rbox(M, (0, 0, .31), (.76, .69, .074), "#728988", b=.012)
+    # the lounge-chair shape: a white slab top on a bent white leg with an orange inner edge
+    rbox(M, (0, 0, .74), (.94, .84, .12), DORF_W, b=.05, segs=3)
+    rbox(M, (0, 0, .67), (.9, .8, .04), DORF_OR, b=.015)
+    for x in (-.38, .38):
+        rbox(M, (x, 0, .36), (.12, .72, .68), DORF_W, b=.05, segs=3)
+        rbox(M, (x * .87, 0, .36), (.03, .7, .64), DORF_OR, b=.01)
     for i, x in enumerate((-.26, -.07, .2)):
-        cyl(M, (x, -.16, .8), (x, -.16, .98 + .11 * i), .056, ["#39c9b1", "#cf815d", "#69a6a6"][i], segs=10)
-        cyl(M, (x, -.16, .99 + .11 * i), (x, -.16, 1.032 + .11 * i), .046, "#c6d6c8", segs=10)
-    rbox(M, (.16, .21, .848), (.44, .24, .075), "#ccd4bd", b=.018)
+        cyl(M, (x, -.16, .8), (x, -.16, .98 + .11 * i), .056, ["#ffb066", "#f06a10", "#ffe0c0"][i], segs=12)
+        cyl(M, (x, -.16, .99 + .11 * i), (x, -.16, 1.032 + .11 * i), .046, DORF_W, segs=12)
+    rbox(M, (.16, .21, .83), (.42, .24, .06), "#fff6ea", b=.02)
     return M
 
 
 def lab_tank():
     M = Model()
-    for z in (.08, .29, 1.28, 1.53):
-        cyl(M, (0, 0, z), (0, 0, z + .13), .411, "#455a61", segs=20)
-    cyl(M, (0, 0, .39), (0, 0, 1.33), .357, "#315f62", segs=20)
-    for j in range(8):
-        a = j * math.tau / 8
-        x, y = math.cos(a) * .36, math.sin(a) * .36
-        cyl(M, (x, y, .31), (x, y, 1.44), .025, "#8da4a6", segs=7)
-    for z in (.45, 1.26):
-        ring(M, (0, 0, z), .366, .018, "#63bbae", n=20)
-    rbox(M, (0, .375, .249), (.35, .14, .22), "#b5ccb7", b=.025)
-    rbox(M, (0, .454, .252), (.18, .023, .05), "#f0a966", b=.008, glow=True)
+    # a specimen column: orange glass between glossy white collars, ringed with light
+    for z in (.04, 1.42):
+        cyl(M, (0, 0, z), (0, 0, z + .2), .43, DORF_W, segs=28, bev=.06)
+    cyl(M, (0, 0, .24), (0, 0, 1.42), .37, "#ff8a2a", segs=28)
+    cyl(M, (0, 0, .3), (0, 0, 1.36), .3, "#ffb066", segs=24)
+    ell(M, (0, 0, .82), (.14, .14, .2), "#c84a5a", segs=12, rings=8)
+    for z in (.3, 1.36):
+        ring(M, (0, 0, z), .38, .016, "#fff6e8", n=28)
+    rbox(M, (0, .41, .14), (.28, .08, .1), "#fff2e0", b=.02, glow=True)
     return M
 
 
 def lab_crate():
     M = Model()
-    rbox(M, (0, 0, .23), (.83, .69, .46), "#54666b", b=.055)
-    rbox(M, (0, 0, .455), (.88, .74, .11), "#8b9992", b=.042)
+    rbox(M, (0, 0, .23), (.83, .69, .46), DORF_W, b=.07, segs=3)
+    rbox(M, (0, 0, .45), (.86, .72, .06), DORF_OR, b=.025)
     for x in (-.26, .26):
-        rbox(M, (x, .01, .28), (.075, .735, .5), "#c6ad68", b=.022)
-    rbox(M, (0, .355, .29), (.27, .055, .116), "#283b42", b=.022)
+        rbox(M, (x, .01, .25), (.06, .71, .38), DORF_W2, b=.02)
+    rbox(M, (0, .35, .25), (.26, .03, .1), DORF_OR2, b=.02)
     return M
 
 
 def lab_stairs():
     M = Model()
+    # floating white treads on orange stringers, thin white rails with glass between
     for i in range(7):
         y, z = -.8 + i * .25, .04 + i * .12
-        rbox(M, (0, y, z / 2), (1.55, .263, z), "#586c74", b=.018)
-        rbox(M, (0, y - .104, z), (1.49, .047, .037), "#e7c574", b=.009)
-    for x in (-.78, .78):
+        rbox(M, (0, y, z), (1.5, .26, .06), DORF_W, b=.02, segs=2)
+        rbox(M, (0, y - .118, z - .01), (1.46, .02, .04), DORF_OR, b=.006)
+    for x in (-.76, .76):
+        rbox(M, (x, -.05, .4), (.06, 1.7, .08), DORF_OR, b=.02, rot=(25.6, 0, 0))
         for y, z in ((-.8, .04), (-.05, .4), (.7, .76)):
-            cyl(M, (x, y, z), (x, y, z + .7), .027, "#99aeb3", segs=8)
-        tube(M, [(x, -.83, .74), (x, .73, 1.48)], .039, "#c3d0d2", res=1, segs=8)
+            cyl(M, (x, y, z), (x, y, z + .7), .014, DORF_W, segs=8)
+        tube(M, [(x, -.83, .74), (x, .73, 1.48)], .022, DORF_W, res=1, segs=8)
+        rbox(M, (x, -.05, .78), (.012, 1.6, .42), "#ffe4c8", b=.004, rot=(25.6, 0, 0))
     return M
 
 
 def lab_door():
     M = Model()
-    rbox(M, (0, 0, .88), (2.99, .24, 1.76), "#3c4951", b=.035)
+    # sliding white doors with an orange frame and round portholes
+    rbox(M, (0, 0, .88), (2.99, .24, 1.76), DORF_OR, b=.05, segs=3)
     for x in (-.72, .72):
-        rbox(M, (x, .116, .93), (1.34, .09, 1.49), "#819098", b=.034)
-        rbox(M, (x, .173, .92), (1.14, .035, .095), "#c9ab5c", b=.012)
-    rbox(M, (0, .179, 1.56), (.38, .043, .09), "#e45a6d", b=.015, glow=True)
+        rbox(M, (x, .116, .9), (1.36, .09, 1.5), DORF_W, b=.06, segs=3)
+        vring(M, (x, .17, 1.12), .2, .02, DORF_OR2, n=20, glow=False)
+        cyl(M, (x, .16, 1.12), (x, .166, 1.12), .19, "#ffd9b0", segs=20)
+    rbox(M, (0, .179, 1.62), (.38, .043, .09), "#ff4a3a", b=.015, glow=True)
     return M
 
 
@@ -2182,7 +2227,7 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "lab_wall": lab_wall, "lab_wall_clot": lab_wall_clot, "lab_console": lab_console,
          "lab_bench": lab_bench, "lab_tank": lab_tank, "lab_crate": lab_crate, "lab_stairs": lab_stairs,
          "lab_door": lab_door, "lab_heart": lab_heart, "lab_rifle": lab_rifle,
-         "lab_light": lambda: lab_beacon(False), "lab_alarm": lambda: lab_beacon(True)}
+         "lab_light": lambda: lab_beacon(False), "lab_alarm": lambda: lab_beacon(True), "lab_window": lab_window}
 
 if __name__ == "__main__":
     import sys

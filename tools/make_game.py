@@ -976,7 +976,7 @@ EXPEDITIONS = {
              infected=sum(len(floor["enemies"]) for floor in BIOLAB["floors"]),
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in BIOLAB["loot"]},
              scene="valley_biolab", once=True,
-             about="Lead a squad through two floors of an abandoned lab. The tumor heart seals the upper armory. Recover 64 gold, 100 cloth and the tactical rifle."),
+             about="A gleaming DORFic lab of glossy orange glass and white resin, gone quiet. Lead a squad through its two floors. The tumor heart seals the upper armory. Recover 64 gold, 100 cloth and the tactical rifle."),
     ],
     # the infected cabin, walked in person: 32 x 30 tiles, entered (and left) from the trail at the bottom
     "cabin_woods": {"w": 32, "d": 30, "entry": [16, 27.5], "cabin": [13, 7], "chest": [16, 8.6], "fence": [8, 3, 24, 17], "fence_gaps": [15, 16, 9, 21],
