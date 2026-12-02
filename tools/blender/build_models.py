@@ -1981,6 +1981,193 @@ def merchant_pickup():
     return M
 
 
+def lab_tile(variant):
+    M = Model()
+    glaze = ["#9daeb0", "#bbc8c7", "#879d9f", "#6a939b"][variant]
+    rbox(M, (0, 0, -.046), (.997, .997, .089), "#35464c", b=.012, segs=1)
+    for x in (-.245, .245):
+        for y in (-.245, .245):
+            tint = _shade(glaze, 1 - (.04 if x == y else 0))
+            rbox(M, (x, y, -.019), (.48, .48, .045), tint, b=.009, segs=1)
+    if variant == 2:
+        tube(M, [(-.42, -.35, .009), (-.25, -.14, .009), (-.31, .05, .009),
+                 (-.19, .23, .009), (.13, .4, .009)], .012, "#46595c", res=1, segs=4)
+    return M
+
+
+def lab_flesh(variant):
+    M = Model(subtle=.025)
+    rng = random.Random(40 + variant)
+    bm = bmesh.new()
+    n = 11
+    verts = []
+    for j in range(n):
+        row = []
+        for i in range(n):
+            x, y = i / (n - 1) - .5, j / (n - 1) - .5
+            fade = max(0, 1 - (max(abs(x), abs(y)) * 2) ** 4)
+            z = .018 + fade * (.035 + .09 * vnoise(x * 9 + variant, y * 9))
+            row.append(bm.verts.new((x, y, z)))
+        verts.append(row)
+    for j in range(n - 1):
+        for i in range(n - 1):
+            bm.faces.new((verts[j][i], verts[j][i + 1], verts[j + 1][i + 1], verts[j + 1][i]))
+    colors = ["#683043", "#87374d", "#a14359", "#b95768", "#923748"]
+    M.add_bm(bm, colors[0], colorfn=lambda p, _: colors[min(4, int(vnoise(p.x * 8 + variant, p.y * 8) * 5))])
+    for i in range(3):
+        x = -.34 + i * .29 + rng.uniform(-.08, .08)
+        path = [(x - .12, -.48, .029), (x + .08, -.22, .067), (x, .05, .105),
+                (x + .15, .25, .092), (x + .06, .46, .026)]
+        tube(M, path, rng.uniform(.024, .042), rng.choice(("#5a2338", "#bb5b6c", "#712740")), r_end=.011, res=2, segs=6)
+    return M
+
+
+def lab_wall():
+    M = Model()
+    rbox(M, (0, 0, .82), (1.0, .16, 1.65), "#30424d", b=.02)
+    rbox(M, (0, .009, .89), (.952, .16, 1.22), "#b2c3c4", b=.016)
+    rbox(M, (0, .018, .47), (.958, .168, .19), "#4e8a91", b=.014)
+    for z, c in ((.14, "#617481"), (1.59, "#c4d0cf")):
+        rbox(M, (0, 0, z), (1, .21, .1), c, b=.018)
+    return M
+
+
+def lab_wall_clot():
+    M = Model()
+    rng = random.Random(120)
+    for i in range(6):
+        x, z = rng.uniform(-.4, .4), rng.uniform(.08, .74)
+        ell(M, (x, .093, z), (rng.uniform(.13, .24), .12, rng.uniform(.1, .24)),
+            rng.choice(("#7f3949", "#a34b60", "#612b41")), segs=10, rings=7)
+    tube(M, [(-.48, .1, .1), (-.28, .12, .39), (.02, .19, .36), (.25, .1, .67), (.49, .09, .54)],
+         .049, "#9e4d65", r_end=.012, segs=7)
+    return M
+
+
+def lab_beacon(emergency):
+    M = Model()
+    rbox(M, (0, .1, 1.39), (.67, .14, .163), "#344852", b=.025)
+    rbox(M, (0, .178, 1.39), (.52, .047, .084), "#ef9069" if emergency else "#b6ebe1",
+         b=.025, glow=True)
+    return M
+
+
+def lab_console():
+    M = Model()
+    rbox(M, (0, 0, .38), (.82, .68, .76), "#63777d", b=.06)
+    rbox(M, (0, .12, .8), (.9, .55, .15), "#9ca9a8", b=.035)
+    rbox(M, (0, -.18, 1.01), (.76, .12, .48), "#283943", b=.05, rot=(12, 0, 0))
+    rbox(M, (0, -.113, 1.02), (.61, .028, .32), "#347c86", b=.008, rot=(12, 0, 0), glow=True)
+    for i in range(5):
+        rbox(M, (-.22 + i * .11, -.09, 1 + (i % 3) * .033), (.034, .015, .04), "#b2ebe2", b=.003, glow=True)
+    for i in range(3):
+        rbox(M, (-.25 + i * .12, .2, .882), (.076, .076, .026), "#f4c67b", b=.011, glow=True)
+    return M
+
+
+def lab_bench():
+    M = Model()
+    rbox(M, (0, 0, .73), (.92, .84, .16), "#395766", b=.035)
+    for x in (-.35, .35):
+        rbox(M, (x, 0, .36), (.09, .67, .71), "#74898e", b=.018)
+    rbox(M, (0, 0, .31), (.76, .69, .074), "#728988", b=.012)
+    for i, x in enumerate((-.26, -.07, .2)):
+        cyl(M, (x, -.16, .8), (x, -.16, .98 + .11 * i), .056, ["#39c9b1", "#cf815d", "#69a6a6"][i], segs=10)
+        cyl(M, (x, -.16, .99 + .11 * i), (x, -.16, 1.032 + .11 * i), .046, "#c6d6c8", segs=10)
+    rbox(M, (.16, .21, .848), (.44, .24, .075), "#ccd4bd", b=.018)
+    return M
+
+
+def lab_tank():
+    M = Model()
+    for z in (.08, .29, 1.28, 1.53):
+        cyl(M, (0, 0, z), (0, 0, z + .13), .411, "#455a61", segs=20)
+    cyl(M, (0, 0, .39), (0, 0, 1.33), .357, "#315f62", segs=20)
+    for j in range(8):
+        a = j * math.tau / 8
+        x, y = math.cos(a) * .36, math.sin(a) * .36
+        cyl(M, (x, y, .31), (x, y, 1.44), .025, "#8da4a6", segs=7)
+    for z in (.45, 1.26):
+        ring(M, (0, 0, z), .366, .018, "#63bbae", n=20)
+    rbox(M, (0, .375, .249), (.35, .14, .22), "#b5ccb7", b=.025)
+    rbox(M, (0, .454, .252), (.18, .023, .05), "#f0a966", b=.008, glow=True)
+    return M
+
+
+def lab_crate():
+    M = Model()
+    rbox(M, (0, 0, .23), (.83, .69, .46), "#54666b", b=.055)
+    rbox(M, (0, 0, .455), (.88, .74, .11), "#8b9992", b=.042)
+    for x in (-.26, .26):
+        rbox(M, (x, .01, .28), (.075, .735, .5), "#c6ad68", b=.022)
+    rbox(M, (0, .355, .29), (.27, .055, .116), "#283b42", b=.022)
+    return M
+
+
+def lab_stairs():
+    M = Model()
+    for i in range(7):
+        y, z = -.8 + i * .25, .04 + i * .12
+        rbox(M, (0, y, z / 2), (1.55, .263, z), "#586c74", b=.018)
+        rbox(M, (0, y - .104, z), (1.49, .047, .037), "#e7c574", b=.009)
+    for x in (-.78, .78):
+        for y, z in ((-.8, .04), (-.05, .4), (.7, .76)):
+            cyl(M, (x, y, z), (x, y, z + .7), .027, "#99aeb3", segs=8)
+        tube(M, [(x, -.83, .74), (x, .73, 1.48)], .039, "#c3d0d2", res=1, segs=8)
+    return M
+
+
+def lab_door():
+    M = Model()
+    rbox(M, (0, 0, .88), (2.99, .24, 1.76), "#3c4951", b=.035)
+    for x in (-.72, .72):
+        rbox(M, (x, .116, .93), (1.34, .09, 1.49), "#819098", b=.034)
+        rbox(M, (x, .173, .92), (1.14, .035, .095), "#c9ab5c", b=.012)
+    rbox(M, (0, .179, 1.56), (.38, .043, .09), "#e45a6d", b=.015, glow=True)
+    return M
+
+
+def lab_heart():
+    M = Model()
+    rng = random.Random(501)
+    for j in range(9):
+        a = j * math.tau / 9
+        x, y = math.cos(a), math.sin(a)
+        tube(M, [(x * 1.82, y * 1.65, .04), (x * 1.15, y * .95, .15),
+                 (x * .8, y * .62, .55), (x * .37, y * .42, 1.35)],
+             .079, rng.choice(("#7b2e44", "#a84658", "#792a48")), r_end=.16, res=3, segs=10)
+    ell(M, (0, 0, 1.04), (.81, .65, .99), "#8f2c47", segs=26, rings=20)
+    for x, y, z, a in [(-.43, .07, 1.48, .58), (.4, .11, 1.52, .57), (.03, .46, 1.04, .49),
+                       (-.28, -.37, .84, .48), (.37, -.33, .82, .44)]:
+        ell(M, (x, y, z), (a, a * .74, a * 1.19), rng.choice(("#9e3750", "#b94660", "#7e2946")), segs=22, rings=14)
+    for i in range(15):
+        a = rng.random() * math.tau
+        x, y = math.sin(a) * .65, math.cos(a) * .58
+        z, s = rng.uniform(.54, 1.7), rng.uniform(.13, .29)
+        ell(M, (x, y, z), (s, s, s * 1.19), rng.choice(("#b94362", "#aa3854", "#702b4c")), segs=12, rings=8)
+    for x in (-.42, -.05, .46):
+        tube(M, [(x * .45, .15, 1.22), (x, .42, 1.77), (x * 1.1, .53, 2.11),
+                 (x * 1.6, .54, 2.31)], .1, "#d46c78", r_end=.062, segs=9)
+    tube(M, [(-.5, .52, 1.39), (-.14, .69, 1.16), (.18, .58, .82), (.46, .43, .62)],
+         .057, "#e08089", r_end=.022, segs=8)
+    return M
+
+
+def lab_rifle():
+    M = Model()
+    # Stylized expedition loot. Its long axis matches the existing hand rig.
+    rbox(M, (0, 0, .12), (.13, .2, .53), "#384953", b=.024)
+    rbox(M, (0, 0, -.33), (.12, .145, .4), "#60716c", b=.02)
+    cyl(M, (0, 0, -.51), (0, 0, -.94), .033, "#2d353c", segs=12)
+    rbox(M, (0, 0, -.928), (.086, .088, .11), "#484c55", b=.017)
+    rbox(M, (0, 0, .48), (.1, .17, .26), "#505f5f", b=.018)
+    rbox(M, (0, .016, .62), (.112, .21, .081), "#222e33", b=.017)
+    rbox(M, (0, .147, .11), (.11, .18, .19), "#323c41", b=.024, rot=(15, 0, 0))
+    rbox(M, (0, -.151, .018), (.14, .14, .15), "#242f36", b=.03)
+    rbox(M, (0, -.192, -.052), (.08, .055, .035), "#61b1b9", b=.012, glow=True)
+    return M
+
+
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "rug": rug,
@@ -1989,7 +2176,13 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "rock0": lambda: rock(0), "rock1": lambda: rock(1), "rock2": lambda: rock(2), "fence_post": fence_post,
          "cabin_ruin": cabin_ruin, "fence_broken0": lambda: fence_broken(0), "fence_broken1": lambda: fence_broken(1), "chest": chest, "gold_pile": gold_pile,
          "deer_body": deer_body, "deer_head": deer_head, "deer_leg": deer_leg, "cow_body": cow_body, "cow_head": cow_head, "cow_leg": cow_leg,
-         "merchant_pickup": merchant_pickup}
+         "merchant_pickup": merchant_pickup,
+         **{"lab_tile" + str(i): lambda i=i: lab_tile(i) for i in range(4)},
+         **{"lab_flesh" + str(i): lambda i=i: lab_flesh(i) for i in range(3)},
+         "lab_wall": lab_wall, "lab_wall_clot": lab_wall_clot, "lab_console": lab_console,
+         "lab_bench": lab_bench, "lab_tank": lab_tank, "lab_crate": lab_crate, "lab_stairs": lab_stairs,
+         "lab_door": lab_door, "lab_heart": lab_heart, "lab_rifle": lab_rifle,
+         "lab_light": lambda: lab_beacon(False), "lab_alarm": lambda: lab_beacon(True)}
 
 if __name__ == "__main__":
     import sys

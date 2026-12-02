@@ -13,6 +13,7 @@ are given in the object's own footprint space: x across [0, w], z across
 Every part has "col" ("#rrggbb"); "e":1 makes it glow (unshaded).
 """
 import json, math, pathlib, random
+from valley_biolab import BIOLAB
 
 root = pathlib.Path(__file__).resolve().parent.parent
 R = random.Random(7)
@@ -588,6 +589,7 @@ RESOURCES = {
     "cooked_meat": {"name": "Cooked meat", "tab": "food", "nutrition": 12, "meal": True, "parts": res_parts("cooked_meat")},
     "gold":        {"name": "Gold", "tab": "materials", "nutrition": 0, "parts": [ell([x, .03 + k * .045, z], [.13, .025, .13], ["#f2b828", "#ffd24a"][k % 2]) for (x, z, n) in ((-.12, 0, 4), (.13, .05, 3), (0, -.14, 2)) for k in range(n)]},
     "shotgun":     {"name": "Shotgun", "tab": "items"},
+    "rifle":       {"name": "Tactical rifle", "tab": "items", "sell_gold": 12},
 }
 WORK = {
     "jobs": [
@@ -917,6 +919,8 @@ COMBAT = {
         "sprinter": {"hp": 65, "speed": 3.35, "damage": 9, "attack_every": .85, "scale": .93},
         "tank": {"hp": 260, "speed": .72, "damage": 25, "attack_every": 1.9, "reach": 1.3,
                  "scale": 1.58, "gate_damage": 3, "stagger": .35},
+        "crawler": {"hp": 48, "speed": 1.85, "damage": 8, "attack_every": .9, "scale": .74},
+        "spitter": {"hp": 78, "speed": .8, "damage": 12, "attack_every": 2.8, "scale": 1.02, "spit_range": 4.2},
     },
     "steal": .25,                                             # food the infected eat if they're left at the gate overnight
     # the gate: infected left at it pound it (hp a second each); untended it rots a little every day and falls down at 0.
@@ -968,10 +972,16 @@ EXPEDITIONS = {
              about="A timber lodge in the Deepwood with a smokehouse out the back."),
         _loc(id="mountain_hut", name="Mountain hut", icon="hut", x=15000, y=7600, infected=2, loot={"cloth": [4, 8], "bread": [2, 5], "stone": [10, 25]},
              about="A stone refuge below Kestrel Peak, stocked for climbers who never came."),
+        _loc(id="valley_biolab", name="Valley Biolab", icon="biolab", x=13100, y=10900,
+             infected=sum(len(floor["enemies"]) for floor in BIOLAB["floors"]),
+             loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in BIOLAB["loot"]},
+             scene="valley_biolab", once=True,
+             about="Lead a squad through two floors of an abandoned lab. The tumor heart seals the upper armory. Recover 64 gold, 100 cloth and the tactical rifle."),
     ],
     # the infected cabin, walked in person: 32 x 30 tiles, entered (and left) from the trail at the bottom
     "cabin_woods": {"w": 32, "d": 30, "entry": [16, 27.5], "cabin": [13, 7], "chest": [16, 8.6], "fence": [8, 3, 24, 17], "fence_gaps": [15, 16, 9, 21],
                     "infected_at": [[11, 12], [20, 10], [17, 14], [22, 15], [12, 6]]},
+    "valley_biolab": BIOLAB,
 }
 
 # faith buildings: one per settlement, the kind follows your character (Christian: church, Muslim: mosque,
