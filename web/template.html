@@ -405,12 +405,9 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .gmenu { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 24px)); max-height: calc(100% - 40px); display: flex; flex-direction: column; gap: 8px; padding: 14px; box-sizing: border-box; z-index: 4;
   background: linear-gradient(rgba(255,255,255,.92), rgba(225,245,255,.88)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid #fff; border-radius: 20px; box-shadow: 0 14px 40px rgba(0,50,100,.4); }
 .gmenu[hidden] { display: none !important; }
-#gTradeBtn { right: max(118px, calc(env(safe-area-inset-right, 0px) + 110px)); }
 #gtrade { margin: 0; right: auto; bottom: auto; }
 #gtrade:not([open]) { display: none; }
 #gtrade::backdrop { background: rgba(14, 48, 67, .25); }
-.tradeintro { display: flex; align-items: center; gap: 10px; }
-.tradeintro img { width: 60px; height: 60px; flex: 0 0 auto; border-radius: 12px; background: linear-gradient(#f8fdff, #b7e8fa); border: 1px solid #fff; }
 .tradebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .tradegold { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 800; color: #70480a; }
 .tradegold img { width: 26px; height: 26px; image-rendering: pixelated; }
@@ -625,7 +622,6 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
   <button class="gsit" id="gWork" type="button" hidden>WORK</button>
   <div class="gtalk" id="gmini" hidden></div>
   <button class="gsit" id="gTalkBtn" type="button" hidden>TALK</button>
-  <button class="gsit" id="gTradeBtn" type="button" hidden>TRADE</button>
   <div class="gtalk" id="gconvo" hidden></div>
   <div class="gtalk" id="greport" hidden></div>
   <div class="garrow" id="gArrow" hidden><span class="garrowtip"></span><b>!</b></div>
@@ -2697,7 +2693,6 @@ function areaBlocked(where, ignore) {
     for (let i = 0; i < HS.inner_trees; i++) if (!felled.has(i)) b.add(HS.trees[i][0] + "," + HS.trees[i][1]);
     if (Game.state.work) for (const i of Rocks.alive()) b.add(HS.rocks[i][0] + "," + HS.rocks[i][1]);
     for (const st of ((Game.state.work && Game.state.work.sites) || [])) if (!Work.P(st).field) for (const k of Work.siteTiles(st)) b.add(k);
-    for (const k of Merchant.blocked) b.add(k);
   }
   for (const o of Game.state.placed[where]) { if (o === ignore || HS.objects[o.id].mount || HS.objects[o.id].floor) continue; const [w, h] = objSize(o.id, o.rot); for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) b.add(x + "," + z); }
   return b;
@@ -2741,6 +2736,7 @@ function gameSettings() { const d = HS.autosave_defaults, s = store.get(GSET_KEY
 function snapshot() {
   const s = Game.state, p = Expedition.viewing ? Expedition.homeP : Game.player; if (p) { const st = Game.sit && Game.sit.seat; s.pos = st ? [st.fx / TILE, st.fz / TILE] : [p.x / TILE, p.z / TILE]; s.dir = p.dir; }
   s.where = Expedition.viewing ? "outside" : Game.where; s.playTime = (s.playTime || 0) + (performance.now() - Game.playStart) / 1000; Game.playStart = performance.now();
+  if (Raid.st().active) s.raid.roster = Raid.alive().map(({ kind, hp, x, z }) => ({ kind, hp, x, z }));
   s.savedAt = Date.now(); return JSON.parse(JSON.stringify(s));
 }
 function saveGame(key, quiet) { const ok = store.set(key, snapshot()); if (!quiet || !ok) toast(ok ? (key === GAUTO_KEY ? "Autosaved" : "Saved") : "Couldn't save: storage is full"); return ok; }
@@ -2835,10 +2831,9 @@ function initGameRenderer() {
   $("gBuild").onclick = () => Game.build.on ? closeBuild() : openBuild();
   $("gSit").onclick = () => startSit();
   $("gGate").onclick = () => openGateTalk();
-  $("gTradeBtn").onclick = () => Merchant.open();
   $("phoneHome").onclick = () => phoneHome();
   $("phone").addEventListener("click", e => { if (e.target.id === "phone") closePhone(); });
-  addEventListener("keydown", e => { if (!Game.on || $("gtrade").open || Game.build.ghost) return;
+  addEventListener("keydown", e => { if (!Game.on || Merchant.talking() || Game.build.ghost) return;
     if (e.key.toLowerCase() === "e") startSit(); if (e.key.toLowerCase() === "z") startSleep(); });
   $("gSleep").onclick = () => startSleep();
   $("gWork").onclick = () => Mini.start();
@@ -2853,6 +2848,7 @@ function initGameRenderer() {
 const playerTile = () => [Math.floor(Game.player.x / TILE), Math.floor(Game.player.z / TILE)];
 function walkable(x, z, blocked, where = Game.where) {
   const A = Game.scenes[where], r = .22;
+  if (where === "outside" && Merchant.blocksTruck(x, z, r)) return false;
   if (where === "outside" && (x < r || z < r || x > A.w * TILE - r || z > A.d * TILE - r)) {
     const band = .7 * TILE;
     if (x > -band && z > -band && x < A.w * TILE + band && z < A.d * TILE + band)   // the palisade: only through the open gate
@@ -3093,15 +3089,27 @@ const Economy = {
     return null;
   },
   owned(id) { return Work.stock(id) + (Game.state.storage.house[id] || 0); },
+  wealth() {
+    const { house, settlement } = Game.state.storage;
+    const ids = new Set([...Object.keys(house), ...Object.keys(settlement)]);
+    let value = Economy.owned("gold");
+    for (const id of ids) {
+      const lot = Economy.offer("sell", id);
+      if (lot) value += Math.floor(Economy.owned(id) / lot.units) * lot.gold;
+    }
+    const built = Work.st().sites.filter(site => site.done && !Work.P(site).field);
+    const armed = Settlement.get().residents.filter(r => r.gun).length;
+    return value + built.length * 4 + armed * Economy.offer("sell", "shotgun").gold;
+  },
   offer(mode, id) {
     const def = Economy.definition(id);
     if (!def || id === "gold" || (mode !== "sell" && mode !== "buy")) return null;
     const lot = mode === "buy" ? TRADE.stock.find(row => row[0] === id) : [id, TRADE.sell_lots[id] || 1, 1];
-    return lot && { id, name: def.name, units: lot[1], gold: lot[2] };
+    return lot && { id, name: def.name, units: lot[1], gold: id === "shotgun" && mode === "sell" ? 4 : lot[2] };
   },
   exchange(mode, id) {
     const offer = Economy.offer(mode, id);
-    if (!offer || !Merchant.canTrade() || !$("gtrade").open) return null;
+    if (!offer || !Merchant.talking() || !Merchant.canTrade() || !$("gtrade").open) return null;
     const { units, gold } = offer;
     if (mode === "buy") {
       if (Work.stock("gold") < gold) return null;
@@ -3123,7 +3131,7 @@ const Economy = {
 };
 
 const MERCHANT = {
-  uid: "merchant_voss", name: "Marlow Voss", gender: "male",
+  uid: "merchant_malignant", name: "Marlow Malignant", gender: "male",
   features: {
     head: { id: "head_softsq", color: "#c0825a" },
     hair: { id: "hair_sideswept", color: "#3a2416" },
@@ -3133,63 +3141,40 @@ const MERCHANT = {
     mouth: { id: "mouth_smirk", color: "#1a1412" },
     top: { id: "top_suit", color: "#253752", color2: "#3e6b3a" },
   },
-  greet: "Marlow Voss. If it fits in the truck, I'll buy it. If it doesn't, I'll measure the truck again.",
+  greet: "Marlow Malignant. If it fits in the truck, I'll buy it. If it doesn't, I'll measure the truck again.",
   project: "Cancers, I call them. I want to burn the infected for power and get the streetlights back on. I need gold to build the furnace. Until then, I'm financing the future one spare chair at a time.",
 };
 const Merchant = {
-  blocked: new Set(),
   ensure(s) { return s.merchant ??= { nextDay: s.day + rnd(1, 2), visit: null }; },
   present() { return !!Merchant.npc?.ch.root.parent && Game.state.merchant?.visit?.day === Clock.day(); },
+  talking() { const box = $("gtalk"); return !box.hidden && box.dataset.gate === "merchant"; },
+  closeTalk() { $("gtalk").hidden = true; delete $("gtalk").dataset.gate; endPeek(); },
   clearVisit() {
     $("gtrade").close();
-    $("gTradeBtn").hidden = true;
+    if (Merchant.talking()) Merchant.closeTalk();
     const root = Merchant.npc?.ch.root, truck = Merchant.truck;
     root?.parent?.remove(root);
     truck?.parent?.remove(truck);
-    Merchant.blocked.clear();
-    Game.navOut = null;
   },
   restore() {
     const visit = Merchant.ensure(Game.state).visit;
-    if (visit?.day === Clock.day()) Merchant.setup(visit);
+    if (visit?.day === Clock.day()) Merchant.setup();
   },
   newDay(lines) {
     Merchant.clearVisit();
     const s = Merchant.ensure(Game.state), day = Clock.day();
     s.visit = null;
     if (day < s.nextDay) return;
-    const pad = Merchant.findPad();
-    if (!pad) { s.nextDay = day + 1; return; }
-    s.visit = { day, ...pad };
+    s.visit = { day };
     s.nextDay = day + rnd(1, 2);
-    Merchant.setup(s.visit);
-    lines.push("Marlow Voss has parked near the cabin and is trading today.");
+    Merchant.setup();
+    lines.push(MERCHANT.name + " has parked outside the gate and is trading today.");
   },
-  findPad() {
-    const blocked = areaBlocked("outside"), reserved = new Set(reservedTiles("outside").map(p => p.join(",")));
-    if (Game.where === "outside") reserved.add(playerTile().join(","));
-    const x0 = CAB.x + CAB.w + 1, z0 = CAB.z + CAB.d + 1;
-    const fits = (x, z) => {
-      for (let dx = 0; dx < 5; dx++) for (let dz = 0; dz < 5; dz++) {
-        const key = (x + dx) + "," + (z + dz);
-        if (blocked.has(key) || reserved.has(key) || Work.onField(x + dx, z + dz)) return false;
-      }
-      return true;
-    };
-    // Start beside the cabin. On built-up saves, look outward for free ground.
-    for (let r = 0; r <= 14; r++) for (let dx = -r; dx <= r; dx++) {
-      const x = x0 + dx, dz = r - Math.abs(dx);
-      for (const z of dz ? [z0 + dz, z0 - dz] : [z0]) {
-        if (x >= 0 && z >= 0 && x + 5 <= OUT.w && z + 5 <= OUT.d && fits(x, z)) return { x, z };
-      }
-    }
-    return null;
-  },
-  setup({ x, z }) {
+  setup() {
     const scene = Game.scenes.outside.scene;
     const n = Merchant.npc ??= makeNPC(MERCHANT, 0, 0);
-    n.x = (x + 1.5) * TILE;
-    n.z = (z + 3.5) * TILE;
+    n.x = (GATE.x + 3.18) * TILE;
+    n.z = -1.55 * TILE;
     n.dir = 0;
     scene.add(n.ch.root);
     animateNPC(n, 0, false);
@@ -3197,38 +3182,36 @@ const Merchant = {
       Merchant.truck = meshNode("merchant_pickup", "satin");
       Merchant.truck.add(contactShadow(4.4, 2));
     }
-    Merchant.truck.position.set((x + 2.5) * TILE, 0, (z + 1.5) * TILE);
+    Merchant.truck.position.set((GATE.x + 4) * TILE, 0, -3.8 * TILE);
     scene.add(Merchant.truck);
-    for (let tx = x; tx < x + 5; tx++) for (let tz = z; tz < z + 3; tz++) Merchant.blocked.add(tx + "," + tz);
-    Merchant.blocked.add((x + 1) + "," + (z + 3));
+  },
+  blocksTruck(x, z, radius) {
+    if (z > -2 * TILE || !Merchant.present()) return false;
+    const truck = Merchant.truck.position;
+    return Math.abs(x - truck.x) < 2.2 * TILE + radius && Math.abs(z - truck.z) < TILE + radius;
   },
   canTrade() {
-    if (!Game.on || Game.where !== "outside" || !Merchant.present() || Game.busy || Game.sit ||
-        Game.build.on || Paths.cur || Paths.queue.length) return false;
-    if (["phone", "gmenu", "gtalk", "gconvo", "gmini", "greport"].some(id => !$(id).hidden)) return false;
-    const n = Merchant.npc, p = Game.player;
-    return Math.hypot(n.x - p.x, n.z - p.z) <= 3 * TILE;
+    if (!Game.on || !atGate() || !Merchant.present() || Game.busy || Game.sit || Game.build.on ||
+        Paths.cur || Paths.queue.length) return false;
+    return ["phone", "gmenu", "gconvo", "gmini", "greport"].every(id => $(id).hidden);
   },
   update(dt) {
-    const dialog = $("gtrade"), can = Merchant.canTrade();
-    if (!can && dialog.open) dialog.close();
-    $("gTradeBtn").hidden = !can;
+    if (!Merchant.canTrade() && Merchant.talking()) {
+      $("gtrade").close();
+      Merchant.closeTalk();
+    }
     if (!Merchant.present() || Game.where !== "outside") return;
     const n = Merchant.npc, p = Game.player;
-    const dir = can ? Math.atan2(p.x - n.x, p.z - n.z) : 0;
+    const dir = atGate() ? Math.atan2(p.x - n.x, p.z - n.z) : 0;
     n.dir = angTo(n.dir, dir, 1 - Math.exp(-dt * 6));
     animateNPC(n, dt, false);
   },
   open() {
     const dialog = $("gtrade");
-    if (!Merchant.canTrade() || dialog.open) return;
+    if (!Merchant.talking() || !Merchant.canTrade() || dialog.open) return;
     const head = el("div", "row ghead");
     const title = el("div", "header", MERCHANT.name); title.id = "gTradeTitle";
     head.append(title, btn("", "✕", "Close trading", () => dialog.close()));
-    const intro = el("div", "tradeintro");
-    const portrait = el("img"); portrait.alt = ""; portrait.src = characterPortrait(MERCHANT.uid, MERCHANT);
-    const line = el("div", "tkline", MERCHANT.greet);
-    intro.append(portrait, line);
     const bar = el("div", "tradebar"), tabs = el("div", "pseg");
     const purse = el("span", "tradegold"), coin = el("img"), balance = el("span");
     coin.alt = ""; coin.src = resThumb("gold"); purse.append(coin, balance);
@@ -3248,13 +3231,6 @@ const Merchant = {
     const sell = btn("", "Sell", "Sell items", () => show("sell"));
     const buy = btn("", "Buy", "Buy items", () => show("buy"));
     tabs.append(sell, buy); bar.append(tabs, purse);
-    const footer = el("div", "tkbtns");
-    const project = btn("", "What are you funding?", "", () => {
-      const asking = line.textContent === MERCHANT.greet;
-      line.textContent = asking ? MERCHANT.project : MERCHANT.greet;
-      project.textContent = asking ? "Back to greeting" : "What are you funding?";
-    });
-    footer.append(project);
     const draw = focusId => {
       const selling = mode === "sell", gold = Work.stock("gold");
       const sources = Game.state.storage;
@@ -3285,7 +3261,7 @@ const Merchant = {
       list.scrollTop = scroll;
       if (focusId) (focus || (selling ? sell : buy)).focus({ preventScroll: true });
     };
-    dialog.replaceChildren(head, intro, bar, list, status, footer);
+    dialog.replaceChildren(head, bar, list, status);
     show("sell");
     dialog.showModal();
   },
@@ -3996,22 +3972,21 @@ const JOB_SVG = {
   cook: '<path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z" fill="#b8c0c8" stroke="#4a5a6a" stroke-width="1.2"/><path d="M2 11h20" stroke="#4a5a6a" stroke-width="1.6" stroke-linecap="round"/><path d="M9 8c0-2 2-2 2-4M14 8c0-2 2-2 2-4" stroke="#9aa8b4" stroke-width="1.3" fill="none" stroke-linecap="round"/>',
 };
 function worldTap(e) {
-  if (Game.busy || !$("phone").hidden || !$("gmenu").hidden || !$("greport").hidden || Mini.cur) return;
+  if (Game.busy || Merchant.talking() || !$("phone").hidden || !$("gmenu").hidden || !$("greport").hidden || Mini.cur) return;
   const r = $("gameView").getBoundingClientRect(), list = Game.where === "expedition" ? Expedition.up() : Game.where === "outside" ? Game.npcs.filter(n => n.uid && n.ch.root.visible && !n.convo) : [];
-  if (Game.where === "outside" && Merchant.present()) list.push(Merchant.npc);
   let best = null, bd = 1e9; const v = new THREE.Vector3();
   for (const n of list) { for (const k of ["Chest", "Head"]) { n.ch.rig[k].getWorldPosition(v); v.project(Game.camera); if (v.z > 1) continue;
     const d = Math.hypot((v.x + 1) / 2 * r.width + r.left - e.clientX, (1 - v.y) / 2 * r.height + r.top - e.clientY); if (d < bd) { bd = d; best = n; } } }
   if (Game.where === "outside") for (const a of Wildlife.alive()) { v.set(a.x, .9 * TILE, a.z).project(Game.camera); if (v.z > 1) continue; const d = Math.hypot((v.x + 1) / 2 * r.width + r.left - e.clientX, (1 - v.y) / 2 * r.height + r.top - e.clientY);
     if (d < bd && d < Math.max(50, r.height * .07)) { bd = d; best = a; } }
   if (!best || bd > Math.max(40, r.height * .06)) return;
-  if (best === Merchant.npc) { Merchant.open(); return; }
   if (best.legs) { if (Math.hypot(best.x - Game.player.x, best.z - Game.player.z) > CB.shotgun.range * TILE) toast("Get closer to shoot"); else Gun.hunt = best; return; }
   if (Game.where === "expedition") { Expedition.control(best); return; }
   const P = Game.player; if (Math.hypot(P.x - best.x, P.z - best.z) > 3 * TILE) { toast("Walk up to " + Work.name(Settlement.find(best.uid)) + " first"); return; }
   openNpcMenu(best);
 }
 function openNpcMenu(n) {
+  delete $("gtalk").dataset.gate;
   const r = Settlement.find(n.uid), box = $("gtalk"); if (!r) return; n.hold = Game.t + 12; n.target = null; Social.talkTo = n; box.hidden = false; box.innerHTML = "";
   const head = el("div", "tkhead npchead"), im = el("img"); im.src = characterPortrait(r.uid); im.alt = ""; head.append(im, el("b", null, Work.name(r))); box.append(head);
   const asks = r.want || r.ask || Social.messageFor(n.uid), row = el("div", "tkbtns");
@@ -4031,6 +4006,7 @@ function openNpcMenu(n) {
   box.append(jobs);
 }
 function openSettlerTalk() {
+  delete $("gtalk").dataset.gate;
   const n = Social.talkTo; if (!n) return; const r = Settlement.find(n.uid), box = $("gtalk"), me = Settlement.find(Game.state.player); box.hidden = false; box.innerHTML = "";
   const head = el("div", "tkhead"); head.append(el("b", null, Work.name(r))); box.append(head); const row = el("div", "tkbtns");
   const m = Social.messageFor(n.uid);
@@ -4395,6 +4371,10 @@ window.Faith = Faith;
 // Data: HS.combat (tools/make_game.py).
 // ======================================================================
 const CB = HS.combat;
+const INFECTED = {
+  standard: { ...CB.infected, scale: 1, gate_damage: 1, stagger: 1 },
+};
+for (const [kind, stats] of Object.entries(CB.infected_variants)) INFECTED[kind] = { ...INFECTED.standard, ...stats };
 const Raid = {
   enemies: [],
   st() { const s = Game.state; if (!s.raid) s.raid = { next: CB.raid_days[0], active: false }; if (s.hp == null) s.hp = CB.player_hp; return s.raid; },
@@ -4404,14 +4384,29 @@ const Raid = {
     if (performance.now() - (Game.awakeAt || 0) < (Clock.day() === 1 ? CB.first_raid_after : CB.raid_after) * 1000) return;
     Raid.start();
   },
+  wealthBonus(wealth) { return Math.min(CB.raid_wealth_max_bonus, Math.floor(wealth / CB.raid_wealth_step)); },
+  composition(n, day) {
+    const tanks = day === 1 ? 0 : Math.min(2, Math.floor(n / 4));
+    const sprinters = Math.floor(n / 3);
+    return [...Array(tanks).fill("tank"), ...Array(sprinters).fill("sprinter"), ...Array(n - tanks - sprinters).fill("standard")];
+  },
   start() {
     const R = Raid.st(), d = Clock.day(); R.active = true; R.day = d;
     R.next = d < CB.raid_days[1] ? CB.raid_days[1] : d + rnd(CB.raid_every[0], CB.raid_every[1]);
-    const n = CB.raid_size[String(d)] || rnd(CB.raid_size.later[0], CB.raid_size.later[1]);
-    Raid.spawn(n); Settlement.get().log.push({ day: d, text: n + " infected gathered outside the gate." });
-    toast("Infected outside the gate! Go out and deal with them.");
+    delete R.roster;
+    const base = CB.raid_size[String(d)] || rnd(CB.raid_size.later[0], CB.raid_size.later[1]);
+    const bonus = Raid.wealthBonus(Economy.wealth()), n = base + bonus;
+    Raid.spawn(Raid.composition(n, d));
+    const pressure = bonus ? " (" + bonus + " drawn by settlement wealth)" : "";
+    Settlement.get().log.push({ day: d, text: n + " infected gathered outside the gate" + pressure + "." });
+    toast(n + " infected outside the gate!");
   },
-  spawn(n) { Raid.clear(); for (let i = 0; i < n; i++) Raid.enemies.push(makeInfected((16 + Math.random() * 18) * TILE, -(8 + Math.random() * 5) * TILE)); },
+  spawn(kinds) {
+    Raid.clear();
+    for (const kind of kinds) {
+      Raid.enemies.push(makeInfected((16 + Math.random() * 18) * TILE, -(8 + Math.random() * 5) * TILE, "outside", kind));
+    }
+  },
   clear() { for (const e of Raid.enemies) if ((e.area || "outside") === "outside") for (const x of [e.ch.root, e.ring]) x.parent && x.parent.remove(x); Raid.enemies = Raid.enemies.filter(e => (e.area || "outside") !== "outside"); },
   alive() { return Raid.enemies.filter(e => !e.dead && (e.area || "outside") === "outside"); },
   here() { return Raid.enemies.filter(e => !e.dead && (e.area || "outside") === Game.where); },
@@ -4436,17 +4431,31 @@ const Raid = {
     r.ShoulderR.rotation.set(Rr("ShoulderR").x - 1.35 + Math.sin(e.t * 2.1 + 1) * .12 - lunge * .6, 0, Rr("ShoulderR").z + .1);
     r.Head.rotation.set(Rr("Head").x + .25, Rr("Head").y + Math.sin(e.t * .8) * .3, Rr("Head").z + .35 + Math.sin(e.t * 1.3) * .1);
     r.Chest.rotation.set(Rr("Chest").x + .22 + lunge * .3 - e.stagger * .5, Rr("Chest").y, Rr("Chest").z + Math.sin(e.t * 2) * .12); e.ch.root.position.y = 0; },
-  win() { const R = Raid.st(); R.active = false; Settlement.get().log.push({ day: Clock.day(), text: "You fought off the infected." }); toast("The infected are dealt with."); },
+  win() { const R = Raid.st(); R.active = false; delete R.roster; Settlement.get().log.push({ day: Clock.day(), text: "You fought off the infected." }); toast("The infected are dealt with."); },
   // left alone overnight: they get in and eat
   overnight(lines) {
     const R = Raid.st(); if (!R.active) return; let lost = 0;
     const steal = CB.steal * (Gate.st().down ? 2 : 1);   // a broken gate lets them all in
     for (const k of Food.foods()) { const n = Math.floor(Work.stock(k) * steal); if (n > 0) { Work.add(k, -n); lost += n * RES[k].nutrition; } }
-    lines.push("The infected got in during the night and ate " + lost + " nutrition worth of food."); R.active = false; Raid.clear();
+    lines.push("The infected got in during the night and ate " + lost + " nutrition worth of food."); R.active = false; delete R.roster; Raid.clear();
     const sv = Work.settlers(); if (sv.length) Health.injure(pick(sv), 3, "attacked by the infected in the night", lines);
   },
   // on loading a save mid-raid, they're back
-  restore() { const R = Raid.st(); Raid.clear(); if (R.active) Raid.spawn(CB.raid_size.later[0]); },
+  restore() {
+    const R = Raid.st();
+    Raid.clear();
+    if (!R.active) return;
+    if (!Array.isArray(R.roster)) {
+      const day = R.day || Clock.day();
+      Raid.spawn(Raid.composition(CB.raid_size[String(day)] || CB.raid_size.later[0], day));
+      return;
+    }
+    for (const saved of R.roster) {
+      const e = makeInfected(saved.x, saved.z, "outside", saved.kind);
+      e.hp = saved.hp;
+      Raid.enemies.push(e);
+    }
+  },
   knockout() {
     const P = Game.player; Game.busy = true; Gun.reset(); toast("You were knocked out!");
     fade(true, 700).then(() => { const lines = []; Raid.overnight(lines); Game.state.hp = 60; Health.injure(Settlement.find(Game.state.player), 2, "knocked down by the infected", lines);
@@ -4456,36 +4465,34 @@ const Raid = {
   update(dt) {
     Raid.check(); const P = Game.player, R = Raid.st(), out = Game.where === "outside";
     for (const e of Raid.enemies) {
-      const here = (e.area || "outside") === Game.where; e.ch.root.visible = here;
+      const stats = INFECTED[e.kind], here = (e.area || "outside") === Game.where; e.ch.root.visible = here;
       if (e.area === "expedition") { if (here) Raid.wild(e, dt); else e.ring.visible = false; continue; }
-      e.ring.visible = !e.dead && out; e.ring.position.set(e.x, .03, e.z); const pulse = Gun.target === e ? 1 + Math.sin(Game.t * 10) * .12 : 1; e.ring.scale.setScalar(pulse);
+      e.ring.visible = !e.dead && out; e.ring.position.set(e.x, .03, e.z); const pulse = Gun.target === e ? 1 + Math.sin(Game.t * 10) * .12 : 1; e.ring.scale.setScalar(pulse * stats.scale);
       if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = e.dead > 1.6 ? -(e.dead - 1.6) * .4 : 0; continue; }
       const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz), GS = Gate.st(), gx = (GATE.x + 1.5) * TILE, eIn = e.z > 0, pIn = P.z > 0;
-      const chase = out && d < CB.infected.sight * TILE && !Game.sleep && (GS.down || eIn === pIn);
+      const chase = out && d < stats.sight * TILE && !Game.sleep && (GS.down || eIn === pIn);
       let tx, tz; e.pound = false;
       if (chase) { tx = P.x; tz = P.z; }
       else if (GS.down) { const cf = Work.campfire(); tx = cf ? cf.x : gx; tz = cf ? cf.z + TILE : 8 * TILE; }    // through the broken gate, into the settlement
       else { e.gx = e.gx ?? (Math.random() - .5) * 2.2; tx = gx + e.gx * TILE; tz = -1.0 * TILE;                   // at the gate: pound on it
-        if (Math.hypot(tx - e.x, tz - e.z) < .45 * TILE) { e.pound = true; Gate.hurt(CB.gate.pound * dt); if (Math.random() < dt * 1.5) FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(e.x, .9, -.35 * TILE), "dust"); } }
+        if (Math.hypot(tx - e.x, tz - e.z) < .45 * TILE) { e.pound = true; Gate.hurt(CB.gate.pound * stats.gate_damage * dt); if (Math.random() < dt * 1.5) FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(e.x, .9, -.35 * TILE), "dust"); } }
       if ((tz > 0) !== eIn) { if (!GS.down) tz = eIn ? Math.max(tz, .9 * TILE) : Math.min(tz, -.9 * TILE);   // the gate holds
         else if (Math.abs(e.x - gx) > 1.1 * TILE && Math.abs(e.z) < 2.5 * TILE) { tx = gx; tz = eIn ? 1.2 * TILE : -1.2 * TILE; } }   // walk round through the gap
       e.t += dt; e.stagger = Math.max(0, e.stagger - dt * 3);
-      const mx = tx - e.x, mz = tz - e.z, md = Math.hypot(mx, mz), moving = md > (chase ? CB.infected.reach * .8 : .2);
-      if (moving && e.stagger <= 0) { const sp = CB.infected.speed * (.85 + .3 * Math.sin(e.t * 1.7 + e.seed)) * dt; e.x += mx / md * Math.min(md, sp); e.z += mz / md * Math.min(md, sp); }
+      const mx = tx - e.x, mz = tz - e.z, md = Math.hypot(mx, mz), moving = md > (chase ? stats.reach * .8 : .2);
+      if (moving && e.stagger <= 0) { const sp = stats.speed * (.85 + .3 * Math.sin(e.t * 1.7 + e.seed)) * dt; e.x += mx / md * Math.min(md, sp); e.z += mz / md * Math.min(md, sp); }
       e.dir = angTo(e.dir, Math.atan2(mx, mz), 1 - Math.exp(-dt * 5));
-      animatePlayer(e, dt * .7, moving, false);
-      // the shamble: arms out in front, head lolling, lurching from side to side
-      if (e.pound) { e.lunge = Math.max(0, Math.sin(e.t * 7 + e.seed)) * 1.1; e.dir = angTo(e.dir, Math.PI * 0, 1 - Math.exp(-dt * 6)); }   // fists on the planks
-      const r = e.ch.rig, Rr = k => r[k].userData.rest, lunge = Math.max(0, e.lunge || 0);
-      r.ShoulderL.rotation.set(Rr("ShoulderL").x - 1.35 + Math.sin(e.t * 2.1) * .12 - lunge * .6, 0, Rr("ShoulderL").z - .1);
-      r.ShoulderR.rotation.set(Rr("ShoulderR").x - 1.35 + Math.sin(e.t * 2.1 + 1) * .12 - lunge * .6, 0, Rr("ShoulderR").z + .1);
-      r.Head.rotation.set(Rr("Head").x + .25, Rr("Head").y + Math.sin(e.t * .8) * .3, Rr("Head").z + .35 + Math.sin(e.t * 1.3) * .1);
-      r.Chest.rotation.set(Rr("Chest").x + .22 + lunge * .3 - e.stagger * .5, Rr("Chest").y, Rr("Chest").z + Math.sin(e.t * 2) * .12);
-      e.ch.root.position.y = 0;
+      const sprinting = e.kind === "sprinter" && moving && !e.pound && e.stagger <= 0;
+      animatePlayer(e, sprinting ? dt : dt * .7, moving, sprinting);
+      if (e.pound) {
+        e.lunge = Math.max(0, Math.sin(e.t * (e.kind === "tank" ? 4 : 7) + e.seed)) * 1.1;
+        e.dir = angTo(e.dir, 0, 1 - Math.exp(-dt * 6));
+      }
+      if (!sprinting) Raid.shamble(e);
       // attacks
       e.atk -= dt; if (!e.pound) e.lunge = (e.lunge || 0) - dt * 3;
-      if (chase && d < CB.infected.reach && e.atk <= 0 && !Game.busy) { e.atk = CB.infected.attack_every; e.lunge = 1;
-        FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(P.x, .6, P.z), "splat"); Raid.hit(CB.infected.damage); }
+      if (chase && d < stats.reach && e.atk <= 0 && !Game.busy) { e.atk = stats.attack_every; e.lunge = 1;
+        FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(P.x, .6, P.z), "splat"); Raid.hit(stats.damage); }
     }
     Raid.enemies = Raid.enemies.filter(e => { if (e.dead > 3.5) { for (const x of [e.ch.root, e.ring]) x.parent && x.parent.remove(x); return false; } return true; });
     if (R.active && !Raid.alive().length && !Raid.enemies.some(e => (e.area || "outside") === "outside")) Raid.win();
@@ -4506,13 +4513,18 @@ const Raid = {
   },
 };
 window.Raid = Raid;
-function makeInfected(x, z, area = "outside") {
-  const c = randomCharacter(); c.name = "Infected";
+function makeInfected(x, z, area = "outside", kind = "standard") {
+  if (!Object.hasOwn(INFECTED, kind)) kind = "standard";
+  const stats = INFECTED[kind], c = randomCharacter();
+  c.name = kind === "tank" ? "Infected Tank" : kind === "sprinter" ? "Infected Sprinter" : "Infected";
+  if (kind === "tank") Object.assign(c.body, { height: 4, width: 5, depth: 5 });
+  if (kind === "sprinter") Object.assign(c.body, { height: 2, width: -4, depth: -2 });
   c.features.head.color = pick(["#b9c0a2", "#aab49c", "#c4bba8", "#b0a89a"]); c.features.top.color = pick(["#4a463e", "#3e4448", "#5a4a3a"]); c.features.top.color2 = "#2a2622";
-  const ch = new Character(); ch.apply(validate(c)); ch.root.scale.setScalar(HS.character_scale); Game.scenes[area].scene.add(ch.root); ch.setEyes("blink");
+  const ch = new Character(); ch.apply(validate(c)); ch.root.scale.setScalar(HS.character_scale * stats.scale); Game.scenes[area].scene.add(ch.root); ch.setEyes("blink");
   // tumours: lumpy pink growths on the head, body and arms
   const mats = [matte("#e47a92"), matte("#c85a78"), matte("#f09aac")], hh = ch.head.H;
-  for (let k = 0; k < 9; k++) { const bone = pick(["Head", "Head", "Head", "Chest", "Chest", "Spine", "UpperArmL", "UpperArmR", "ElbowL"]), m = new THREE.Mesh(PartGeo.ell, pick(mats)), s = .07 + Math.random() * .13;
+  const tank = kind === "tank";
+  for (let k = 0; k < (tank ? 18 : 9); k++) { const bone = pick(["Head", "Head", "Head", "Chest", "Chest", "Spine", "UpperArmL", "UpperArmR", "ElbowL"]), m = new THREE.Mesh(PartGeo.ell, pick(mats)), s = (.07 + Math.random() * .13) * (tank ? 1.75 : 1);
     m.scale.set(s, s * (.8 + Math.random() * .4), s);
     if (bone === "Head") { const a = Math.random() * Math.PI * 2, b = Math.random() * 1.2 - .3; m.position.set(Math.cos(a) * Math.cos(b) * hh * .8, Math.sin(b) * hh * .9 + .05, Math.sin(a) * Math.cos(b) * hh * .8); }
     else if (bone === "Chest" || bone === "Spine") m.position.set((Math.random() - .5) * .45, .1 + Math.random() * .4, (Math.random() > .5 ? 1 : -1) * .24);
@@ -4520,7 +4532,11 @@ function makeInfected(x, z, area = "outside") {
     ch.rig[bone].add(m); for (let j = 0; j < 2; j++) { const b2 = new THREE.Mesh(PartGeo.ell, pick(mats)); b2.scale.setScalar(s * .5); b2.position.copy(m.position).add(new THREE.Vector3((Math.random() - .5) * s * 1.6, (Math.random() - .5) * s * 1.6, (Math.random() - .5) * s * 1.6)); ch.rig[bone].add(b2); } }
   const ring = new THREE.Mesh(new THREE.RingGeometry(.36, .46, 36), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; Game.scenes[area].scene.add(ring);
-  return { area, ch, x, z, dir: 0, t: Math.random() * 9, seed: Math.random() * 9, walk: 0, run: 0, hp: CB.infected.hp, atk: 1, ring, dead: 0, stagger: 0 };
+  const enemy = { area, kind, ch, x, z, dir: 0, t: Math.random() * 9, seed: Math.random() * 9, walk: 0, run: 0, hp: stats.hp, atk: 1, ring, dead: 0, stagger: 0 };
+  ch.root.position.set(x, 0, z);
+  ring.position.set(x, .03, z);
+  ring.scale.setScalar(stats.scale);
+  return enemy;
 }
 
 // ---- the double-barrelled shotgun: holstered on your back, drawn over the shoulder, aims and fires itself
@@ -4545,7 +4561,7 @@ const Gun = {
     for (const e of Raid.here()) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; best = e; } } return best; },
   update(dt) {
     const P = Game.player; if (!P || !Gun.model) return; const S = CB.shotgun, r = P.ch.rig, R = k => r[k].userData.rest;
-    const ok = Game.where !== "inside" && (Game.where !== "expedition" || (Game.player.gun && !Game.player.down)) && !Game.sit && !Game.sleep && !Mini.cur && !Game.busy;
+    const ok = Game.where !== "inside" && (Game.where !== "expedition" || (Game.player.gun && !Game.player.down)) && !Game.sit && !Game.sleep && !Mini.cur && !Game.busy && !Merchant.talking();
     if (!ok) { if (Gun.state !== "holstered") Gun.reset(); return; }
     Gun.target = Gun.pickTarget(); Gun.t += dt; Gun.gap -= dt; Gun.recoil = Math.max(0, Gun.recoil - dt * 6);
     if (Gun.target) Gun.idle = 0; else Gun.idle += dt;
@@ -4598,7 +4614,8 @@ const Gun = {
     for (let i = 0; i < S.pellets; i++) { const a = base + (Math.random() - .5) * S.spread * 2, L = d + .3, end = new THREE.Vector3(tip.x + Math.sin(a) * L, .45 + Math.random() * .35, tip.z + Math.cos(a) * L);
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip.clone(), end]), new THREE.LineBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .9 })); scene.add(line); setTimeout(() => scene.remove(line), 90); }
     const dt2 = d / TILE, dmg = S.damage.find(x => dt2 <= x[0])[1] * (Research.has("gunsmith") ? 1.25 : 1);
-    T.hp -= dmg; T.stagger = 1; T.x += Math.sin(base) * .25; T.z += Math.cos(base) * .25;
+    const stagger = INFECTED[T.kind]?.stagger ?? 1;
+    T.hp -= dmg; T.stagger = stagger; T.x += Math.sin(base) * .25 * stagger; T.z += Math.cos(base) * .25 * stagger;
     FX.spawn(scene, new THREE.Vector3(T.x, .6, T.z), "splat", new THREE.Vector3(Math.sin(base), .5, Math.cos(base)));
     if (T.legs) { Wildlife.hit(T); return; }   // an animal
     if (T.hp <= 0 && !T.dead) { T.dead = .001; T.ring.visible = false; }
@@ -4691,7 +4708,7 @@ function updateNPCs(dt) {
       G.l.rotation.set(u * Math.PI / 2 * .97, .25 * u, 0); G.r.rotation.set(u * Math.PI / 2 * .97, -.4 * u, 0); G.l.position.z = G.r.position.z = 0; }
     else { G.fall = 0; G.l.rotation.x = G.r.rotation.x = 0; const want = Gate.open ? 1.4 : 0; G.l.rotation.y += (want - G.l.rotation.y) * Math.min(1, dt * 4); G.r.rotation.y = -G.l.rotation.y;
       Gate.shake = Math.max(0, (Gate.shake || 0) - dt); const j = Gate.shake > 0 ? Math.sin(Game.t * 60) * .03 * Gate.shake * 4 : 0; G.l.position.z = j; G.r.position.z = -j; G.l.rotation.z = j * .3; G.r.rotation.z = -j * .3; }
-    G.bang.visible = !!Visitors.st().current || Raid.st().active; G.bang.position.y = 4.4 * TILE + Math.sin(Game.t * 3) * .25; G.bang.lookAt(Game.camera.position.x, G.bang.getWorldPosition(new THREE.Vector3()).y, Game.camera.position.z); }
+    G.bang.visible = !!Visitors.st().current || Merchant.present() || Raid.st().active; G.bang.position.y = 4.4 * TILE + Math.sin(Game.t * 3) * .25; G.bang.lookAt(Game.camera.position.x, G.bang.getWorldPosition(new THREE.Vector3()).y, Game.camera.position.z); }
 }
 function animateNPC(n, dt, moving) { const P = { ...n }; animatePlayer(n, dt, moving, false); }
 // The gate: infected pound it during raids; untended it rots a little every day. At 0 it's torn down (or falls)
@@ -4722,7 +4739,7 @@ function buildGate(A) {
 }
 // HUD arrow pointing at the gate while a visitor waits and the gate is off screen
 function updateGateArrow() {
-  const a = $("gArrow"), show = Game.where === "outside" && (Visitors.st().current || (Raid.st().active && Game.player.z > 0)) && !Game.opening;
+  const a = $("gArrow"), show = Game.where === "outside" && (Visitors.st().current || Merchant.present() || (Raid.st().active && Game.player.z > 0)) && !Game.opening;
   if (!show) { a.hidden = true; return; }
   const v = new THREE.Vector3((GATE.x + 1.5) * TILE, 4 * TILE, -.25 * TILE).project(Game.camera);
   if (Math.abs(v.x) < .92 && Math.abs(v.y) < .9 && v.z < 1) { a.hidden = true; return; }
@@ -4730,16 +4747,35 @@ function updateGateArrow() {
   a.hidden = false; a.style.left = (r.width / 2 + Math.cos(ang) * R) + "px"; a.style.top = (r.height / 2 + Math.sin(ang) * R) + "px"; a.style.transform = "translate(-50%,-50%)"; a.firstChild.style.transform = "rotate(" + ang + "rad)";
 }
 // ---- the gate conversation
-function nearGate() { const P = Game.player; return Game.where === "outside" && Visitors.st().current && Math.abs(P.x / TILE - (GATE.x + 1.5)) < 2.6 && P.z / TILE < 2.4; }
-function openGateTalk(msg) {
-  const p = Visitors.preset(); if (!p) return; const box = $("gtalk"); box.hidden = false; box.innerHTML = "";
-  const c = Visitors.st().current, known = c.seen;
+function atGate() {
+  const P = Game.player;
+  return Game.where === "outside" && Math.abs(P.x / TILE - (GATE.x + 1.5)) < 2.6 && Math.abs(P.z / TILE) < 2.8;
+}
+function nearGate() { return atGate() && (Visitors.st().current || Merchant.present()); }
+function openGateTalk(msg, merchant = false) {
+  const visitor = Visitors.preset();
+  merchant ||= !visitor && Merchant.present();
+  const p = merchant ? MERCHANT : visitor;
+  if (!p || (merchant && !Merchant.canTrade())) return;
+  const box = $("gtalk"); box.hidden = false; box.innerHTML = "";
+  box.dataset.gate = merchant ? "merchant" : "visitor";
+  const c = Visitors.st().current, known = merchant || c.seen;
   const head = el("div", "tkhead"); head.append(el("b", null, known ? p.name : "Someone at the gate")); box.append(head);
-  box.append(el("div", "tkline", msg || Visitors.line("greet", p)));
-  if (known) box.append(el("div", "tkinfo", p.carries ? "Carrying: " + p.carries : ""));
+  box.append(el("div", "tkline", msg || (merchant ? p.greet : Visitors.line("greet", p))));
+  if (known && p.carries) box.append(el("div", "tkinfo", "Carrying: " + p.carries));
   const row = el("div", "tkbtns");
   const b = (t, cls, f) => { const x = btn(cls, t, t, f); row.append(x); };
-  b("See them", "", () => { c.seen = true; peekVisitor(); });
+  if (merchant) {
+    b("See them", "", () => peekVisitor(Merchant.npc, "Every receipt goes in the glove box. The truck is my office.", true));
+    b("What are you funding?", "", () => openGateTalk(p.project, true));
+    b("Trade", "gold", () => Merchant.open());
+    if (visitor) b("Talk to the other visitor", "", () => { endPeek(); openGateTalk(); });
+    b("Leave", "", () => Merchant.closeTalk());
+    box.append(row);
+    return;
+  }
+  if (Merchant.present()) b("Talk to Marlow", "", () => { endPeek(); openGateTalk(null, true); });
+  b("See them", "", () => { c.seen = true; peekVisitor(Game.visitorNPC, Visitors.line("see", p)); });
   b("Are you infected?", "", () => { c.asked = true; const det = Work.settlers().find(r => TraitFX.get(r.uid).detect);
     openGateTalk(Visitors.line(c.infected ? "infected_lie" : "infected", p) + (det ? "  (" + Work.name(det) + " watches closely: " + (c.infected ? "they're lying, they're infected." : "they're telling the truth.") + ")" : "")); });
   b("Let them in", "gold", () => { const l = Visitors.line("accept", p); box.hidden = true; endPeek(); Visitors.accept(); toast(p.name + ": " + l); });
@@ -4748,14 +4784,21 @@ function openGateTalk(msg) {
   box.append(row);
 }
 // "See them": the view from outside the gate, looking at the visitor's face
-function peekVisitor() { const n = Game.visitorNPC; if (!n) return; Game.peek = true; const c = Game.camera; c.position.set(n.x, 1.25, n.z + 1.6); c.lookAt(n.x, .75, n.z); openGateTalk(Visitors.line("see", Visitors.preset())); }
+function peekVisitor(n, line, merchant = false) {
+  if (!n) return;
+  Game.peek = true;
+  const c = Game.camera;
+  c.position.set(n.x - (merchant ? .65 : 0), 1.25, n.z + (merchant ? 1.35 : 1.6));
+  c.lookAt(n.x, .75, n.z);
+  openGateTalk(line, merchant);
+}
 function endPeek() { Game.peek = false; Game.camInit = false; }
 function gameFrame(now) {
   if (!Game.on) return;
   const dt = Math.min(.1, (now - Game.last) / 1000); Game.last = now; Game.t += dt;
   const P = Game.player, A = Game.scenes[Game.where];
   let mx = 0, mz = 0;
-  if (!Game.busy && !Game.build.ghost && $("phone").hidden && $("gmenu").hidden && !$("gtrade").open) {
+  if (!Game.busy && !Game.build.ghost && $("phone").hidden && $("gmenu").hidden && !Merchant.talking() && !$("gtrade").open) {
     const k = Game.keys; mx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0) + Game.joy.x; mz = (k.s || k.arrowdown ? 1 : 0) - (k.w || k.arrowup ? 1 : 0) + Game.joy.y;
     const L = Math.hypot(mx, mz); if (L > 1) { mx /= L; mz /= L; }
   }
@@ -4785,7 +4828,7 @@ function gameFrame(now) {
   Visitors.tick(); updateNPCs(dt); Work.update(dt); if (!Game.opening) Raid.update(dt); Expedition.update(dt); Wildlife.update(dt); updateGateArrow(); Clock.tick();
   Merchant.update(dt);
   if (!$("phone").hidden && Phone.app === "navigation" && (Game.navT = (Game.navT || 0) + dt) > .25) { Game.navT = 0; navTick(); }
-  $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on);
+  $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on && !Game.busy && $("phone").hidden && $("gmenu").hidden && $("greport").hidden);
   if (Game.opening) runOpening(dt); else if (!Game.peek) followCamera(dt);
   // timed autosave
   if (Game.settings.enabled && now - Game.lastAuto > Game.settings.minutes * 60000 && !Game.busy) autosave();
@@ -5754,11 +5797,11 @@ Settlement.listeners.push((ev, uid) => { if (ev !== "join" || typeof Social === 
 
 // big portrait of a character's head, rendered once with the 3D character
 const portraitCache = {};
-function characterPortrait(uid, data = library()[uid]?.data) {
-  if (!data) return "";
-  const key = uid + (data.modified || 0); if (portraitCache[key]) return portraitCache[key];
+function characterPortrait(uid) {
+  const e = library()[uid]; if (!e) return "";
+  const key = uid + (e.data.modified || 0); if (portraitCache[key]) return portraitCache[key];
   if (!Game.portR) { Game.portR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); Game.portR.setSize(160, 160); }
-  const ch = new Character(); ch.apply(validate(data)); const sc = new THREE.Scene(); sc.add(ch.root); ch.root.updateMatrixWorld(true);
+  const ch = new Character(); ch.apply(validate(e.data)); const sc = new THREE.Scene(); sc.add(ch.root); ch.root.updateMatrixWorld(true);
   const hp = new THREE.Vector3(); ch.rig.Head.getWorldPosition(hp);
   const cam = new THREE.PerspectiveCamera(30, 1, .01, 50); cam.position.set(hp.x + .25, hp.y + .1, hp.z + 5.2); cam.lookAt(hp.x, hp.y - .12, hp.z);
   const dt0 = DAY_TINT.value.clone(); DAY_TINT.value.set(1, 1, 1); Game.portR.render(sc, cam); DAY_TINT.value.copy(dt0); return (portraitCache[key] = Game.portR.domElement.toDataURL());
@@ -5838,6 +5881,10 @@ function drawPhone() {
 function drawWork(pane) {
   const W = Work.st(), sv = Work.settlers();
   pane.append(el("div", "igrouphd", Clock.label()));
+  const wealth = Economy.wealth(), wealthGroup = el("div", "igroup"), wealthRow = el("div", "irow");
+  wealthRow.append(el("span", "irowname", "Settlement wealth"), el("span", "irowv", wealth + " gold value"));
+  wealthGroup.append(wealthRow);
+  pane.append(wealthGroup, el("div", "inote", "Gold, trade goods, shotguns and completed buildings add wealth. Raids draw one extra infected per " + CB.raid_wealth_step + " wealth, up to " + CB.raid_wealth_max_bonus + ". Your current raid bonus is " + Raid.wealthBonus(wealth) + "."));
   pane.append(el("div", "inote", "Settlers work in the morning and at midday. The day's work is counted when you sleep through midday into the night."));
   pane.append(el("div", "igrouphd", "Settlers"));
   const g = el("div", "igroup");
@@ -5854,6 +5901,14 @@ function drawWork(pane) {
     if (r.job === "cook") { const bs = el("select"); bs.setAttribute("aria-label", "Bill for " + Work.name(r));
       for (const [id, B] of Object.entries(WK.bills)) { const o = el("option", null, B.name); o.value = id; if ((r.bill || "meat") === id) o.selected = true; bs.append(o); }
       bs.onchange = () => { r.bill = bs.value; Work.refreshWorld(); drawPhone(); }; sels.append(bs); }
+    if (r.gun || Work.stock("shotgun") > 0) {
+      sels.append(btn("", r.gun ? "Store shotgun" : "Issue shotgun", "", () => {
+        if (!Work.settlers().includes(r) || (!r.gun && Work.stock("shotgun") < 1)) return;
+        Work.add("shotgun", r.gun ? 1 : -1);
+        r.gun = !r.gun;
+        drawPhone();
+      }));
+    }
     if ((r.boostUntil || 0) >= Clock.day()) { const bz = el("span", "iboost"); bz.title = "Fired up"; bz.innerHTML = ICON_SVG.boost; info.querySelector("b").append(bz); }
     row.append(im, info, sels); g.append(row);
   }
@@ -5888,6 +5943,7 @@ function drawWork(pane) {
 }
 const resThumbCache = {};
 function resThumb(id) {
+  if (id === "shotgun") return "data:image/svg+xml," + encodeURIComponent(SHOTGUN_SVG.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '));
   if (DATA.item_images[id]) return DATA.item_images[id];   // a real (public-domain) picture, pixelated
   if (resThumbCache[id]) return resThumbCache[id];
   if (!Game.thumbR) { Game.thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); Game.thumbR.setSize(96, 96); }

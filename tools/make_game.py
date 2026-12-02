@@ -587,6 +587,7 @@ RESOURCES = {
     "bread":       {"name": "Bread", "tab": "food", "nutrition": 10, "meal": True, "parts": res_parts("bread")},
     "cooked_meat": {"name": "Cooked meat", "tab": "food", "nutrition": 12, "meal": True, "parts": res_parts("cooked_meat")},
     "gold":        {"name": "Gold", "tab": "materials", "nutrition": 0, "parts": [ell([x, .03 + k * .045, z], [.13, .025, .13], ["#f2b828", "#ffd24a"][k % 2]) for (x, z, n) in ((-.12, 0, 4), (.13, .05, 3), (0, -.14, 2)) for k in range(n)]},
+    "shotgun":     {"name": "Shotgun", "tab": "items"},
 }
 WORK = {
     "jobs": [
@@ -905,12 +906,18 @@ BLUEPRINTS = {
 COMBAT = {
     "raid_days": [1, 3], "raid_every": [2, 4],               # the first raids come on days 1 and 3, then every 2-4 days
     "raid_size": {"1": 3, "3": 4, "later": [3, 6]},
+    "raid_wealth_step": 12, "raid_wealth_max_bonus": 6,
     "first_raid_after": 35, "raid_after": 10,                 # seconds after waking before they turn up
     "outside_zone": {"x": [8, 42], "z": [-14, 0]},            # the clearing beyond the gate, in tiles
     "player_hp": 100, "regen": 2,                             # hp a second, once nothing's attacking
     "shotgun": {"name": "Double-barrelled shotgun", "range": 7, "shells": 2, "draw": .6, "holster_after": 2.5, "fire_gap": .45, "reload": 1.6,
                 "damage": [[3, 70], [5, 40], [99, 22]], "pellets": 6, "spread": .1},
     "infected": {"hp": 100, "speed": .95, "damage": 12, "attack_every": 1.3, "reach": .85, "sight": 12},
+    "infected_variants": {
+        "sprinter": {"hp": 65, "speed": 3.35, "damage": 9, "attack_every": .85, "scale": .93},
+        "tank": {"hp": 260, "speed": .72, "damage": 25, "attack_every": 1.9, "reach": 1.3,
+                 "scale": 1.58, "gate_damage": 3, "stagger": .35},
+    },
     "steal": .25,                                             # food the infected eat if they're left at the gate overnight
     # the gate: infected left at it pound it (hp a second each); untended it rots a little every day and falls down at 0.
     # Builders tend it each day (for timber); you can REPAIR it (rhythm minigame). Once down it's back up at rebuild_at.
@@ -1006,7 +1013,7 @@ out = {
             ["timber", 50, 2], ["stone", 20, 2], ["cloth", 8, 2],
             ["potato", 8, 2], ["wheat", 12, 2], ["bread", 3, 2],
             ["cooked_meat", 3, 2], ["stew", 2, 3],
-            ["lantern", 1, 2], ["chair", 1, 2], ["bed", 1, 4],
+            ["lantern", 1, 2], ["chair", 1, 2], ["bed", 1, 4], ["shotgun", 1, 8],
         ],
     },
     "work": WORK,
