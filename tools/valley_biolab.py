@@ -1,102 +1,192 @@
-"""Grid and encounter layout shared by Biolab rendering and collision."""
+"""Valley Biolab: three DORFic floors. Grid layouts, props, enemies, loot and the secret wing, shared by
+rendering and collision in the web build (LAB = HS.expeditions.valley_biolab).
 
-WIDTH, DEPTH = 29, 36
+Cells: '#' solid (walls are drawn on its edges), '.' floor, '~' flesh-covered floor, 'D' the armory seal,
+'S' the flesh membrane hiding the secret wing, 'B' the scientist's barricade, '^' a stair flight going up
+from this floor, 'v' the same flight seen from the floor above (a stairwell you walk down).
+Stair flights rise towards -z (north): the low end is the south edge (z1 + 1), the high end the north edge (z0).
+Props: [model, x, z, quarter turns, w, d] - the model sits in the middle of the w x d tiles from (x, z), which it blocks.
+"""
+
+WIDTH, DEPTH = 52, 64
+FLOOR_H = 1.8   # tiles from one floor to the next
+STAIRS = [{"from": 0, "x": [24, 26], "z": [4, 10]},   # receiving hall -> first floor
+          {"from": 1, "x": [42, 44], "z": [30, 36]}]  # east lab -> top floor
 
 
-def layout(lower):
-    cells = [["#" for _ in range(WIDTH)] for _ in range(DEPTH)]
+def grid(build):
+    cells = [["#"] * WIDTH for _ in range(DEPTH)]
 
-    def room(x0, z0, x1, z1, material="."):
+    def room(x0, z0, x1, z1, m="."):
         for z in range(z0, z1 + 1):
             for x in range(x0, x1 + 1):
-                cells[z][x] = material
+                cells[z][x] = m
+    build(room)
+    return cells
 
-    if lower:
-        room(12, 3, 16, 33)
-        room(9, 29, 19, 33)  # receiving
-        room(3, 23, 10, 30)  # supply stores
-        room(10, 25, 12, 26)
-        room(18, 22, 25, 28)  # diagnostics
-        room(16, 24, 18, 25)
-        room(3, 12, 10, 19)  # specimen labs
-        room(10, 16, 12, 17)
-        room(18, 10, 25, 19)  # isolation
-        room(16, 14, 18, 15)
-        room(12, 9, 16, 13, "~")
-        room(18, 10, 25, 14, "~")
-        room(9, 3, 19, 8)  # stairwell landing
-    else:
-        room(9, 28, 19, 33)  # upper stairwell
-        room(12, 20, 16, 29)
-        room(3, 24, 9, 30)  # records
-        room(9, 26, 12, 27)
-        room(19, 23, 25, 29, "~")  # overrun observation
-        room(16, 24, 19, 25, "~")
-        room(7, 12, 21, 21, "~")  # heart chamber
-        room(13, 6, 15, 12, "~")
-        room(13, 10, 15, 10, "D")  # the sole route into the armory
-        room(9, 3, 19, 7)  # armory
-    return ["".join(row) for row in cells]
 
+def carve_stairs(cells, floor):
+    for s in STAIRS:
+        (x0, x1), (z0, z1) = s["x"], s["z"]
+        if s["from"] == floor:   # going up: open at the low (south) end, a wall past the high end
+            for z in range(z0, z1 + 1):
+                for x in range(x0, x1 + 1):
+                    cells[z][x] = "^"
+                cells[z][x0 - 1] = cells[z][x1 + 1] = "#"
+            for x in range(x0 - 1, x1 + 2):
+                cells[z0 - 1][x] = "#"
+        elif s["from"] == floor - 1:   # coming down: a stairwell, open at the high (north) end
+            for z in range(z0, z1 + 1):
+                for x in range(x0, x1 + 1):
+                    cells[z][x] = "v"
+                cells[z][x0 - 1] = cells[z][x1 + 1] = "#"
+            for x in range(x0 - 1, x1 + 2):
+                cells[z1 + 1][x] = "#"
+    return ["".join(r) for r in cells]
+
+
+def ground(room):
+    room(16, 50, 35, 61)            # receiving (the way in and out)
+    room(21, 11, 30, 49)            # the main hall, north to the stairs
+    room(3, 38, 16, 52)             # supply stores
+    room(17, 42, 20, 46)
+    room(3, 16, 16, 31)             # specimen labs
+    room(17, 21, 20, 26)
+    room(35, 38, 48, 50)            # diagnostics
+    room(31, 42, 34, 46)
+    room(35, 13, 48, 30, "~")       # isolation, overrun
+    room(31, 19, 34, 24, "~")
+    room(3, 3, 16, 12)              # staff lounge
+    room(10, 13, 13, 15)
+
+
+def first(room):
+    room(19, 1, 32, 3)              # landing at the top of the stairs
+    room(19, 4, 22, 20)             # round the stairwell
+    room(28, 4, 32, 20)
+    room(19, 12, 32, 20)
+    room(3, 4, 15, 18)              # records
+    room(16, 9, 18, 13)
+    room(36, 4, 48, 16, "~")        # observation, overrun
+    room(33, 8, 35, 12, "~")
+    room(14, 21, 37, 38, "~")       # the heart chamber
+    room(24, 39, 26, 44)            # the sealed way to the armory
+    room(24, 41, 26, 41, "D")
+    room(17, 45, 34, 58)            # armory
+    room(39, 24, 49, 44)            # east lab with the stairs up
+    room(38, 33, 38, 36, "~")
+
+
+def top(room):
+    room(40, 24, 48, 29)            # landing at the top of the stairs
+    room(14, 24, 39, 30)            # the long corridor
+    room(14, 4, 40, 20)             # the atrium lounge
+    room(24, 21, 30, 23)
+    room(42, 4, 49, 20)             # director's offices
+    room(41, 10, 41, 13)
+    room(16, 35, 36, 47, "~")       # the flesh ward
+    room(24, 31, 28, 34, "~")
+    room(24, 48, 28, 48, "S")       # a membrane of flesh over a doorway nobody was meant to find
+    room(12, 49, 30, 61)            # the beast's lair
+    room(18, 50, 24, 53, "~")
+    room(13, 56, 19, 60, "~")
+    room(32, 51, 39, 60)            # the office the scientist barricaded herself into
+    room(31, 55, 31, 57, "B")
+
+
+FLOORS = [carve_stairs(grid(f), i) for i, f in enumerate((ground, first, top))]
+
+CHAIRS = lambda x0, z0, cols, rows, turn=0: [["lab_chair", x0 + c * 2, z0 + r * 2, turn, 1, 1] for r in range(rows) for c in range(cols)]
 
 BIOLAB = {
-    "w": WIDTH,
-    "d": DEPTH,
-    "entry": [14.5, 32.3],
-    "stairs": [[14.5, 5.5], [14.5, 31.5]],
-    "heart": [14.5, 15.5],
-    "heart_tiles": [[14, 15], [13, 15], [15, 15], [14, 14], [14, 16]],
+    "w": WIDTH, "d": DEPTH, "floor_h": FLOOR_H, "version": 2,
+    "entry": [25.5, 60.3],
+    "stairs": STAIRS,
+    "heart": [25.5, 29.5],
+    "heart_tiles": [[x, z] for x in range(24, 28) for z in range(28, 32)],
+    "secret": {"floor": 2, "breach": [[x, 48] for x in range(24, 29)], "barricade": [[31, z] for z in range(55, 58)],
+               "table": [35.5, 55.5], "scientist": [36.7, 57.3], "beast": [22.5, 55.5],
+               "uid": "biolab_iris",
+               # she looks the same every time: a fixed character, not a random one
+               "character": {"uid": "biolab_iris", "name": "Dr. Iris Vale", "gender": "female",
+                             "traits": ["trait_genius", "trait_shy", "trait_nurse"], "body": {"height": -1, "width": -2},
+                             "features": {"head": {"id": "head_oval", "color": "#f1d2bd"}, "hair": {"id": "hair_ponytail", "color": "#5a3622"},
+                                          "eyebrows": {"id": "brow_worried", "color": "#4a2a18"}, "eyes": {"id": "eye_tired", "color": "#4a7a8a", "scale": 1},
+                                          "glasses": {"id": "glasses_round", "color": "#e06a10", "scale": 1}, "nose": {"id": "nose_tiny"},
+                                          "mouth": {"id": "mouth_thin", "color": "#a4545a"}, "wrinkles": {"id": "wrinkle_bags"},
+                                          "top": {"id": "top_buttonup", "color": "#f6f4f1", "color2": "#f06a10"},
+                                          "bottom": {"id": "bottom_trousers", "color": "#e4e0dc"}}},
+               # behind the barricade, before you get her out
+               "trapped": ["Is it gone? Please tell me it's gone.", "Don't open it! It's still out there... it listens at the door."],
+               "rescued": "You... you're real. I'd stopped believing anyone would come. Get me out of here, please.",
+               # what she tells you at the settlement, one a chat, in order
+               "story": [
+                   "There were nine of us when the valley went quiet. We sealed the doors and told each other we'd find a cure before the food ran out.",
+                   "We were close. I still think we were close. The growth answers to temperature, to sound. We could slow it in a dish.",
+                   "Tomas went first. A sample split its tank in the night. By morning he was in the isolation wing, and he was still walking.",
+                   "After that it took us one at a time. Ada. The twins. Dr. Marsh. Every week the flesh had climbed a little further up the stairs.",
+                   "The thing in the lair used to be our director. It kept coming back to my door. I think some part of it remembered me.",
+                   "I pushed every desk I could lift against that door and lived on vending machine crackers. I counted days by the lights cycling.",
+                   "There's another lab. North of the valley, past the ridge. We sent our worst samples there before the phones died.",
+                   "If anyone kept working on a cure, it was them. I know it's mad to ask. But one day... I'd like to see if it's still standing.",
+               ],
+               "idle": ["I'm still writing it all down. Someone should know how close we came.",
+                        "North of the valley. I keep thinking about that lab.",
+                        "The light here is so warm. I'd forgotten what a sky looks like."]},
     "loot": [
-        {"item": "cloth", "qty": 100, "floor": 0, "at": [5.5, 27.5], "mesh": "lab_crate", "label": "TAKE CLOTH"},
-        {"item": "gold", "qty": 64, "floor": 0, "at": [23.5, 12.5], "mesh": "gold_pile", "label": "TAKE GOLD"},
-        {"item": "rifle", "qty": 1, "floor": 1, "at": [14.5, 4.5], "mesh": "lab_rifle", "label": "TAKE RIFLE"},
+        {"item": "cloth", "qty": 100, "floor": 0, "at": [5.5, 44.5], "mesh": "lab_crate", "label": "TAKE CLOTH"},
+        {"item": "gold", "qty": 64, "floor": 0, "at": [45.5, 16.5], "mesh": "gold_pile", "label": "TAKE GOLD"},
+        {"item": "rifle", "qty": 1, "floor": 1, "at": [25.5, 54.5], "mesh": "lab_rifle", "label": "TAKE RIFLE"},
     ],
     "floors": [
-        {
-            "cells": layout(True),
-            "props": [
-                ["lab_console", 10, 32, 0], ["lab_console", 18, 32, 0],
-                ["lab_crate", 3, 24, 0], ["lab_crate", 7, 29, 1],
-                ["lab_bench", 20, 23, 0], ["lab_console", 24, 23, 3],
-                ["lab_bench", 5, 13, 0], ["lab_tank", 9, 14, 0], ["lab_tank", 4, 17, 0],
-                ["lab_tank", 19, 11, 0], ["lab_tank", 22, 11, 0], ["lab_tank", 25, 15, 0],
-                ["lab_console", 11, 4, 0],
-            ],
-            "signs": [
-                ["01  RECEIVING", 14.5, 32.9], ["SUPPLY", 10.8, 25.5],
-                ["DIAGNOSTICS", 18.9, 24.6], ["SPECIMEN LAB", 9.6, 16.5],
-                ["ISOLATION", 18.4, 14.5], ["02  STAIRWELL", 14.5, 4.4],
-            ],
+        {   # ground floor
+            "cells": FLOORS[0],
+            "props": [["lab_desk", 22, 52, 0, 8, 2]] + CHAIRS(17, 56, 4, 2) + CHAIRS(28, 56, 4, 2)
+                     + [["lab_crate", 3, 39, 0, 1, 1], ["lab_crate", 3, 41, 0, 1, 1], ["lab_crate", 7, 51, 0, 1, 1], ["lab_crate", 12, 51, 0, 1, 1],
+                        ["lab_shelf", 9, 38, 0, 3, 1], ["lab_shelf", 13, 38, 0, 3, 1],
+                        ["lab_bench", 5, 20, 0, 1, 1], ["lab_bench", 6, 20, 0, 1, 1], ["lab_bench", 11, 20, 0, 1, 1], ["lab_bench", 12, 20, 0, 1, 1],
+                        ["lab_tank", 4, 27, 0, 1, 1], ["lab_tank", 8, 29, 0, 1, 1], ["lab_tank", 14, 27, 0, 1, 1],
+                        ["lab_console", 38, 39, 0, 1, 1], ["lab_console", 44, 39, 0, 1, 1], ["lab_bench", 40, 46, 0, 1, 1], ["lab_bench", 41, 46, 0, 1, 1],
+                        ["lab_tank", 37, 15, 0, 1, 1], ["lab_tank", 41, 15, 0, 1, 1], ["lab_tank", 46, 22, 0, 1, 1], ["lab_tank", 38, 27, 0, 1, 1],
+                        ["lab_table", 8, 6, 0, 2, 1]] + CHAIRS(4, 4, 2, 1) + CHAIRS(12, 9, 2, 1, 2),
             "enemies": [
-                ["standard", 14.5, 27.5], ["sprinter", 15.5, 22.5],
-                ["crawler", 6.5, 26.5], ["standard", 8.5, 28.5],
-                ["standard", 19.5, 25.5], ["spitter", 23.5, 26.5],
-                ["crawler", 7.5, 17.5], ["sprinter", 9.5, 17.5],
-                ["tank", 23.5, 16.5], ["spitter", 21.5, 12.5],
-                ["crawler", 13.5, 10.5], ["standard", 16.5, 7.5],
+                ["standard", 25.5, 48.5], ["standard", 20.5, 58.5], ["sprinter", 31.5, 56.5],
+                ["standard", 25.5, 40.5], ["sprinter", 27.5, 30.5], ["crawler", 23.5, 20.5],
+                ["crawler", 6.5, 45.5], ["standard", 10.5, 48.5], ["spitter", 14.5, 42.5],
+                ["crawler", 7.5, 24.5], ["sprinter", 12.5, 28.5], ["standard", 5.5, 17.5],
+                ["standard", 40.5, 43.5], ["spitter", 46.5, 48.5],
+                ["tank", 42.5, 21.5], ["spitter", 44.5, 15.5], ["crawler", 37.5, 25.5], ["standard", 9.5, 8.5],
             ],
         },
-        {
-            "cells": layout(False),
-            "props": [
-                ["lab_console", 18, 31, 0], ["lab_bench", 5, 25, 0],
-                ["lab_crate", 8, 29, 0], ["lab_tank", 24, 24, 0],
-                ["lab_tank", 8, 13, 0], ["lab_tank", 20, 13, 0],
-                ["lab_console", 11, 4, 0], ["lab_crate", 17, 4, 0],
-            ],
-            "signs": [
-                ["02  STAIRWELL", 14.5, 32.9], ["RECORDS", 9.6, 26.5],
-                ["OBSERVATION", 19.9, 24.5], ["CONTAINMENT", 14.5, 21.8],
-                ["ARMORY", 14.5, 9.3], ["AUTHORIZED STAFF", 14.5, 3.1],
-            ],
+        {   # first floor
+            "cells": FLOORS[1],
+            "props": [["lab_shelf", 4, 4, 0, 3, 1], ["lab_shelf", 8, 4, 0, 3, 1], ["lab_shelf", 12, 4, 0, 3, 1],
+                      ["lab_shelf", 4, 10, 0, 3, 1], ["lab_shelf", 8, 10, 0, 3, 1], ["lab_table", 6, 15, 0, 2, 1],
+                      ["lab_console", 40, 5, 0, 1, 1], ["lab_console", 44, 5, 0, 1, 1], ["lab_tank", 47, 12, 0, 1, 1],
+                      ["lab_bench", 20, 47, 0, 1, 1], ["lab_bench", 21, 47, 0, 1, 1], ["lab_crate", 31, 47, 0, 1, 1], ["lab_crate", 32, 47, 0, 1, 1],
+                      ["lab_crate", 18, 57, 0, 1, 1], ["lab_crate", 33, 57, 0, 1, 1], ["lab_bench", 25, 54, 0, 1, 1],
+                      ["lab_console", 40, 41, 0, 1, 1], ["lab_bench", 47, 40, 0, 1, 1], ["lab_tank", 48, 33, 0, 1, 1]],
             "enemies": [
-                ["standard", 15.5, 26.5], ["sprinter", 13.5, 24.5],
-                ["crawler", 7.5, 27.5], ["spitter", 23.5, 25.5], ["crawler", 21.5, 27.5],
-                ["tank", 11.5, 17.5, True], ["tank", 17.5, 16.5, True],
-                ["sprinter", 12.5, 14.5, True], ["sprinter", 16.5, 19.5, True],
-                ["spitter", 10.5, 13.5, True], ["spitter", 19.5, 13.5, True],
-                ["standard", 14.5, 12.5, True], ["crawler", 18.5, 19.5, True],
-                ["standard", 12.5, 19.5, True], ["sprinter", 15.5, 6.5],
+                ["standard", 20.5, 8.5], ["sprinter", 30.5, 14.5], ["crawler", 9.5, 7.5], ["spitter", 6.5, 13.5],
+                ["crawler", 42.5, 9.5], ["standard", 45.5, 13.5],
+                ["tank", 19.5, 27.5, True], ["tank", 31.5, 26.5, True], ["sprinter", 18.5, 34.5, True], ["sprinter", 33.5, 34.5, True],
+                ["spitter", 20.5, 23.5, True], ["spitter", 31.5, 23.5, True], ["standard", 25.5, 35.5, True], ["crawler", 28.5, 33.5, True],
+                ["standard", 22.5, 31.5, True],
+                ["sprinter", 25.5, 50.5], ["standard", 43.5, 40.5], ["crawler", 47.5, 26.5],
+            ],
+        },
+        {   # top floor
+            "cells": FLOORS[2],
+            "props": [["lab_desk", 22, 6, 0, 8, 2]] + CHAIRS(16, 12, 4, 3) + CHAIRS(30, 12, 4, 3)
+                     + [["lab_table", 44, 6, 0, 2, 1], ["lab_shelf", 46, 18, 0, 3, 1], ["lab_console", 48, 10, 1, 1, 1], ["lab_chair", 44, 8, 2, 1, 1],
+                        ["lab_tank", 18, 37, 0, 1, 1], ["lab_tank", 34, 44, 0, 1, 1],
+                        ["lab_crate", 13, 50, 0, 1, 1], ["lab_crate", 29, 60, 0, 1, 1],
+                        ["lab_table", 35, 55, 0, 2, 1], ["lab_shelf", 33, 51, 0, 3, 1], ["lab_crate", 38, 59, 0, 1, 1]],
+            "enemies": [
+                ["standard", 21.5, 17.5], ["sprinter", 35.5, 9.5], ["standard", 27.5, 17.5], ["spitter", 46.5, 14.5],
+                ["crawler", 18.5, 27.5], ["standard", 33.5, 27.5],
+                ["crawler", 20.5, 40.5], ["crawler", 31.5, 38.5], ["spitter", 26.5, 44.5], ["tank", 22.5, 45.5], ["sprinter", 33.5, 41.5],
+                ["beast", 22.5, 55.5, False, 7],
             ],
         },
     ],

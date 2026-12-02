@@ -4019,7 +4019,7 @@ function openNpcMenu(n) {
   const talk = btn("gold", asks ? "Talk ✉" : "Talk", "Talk", () => {
     if (asks) { openSettlerTalk(); return; }
     const day = Clock.day(), nm = (library()[Game.state.player].data.name || "you"), mood = (r.relations[Game.state.player] || 0);
-    const line = pick(mood < -20 ? SL.bad : SL.greet).replace(/\{b\}/g, nm).replace(/\{a\}/g, Work.name(r)) + " " + pick(SL.small).replace(/\{b\}/g, nm).replace(/\{a\}/g, Work.name(r));
+    const line = Biolab.talk(r) || pick(mood < -20 ? SL.bad : SL.greet).replace(/\{b\}/g, nm).replace(/\{a\}/g, Work.name(r)) + " " + pick(SL.small).replace(/\{b\}/g, nm).replace(/\{a\}/g, Work.name(r));
     if (r.chatDay !== day) { r.chatDay = day; Settlement.relate(r.uid, Game.state.player, 2); }
     box.querySelector(".tkline") && box.querySelector(".tkline").remove(); const l = el("div", "tkline", line); box.insertBefore(l, box.querySelector(".njobs")); n.hold = Game.t + 8; });
   row.append(talk, btn("", "Bye", "Close", () => { box.hidden = true; n.hold = 0; })); box.append(row);
@@ -4444,7 +4444,10 @@ const Raid = {
     e.ring.visible = !e.dead;
     e.ring.position.set(e.x, flesh ? .16 * TILE : .03, e.z);
     e.ring.scale.setScalar(stats.scale * (Gun.target === e ? 1 + Math.sin(Game.t * 10) * .12 : 1));
-    if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = e.dead > 1.6 ? -(e.dead - 1.6) * .4 : 0; return; }
+    const floorY = Biolab.height(e.x, e.z);
+    e.ring.position.y += floorY;
+    if (e.dead && e.kind === "beast") { e.dead += dt; const u = Math.min(1, e.dead / 1.2); e.ch.body.scale.set(1 + u * .25, 1 - u * .7, 1 + u * .15); e.ch.root.position.y = floorY - (e.dead > 2 ? (e.dead - 2) * .3 : 0); return; }
+    if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = floorY - (e.dead > 1.6 ? (e.dead - 1.6) * .4 : 0); return; }
     if (Game.busy) return;
     let tgt = null, d = Infinity;
     for (const n of Expedition.up()) {
@@ -4457,6 +4460,10 @@ const Raid = {
     const spit = chase && stats.spit_range && visible && d < stats.spit_range * TILE;
     let tx = e.hx, tz = e.hz;
     if (chase) { tx = tgt.x; tz = tgt.z; }
+    if (chase && e.leash && Math.hypot(tx - e.hx, tz - e.hz) > e.leash) {   /* a guard: it won't be drawn far from what it guards */
+      const a = Math.atan2(tx - e.hx, tz - e.hz);
+      tx = e.hx + Math.sin(a) * e.leash; tz = e.hz + Math.cos(a) * e.leash;
+    }
     else {
       e.wt = (e.wt || 0) - dt;
       if (e.wt <= 0) {
@@ -4473,8 +4480,9 @@ const Raid = {
     if (moving) PathNav.go(A, e, tx, tz, stats.speed * (chase ? 1 : .45), dt);
     if (spit) e.dir = angTo(e.dir, Math.atan2(tx - e.x, tz - e.z), 1 - Math.exp(-dt * 10));
     const sprint = e.kind === "sprinter" && moving && chase;
-    animatePlayer(e, dt * (sprint ? 1 : .8), moving, sprint);
-    if (!sprint) Raid.shamble(e);
+    if (e.kind === "beast") { if (moving) e.t -= dt; crawlBeast(e, dt, moving); }
+    else animatePlayer(e, dt * (sprint ? 1 : .8), moving, sprint);
+    if (!sprint && e.kind !== "beast") Raid.shamble(e);
     if (e.kind === "crawler") {
       const r = e.ch.rig;
       r.Chest.rotation.x += .46;
@@ -4494,7 +4502,7 @@ const Raid = {
     r.ShoulderL.rotation.set(Rr("ShoulderL").x - 1.35 + Math.sin(e.t * 2.1) * .12 - lunge * .6, 0, Rr("ShoulderL").z - .1);
     r.ShoulderR.rotation.set(Rr("ShoulderR").x - 1.35 + Math.sin(e.t * 2.1 + 1) * .12 - lunge * .6, 0, Rr("ShoulderR").z + .1);
     r.Head.rotation.set(Rr("Head").x + .25, Rr("Head").y + Math.sin(e.t * .8) * .3, Rr("Head").z + .35 + Math.sin(e.t * 1.3) * .1);
-    r.Chest.rotation.set(Rr("Chest").x + .22 + lunge * .3 - e.stagger * .5, Rr("Chest").y, Rr("Chest").z + Math.sin(e.t * 2) * .12); e.ch.root.position.y = 0; },
+    r.Chest.rotation.set(Rr("Chest").x + .22 + lunge * .3 - e.stagger * .5, Rr("Chest").y, Rr("Chest").z + Math.sin(e.t * 2) * .12); },
   win() { const R = Raid.st(); R.active = false; delete R.roster; Settlement.get().log.push({ day: Clock.day(), text: "You fought off the infected." }); toast("The infected are dealt with."); },
   // left alone overnight: they get in and eat
   overnight(lines) {
@@ -4580,6 +4588,7 @@ const Raid = {
 window.Raid = Raid;
 function makeInfected(x, z, area = "outside", kind = "standard") {
   if (!Object.hasOwn(INFECTED, kind)) kind = "standard";
+  if (kind === "beast") return makeBeast(x, z, area);
   const stats = INFECTED[kind], c = randomCharacter();
   c.name = kind === "standard" ? "Infected" : "Infected " + kind;
   if (kind === "crawler") Object.assign(c.body, { height: -4, width: 2, depth: 1 });
@@ -4610,6 +4619,41 @@ function makeInfected(x, z, area = "outside", kind = "standard") {
   ring.position.set(x, .03, z);
   ring.scale.setScalar(stats.scale);
   return enemy;
+}
+
+// the thing in the biolab's hidden lair (Blender: lab_beast, lab_beast_leg): a body that drags itself on four limbs
+function makeBeast(x, z, area) {
+  const root = new THREE.Group(), body = new THREE.Group(), legs = [];
+  body.add(meshNode("lab_beast", "satin"));
+  body.rotation.y = Math.PI;   /* modelled facing -y; the game faces +z */
+  for (const [lx, ly, lz, side, phase] of [[.55, .5, -.8, 1, 0], [-.55, .5, -.8, -1, Math.PI], [.5, .42, .75, 1, Math.PI], [-.5, .42, .75, -1, 0]]) {
+    const pivot = new THREE.Group(), leg = meshNode("lab_beast_leg", "satin");
+    leg.scale.x = side;
+    pivot.add(leg); pivot.position.set(lx * TILE, ly * TILE, lz * TILE);
+    body.add(pivot); legs.push({ pivot, side, phase });
+  }
+  root.add(body);
+  Game.scenes[area].scene.add(root);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.2, 48), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; Game.scenes[area].scene.add(ring);
+  const ch = { root, body, legs, setEyes() {} };
+  root.position.set(x, 0, z); ring.position.set(x, .03, z);
+  return { area, kind: "beast", ch, x, z, dir: 0, t: Math.random() * 9, seed: Math.random() * 9, walk: 0, run: 0, hp: INFECTED.beast.hp, atk: 1, ring, dead: 0, stagger: 0 };
+}
+// crawling: legs reach and drag in pairs, the body heaves and sways, it rears up to strike
+function crawlBeast(e, dt, moving) {
+  const { root, body, legs } = e.ch, lunge = Math.max(0, e.lunge || 0);
+  e.walk = clamp(e.walk + (moving ? 1 : -1) * dt * 3, 0, 1);
+  e.t += dt * (moving ? 3.2 : 1.1);
+  root.position.set(e.x, Biolab.height(e.x, e.z), e.z); root.rotation.y = e.dir;
+  const breathe = Math.sin(e.t * 1.3) * .03;
+  body.scale.set(1 + breathe, 1 - breathe + lunge * .12, 1 + breathe * .5);
+  body.position.y = Math.abs(Math.sin(e.t)) * .06 * e.walk * TILE + lunge * .25 * TILE;
+  body.rotation.set(-lunge * .35 - e.stagger * .3, Math.PI, Math.sin(e.t) * .07 * e.walk);
+  for (const L of legs) {
+    const ph = e.t + L.phase, reach = Math.sin(ph) * .55 * e.walk;
+    L.pivot.rotation.set(0, L.side * (reach - lunge * .6), L.side * (.15 + Math.max(0, Math.cos(ph)) * .35 * e.walk - lunge * .5));
+  }
 }
 
 // ---- the double-barrelled shotgun: holstered on your back, drawn over the shoulder, aims and fires itself
@@ -4923,7 +4967,7 @@ function gameFrame(now) {
 // infected on the map you're on (the raid outside, or out on an expedition)
 const dangerNear = () => Raid.enemies.some(e => !e.dead && (e.area || "outside") === Game.where);
 function animatePlayer(P, dt, moving, running) {
-  const ch = P.ch, r = ch.rig, root = ch.root; root.position.set(P.x, 0, P.z); root.rotation.y = P.dir;
+  const ch = P.ch, r = ch.rig, root = ch.root; root.position.set(P.x, Biolab.height(P.x, P.z), P.z); root.rotation.y = P.dir;
   P.walk += (moving ? 1 : -1) * dt * 5; P.walk = clamp(P.walk, 0, 1);
   P.run = clamp((P.run || 0) + ((running && moving) ? 1 : -1) * dt * 4, 0, 1); P.t += dt * (moving ? lerp(9, 14, P.run) : 1.4);
   // the whole body leans into a run (tipped from the feet), more when infected are about; the head stays level
@@ -4945,7 +4989,7 @@ function animatePlayer(P, dt, moving, running) {
 const CAM_OUT = new THREE.Vector3(0, 7.2, 7.8), CAM_IN = new THREE.Vector3(0, 7.6, 7.4);
 function followCamera(dt) {
   const P = Game.player, cam = Game.camera; let target;
-  if (Game.where !== "inside") target = new THREE.Vector3(P.x, .6, P.z);
+  if (Game.where !== "inside") target = new THREE.Vector3(P.x, .6 + Biolab.height(P.x, P.z), P.z);
   else target = new THREE.Vector3(lerp(INS.w * TILE / 2, P.x, .35), .5, lerp(INS.d * TILE / 2, P.z, .35));
   const BC = Game.build.on && Game.build.cam, off = (Game.where !== "inside" ? CAM_OUT : CAM_IN).clone().multiplyScalar(BC ? BC.d : 1);
   if (BC) target = new THREE.Vector3(BC.x, .6, BC.z);
@@ -5193,11 +5237,15 @@ const LAB = EX.valley_biolab;
 const Biolab = {
   scenes: [],
   active(x = Expedition.viewing) { return x?.loc === "valley_biolab"; },
-  state() { return Expedition.locSt("valley_biolab").lab ??= { rosters: {}, heartDown: false, secured: [] }; },
+  state() {
+    const S = Expedition.locSt("valley_biolab");
+    if (S.lab && S.lab.version !== LAB.version) S.lab = null;   /* an old two-floor save: the building changed, start it fresh */
+    return S.lab ??= { version: LAB.version, rosters: {}, heartDown: false, secured: [], breached: false, rescued: false };
+  },
   count(floor) { return Biolab.state().rosters[floor]?.length ?? LAB.floors[floor].enemies.length; },
   remaining(x) {
     const S = Expedition.locSt(x.loc);
-    S.infected = [0, 1].reduce((n, f) => n + Biolab.count(f), 0);
+    S.infected = LAB.floors.reduce((n, _, f) => n + Biolab.count(f), 0);
     return S.infected;
   },
   record(x) {
@@ -5210,60 +5258,87 @@ const Biolab = {
     const defs = LAB.floors[A.floor].enemies;
     const roster = Biolab.state().rosters[A.floor] ?? defs.map((_, id) => ({ id }));
     for (const saved of roster) {
-      const [kind, x, z, guard] = defs[saved.id];
+      const [kind, x, z, guard, leash] = defs[saved.id];
       const e = makeInfected(saved.x ?? x * TILE, saved.z ?? z * TILE, "expedition", kind);
       e.labId = saved.id;
       e.guard = !!guard;
+      e.leash = leash ? leash * TILE : 0;
       e.hx = x * TILE;
       e.hz = z * TILE;
       e.hp = saved.hp ?? e.hp;
       Raid.enemies.push(e);
     }
   },
-  floor(x) { return x.floor === 1 ? 1 : 0; },
-  entry(x) { return Biolab.floor(x) ? LAB.stairs[1] : LAB.entry; },
+  floor(x) { return x.floor >= 1 && x.floor < LAB.floors.length ? x.floor : 0; },
+  /* the stairs: up from floor f is the flight with from === f, down is the one with from === f - 1 */
+  flight(f, up) { return LAB.stairs.find(s => s.from === (up ? f : f - 1)); },
+  /* where a squad stands on arriving: the landing at the top of a flight, or the hall at its foot */
+  landing(s, top) { const cx = (s.x[0] + s.x[1] + 1) / 2; return top ? [cx, s.z[0] - .55] : [cx, s.z[1] + 1.55]; },
+  entry(x) { const f = Biolab.floor(x); return f ? Biolab.landing(Biolab.flight(f, false), true) : LAB.entry; },
+  cell(A, wx, wz) { return LAB.floors[A.floor].cells[Math.floor(wz / TILE)]?.[Math.floor(wx / TILE)] ?? "#"; },
+  /* how far up a flight someone is: 0 at its foot (south end) to 1 at its head (north end) */
+  stairT(A, wx, wz) {
+    const c = Biolab.cell(A, wx, wz);
+    if (c !== "^" && c !== "v") return null;
+    const s = Biolab.flight(A.floor, c === "^");
+    return { up: c === "^", t: clamp((s.z[1] + 1 - wz / TILE) / (s.z[1] + 1 - s.z[0]), 0, 1) };
+  },
+  /* standing height in the lab: on a flight going up you climb above this floor, in a stairwell you're below it */
+  height(wx, wz, A = Game.scenes.expedition) {
+    if (!A?.lab || Game.where !== "expedition") return 0;
+    const s = Biolab.stairT(A, wx, wz);
+    return s ? (s.up ? s.t : s.t - 1) * LAB.floor_h * TILE : 0;
+  },
   hasLoot(x, id) { return Biolab.state().secured.includes(id) || !!x.carry[id]; },
   recover(x) {
     const S = Expedition.locSt(x.loc), lab = Biolab.state();
     for (const { item } of LAB.loot) if (x.carry[item] && !lab.secured.includes(item)) lab.secured.push(item);
     S.looted = lab.secured.length === LAB.loot.length;
   },
+  setBlocked(A, tiles, on) { for (const [tx, tz] of tiles) { const key = tx + "," + tz; if (on) A.blocked.add(key); else A.blocked.delete(key); } },
   refresh(A, x) {
     const lab = Biolab.state();
     for (const [id, model] of A.loot) model.visible = !Biolab.hasLoot(x, id);
-    if (A.floor !== 1) return;
-    for (const tile of A.sealTiles) {
-      if (lab.heartDown) A.blocked.delete(tile); else A.blocked.add(tile);
+    if (A.floor === 1) {
+      Biolab.setBlocked(A, A.sealTiles, !lab.heartDown);
+      A.seal.visible = !lab.heartDown;
+      if (!A.heartFalls) A.heart.visible = !lab.heartDown;
+      Biolab.setBlocked(A, LAB.heart_tiles, !lab.heartDown);
     }
-    A.seal.visible = !lab.heartDown;
-    if (!A.heartFalls) A.heart.visible = !lab.heartDown;
-    for (const [tx, tz] of LAB.heart_tiles) {
-      const key = tx + "," + tz;
-      if (lab.heartDown) A.blocked.delete(key); else A.blocked.add(key);
+    if (A.floor === LAB.secret.floor) {
+      Biolab.setBlocked(A, LAB.secret.breach, !lab.breached);
+      if (!A.breachFalls) A.breach.visible = !lab.breached;
+      Biolab.setBlocked(A, LAB.secret.barricade, !lab.rescued);
+      A.barricade.visible = !lab.rescued;
+      A.scientist.ch.root.visible = !lab.rescued;
     }
   },
   near(p, [x, z], range) { return Math.hypot(p.x / TILE - x, p.z / TILE - z) <= range; },
+  beast() { return Raid.here().find(e => e.kind === "beast"); },
   target(x) {
-    const p = Game.player, A = Game.scenes.expedition;
+    const p = Game.player, A = Game.scenes.expedition, lab = Biolab.state(), sec = LAB.secret;
     if (!A.floor && Biolab.near(p, LAB.entry, 1.3)) return { kind: "lab", action: "exit", label: "EXTRACT" };
-    if (Biolab.near(p, LAB.stairs[A.floor], 1.45)) {
-      return { kind: "lab", action: "stairs", label: A.floor ? "GO DOWN" : "GO UP" };
-    }
-    if (A.floor === 1 && !Biolab.state().heartDown && Biolab.near(p, LAB.heart, 2.25)) {
+    if (A.floor === 1 && !lab.heartDown && Biolab.near(p, LAB.heart, 2.25)) {
       return { kind: "lab", action: "heart", label: Raid.here().some(e => e.guard) ? "HEART GUARDED" : "DESTROY HEART" };
+    }
+    if (A.floor === sec.floor) {
+      const mid = (a, i) => a.reduce((n, t) => n + t[i], 0) / a.length + .5;
+      if (!lab.breached && Biolab.near(p, [mid(sec.breach, 0), mid(sec.breach, 1)], 2.2)) return { kind: "lab", action: "breach", label: "TEAR THE FLESH" };
+      if (lab.breached && !lab.rescued && Biolab.near(p, [mid(sec.barricade, 0), mid(sec.barricade, 1)], 1.9)) {
+        return { kind: "lab", action: "rescue", label: Biolab.beast() ? "BARRICADED" : "RESCUE" };
+      }
     }
     for (const loot of LAB.loot) {
       if (loot.floor !== A.floor || Biolab.hasLoot(x, loot.item) || !Biolab.near(p, loot.at, 1.25)) continue;
-      if (loot.item === "rifle" && !Biolab.state().heartDown) continue;
+      if (loot.item === "rifle" && !lab.heartDown) continue;
       return { kind: "lab", action: "loot", loot, label: loot.label };
     }
     return null;
   },
   act(x) {
     if (Game.busy || Expedition.ending) return;
-    const target = Biolab.target(x), A = Game.scenes.expedition;
+    const target = Biolab.target(x), A = Game.scenes.expedition, lab = Biolab.state();
     if (!target) return;
-    if (target.action === "stairs") { Biolab.switchFloor(x); return; }
     if (target.action === "exit") {
       if (!Expedition.up().every(n => Biolab.near(n, LAB.entry, 3))) { toast("Wait for the squad to reach extraction."); return; }
       Expedition.finish(false);
@@ -5271,10 +5346,23 @@ const Biolab = {
     }
     if (target.action === "heart") {
       if (Raid.here().some(e => e.guard)) { toast("Clear the infected guarding the tumor heart."); return; }
-      Biolab.state().heartDown = true;
+      lab.heartDown = true;
       A.heartFalls = .7;
       Biolab.refresh(A, x);
       toast("Tumor heart destroyed. Armory seal released.");
+      return;
+    }
+    if (target.action === "breach") {
+      lab.breached = true;
+      A.breachFalls = .8;
+      Biolab.refresh(A, x);
+      FX.spawn(A.scene, new THREE.Vector3(Game.player.x, .8, Game.player.z - .8 * TILE), "splat");
+      toast("The flesh tears open. Something heavy shifts in the dark.");
+      return;
+    }
+    if (target.action === "rescue") {
+      if (Biolab.beast()) { Biolab.say(pick(LAB.secret.trapped)); return; }
+      Biolab.rescue(x);
       return;
     }
     const { item, qty } = target.loot;
@@ -5282,19 +5370,59 @@ const Biolab = {
     Biolab.refresh(A, x);
     toast("Recovered " + qty + " " + RES[item].name.toLowerCase());
   },
-  async switchFloor(x) {
+  say(line) { toast(LAB.secret.character.name + ": " + line); },
+  /* the scientist: always the same person. She joins the settlement now and walks home with the squad */
+  rescue(x) {
+    const sec = LAB.secret, uid = sec.uid, A = Game.scenes.expedition, lab = Biolab.state();
+    lab.rescued = true;
+    Biolab.addScientist();
+    if (!x.members.includes(uid)) x.members.push(uid);
+    x.hp[uid] = 80;
+    Settlement.join(uid, "Scientist", sec.character.name + " was found barricaded in the Valley Biolab and came home with the squad.");
+    const rec = Settlement.find(uid);
+    if (rec) { rec.gun = false; rec.story = 0; }
+    Biolab.refresh(A, x);
+    const n = Expedition.member(uid, Expedition.party.length, sec.scientist, A);
+    n.dir = -Math.PI / 2;
+    Expedition.party.push(n);
+    Expedition.drawSquad();
+    Biolab.say(sec.rescued);
+  },
+  addScientist() {
+    const sec = LAB.secret, lib = library();
+    if (lib[sec.uid]) return;
+    lib[sec.uid] = { data: validate(JSON.parse(JSON.stringify(sec.character))), thumb: "", visitor: "biolab" };
+    store.set("cc_library", lib);
+  },
+  /* her own lines at the settlement: the story in order, one a chat, then what's still on her mind */
+  talk(r) {
+    const sec = LAB.secret;
+    if (r.uid !== sec.uid) return null;
+    const i = r.story ?? 0;
+    if (i < sec.story.length) {
+      r.story = i + 1;
+      if (r.story === sec.story.length) Settlement.get().log.push({ day: Clock.day(), text: sec.character.name + " told you about another lab, north of the valley." });
+      return sec.story[i];
+    }
+    return pick(sec.idle);
+  },
+  /* walking off the head of a flight or the foot of a stairwell takes the squad to the next floor */
+  async switchFloor(x, to, up) {
     Game.busy = true;
-    await fade(true, 230);
+    await fade(true, 160);
+    const old = Game.scenes.expedition;
+    for (const s of old.spit) old.scene.remove(s.orb);
+    old.spit = [];
     Biolab.record(x);
     Expedition.clearEnemies();
-    x.floor = 1 - Biolab.floor(x);
+    x.floor = to;
     const A = buildExpeditionScene(x);
     Game.scenes.expedition = A;
     setArea("expedition");
-    const [sx, sz] = LAB.stairs[x.floor];
+    const spot = up ? Biolab.landing(Biolab.flight(to, false), true) : Biolab.landing(Biolab.flight(to, true), false);
     for (const n of Expedition.party) {
-      const p = Biolab.formation(n.idx, [sx, sz + (x.floor ? -.9 : .9)]);
-      n.x = p[0] * TILE; n.z = p[1] * TILE;
+      const p = Biolab.formation(n.idx, spot, up ? -1 : 1);
+      n.x = p[0] * TILE; n.z = p[1] * TILE; n.dir = up ? Math.PI : 0;
       n.path = null; n.pathTo = null; n.target = null;
       A.scene.add(n.ch.root);
       animatePlayer(n, 0, false);
@@ -5305,13 +5433,13 @@ const Biolab = {
     followCamera(0);
     Expedition.banner();
     Expedition.drawSquad();
-    await fade(false, 230);
+    await fade(false, 160);
     Game.busy = false;
   },
-  formation(i, [x, z]) {
+  formation(i, [x, z], back = 1) {
     if (!i) return [x, z];
     const row = Math.ceil(i / 4);
-    return [x + (i % 2 ? -1 : 1) * (.45 + (i % 4 < 2 ? 0 : .55)), z + Math.min(1.4, row * .55)];
+    return [x + (i % 2 ? -1 : 1) * (.45 + (i % 4 < 2 ? 0 : .55)), z + back * Math.min(1.4, row * .55)];
   },
   goal(n) {
     const p = Game.player, A = Game.scenes.expedition;
@@ -5325,9 +5453,15 @@ const Biolab = {
     const orb = new THREE.Mesh(FX.geo, glowMat("#d9dc73"));
     orb.scale.setScalar(.14);
     A.scene.add(orb);
-    A.spit.push({ orb, sx: e.x, sz: e.z, tx: tgt.x, tz: tgt.z, dmg: stats.damage, time: 0 });
+    A.spit.push({ orb, sx: e.x, sz: e.z, tx: tgt.x, tz: tgt.z, y0: Biolab.height(e.x, e.z), y1: Biolab.height(tgt.x, tgt.z), dmg: stats.damage, time: 0 });
   },
   update(A, dt) {
+    const x = Expedition.viewing, P = Game.player;
+    if (P && !P.down && !Game.busy) {
+      const s = Biolab.stairT(A, P.x, P.z);
+      if (s?.up && s.t > .95) { Biolab.switchFloor(x, A.floor + 1, true); return; }
+      if (s && !s.up && s.t < .05) { Biolab.switchFloor(x, A.floor - 1, false); return; }
+    }
     if (A.heart?.visible) {
       if (A.heartFalls) {
         A.heartFalls = Math.max(0, A.heartFalls - dt);
@@ -5338,10 +5472,26 @@ const Biolab = {
         A.heart.scale.set(1 + pulse, 1 + pulse * .7, 1 + pulse);
       }
     }
+    if (A.breach?.visible) {
+      if (A.breachFalls) {
+        A.breachFalls = Math.max(0, A.breachFalls - dt);
+        A.breach.scale.set(1, A.breachFalls / .8, 1 + (1 - A.breachFalls / .8) * .6);
+        A.breach.visible = A.breachFalls > 0;
+      } else A.breach.scale.set(1, 1, 1 + Math.sin(Game.t * 1.7) * .08);
+    }
+    if (A.scientist?.ch.root.visible) {
+      const n = A.scientist, r = n.ch.rig, R = k => r[k].userData.rest, shiver = Math.sin(Game.t * 23) * .02;
+      sitPose(n, 1);
+      r.Chest.rotation.set(R("Chest").x + .42 + shiver, R("Chest").y, R("Chest").z);
+      r.Head.rotation.set(R("Head").x + .28, R("Head").y + Math.sin(Game.t * .9) * .25, R("Head").z);
+      r.ShoulderL.rotation.set(R("ShoulderL").x - 1.1, 0, R("ShoulderL").z + .5);
+      r.ShoulderR.rotation.set(R("ShoulderR").x - 1.1, 0, R("ShoulderR").z - .5);
+      r.ElbowL.rotation.x = R("ElbowL").x - 1.3; r.ElbowR.rotation.x = R("ElbowR").x - 1.3;
+    }
     A.spit = A.spit.filter(s => {
       s.time += dt;
       const u = Math.min(1, s.time / .58);
-      s.orb.position.set(lerp(s.sx, s.tx, u), .5 + Math.sin(u * Math.PI) * .65, lerp(s.sz, s.tz, u));
+      s.orb.position.set(lerp(s.sx, s.tx, u), lerp(s.y0, s.y1, u) + .5 + Math.sin(u * Math.PI) * .65, lerp(s.sz, s.tz, u));
       if (u < 1) return true;
       A.scene.remove(s.orb);
       FX.spawn(A.scene, s.orb.position, "splat");
@@ -5473,6 +5623,7 @@ const Expedition = {
     if (Expedition.viewing || Game.busy || x.leg !== "there" || !x.members.some(u => library()[u] && (x.hp[u] ?? 100) > 0)) return;
     closePhone(); Game.busy = true; await fade(true, 450);
     const S = Expedition.locSt(x.loc), lab = Biolab.active(x);
+    if (lab && x.labV !== LAB.version) { x.pos = null; x.floor = 0; x.labV = LAB.version; }   /* the building changed under an old save */
     Expedition.clearScene(); Expedition.viewing = x; Expedition.homeP = Game.player;
     const A = Game.scenes.expedition = buildExpeditionScene(x);
     if (lab) Biolab.spawn(A);
@@ -5482,14 +5633,9 @@ const Expedition = {
     }
     const pos = x.pos || {};
     Expedition.party = x.members.filter(u => library()[u]).map((u, i) => {
-      const entry = lab ? Biolab.formation(i, Biolab.entry(x))
+      const entry = lab ? Biolab.formation(i, Biolab.entry(x), Biolab.floor(x) ? -1 : 1)
         : [XW.entry[0] + (i % 2 ? .55 : -.55) * Math.ceil(i / 2), XW.entry[1] - .2 + Math.floor(i / 2) * .4];
-      const p = pos[u] || entry;
-      const n = makeNPC(library()[u].data, p[0] * TILE, p[1] * TILE, A.scene);
-      n.uid = u; n.idx = i; n.dir = Math.PI; n.weapon = Expedition.weapon(u); n.gun = !!n.weapon;
-      n.cool = 1 + Math.random(); n.hp = x.hp[u] ?? 100; n.hits = x.hits?.[u] || 0; n.down = n.hp <= 0;
-      if (n.gun) { const g = Gun.make(n.weapon); n.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); n.gunModel = g; }
-      animatePlayer(n, 0, false); return n;
+      return Expedition.member(u, i, pos[u] || entry, A);
     });
     const first = Expedition.party.find(n => n.uid === x.control && !n.down) || Expedition.up()[0];
     Expedition.control(first); Game.camInit = false;
@@ -5497,6 +5643,14 @@ const Expedition = {
     Expedition.banner();
     Expedition.drawSquad(); $("gsquad").hidden = false; await fade(false, 450); Game.busy = false;
     toast(lab ? "Follow the hallways. Bring your squad back to receiving to extract." : "Tap someone to play as them. The others fight by themselves");
+  },
+  // one of the squad in the scene, at p (tiles)
+  member(u, i, p, A) {
+    const x = Expedition.viewing, n = makeNPC(library()[u].data, p[0] * TILE, p[1] * TILE, A.scene);
+    n.uid = u; n.idx = i; n.dir = Math.PI; n.weapon = Expedition.weapon(u); n.gun = !!n.weapon;
+    n.cool = 1 + Math.random(); n.hp = x.hp[u] ?? 100; n.hits = x.hits?.[u] || 0; n.down = n.hp <= 0;
+    if (n.gun) { const g = Gun.make(n.weapon); n.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); n.gunModel = g; }
+    animatePlayer(n, 0, false); return n;
   },
   control(n) {
     if (!n || n.down) return; const prev = Game.player;
@@ -5572,9 +5726,11 @@ const Expedition = {
     const A = Game.scenes.expedition, lab = Biolab.state();
     const title = "Valley Biolab · Floor " + (A.floor + 1);
     const guards = Raid.here().filter(e => e.guard).length;
-    let goal = "Search the stores and isolation wing · Find the stairs";
-    if (A.floor) goal = lab.heartDown ? "Armory unlocked · Recover the rifle" : "Tumor heart · " + guards + " guards remaining";
-    if (Biolab.hasLoot(x, "rifle")) goal = "Rifle recovered · Extract through receiving";
+    let goal = "Search the stores and isolation wing · Climb the stairs north of the hall";
+    if (A.floor === 1) goal = lab.heartDown ? "Armory unlocked · Recover the rifle" : "Tumor heart · " + guards + " guards remaining";
+    if (A.floor === 2) goal = lab.rescued ? "Survivor found · Bring her home" : lab.breached ? (Biolab.beast() ? "Something guards the far office" : "Someone barricaded the far office")
+      : "Search the top floor · Something is behind the flesh ward";
+    if (A.floor < 2 && Biolab.hasLoot(x, "rifle")) goal = "Rifle recovered · Extract through receiving";
     const label = title + "\n" + goal;
     if (node.textContent !== label) node.textContent = label;
   },
@@ -5595,7 +5751,7 @@ const Expedition = {
     if (lab) { Biolab.update(A, dt); Expedition.banner(); }
     A.mark.rotation.z += dt; A.mark.scale.setScalar(1 + Math.sin(Game.t * 3) * .06);
     for (const n of Expedition.party) {
-      if (n.down) { const root = n.ch.root; root.rotation.order = "YXZ"; root.position.set(n.x, .05, n.z); root.rotation.x = -Math.PI / 2; continue; }
+      if (n.down) { const root = n.ch.root; root.rotation.order = "YXZ"; root.position.set(n.x, .05 + Biolab.height(n.x, n.z), n.z); root.rotation.x = -Math.PI / 2; continue; }
       if (n.ctrl) continue;   // you're playing as them
       let foe = null, fd = Gun.profile(n).range * TILE;
       for (const e of Raid.here()) {
@@ -5698,41 +5854,75 @@ function buildBiolabFloor(x) {
   Object.assign(A, { floor, lab: true, where: "expedition", w: LAB.w, d: LAB.d,
     blocked: new Set(), sealTiles: [], loot: new Map(), spit: [] });
   const batches = new Map();
-  const instance = (key, x, z, yaw = 0, height = 1) => {
+  const instance = (key, x, z, yaw = 0, y = 0) => {
     if (!batches.has(key)) batches.set(key, []);
-    batches.get(key).push([x, z, yaw, height]);
+    batches.get(key).push([x, z, yaw, y]);
   };
-  const walls = [[0, -1, 0], [0, 1, Math.PI], [1, 0, -Math.PI / 2], [-1, 0, Math.PI / 2]];
-  const cell = (x, z) => plan.cells[z]?.[x] ?? "#";
+  const cell = (x, z) => plan.cells[z]?.[x] ?? "#", open = (x, z) => cell(x, z) !== "#", H = LAB.floor_h;
+  A.root.add(labFloorPlane(plan.cells));
+  const walls = new LabGeo(), glow = new LabGeo(), runs = new Map();
+  const sides = [[0, -1, 0], [0, 1, Math.PI], [1, 0, -Math.PI / 2], [-1, 0, Math.PI / 2]];
   for (let z = 0; z < LAB.d; z++) for (let x = 0; x < LAB.w; x++) {
-    const c = cell(x, z), centerX = x + .5, centerZ = z + .5;
+    const c = cell(x, z);
     if (c === "#") { A.blocked.add(x + "," + z); continue; }
-    const h = hashF(x + floor * 53, z), turn = Math.floor(h * 4) * Math.PI / 2;
-    const tile = c === "~" ? "lab_flesh" + Math.floor(h * 3) : "lab_tile" + (x === 12 || x === 16 ? 3 : h > .84 ? 2 : h > .43 ? 1 : 0);
-    instance(tile, centerX, centerZ, tile === "lab_tile3" ? 0 : turn);   /* the corridor's orange inlay always runs along it */
-    if (c === "D") A.sealTiles.push(x + "," + z);
-    for (const [dx, dz, yaw] of walls) {
-      if (cell(x + dx, z + dz) !== "#") continue;
-      const wx = centerX + dx * .5, wz = centerZ + dz * .5;
-      const cutaway = dz > 0 ? .29 : 1;
-      instance("lab_wall", wx, wz, yaw, cutaway);
-      if (c === "~" && h > .22) instance("lab_wall_clot", wx, wz, yaw, cutaway);
-      if (dz <= 0 && h > .77) instance(c === "~" ? "lab_alarm" : "lab_light", wx, wz, yaw);
-      else if (dz <= 0 && c !== "~" && hashF(x * 7 + floor, z * 5 + dx * 3) < .2) instance("lab_window", wx, wz, yaw);   /* big round light windows */
+    const h = hashF(x + floor * 53, z);
+    if (c === "~") instance("lab_flesh" + Math.floor(h * 3), x + .5, z + .5, Math.floor(h * 4) * Math.PI / 2);
+    if (c === "D") A.sealTiles.push([x, z]);
+    for (const [dx, dz, yaw] of sides) {
+      if (open(x + dx, z + dz)) continue;
+      /* collect the edge into a run along its line, so each wall is one continuous piece */
+      const line = dz ? z + (dz > 0 ? 1 : 0) : x + (dx > 0 ? 1 : 0), key = [dx, dz, line, c === "v" ? 1 : 0].join();
+      if (!runs.has(key)) runs.set(key, []);
+      runs.get(key).push(dz ? x : z);
+      const wx = x + .5 + dx * .5, wz = z + .5 + dz * .5;
+      if (c === "~" && h > .22) instance("lab_wall_clot", wx, wz, yaw);
+      if (dz > 0 || c === "v" || c === "^") continue;
+      if (h > .8 && (dz ? x : z) % 2) instance(c === "~" ? "lab_alarm" : "lab_light", wx, wz, yaw);
+      else if (c !== "~" && hashF(x * 7 + floor, z * 5 + dx * 3) < .16) instance("lab_window", wx, wz, yaw);   /* big round light windows */
     }
   }
-  for (const [key, x, z, yaw] of plan.props) {
-    instance(key, x + .5, z + .5, yaw * Math.PI / 2);
-    A.blocked.add(x + "," + z);
+  for (const [key, list] of runs) {
+    const [dx, dz, line, pit] = key.split(",").map(Number);
+    list.sort((a, b) => a - b);
+    for (let i = 0; i < list.length;) {
+      let j = i;
+      while (j + 1 < list.length && list[j + 1] === list[j] + 1) j++;
+      labWallRun(walls, glow, dz ? "x" : "z", line, list[i], list[j], dz ? -dz : -dx, dz > 0 ? .29 : 1, pit ? -H : 0);
+      i = j + 1;
+    }
+  }
+  /* solid wall tops: the cut-away walls along the south of a room stay low so you can see in */
+  for (let z = 0; z < LAB.d; z++) for (let x = 0; x < LAB.w; x++) {
+    if (open(x, z)) continue;
+    let near = false;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) near ||= open(x + dx, z + dz);
+    if (!near) continue;
+    const low = open(x, z - 1) || open(x - 1, z - 1) || open(x + 1, z - 1);
+    walls.box(x, x + 1, 0, (low ? .29 : 1) * 1.66, z, z + 1, LAB_W, LAB_OR3);
+  }
+  A.root.add(walls.mesh("satin"), glow.mesh("glow"));
+  /* the flights: up from this floor, and down into the stairwell from the one above */
+  for (const s of LAB.stairs) {
+    const at = [(s.x[0] + s.x[1] + 1) / 2, (s.z[0] + s.z[1] + 1) / 2];
+    if (s.from === floor) instance("lab_flight", at[0], at[1], 0);
+    if (s.from === floor - 1) {
+      instance("lab_flight", at[0], at[1], 0, -H);
+      const pit = new THREE.Mesh(new THREE.PlaneGeometry((s.x[1] - s.x[0] + 1) * TILE, (s.z[1] - s.z[0] + 1) * TILE), new THREE.MeshBasicMaterial({ color: 0xe8e2da }));
+      pit.rotation.x = -Math.PI / 2; pit.position.set(at[0] * TILE, -H * TILE + .01, at[1] * TILE); A.root.add(pit);
+    }
+  }
+  for (const [key, x, z, turns, w, d] of plan.props) {
+    const ew = turns % 2 ? d : w, ed = turns % 2 ? w : d;
+    instance(key, x + ew / 2, z + ed / 2, turns * Math.PI / 2);
+    for (let i = 0; i < ew; i++) for (let j = 0; j < ed; j++) A.blocked.add((x + i) + "," + (z + j));
   }
   for (const [key, transforms] of batches) {
     for (const part of meshGeos(key)) {
       const set = new THREE.InstancedMesh(part.geo, vcMat(part.glow ? "glow" : "satin"), transforms.length);   /* everything in the lab is glossy */
       const transform = new THREE.Object3D();
-      transforms.forEach(([x, z, yaw, height], i) => {
-        transform.position.set(x * TILE, 0, z * TILE);
+      transforms.forEach(([x, z, yaw, y], i) => {
+        transform.position.set(x * TILE, y * TILE, z * TILE);
         transform.rotation.y = yaw;
-        transform.scale.y = height;
         transform.updateMatrix();
         set.setMatrixAt(i, transform.matrix);
       });
@@ -5746,9 +5936,6 @@ function buildBiolabFloor(x) {
     A.root.add(model);
     return model;
   };
-  const [sx, sz] = LAB.stairs[floor];
-  place("lab_stairs", [sx, sz + (floor ? .85 : -.85)]).rotation.y = floor ? 0 : Math.PI;
-  for (const [text, x, z] of plan.signs) A.root.add(biolabSign(text, x, z, text === "CONTAINMENT" || text === "ARMORY"));
   for (const { item, floor: f, at, mesh } of LAB.loot) {
     if (f !== floor) continue;
     if (item === "gold") place("lab_crate", at);
@@ -5758,37 +5945,98 @@ function buildBiolabFloor(x) {
     A.loot.set(item, node);
     A.blocked.add(Math.floor(at[0]) + "," + Math.floor(at[1]));
   }
-  if (floor) {
-    A.seal = place("lab_door", [14.5, 10.5]);
+  const mid = tiles => [tiles.reduce((n, t) => n + t[0], 0) / tiles.length + .5, tiles.reduce((n, t) => n + t[1], 0) / tiles.length + .5];
+  if (floor === 1) {
+    A.seal = place("lab_door", mid(A.sealTiles));
+    A.sealTiles = A.sealTiles.map(([tx, tz]) => [tx, tz]);
     A.heart = place("lab_heart", LAB.heart);
   }
-  const [ex, ez] = floor ? LAB.stairs[1] : LAB.entry;
+  const sec = LAB.secret;
+  if (floor === sec.floor) {
+    A.breach = place("lab_breach", mid(sec.breach));
+    A.barricade = place("lab_barricade", mid(sec.barricade));
+    A.barricade.rotation.y = Math.PI / 2;
+    Biolab.addScientist();
+    const n = A.scientist = makeNPC(library()[sec.uid].data, sec.scientist[0] * TILE, sec.scientist[1] * TILE, A.scene);
+    sitPose(n, 1);
+    n.ch.root.position.set(n.x, -n.ch.rig.Hips.userData.restPos.y * HS.character_scale + .1, n.z);
+    n.ch.root.rotation.y = -Math.PI / 2 - .4;   /* huddled in the corner, watching the door */
+    n.ch.setEyes("open");
+  }
+  const [ex, ez] = floor ? Biolab.landing(Biolab.flight(floor, false), true) : LAB.entry;
   const marker = new THREE.Mesh(new THREE.RingGeometry(.55, .69, 40),
     new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: .85, side: THREE.DoubleSide }));
   marker.rotation.x = -Math.PI / 2;
   marker.position.set(ex * TILE, .035, ez * TILE);
+  marker.visible = !floor;   /* only the way out is marked */
   A.root.add(marker); A.mark = marker;
   Biolab.refresh(A, x);
   return A;
 }
-const labSigns = new Map();
-function biolabSign(text, x, z, warning) {
-  if (!labSigns.has(text)) {
-    const c = document.createElement("canvas"); c.width = 384; c.height = 80;
-    const g = c.getContext("2d");
-    /* DORFic wayfinding: white plates with orange lettering; warnings are orange plates with white */
-    g.fillStyle = warning ? "#f06a10" : "#fbfaf8"; g.beginPath(); g.roundRect(2, 2, 380, 76, 38); g.fill();
-    g.strokeStyle = warning ? "#fff" : "#f06a10"; g.lineWidth = 4; g.beginPath(); g.roundRect(6, 6, 372, 68, 34); g.stroke();
-    g.fillStyle = warning ? "#fff" : "#e0600c";
-    g.textAlign = "center"; g.textBaseline = "middle"; g.font = "bold 29px sans-serif";
-    g.fillText(text, 192, 40, 344);
-    labSigns.set(text, new THREE.CanvasTexture(c));
+/* the lab's walls and floor are built here from the grid (not per-tile models), so they run on without seams */
+const LAB_OR = new THREE.Color("#f06a10"), LAB_OR2 = new THREE.Color("#ff8a2a"), LAB_OR3 = new THREE.Color("#c84e08"), LAB_W = new THREE.Color("#f6f4f1"), LAB_GLOW = new THREE.Color("#fff8ec");
+class LabGeo {
+  constructor() { this.p = []; this.n = []; this.c = []; this.i = []; }
+  quad(a, b, c, d, n, col) {
+    const k = this.p.length / 3;
+    for (const v of [a, b, c, d]) { this.p.push(v[0] * TILE, v[1] * TILE, v[2] * TILE); this.n.push(...n); this.c.push(col.r, col.g, col.b); }
+    this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.94 * TILE, .4 * TILE),
-    new THREE.MeshBasicMaterial({ map: labSigns.get(text), polygonOffset: true, polygonOffsetFactor: -1 }));
-  sign.rotation.x = -Math.PI / 2;
-  sign.position.set(x * TILE, .155 * TILE, z * TILE);
-  return sign;
+  /* a box in tiles: top face in one colour, the sides in another */
+  box(x0, x1, y0, y1, z0, z1, top, side = top) {
+    this.quad([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [0, 1, 0], top);
+    this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], side);
+    this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], side);
+    this.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], side);
+    this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], side);
+  }
+  mesh(kind) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(this.c, 3));
+    g.setIndex(this.i);
+    const m = new THREE.Mesh(g, vcMat(kind)); m.frustumCulled = false; return m;
+  }
+}
+/* one wall: [depth from the line into the room (-behind, +in front), height range, colour]. Every layer runs past both
+   ends by its own depth, so at an outside corner the two walls wrap round each other and inside corners close up. */
+const LAB_WALL = [[-.08, .08, 0, 1.645, LAB_OR3], [-.068, .092, .2, 1.52, LAB_OR], [-.035, .095, .65, 1.15, LAB_OR2],
+  [-.08, .12, 0, .2, LAB_W], [-.11, .15, 1.5, 1.66, LAB_W]];
+function labWallRun(G, glow, axis, line, a, b, s, k, y0) {
+  const put = (geo, n0, n1, h0, h1, col, end) => {
+    const u0 = a - end, u1 = b + 1 + end, p0 = line + s * n0, p1 = line + s * n1, lo = Math.min(p0, p1), hi = Math.max(p0, p1);
+    if (axis === "x") geo.box(u0, u1, h0, h1, lo, hi, col); else geo.box(lo, hi, h0, h1, u0, u1, col);
+  };
+  if (y0) put(G, -.08, .02, y0, 0, LAB_OR, .08);   /* the stairwell drops below the floor */
+  for (const [n0, n1, h0, h1, col] of LAB_WALL) put(G, n0, n1, h0 * k, h1 * k, col, Math.max(-n0, n1));
+  if (k === 1) put(glow, .14, .17, 1.4825, 1.5175, LAB_GLOW, 0);
+}
+/* the floor: poured white resin with faint joints and an orange inlay along the walls, flesh stains, and a hole for the stairwell */
+function labFloorPlane(cells) {
+  const W = cells[0].length, D = cells.length, px = 16, cv = document.createElement("canvas");
+  cv.width = W * px; cv.height = D * px;
+  const g = cv.getContext("2d"), at = (x, z) => cells[z]?.[x] ?? "#";
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    const c = at(x, z), h = hashF(x * 3 + 1, z * 7 + 2);
+    if (c === "v") continue;
+    g.fillStyle = c === "#" ? "#d9cdc1" : c === "~" ? "#6e2c40" : ["#f4f2ee", "#f0ede8", "#f6f4f0"][Math.floor(h * 3)];
+    g.fillRect(x * px, z * px, px, px);
+    if (c === "#" || c === "~") continue;
+    g.fillStyle = "#e1dbd3";
+    g.fillRect(x * px, z * px, px, 1); g.fillRect(x * px, z * px, 1, px);
+    g.fillStyle = "#f6883a";
+    if (at(x, z - 1) === "#") g.fillRect(x * px, z * px + 5, px, 2);
+    if (at(x, z + 1) === "#") g.fillRect(x * px, z * px + px - 7, px, 2);
+    if (at(x - 1, z) === "#") g.fillRect(x * px + 5, z * px, 2, px);
+    if (at(x + 1, z) === "#") g.fillRect(x * px + px - 7, z * px, 2, px);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.anisotropy = 4;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(W * TILE, D * TILE), new THREE.MeshBasicMaterial({ map: tex, alphaTest: .5, side: THREE.DoubleSide }));
+  plane.rotation.x = -Math.PI / 2;
+  plane.position.set(W * TILE / 2, 0, D * TILE / 2);
+  return plane;
 }
 
 function buildCabinWoods() {

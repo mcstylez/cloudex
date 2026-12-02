@@ -2213,6 +2213,198 @@ def lab_rifle():
     return M
 
 
+def lab_flight():
+    M = Model()
+    # one walkable flight, 3 tiles wide and 7 long, climbing 1.8 tiles towards -y: floating white treads with
+    # orange nosings on solid glossy orange stringers, a white rail on glass panels down each side
+    n, H, L = 14, 1.8, 7.0
+    for i in range(n):
+        y0 = L / 2 - i * L / n
+        z = (i + 1) * H / n
+        rbox(M, (0, y0 - L / n / 2, z - .03), (2.86, L / n + .02, .06), DORF_W, b=.02, segs=2)
+        rbox(M, (0, y0 - .02, z - .045), (2.82, .04, .05), DORF_OR2, b=.012, segs=1)
+    for x in (-1.46, 1.46):
+        bm_pts = [(L / 2 + .02, 0), (L / 2 + .02, .16), (-L / 2, H + .16), (-L / 2, 0)]
+        # the stringer as a sloped slab: a prism in the y-z plane, extruded across x
+        bm = bmesh.new()
+        a = [bm.verts.new((x - .07, y, z)) for y, z in bm_pts]
+        b = [bm.verts.new((x + .07, y, z)) for y, z in bm_pts]
+        bm.faces.new(a); bm.faces.new(list(reversed(b)))
+        for k in range(4):
+            j = (k + 1) % 4
+            bm.faces.new((a[k], b[k], b[j], a[j]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        M.add_bm(bm, DORF_OR, smooth=False)
+        for t in (0.0, .25, .5, .75, 1.0):
+            y = L / 2 - .25 - t * (L - .5)
+            z = .16 + (L / 2 - y) / L * H
+            cyl(M, (x, y, z), (x, y, z + .62), .02, DORF_W, segs=8)
+        tube(M, [(x, L / 2 - .25, .8), (x, -L / 2 + .25, H + .78)], .035, DORF_W, res=1, segs=10)
+        glass = bmesh.new()
+        q = [(L / 2 - .25, .2), (L / 2 - .25, .76), (-L / 2 + .25, H + .74), (-L / 2 + .25, H + .18)]
+        vs = [glass.verts.new((x, y, z)) for y, z in q]
+        glass.faces.new(vs)
+        M.add_bm(glass, "#ffe0c0", smooth=False)
+    return M
+
+
+def lab_chair():
+    M = Model()
+    # a DORFic lounge chair: one glossy white shell bent round an orange seat, on a white pedestal
+    lathe(M, (0, 0, 0), [(.26, 0), (.27, .02), (.08, .05), (.06, .3), (.0001, .3)], DORF_W, segs=24)
+    rbox(M, (0, .02, .38), (.74, .7, .14), DORF_W, b=.065, segs=3)
+    rbox(M, (0, .05, .46), (.6, .54, .06), DORF_OR, b=.028, segs=3)
+    rbox(M, (0, -.31, .72), (.74, .12, .66), DORF_W, b=.055, segs=3, rot=(-12, 0, 0))
+    rbox(M, (0, -.25, .72), (.6, .03, .5), DORF_OR, b=.014, segs=2, rot=(-12, 0, 0))
+    for x in (-.36, .36):
+        rbox(M, (x, -.02, .56), (.1, .62, .3), DORF_W, b=.045, segs=3)
+        rbox(M, (x * .86, -.02, .56), (.02, .58, .24), DORF_OR2, b=.008)
+    return M
+
+
+def lab_desk():
+    M = Model()
+    # the reception counter: a long glossy orange pill with a white top, a glowing band and round lamps
+    rbox(M, (0, 0, .5), (7.6, 1.5, 1.0), DORF_OR, b=.5, segs=5)
+    rbox(M, (0, 0, .55), (7.3, 1.25, .5), DORF_OR2, b=.24, segs=4)
+    rbox(M, (0, 0, 1.04), (7.9, 1.8, .1), DORF_W, b=.05, segs=3)
+    rbox(M, (0, .79, .26), (7.0, .03, .05), "#fff2e0", b=.012, glow=True)
+    rbox(M, (0, 0, .03), (7.4, 1.3, .06), DORF_W2, b=.03, segs=2)
+    for x in (-2.6, 0, 2.6):
+        rbox(M, (x, -.1, 1.33), (.7, .08, .44), DORF_W2, b=.04, segs=3, rot=(-10, 0, 0))
+        rbox(M, (x, -.05, 1.34), (.58, .02, .32), "#fff3e4", b=.01, rot=(-10, 0, 0), glow=True)
+    for x in (-3.4, 3.4):
+        vring(M, (x, .9, .55), .2, .025, "#fffaf0", n=20)
+    return M
+
+
+def lab_table():
+    M = Model()
+    # a white oval table on one fluted orange column
+    lathe(M, (0, 0, 0), [(.42, 0), (.44, .03), (.2, .07), (.11, .12), (.1, .66), (.24, .7), (.0001, .7)], DORF_OR, segs=28)
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=40, radius1=1, radius2=1, depth=.08)
+    bmesh.ops.scale(bm, vec=Vector((.98, .47, 1)), verts=bm.verts)
+    bevel_edges(bm, .03, 3)
+    bmesh.ops.translate(bm, vec=Vector((0, 0, .76)), verts=bm.verts)
+    M.add_bm(bm, DORF_W)
+    rng = random.Random(77)
+    for i in range(5):
+        x, y = rng.uniform(-.7, .7), rng.uniform(-.25, .25)
+        rbox(M, (x, y, .81), (.3, .22, .012), "#fffdf8", b=.004, rot=(0, 0, rng.uniform(-30, 30)))
+    lathe(M, (.55, .12, .8), [(.05, 0), (.055, .14), (.0001, .14)], "#ffb066", segs=12)
+    return M
+
+
+def lab_shelf():
+    M = Model()
+    # white open shelving 3 tiles long with an orange back and jars
+    rbox(M, (0, .2, .75), (2.9, .1, 1.5), DORF_OR, b=.04)
+    for z in (.06, .55, 1.04, 1.5):
+        rbox(M, (0, 0, z), (2.96, .5, .06), DORF_W, b=.025, segs=2)
+    for x in (-1.45, 0, 1.45):
+        rbox(M, (x, 0, .78), (.07, .5, 1.5), DORF_W, b=.03, segs=2)
+    rng = random.Random(9)
+    for z in (.09, .58, 1.07):
+        x = -1.3
+        while x < 1.25:
+            h = rng.uniform(.18, .34)
+            if abs(x) > .1:
+                lathe(M, (x, 0, z), [(.08, 0), (.085, h * .8), (.05, h), (.0001, h)], rng.choice(("#ffb066", "#fff0dc", "#c84a5a", "#ffd2a8")), segs=12)
+            x += rng.uniform(.22, .34)
+    return M
+
+
+def lab_barricade():
+    M = Model()
+    # what she dragged across the doorway: desks on end, a lounge chair, crates and a bent wall panel
+    rng = random.Random(31)
+    rbox(M, (-.9, 0, .55), (1.1, .14, 1.1), DORF_W, b=.05, rot=(0, 8, 4))
+    rbox(M, (.6, .05, .5), (1.4, .16, 1.0), DORF_OR, b=.06, rot=(0, -6, -8))
+    rbox(M, (0, -.18, .25), (.8, .6, .5), DORF_W, b=.07, rot=(0, 0, 14))
+    rbox(M, (0, -.18, .47), (.82, .62, .05), DORF_OR, b=.02, rot=(0, 0, 14))
+    rbox(M, (1.15, -.15, .2), (.7, .55, .4), DORF_W2, b=.06, rot=(0, 0, -20))
+    rbox(M, (-1.2, -.1, .9), (.7, .5, .4), DORF_W, b=.06, rot=(18, 0, 30))
+    rbox(M, (.1, .12, 1.18), (2.6, .12, .14), DORF_W, b=.05, rot=(0, -9, 0))
+    for i in range(3):
+        x = -1.1 + i * 1.1 + rng.uniform(-.2, .2)
+        cyl(M, (x, .2, .05), (x + rng.uniform(-.3, .3), .2, 1.3), .04, DORF_W2, segs=8)
+    rbox(M, (-.3, .02, 1.42), (.6, .5, .12), DORF_W, b=.05, rot=(0, 25, 10))
+    return M
+
+
+def lab_breach():
+    M = Model()
+    # a membrane of flesh across a 5-tile doorway, veined and slit down the middle
+    bm = bmesh.new()
+    nu, nv = 26, 12
+    verts = []
+    for j in range(nv):
+        row = []
+        for i in range(nu):
+            u, v = i / (nu - 1), j / (nv - 1)
+            x, z = (u - .5) * 5.0, v * 1.66
+            edge = min(u, 1 - u, v, 1 - v)
+            bulge = .1 + .22 * min(1, edge * 4) * (.6 + .4 * vnoise(x * 2.2, z * 2.5))
+            gap = math.exp(-((u - .5) * 30) ** 2) * min(1, edge * 6)
+            row.append(bm.verts.new((x, bulge - gap * .25, z)))
+        verts.append(row)
+    for j in range(nv - 1):
+        for i in range(nu - 1):
+            bm.faces.new((verts[j][i], verts[j][i + 1], verts[j + 1][i + 1], verts[j + 1][i]))
+    cols = ["#6a2840", "#8a3550", "#a8475f", "#7a2c48"]
+    M.add_bm(bm, cols[0], colorfn=lambda p, _: cols[min(3, int(vnoise(p.x * 3, p.z * 3) * 4))])
+    rng = random.Random(8)
+    for k in range(9):
+        x0 = rng.uniform(-2.4, 2.4)
+        pts = [(x0, .3, rng.uniform(0, .2))]
+        for s in range(3):
+            pts.append((pts[-1][0] + rng.uniform(-.5, .5), .34, pts[-1][2] + rng.uniform(.35, .55)))
+        tube(M, pts, rng.uniform(.03, .05), rng.choice(("#4e1a30", "#c25c72", "#5e2038")), r_end=.012, res=2, segs=6)
+    for k in range(7):
+        ell(M, (rng.uniform(-2.3, 2.3), .3, rng.uniform(.1, 1.5)), (rng.uniform(.12, .26), .12, rng.uniform(.1, .22)),
+            rng.choice(("#9b3c55", "#7f2d46", "#b5506a")), segs=10, rings=7)
+    return M
+
+
+def lab_beast():
+    M = Model(subtle=.03)
+    # the thing in the lair: a long low knot of flesh dragging itself on its front limbs, one open maw,
+    # ribs of tumour along its back. Its legs are separate (lab_beast_leg) so the game can crawl them.
+    blobs(M, [('ELLIPSOID', (0, .1, .55), .9, (1.0, 1.5, .55)), ('ELLIPSOID', (0, -.7, .62), .7, (1.0, .9, .7)),
+              ('ELLIPSOID', (0, .95, .4), .6, (.8, .9, .5)), ('BALL', (.4, -.2, .9), .35), ('BALL', (-.35, .3, .85), .4),
+              ('BALL', (.1, .6, .78), .32), ('ELLIPSOID', (0, -1.25, .55), .45, (1.0, .8, .75))],
+          "#8d3650", res=.05, colorfn=lambda p, _: ("#6c2840", "#8d3650", "#a84560", "#c35c72")[min(3, int(vnoise(p.x * 2.5, p.y * 2.5 + p.z) * 4))])
+    rbox(M, (0, -1.55, .5), (.6, .2, .34), "#3a0f1e", b=.12, segs=3)
+    rng = random.Random(66)
+    for i in range(9):
+        x = rng.uniform(-.25, .25)
+        for sgn in (-1, 1):
+            if i < 4: cyl(M, (sgn * .22 + x * .2, -1.6, .66 - (sgn + 1) * .16), (sgn * .2 + x * .2, -1.62, .55 - (sgn + 1) * .04), .025, "#f3e6d0", segs=6, r2=.003)
+    for k in range(14):
+        y = -1.0 + k * .16
+        ell(M, (rng.uniform(-.5, .5), y, .95 + rng.uniform(-.1, .15)), (rng.uniform(.1, .2),) * 3, rng.choice(("#e47a92", "#c85a78", "#f09aac", "#b4485e")), segs=10, rings=7)
+    for k in range(5):
+        a = rng.uniform(0, math.tau)
+        tube(M, [(math.cos(a) * .5, -.2 + math.sin(a), .5), (math.cos(a) * .9, -.1 + math.sin(a) * 1.3, .1), (math.cos(a) * 1.2, math.sin(a) * 1.5, .02)],
+             .06, "#6a2a40", r_end=.015, segs=7)
+    ell(M, (-.28, -1.38, .82), (.07, .07, .07), "#ffe36a", segs=10, rings=7, glow=True)
+    ell(M, (.3, -1.33, .76), (.05, .05, .05), "#ffe36a", segs=10, rings=7, glow=True)
+    ell(M, (.1, -1.4, .95), (.04, .04, .04), "#ffe36a", segs=8, rings=6, glow=True)
+    return M
+
+
+def lab_beast_leg():
+    M = Model()
+    # one dragging limb, pivoting at the shoulder (origin), reaching out along +x and down to a clawed hand
+    tube(M, [(0, 0, 0), (.45, 0, .22), (.95, 0, .05), (1.25, 0, -.45)], .16, "#8d3650", r_end=.07, res=3, segs=10)
+    ell(M, (.45, 0, .22), (.2, .18, .18), "#a84560", segs=12, rings=8)
+    for a in (-35, 0, 35):
+        r = math.radians(a)
+        cyl(M, (1.25, 0, -.45), (1.25 + math.cos(r) * .05, math.sin(r) * .25, -.62), .035, "#f0dcc4", segs=6, r2=.006)
+    return M
+
+
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "rug": rug,
@@ -2222,10 +2414,10 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "cabin_ruin": cabin_ruin, "fence_broken0": lambda: fence_broken(0), "fence_broken1": lambda: fence_broken(1), "chest": chest, "gold_pile": gold_pile,
          "deer_body": deer_body, "deer_head": deer_head, "deer_leg": deer_leg, "cow_body": cow_body, "cow_head": cow_head, "cow_leg": cow_leg,
          "merchant_pickup": merchant_pickup,
-         **{"lab_tile" + str(i): lambda i=i: lab_tile(i) for i in range(4)},
          **{"lab_flesh" + str(i): lambda i=i: lab_flesh(i) for i in range(3)},
          "lab_wall": lab_wall, "lab_wall_clot": lab_wall_clot, "lab_console": lab_console,
-         "lab_bench": lab_bench, "lab_tank": lab_tank, "lab_crate": lab_crate, "lab_stairs": lab_stairs,
+         "lab_bench": lab_bench, "lab_tank": lab_tank, "lab_crate": lab_crate, "lab_flight": lab_flight, "lab_chair": lab_chair, "lab_desk": lab_desk, "lab_table": lab_table, "lab_shelf": lab_shelf,
+         "lab_barricade": lab_barricade, "lab_breach": lab_breach, "lab_beast": lab_beast, "lab_beast_leg": lab_beast_leg,
          "lab_door": lab_door, "lab_heart": lab_heart, "lab_rifle": lab_rifle,
          "lab_light": lambda: lab_beacon(False), "lab_alarm": lambda: lab_beacon(True), "lab_window": lab_window}
 

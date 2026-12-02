@@ -921,6 +921,8 @@ COMBAT = {
                  "scale": 1.58, "gate_damage": 3, "stagger": .35},
         "crawler": {"hp": 48, "speed": 1.85, "damage": 8, "attack_every": .9, "scale": .74},
         "spitter": {"hp": 78, "speed": .8, "damage": 12, "attack_every": 2.8, "scale": 1.02, "spit_range": 4.2},
+        # the thing in the biolab's hidden lair: slow to wake, hits like a falling wall, never strays far from the office door
+        "beast": {"hp": 520, "speed": 1.25, "damage": 22, "attack_every": 1.5, "reach": 1.7, "sight": 9, "scale": 1, "stagger": .2},
     },
     "steal": .25,                                             # food the infected eat if they're left at the gate overnight
     # the gate: infected left at it pound it (hp a second each); untended it rots a little every day and falls down at 0.
@@ -976,7 +978,7 @@ EXPEDITIONS = {
              infected=sum(len(floor["enemies"]) for floor in BIOLAB["floors"]),
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in BIOLAB["loot"]},
              scene="valley_biolab", once=True,
-             about="A gleaming DORFic lab of glossy orange glass and white resin, gone quiet. Lead a squad through its two floors. The tumor heart seals the upper armory. Recover 64 gold, 100 cloth and the tactical rifle."),
+             about="A gleaming DORFic lab of glossy orange glass and white resin, gone quiet. Lead a squad up its three floors. The tumor heart seals the armory. Recover 64 gold, 100 cloth and the tactical rifle. Survivors were never found."),
     ],
     # the infected cabin, walked in person: 32 x 30 tiles, entered (and left) from the trail at the bottom
     "cabin_woods": {"w": 32, "d": 30, "entry": [16, 27.5], "cabin": [13, 7], "chest": [16, 8.6], "fence": [8, 3, 24, 17], "fence_gaps": [15, 16, 9, 21],

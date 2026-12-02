@@ -96,6 +96,14 @@ party at the infected cabin, unlocks research, and has a god mode.
   `Terrain`; map data and key points in `expeditions` in `tools/make_game.py`, in metres); most resolve themselves, the infected cabin can be led live, with the squad
   AI and swapping. `PathNav` is the shared A* pathfinding (any area with `w`, `d`, `blocked`,
   `where`); settlers at home use it too, so nobody walks through buildings.
+- **Valley Biolab** (`Biolab`, layout `tools/valley_biolab.py`): three floors led live. `buildBiolabFloor`
+  makes each floor from its grid: one flat canvas floor (`labFloorPlane`), merged continuous walls
+  (`LabGeo`, `labWallRun`), Blender furniture as instanced meshes. Stair cells `^` / `v` are ramps:
+  `Biolab.height(x, z)` lifts anyone standing on them (used by `animatePlayer`, the camera and the
+  beast), and `Biolab.update` switches floor when the player walks off a flight's head or a stairwell's
+  foot. The secret wing (`LAB.secret`): `S` membrane cells, the `beast` enemy (`makeBeast` /
+  `crawlBeast`), `B` barricade cells, and the rescued scientist (`Biolab.rescue`, story lines via
+  `Biolab.talk`). `Biolab.state()` resets saves made before the layout changed (`LAB.version`).
 - **Wild** / **Wildlife**: the outer forest (tree collision grid, border) and the deer and cattle
   herds in meadows; they graze, flee, and give raw meat when butchered.
 
