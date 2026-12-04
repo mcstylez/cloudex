@@ -22,5 +22,13 @@
  "rug": "rug_14",
  "cooking_station": "cooking_station_00",
  "stone": "stone_14",
- "cloth": "cloth_13"
+ "cloth": "cloth_13",
+ "shotgun": "shotgun_11",
+ "rifle": "rifle_21",
+ "revolver": "revolver_19",
+ "six_shooter": "revolver_20",
+ "golden_revolver": {
+  "from": "revolver_01",
+  "tint": "gold"
+ }
 }

@@ -29,3 +29,8 @@ The background was removed and it was pixelated to 32 x 32 for the game (`tools/
 | cooking_station | Fridge & stove | Kim Siever | PDM 1.0 | [flickr](https://www.flickr.com/photos/57873306@N00/6839930330) |
 | stone | Feng Shui ball, granite rock | unknown | CC0 1.0 | [rawpixel](https://www.rawpixel.com/image/6025576/photo-image-public-domain-free-japanese) |
 | cloth | UC28614 (Petrie Museum) | akhenatenator | CC0 1.0 | [flickr](https://www.flickr.com/photos/86012097@N08/17257814531) |
+| shotgun | Double-Barreled Percussion Shotgun | Léopold Bernard | CC0 1.0 | [wikimedia](https://commons.wikimedia.org/w/index.php?curid=58746721) |
+| rifle | NMAH-ET2012-13893 Cosmopolitan Carbine | Smithsonian Institution National Museum  | CC0 1.0 | [wikimedia](https://commons.wikimedia.org/w/index.php?curid=101354613) |
+| revolver | US S & W45 M 1917 Revolver | Hmaag | CC0 1.0 | [wikimedia](https://commons.wikimedia.org/w/index.php?curid=68838415) |
+| six_shooter | Colt Model 1855 Pocket Percussion Revolver, Serial no. 4460, | Samuel Colt | CC0 1.0 | [wikimedia](https://commons.wikimedia.org/w/index.php?curid=58745411) |
+| golden_revolver | Revolver Tonny van Renterghem - Rijksmuseum - NG-1991-7-1 | Unknown authorUnknown author | CC0 1.0 | [wikimedia](https://commons.wikimedia.org/w/index.php?curid=68547920) | (gold tint)
