@@ -122,9 +122,9 @@ party at the infected cabin, unlocks research, and has a god mode.
   `Character` (`JESUS`) scaled up, arms open, with a halo. Take-home pieces are `HS.objects` with
   `where: "outside"` (`bowling_pin`, `jesus_statue`): they go to storage and are placed from Build mode;
   `def.statue` builds `makeStatue()` and `def.centered` means the model is made round its middle.
-- **Map roads and towns:** `NavMap.drawRoads` strokes `EX.map.roads` (Catmull-Rom curves, casing then fill,
-  highway / road / lane) and draws `EX.map.towns` (a built-up patch along the highway, with streets and
-  buildings when zoomed in). A location with `big: true` gets the large orange pin with its name (`.nmpin.big`).
+- **Map roads and towns:** `NavMap.drawRoads` strokes `EX.map.roads` (Catmull-Rom curves, casing then fill;
+  kinds highway / road / lane, only Highway 9 for now) and draws `EX.map.towns` (a built-up patch along the highway, with streets and
+  buildings when zoomed in).
 - **Horde** (`LAB.horde`): on its floor `Biolab.wake` wakes everything nearest-first up to `max` and tags it
   `horde`; `Raid.wild` then moves those with `Biolab.rush` down a BFS flow field (`Biolab.flow`, rebuilt every
   .35 s from the squad's tiles) and fans them out round the target (`e.ang`).

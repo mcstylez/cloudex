@@ -197,12 +197,6 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
 .nmbadge.bad { display: block; background: linear-gradient(#ff7a6a, #d81e2a); }
 .nmbadge.done { display: block; background: linear-gradient(#8af0a4, #2db552) center / 100% no-repeat; }
 .nmbadge.done::after { content: ""; position: absolute; left: 3.5px; top: 2.5px; width: 3px; height: 6px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(40deg); }
-.nmpin.big .nmbub { left: -30px; top: -70px; width: 60px; height: 60px; border-width: 2.5px; background: linear-gradient(135deg, #fff, #ffe7b0 40%, #ffb43a 70%, #e07a10); box-shadow: 0 4px 10px rgba(90,40,0,.5), inset 0 -3px 6px rgba(140,60,0,.35); }
-.nmpin.big .nmbub::after { left: 8px; top: 4px; width: 36px; height: 19px; }
-.nmpin.big .nmlab { display: block; top: 0; font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; color: #6a2a06; }
-.nmpin.big .nmbadge { left: 16px; top: -80px; }
-.nmpin.big::before { left: -12px; top: -5px; width: 24px; height: 10px; }
-.nmpin.big.on .nmbub { transform: rotate(-45deg) scale(1.12); transform-origin: 6px 54px; }
 .nmbase .nmbub { background: linear-gradient(135deg, #fff, #c8f5d0 45%, #55d675 70%, #1c9a44); }
 .nmparty { width: 0; height: 0; pointer-events: auto; cursor: pointer; }
 .nmparty > i { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,154,26,.35); animation: nmpulse 1.6s ease-out infinite; }
@@ -6949,7 +6943,7 @@ const NavMap = {
     for (const A of EX.map.labels) { const d = el("div", "nmarea " + A.kind, A.name); d.dataset.min = A.min; d.dataset.max = A.max; d._w = [A.x, A.y]; N.layer.append(d); }
     EX.map.peaks.forEach((P, i) => { const d = el("div", "nmpeak"); d.innerHTML = '<i></i><b>' + P.name + "</b><small>" + fmtElev(Terrain.peakH[i]) + "</small>"; d._w = [P.x, P.y]; N.layer.append(d); });
     const base = el("div", "nmpin nmbase"); base.innerHTML = '<span class="nmbub">' + ICON_SVG.house.replace('width="16" height="16"', 'width="22" height="22"') + '</span><span class="nmlab">Home</span>'; base._w = EX.map.base; base.dataset.base = "1"; N.layer.append(base);
-    for (const L of EX.locations) { const p = el("div", "nmpin" + (L.big ? " big" : "")); p.dataset.loc = L.id; p._w = [L.x, L.y]; p.innerHTML = '<span class="nmbub">' + navGlobe(L.icon, L.big ? 48 : 30) + '</span><span class="nmlab">' + L.name + '</span><span class="nmbadge"></span>'; N.layer.append(p); N.pinEls[L.id] = p; }
+    for (const L of EX.locations) { const p = el("div", "nmpin"); p.dataset.loc = L.id; p._w = [L.x, L.y]; p.innerHTML = '<span class="nmbub">' + navGlobe(L.icon, 30) + '</span><span class="nmlab">' + L.name + '</span><span class="nmbadge"></span>'; N.layer.append(p); N.pinEls[L.id] = p; }
     N.parties = el("div", "nmparties"); N.layer.append(N.parties);
     // controls: place chips along the top, zoom / layers / home down the side, a scale bar
     const chips = el("div", "nmchips"); for (const L of EX.locations) { const c = el("button", "nmchip"); c.type = "button"; c.dataset.loc = L.id; c.innerHTML = navGlobe(L.icon, 18) + "<span>" + L.name + "</span>"; c.onclick = () => NavMap.select(L.id); chips.append(c); }
@@ -7127,7 +7121,7 @@ function drawNavigation(pane) {
   const tr = el("span", "nfact"); tr.title = "Each way"; tr.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="5.5" cy="3" r="1.8" fill="#0288d1"/><path d="M5.5 6l-1 4 2.5 2v3M4.5 10L3 15M5.5 6l3 2 2-1" stroke="#0288d1" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' + phaseIcons(L.phases); facts.append(tr);
   const elev = el("span", "nfact"); elev.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M1 14l5-9 3 5 2-3 4 7z" fill="#a8a49c" stroke="#5a5650" stroke-width="1" stroke-linejoin="round"/><path d="M5 6.8L6 5l1 1.8z" fill="#fff"/></svg>' + fmtElev(L.elev ??= Terrain.height(L.x, L.y, 1)); facts.append(elev);
   const inf = el("span", "nfact" + (st.infected ? " bad" : "")); inf.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="#8ad06a" stroke="#2a6a2a"/><circle cx="6" cy="7" r="1.1" fill="#fff"/><circle cx="10" cy="7" r="1.1" fill="#fff"/><path d="M5.5 11h5" stroke="#2a6a2a" stroke-width="1.2"/><circle cx="11.5" cy="4.5" r="1.6" fill="#e47a92"/></svg>×' + st.infected; facts.append(inf);
-  const lootLeft = !(L.once && st.looted); for (const [k, [a2, b2]] of Object.entries(L.loot)) { const f = el("span", "nfact" + (lootLeft ? "" : " gone")), im = el("img"); im.src = resThumb(k); im.alt = RES[k].name; f.append(im, a2 === b2 ? String(a2) : a2 + "-" + b2); facts.append(f); }
+  const lootLeft = !(L.once && st.looted); for (const [k, [a2, b2]] of Object.entries(L.loot)) { const f = el("span", "nfact" + (lootLeft ? "" : " gone")), im = el("img"); im.src = resThumb(k); im.alt = (RES[k] || HS.objects[k] || { name: k }).name; f.append(im, a2 === b2 ? String(a2) : a2 + "-" + b2); facts.append(f); }
   if (L.scene) { const f = el("span", "nfact"); f.title = "You can lead them there"; f.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 14V2M4 3h8l-2 3 2 3H4" stroke="#34c759" stroke-width="1.6" fill="#34c759" stroke-linejoin="round"/></svg>'; facts.append(f); }
   box.append(facts);
   // anyone already there or on the way

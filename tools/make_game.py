@@ -971,10 +971,7 @@ EXPEDITIONS = {
                        {"name": "Ashby Woods", "x": 28500, "y": 23000, "min": .8, "max": 4.5, "kind": "forest"},
                        {"name": "Fernmoor", "x": 15500, "y": 30000, "min": .8, "max": 4.5, "kind": "forest"}],
             # roads (metres, drawn smoothed through the points): Highway 9 runs north-south through Ashby
-            "roads": [{"name": "Highway 9", "kind": "highway", "pts": [[23500, 32768], [23900, 28500], [24150, 24000], [24400, 19800], [24700, 17200], [25300, 14300], [26600, 11000], [28300, 7400], [29600, 3600], [30400, 0]]},
-                      {"name": "Valley Road", "kind": "road", "pts": [[24400, 19800], [22900, 19000], [21000, 17600], [18800, 15600], [16400, 13600], [14500, 12100], [13100, 10900]]},
-                      {"name": "Deepwood Lane", "kind": "lane", "pts": [[24050, 25400], [22700, 26100], [21300, 26700], [20100, 26900]]},
-                      {"name": "Tower Road", "kind": "lane", "pts": [[25150, 15000], [25400, 14500], [25500, 14100]]}],
+            "roads": [{"name": "Highway 9", "kind": "highway", "pts": [[23500, 32768], [23900, 28500], [24150, 24000], [24400, 19800], [24700, 17200], [25300, 14300], [26600, 11000], [28300, 7400], [29600, 3600], [30400, 0]]}],
             # towns: the built-up area drawn round the pin (a few streets and blocks), radius in metres
             "towns": [{"id": "ashby", "name": "Ashby", "x": 24400, "y": 19800, "r": 520}]},
     "gun_needed": True,                                       # someone in the party must carry a shotgun
@@ -1003,11 +1000,11 @@ EXPEDITIONS = {
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in BIOLAB["loot"]},
              scene="valley_biolab", once=True,
              about="A gleaming DORFic lab of glossy orange glass and white resin, gone quiet. Lead a squad up its three floors. The tumor heart seals the armory. Recover 64 gold, 100 cloth and the tactical rifle. Survivors were never found."),
-        _loc(id="ashby", name="Ashby", icon="town", x=24400, y=19800, big=True,
+        _loc(id="ashby", name="Ashby", icon="town", x=24400, y=19800,
              infected=sum(len(floor["enemies"]) for floor in ASHBY["floors"]),
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in ASHBY["loot"]},
              scene="ashby", once=True,
-             about="A little highway town on Highway 9, barricaded by survivors who didn't make it. 116 infected walk Main Street. There's lumber in a house, food left on the shop shelves, a rifle at the church altar beside its statue of Jesus, and a giant bowling pin behind a house that would look great at home."),
+             about="The road goes quiet here. Nobody has come back from it."),
         _loc(id="fleshheart_cave", name="Fleshheart Cave", icon="cave", x=23600, y=14800,
              infected=sum(len(floor["enemies"]) for floor in CAVE["floors"]),
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in CAVE["loot"]},
