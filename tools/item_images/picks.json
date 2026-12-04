@@ -30,5 +30,7 @@
  "golden_revolver": {
   "from": "revolver_01",
   "tint": "gold"
- }
+ },
+ "bowling_pin": "bowling_pin_04",
+ "jesus_statue": "jesus_statue_12"
 }

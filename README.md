@@ -326,4 +326,13 @@ A one-time quest on the map (`tools/fleshheart_cave.py`, 60 x 60 tiles a floor).
 - **Chests:** every quest item (the gold here, the revolver on floor 2, the biolab's tactical rifle, the cabin's gold) sits in the same Blender chest (`loot_chest` with a hinged lid) with a pixel-art panel of the item on its front, and the item's icon floating over it until it's taken.
 - **The secret:** clear the cave with nobody ever going down, take everything, and the squad also finds a unique golden revolver.
 
+### Ashby
+A small highway town on Highway 9, the big orange point on the map (`tools/ashby_town.py`). Highway 9 runs through it as Main Street, past a little square, St Mary's church, a grocery, diner, hardware store, pharmacy, bakery, Hank's Bar, the post office and the Gas & Go, with houses off a side street. The town is barricaded: wrecked cars, sandbags, concrete barriers, tyres and plank barricades block the alleys and side streets, and the south line has been breached where the highway comes in. 116 infected wander the streets and shops (sprinters, crawlers, spitters and tanks among them). It's a one-time trip that you lead yourself. Walk into a building and its roof and upper walls fold away so you can see inside.
+- **Loot:** a house with 500 timber stacked inside; the church with a tactical rifle and a statue of Jesus (Jesus made in the game's own character style, arms open, on a stone plinth); food in the shops (potatoes, carrots and corn at the grocery, bread at the bakery, stew at the diner, meat at Hank's Bar); cloth at the hardware store; lanterns at the gas station; gold at the post office; and an extremely large bowling pin behind one of the houses.
+- **Take it home:** the bowling pin and the statue go to storage and can be put up anywhere outside from Build mode.
+- **On the map:** Navigation now draws roads (Highway 9, Valley Road, Deepwood Lane and Tower Road) and the town itself, with its streets and buildings when you zoom in.
+
+### Cattle
+The cattle are Blender models (`cow` in `tools/blender/build_models.py`): a broad, deep barrel with hips and shoulders, a short, broad head with a pink muzzle, horns, ears and eyes set into the skull, and a pink udder with teats.
+
 See `docs/HANDOFF.md` for a guide to the whole project.

@@ -1,4 +1,4 @@
-"""Weapon pictures: public-domain (CC0 / PDM) photos and drawings of real guns found through Openverse,
+"""Weapon (and souvenir) pictures: public-domain (CC0 / PDM) photos and drawings of real guns found through Openverse,
 mostly museum photos on Wikimedia Commons. Downloads small thumbnails into <out>/<item>/ and records where
 each came from in <out>/meta.json (same layout as fetch3.py, so process.py can cut them out and pixelate them).
 
@@ -9,7 +9,11 @@ Q = {"shotgun": ["double barrel shotgun", "side by side shotgun", "shotgun"],
      "rifle": ["assault rifle", "m16 rifle", "carbine rifle", "ar-15 rifle"],
      "revolver": ["smith wesson revolver", "revolver pistol", "revolver"],
      "six_shooter": ["colt single action army", "colt peacemaker", "colt revolver 1873"],
-     "golden_revolver": ["engraved revolver gold", "gold inlaid revolver", "presentation revolver"]}
+     "golden_revolver": ["engraved revolver gold", "gold inlaid revolver", "presentation revolver"],
+     # Ashby's souvenirs (any Openverse source, not only Wikimedia)
+     "bowling_pin": ["bowling pin", "bowling pins white background", "skittle"],
+     "jesus_statue": ["jesus statue", "statue of christ", "sacred heart statue"]}
+ANY = {"bowling_pin", "jesus_statue"}
 meta = json.load(open(f"{OUT}/meta.json")) if os.path.exists(f"{OUT}/meta.json") else {}
 UA = {"User-Agent": "game-asset-fetch/1.0 (personal game project)"}
 def get(url, tries=3):
@@ -26,7 +30,7 @@ def small(url):
 for k in (sys.argv[2:] or list(Q)):
     os.makedirs(f"{OUT}/{k}", exist_ok=True); n = len(os.listdir(f"{OUT}/{k}"))
     for q in Q[k]:
-        try: d = json.loads(get("https://api.openverse.org/v1/images/?" + urllib.parse.urlencode({"q": q, "license": "cc0,pdm", "page_size": 12, "source": "wikimedia"})))
+        try: d = json.loads(get("https://api.openverse.org/v1/images/?" + urllib.parse.urlencode({"q": q, "license": "cc0,pdm", "page_size": 12, **({} if k in ANY else {"source": "wikimedia"})})))
         except Exception as e: print("ERR", k, q, e, flush=True); continue
         for r in d.get("results", []):
             if r["id"] in meta: continue

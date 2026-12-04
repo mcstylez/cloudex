@@ -34,3 +34,5 @@ The background was removed and it was pixelated to 32 x 32 for the game (`tools/
 | revolver | US S & W45 M 1917 Revolver | Hmaag | CC0 1.0 | [wikimedia](https://commons.wikimedia.org/w/index.php?curid=68838415) |
 | six_shooter | Colt Model 1855 Pocket Percussion Revolver, Serial no. 4460, | Samuel Colt | CC0 1.0 | [wikimedia](https://commons.wikimedia.org/w/index.php?curid=58745411) |
 | golden_revolver | Revolver Tonny van Renterghem - Rijksmuseum - NG-1991-7-1 | Unknown authorUnknown author | CC0 1.0 | [wikimedia](https://commons.wikimedia.org/w/index.php?curid=68547920) | (gold tint)
+| bowling_pin | Bowling pin clipart, entertainment illustration | unknown | CC0 1.0 | [rawpixel](https://www.rawpixel.com/image/6588707/vector-sticker-public-domain-illustrations) |
+| jesus_statue | Small statue of Christ on the cross. | Unknown. | CC0 1.0 | [wikimedia](https://commons.wikimedia.org/w/index.php?curid=126259362) |

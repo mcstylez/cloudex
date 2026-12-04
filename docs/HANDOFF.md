@@ -111,6 +111,20 @@ party at the infected cabin, unlocks research, and has a god mode.
   distance, valves drain it; `Biolab.slow` is used by movement and `PathNav`), `heart` (a shootable
   target: `Biolab.shootable` comes after every enemy in `Gun.pickTarget`), `exits` with `needs: "heart"`,
   and `reward` (unique item if `lab.downs` is 0; `hurtMember` counts downs).
+- **Town theme** (`theme: "town"`, `outdoor: true`, Ashby in `tools/ashby_town.py`): `Town.dress` replaces the lab
+  floor and walls with an outdoor scene (canvas ground, sky and fog, trees on `T` cells, barricade pieces on `X`
+  cells, the highway strip, the welcome sign) and `Town.building` makes each building from `LAB.buildings`
+  (thin walls on the middle of the edge cells, windows, signs, awnings, roofs, the church steeple). Each building
+  has an `upper` group (top of the walls and the roof) that `Town.update` folds away while the player is inside or
+  just south of it, so you can see in.
+- **Model loot:** a loot entry with `model` (and `size`) has no chest: the model itself stands there and shrinks
+  away when taken (`c.gone`), and its tiles unblock. `model: "statue"` is `makeStatue()`: the plinth plus a
+  `Character` (`JESUS`) scaled up, arms open, with a halo. Take-home pieces are `HS.objects` with
+  `where: "outside"` (`bowling_pin`, `jesus_statue`): they go to storage and are placed from Build mode;
+  `def.statue` builds `makeStatue()` and `def.centered` means the model is made round its middle.
+- **Map roads and towns:** `NavMap.drawRoads` strokes `EX.map.roads` (Catmull-Rom curves, casing then fill,
+  highway / road / lane) and draws `EX.map.towns` (a built-up patch along the highway, with streets and
+  buildings when zoomed in). A location with `big: true` gets the large orange pin with its name (`.nmpin.big`).
 - **Horde** (`LAB.horde`): on its floor `Biolab.wake` wakes everything nearest-first up to `max` and tags it
   `horde`; `Raid.wild` then moves those with `Biolab.rush` down a BFS flow field (`Biolab.flow`, rebuilt every
   .35 s from the squad's tiles) and fans them out round the target (`e.ang`).

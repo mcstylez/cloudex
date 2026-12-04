@@ -15,6 +15,7 @@ Every part has "col" ("#rrggbb"); "e":1 makes it glow (unshaded).
 import json, math, pathlib, random
 from valley_biolab import BIOLAB
 from fleshheart_cave import CAVE
+from ashby_town import ASHBY
 
 root = pathlib.Path(__file__).resolve().parent.parent
 R = random.Random(7)
@@ -219,6 +220,9 @@ OBJECTS = {
 }
 
 # The rug is a floor item: you can walk over it and put furniture on top of it
+# souvenirs from Ashby: placed outside like any furniture (Blender models; the statue's figure is a character on its plinth)
+OBJECTS["bowling_pin"] = {"name": "Giant bowling pin", "tab": "items", "size": [1, 1], "where": "outside", "centered": True, "parts": []}
+OBJECTS["jesus_statue"] = {"name": "Statue of Jesus", "tab": "items", "size": [1, 1], "where": "outside", "statue": True, "centered": True, "model": "statue_plinth", "parts": []}
 OBJECTS["rug"] = {"name": "Rug", "tab": "items", "size": [3, 2], "where": "both", "floor": 1, "parts": []}
 # Seats (object footprint tiles, unrotated): where you sit, the seat height and the
 # way you face (radians, 0 = +z). "jump" hops up onto it; "sit" sits down normally.
@@ -965,7 +969,14 @@ EXPEDITIONS = {
                        {"name": "Whitepine Forest", "x": 21500, "y": 10500, "min": 0, "max": 4.5, "kind": "forest"},
                        {"name": "Hollow Wood", "x": 3800, "y": 13500, "min": .8, "max": 4.5, "kind": "forest"},
                        {"name": "Ashby Woods", "x": 28500, "y": 23000, "min": .8, "max": 4.5, "kind": "forest"},
-                       {"name": "Fernmoor", "x": 15500, "y": 30000, "min": .8, "max": 4.5, "kind": "forest"}]},
+                       {"name": "Fernmoor", "x": 15500, "y": 30000, "min": .8, "max": 4.5, "kind": "forest"}],
+            # roads (metres, drawn smoothed through the points): Highway 9 runs north-south through Ashby
+            "roads": [{"name": "Highway 9", "kind": "highway", "pts": [[23500, 32768], [23900, 28500], [24150, 24000], [24400, 19800], [24700, 17200], [25300, 14300], [26600, 11000], [28300, 7400], [29600, 3600], [30400, 0]]},
+                      {"name": "Valley Road", "kind": "road", "pts": [[24400, 19800], [22900, 19000], [21000, 17600], [18800, 15600], [16400, 13600], [14500, 12100], [13100, 10900]]},
+                      {"name": "Deepwood Lane", "kind": "lane", "pts": [[24050, 25400], [22700, 26100], [21300, 26700], [20100, 26900]]},
+                      {"name": "Tower Road", "kind": "lane", "pts": [[25150, 15000], [25400, 14500], [25500, 14100]]}],
+            # towns: the built-up area drawn round the pin (a few streets and blocks), radius in metres
+            "towns": [{"id": "ashby", "name": "Ashby", "x": 24400, "y": 19800, "r": 520}]},
     "gun_needed": True,                                       # someone in the party must carry a shotgun
     "join_gun_chance": .5,                                    # (old saves) chance a survivor who joins brings a shotgun
     # what newcomers bring: one roll, so at most one weapon each (the rest come empty-handed)
@@ -992,6 +1003,11 @@ EXPEDITIONS = {
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in BIOLAB["loot"]},
              scene="valley_biolab", once=True,
              about="A gleaming DORFic lab of glossy orange glass and white resin, gone quiet. Lead a squad up its three floors. The tumor heart seals the armory. Recover 64 gold, 100 cloth and the tactical rifle. Survivors were never found."),
+        _loc(id="ashby", name="Ashby", icon="town", x=24400, y=19800, big=True,
+             infected=sum(len(floor["enemies"]) for floor in ASHBY["floors"]),
+             loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in ASHBY["loot"]},
+             scene="ashby", once=True,
+             about="A little highway town on Highway 9, barricaded by survivors who didn't make it. 116 infected walk Main Street. There's lumber in a house, food left on the shop shelves, a rifle at the church altar beside its statue of Jesus, and a giant bowling pin behind a house that would look great at home."),
         _loc(id="fleshheart_cave", name="Fleshheart Cave", icon="cave", x=23600, y=14800,
              infected=sum(len(floor["enemies"]) for floor in CAVE["floors"]),
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in CAVE["loot"]},
@@ -1003,6 +1019,7 @@ EXPEDITIONS = {
                     "infected_at": [[11, 12], [20, 10], [17, 14], [22, 15], [12, 6]]},
     "valley_biolab": BIOLAB,
     "fleshheart_cave": CAVE,
+    "ashby": ASHBY,
 }
 
 # faith buildings: one per settlement, the kind follows your character (Christian: church, Muslim: mosque,

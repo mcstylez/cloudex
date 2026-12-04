@@ -3011,6 +3011,392 @@ def revolver(gold):
     return M
 
 
+# ================================================================ Ashby: a barricaded highway town
+# Every model is centred on its footprint (tiles), front towards +y (south, the camera), standing on z 0.
+def _rng(k): return random.Random(k)
+def town_car(paint, k):
+    """A dusty sedan, left where it died: one flat tyre, a smashed side window, rust round the arches."""
+    M = Model(); r = _rng(k); L, Wd = 3.5, 1.5
+    def body(c, n):
+        if vnoise(c.x * 6 + k, c.y * 5) > .78 and c.z < .7: return "#7a4a2a"          # rust
+        if n.z > .6 and vnoise(c.x * 3 + 2, c.y * 3 + k) > .6: return _shade(paint, .82)   # dust on top
+        return paint
+    rbox(M, (0, 0, .5), (Wd, L, .46), paint, b=.16, segs=3, cuts=4, colorfn=body)
+    rbox(M, (0, -.15, .9), (Wd * .86, 1.7, .5), paint, b=.16, segs=3, cuts=3, colorfn=body)
+    glass = "#4a6a7e"
+    for sy, w in ((1, 1), (-1, 1)):
+        rbox(M, (0, -.15 + sy * .86, .92), (Wd * .78, .05, .36), glass, b=.02, rot=(sy * -28, 0, 0))
+    for sx in (-1, 1):
+        rbox(M, (sx * Wd * .43, -.15, .93), (.04, 1.4, .3), glass if sx > 0 else "#1a1e22", b=.015)   # the left one smashed
+        for sy in (-1, 1):
+            flat = sx < 0 and sy > 0
+            z = .26 if flat else .32
+            cyl(M, (sx * .62, sy * 1.12, z), (sx * .8, sy * 1.12, z), .3 if not flat else .3, "#1a1a1c", 20, bev=.06)
+            cyl(M, (sx * .79, sy * 1.12, z), (sx * .81, sy * 1.12, z), .16, "#8a8a86", 14, bev=.01)
+            if flat: rbox(M, (sx * .72, sy * 1.12, .05), (.22, .5, .08), "#1a1a1c", b=.03)
+        rbox(M, (sx * .52, L / 2 + .02, .58), (.28, .05, .14), "#f4ecc0", b=.03)         # headlights
+        rbox(M, (sx * .55, -L / 2 - .02, .6), (.26, .05, .12), "#c8282a", b=.03)        # tail lights
+    for sy in (-1, 1):
+        rbox(M, (0, sy * (L / 2 + .05), .38), (Wd * .96, .12, .14), "#b8bcc0", b=.05)   # bumpers
+    rbox(M, (0, L / 2 + .03, .52), (.6, .03, .14), "#2a2a2c", b=.02)                     # grille
+    return M
+
+def town_sandbags():
+    M = Model(); r = _rng(5); cols = ["#b8a878", "#a89a6c", "#c4b484", "#9c8e62"]
+    for row, (n, z, w) in enumerate(((5, .12, 1.9), (4, .34, 1.6), (3, .55, 1.25))):
+        for i in range(n):
+            x = -w / 2 + (i + .5) * w / n
+            rbox(M, (x + r.uniform(-.03, .03), r.uniform(-.04, .04), z), (w / n * .98, .55, .24), cols[r.randrange(4)], b=.11, segs=3, rot=(0, r.uniform(-4, 4), r.uniform(-6, 6)))
+    return M
+
+def town_barrier():
+    M = Model()
+    prof = [(-.36, 0), (.36, 0), (.36, .12), (.14, .3), (.11, .78), (-.11, .78), (-.14, .3), (-.36, .12)]
+    def conc(c, n):
+        if .5 < c.z < .66 and int((c.x + 2) * 4) % 2: return "#e8a020"
+        if .5 < c.z < .66: return "#f4f4f0"
+        return "#b4b0a8" if vnoise(c.x * 8, c.z * 8) > .4 else "#a8a49c"
+    bm_pts = [(y, z) for y, z in prof]
+    # extrude the profile along x
+    bm = bmesh.new()
+    a = [bm.verts.new((-.95, y, z)) for y, z in bm_pts]; b = [bm.verts.new((.95, y, z)) for y, z in bm_pts]
+    bm.faces.new(a); bm.faces.new(list(reversed(b)))
+    for i in range(len(a)):
+        j = (i + 1) % len(a); bm.faces.new((a[i], a[j], b[j], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if abs(e.verts[0].co.x - e.verts[1].co.x) > 1], cuts=8)
+    M.add_bm(bm, "#b4b0a8", smooth=False, colorfn=conc)
+    return M
+
+def town_tyres():
+    M = Model(); r = _rng(3)
+    for i in range(4):
+        lathe(M, (r.uniform(-.04, .04), r.uniform(-.04, .04), i * .17), [(.16, 0), (.3, 0), (.34, .03), (.35, .085), (.34, .14), (.3, .17), (.16, .17), (.16, 0)], "#222224", 24)
+    return M
+
+def town_barricade(v):
+    """One tile of the survivors' wall: posts and boards, sandbags at its foot; or sheet metal and a tyre; or pallets and crates."""
+    M = Model(); r = _rng(40 + v)
+    wood = ["#9a7048", "#8a5e38", "#a87c50", "#7a5230", "#b08a5c"]
+    for x in (-.45, .45):
+        rbox(M, (x, 0, .7), (.12, .12, 1.4), "#6a4a2a", b=.03, rot=(r.uniform(-4, 4), r.uniform(-4, 4), 0))
+    if v == 0:
+        for i in range(6):
+            rbox(M, (r.uniform(-.04, .04), .08, .25 + i * .2), (1.15, .05, .17), r.choice(wood), b=.02, rot=(0, r.uniform(-7, 7), 0))
+        rbox(M, (0, .12, .75), (1.3, .05, .14), r.choice(wood), b=.02, rot=(0, 38, 0))
+        for i in range(3):
+            rbox(M, (-.3 + i * .3, .3, .12), (.32, .3, .22), "#b8a878", b=.1, segs=3)
+    elif v == 1:
+        def corr(c, n): return "#8a8e90" if int((c.x + 1) * 14) % 2 else "#a4a8aa" if vnoise(c.x * 5, c.z * 5) < .7 else "#8a5a3a"
+        rbox(M, (0, .08, .62), (1.1, .04, 1.2), "#9a9ea0", b=.01, cuts=8, colorfn=corr, rot=(0, r.uniform(-3, 3), 0))
+        lathe(M, (.1, .32, 0), [(.14, 0), (.28, 0), (.31, .03), (.32, .08), (.31, .13), (.28, .16), (.14, .16), (.14, 0)], "#222224", 20)
+        rbox(M, (-.3, .3, .14), (.36, .3, .26), "#b8a878", b=.11, segs=3)
+    else:
+        for i, z in enumerate((.08, .22, .36)):
+            rbox(M, (0, .05, z), (1.1, .9, .05), "#b89868", b=.01)
+            for x in (-.45, 0, .45):
+                rbox(M, (x, .05, z - .05), (.1, .9, .08), "#9a7a4a", b=.01)
+        rbox(M, (-.2, .05, .7), (.55, .55, .55), "#a87a48", b=.03)
+        rbox(M, (.28, .1, .58), (.4, .4, .38), "#8a6438", b=.03, rot=(0, 0, 12))
+    for i in range(2):   # a strand of barbed wire along the top
+        tube(M, [(-.55, .1, 1.3 + i * .05), (-.2, .14, 1.36), (.2, .06, 1.32), (.55, .1, 1.3 + i * .05)], .008, "#5a5a5c", res=2, segs=4, bev_res=1)
+    return M
+
+def town_lamp():
+    M = Model()
+    lathe(M, (0, 0, 0), [(.12, 0), (.12, .08), (.08, .14), (.05, .2), (.045, 2.2), (.0001, 2.2)], "#2e3a36", 14)
+    tube(M, [(0, 0, 2.1), (0, .12, 2.3), (0, .4, 2.32), (0, .5, 2.26)], .03, "#2e3a36", res=3, segs=8)
+    lathe(M, (0, .52, 2.06), [(.0001, 0), (.1, .02), (.13, .1), (.16, .18), (.06, .22), (.0001, .23)], "#2e3a36", 16)
+    ell(M, (0, .52, 2.1), (.09, .09, .06), "#fff2b0", 14, 8, glow=True)
+    return M
+
+def town_bench():
+    M = Model()
+    for x in (-.85, .85):
+        rbox(M, (x, 0, .22), (.06, .5, .44), "#2e3a36", b=.02)
+        rbox(M, (x, -.22, .62), (.06, .06, .5), "#2e3a36", b=.02)
+    for i, y in enumerate((-.14, -.02, .1, .22)):
+        rbox(M, (0, y, .44), (1.86, .1, .04), "#b8783a" if i % 2 else "#a86a30", b=.015)
+    for i, z in enumerate((.6, .74)):
+        rbox(M, (0, -.24, z), (1.86, .03, .1), "#b8783a" if i % 2 else "#a86a30", b=.012)
+    return M
+
+def town_hydrant():
+    M = Model()
+    lathe(M, (0, 0, 0), [(.16, 0), (.16, .05), (.12, .07), (.11, .5), (.13, .52), (.13, .56), (.1, .6), (.07, .7), (.0001, .72)], "#d8302a", 18)
+    for sx in (-1, 1):
+        cyl(M, (sx * .1, 0, .4), (sx * .19, 0, .4), .05, "#d8302a", 12)
+    cyl(M, (0, .1, .36), (0, .2, .36), .07, "#e8c040", 12)
+    return M
+
+def town_mailbox():
+    M = Model()
+    for x in (-.17, .17):
+        rbox(M, (x, 0, .12), (.06, .3, .24), "#1e3a7a", b=.02)
+    rbox(M, (0, 0, .62), (.46, .4, .76), "#2a4a9a", b=.06)
+    cyl(M, (0, -.2, .99), (0, .2, .99), .23, "#2a4a9a", 20)
+    rbox(M, (0, .21, .9), (.3, .02, .06), "#c8d0d8", b=.01)
+    return M
+
+def town_trash():
+    M = Model()
+    lathe(M, (0, 0, 0), [(.0001, 0), (.2, 0), (.23, .7), (.25, .72), (.25, .76), (.0001, .76)], "#2f6a3e", 18)
+    ell(M, (.08, .32, .04), (.12, .08, .04), "#c8c0a8", 10, 6)
+    ell(M, (-.18, .3, .03), (.08, .06, .03), "#8a7a5a", 10, 6)
+    return M
+
+def town_welcome():
+    """The town sign on two posts (the web build paints the words on its face)."""
+    M = Model()
+    for x in (-1.2, 1.2):
+        rbox(M, (x, 0, .75), (.14, .14, 1.5), "#7a5230", b=.03)
+    rbox(M, (0, 0, 1.08), (2.92, .08, 1.02), "#f4ecd8", b=.04)
+    rbox(M, (0, .05, 1.08), (2.7, .04, .86), "#2a6a3a", b=.015)
+    for x in (-.9, .9):
+        shrub(M, x, .2, .5)
+    return M
+
+def town_pump():
+    M = Model()
+    rbox(M, (0, 0, .04), (.7, .5, .08), "#b4b0a8", b=.02)
+    rbox(M, (0, 0, .7), (.5, .36, 1.2), "#f4f4f0", b=.05)
+    rbox(M, (0, 0, 1.36), (.54, .4, .14), "#d8302a", b=.04)
+    rbox(M, (0, .185, .95), (.3, .02, .2), "#1a3a2a", b=.01)
+    rbox(M, (0, .19, .95), (.24, .01, .1), "#8af0a0", b=.005, glow=True)
+    tube(M, [(.25, 0, .9), (.4, .05, .6), (.38, .1, .3), (.3, .14, .5)], .022, "#1a1a1c", res=3, segs=6)
+    rbox(M, (.28, .14, .55), (.06, .12, .16), "#2a2a2c", b=.02)
+    return M
+
+def town_canopy():
+    """The gas station canopy over the pumps, centred on the forecourt (6 x 7 tiles)."""
+    M = Model()
+    for x in (-2.2, 2.2):
+        for y in (-2.6, 2.6):
+            rbox(M, (x, y, 1.1), (.22, .22, 2.2), "#e8e4dc", b=.04)
+    rbox(M, (0, 0, 2.32), (5.4, 6.6, .3), "#f4f4f0", b=.06)
+    rbox(M, (0, 0, 2.32), (5.46, 6.66, .12), "#d8302a", b=.03)
+    for x in (-1.2, 1.2):
+        for y in (-1.8, 0, 1.8):
+            rbox(M, (x, y, 2.16), (.8, .3, .02), "#fff8d8", b=.01, glow=True)
+    return M
+
+def town_pew():
+    M = Model(); wood, dark = "#8a5a32", "#6a4224"
+    rbox(M, (0, 0, .42), (2.6, .42, .07), wood, b=.02)
+    rbox(M, (0, -.2, .75), (2.6, .07, .6), wood, b=.02, rot=(-8, 0, 0))
+    for x in (-1.3, 1.3):
+        prism(M, [(-.25, 0), (.25, 0), (.25, .45), (.05, .9), (-.25, 1.0)], x - .05, x + .05, dark) if False else None
+        rbox(M, (x, -.02, .46), (.08, .5, .92), dark, b=.03)
+        ell(M, (x, -.02, .94), (.06, .14, .06), dark, 10, 6)
+    rbox(M, (0, .16, .12), (2.5, .08, .06), dark, b=.02)
+    return M
+
+def town_altar():
+    M = Model()
+    rbox(M, (0, 0, .5), (1.8, .8, 1.0), "#e8dcc4", b=.04)
+    rbox(M, (0, 0, 1.0), (1.92, .9, .05), "#ffffff", b=.02)
+    rbox(M, (0, .43, .8), (1.0, .02, .38), "#c8303a", b=.01)                      # the frontal
+    for x in (-.7, .7):
+        lathe(M, (x, -.1, 1.02), [(.0001, 0), (.07, 0), (.03, .05), (.02, .3), (.05, .32), (.0001, .34)], "#e6b52c", 12)
+        cyl(M, (x, -.1, 1.36), (x, -.1, 1.52), .025, "#fffaf0", 10)
+        ell(M, (x, -.1, 1.56), (.02, .02, .035), "#ffd060", 8, 6, glow=True)
+    rbox(M, (0, -.32, 1.55), (.08, .06, 1.1), "#e6b52c", b=.02)                    # a standing cross behind
+    rbox(M, (0, -.32, 1.75), (.5, .06, .08), "#e6b52c", b=.02)
+    return M
+
+def town_shelf():
+    """Shop shelving, picked over: tins, boxes and bottles, some knocked down."""
+    M = Model(); r = _rng(11); cols = ["#d8302a", "#2a6ab0", "#f2c94c", "#3a9a4a", "#f4f0e4", "#e87a2a", "#8a4ab0"]
+    rbox(M, (0, 0, .85), (2.7, .06, 1.7), "#c8ccd0", b=.02)
+    for x in (-1.35, 1.35):
+        rbox(M, (x, 0, .85), (.06, .6, 1.7), "#a8acb0", b=.02)
+    for z in (.1, .55, 1.0, 1.45):
+        rbox(M, (0, 0, z), (2.7, .6, .04), "#d8dce0", b=.01)
+        for side in (-1, 1):
+            x = -1.25
+            while x < 1.2:
+                if r.random() < .62:
+                    w = r.uniform(.08, .2); h = r.uniform(.12, .3); col = r.choice(cols)
+                    if r.random() < .5: cyl(M, (x + w / 2, side * .16, z + .02), (x + w / 2, side * .16, z + .02 + h), w / 2, col, 10)
+                    else: rbox(M, (x + w / 2, side * .16, z + .02 + h / 2), (w, .2, h), col, b=.015)
+                x += r.uniform(.1, .26)
+    for i in range(5):
+        rbox(M, (r.uniform(-1.2, 1.2), r.choice((-.5, .5)), .06), (.18, .12, .12), r.choice(cols), b=.02, rot=(0, 90, r.uniform(0, 90)))
+    return M
+
+def town_counter(n):
+    M = Model(); L = n * .95
+    rbox(M, (0, 0, .46), (L, .7, .92), "#8a5a32", b=.03, cuts=8, colorfn=grain("#8a5a32", "#6a4224", "#9a6a3e"))
+    rbox(M, (0, 0, .94), (L + .08, .78, .06), "#e8e4dc", b=.02)
+    rbox(M, (L / 2 - .3, -.1, 1.07), (.34, .28, .2), "#3a3e42", b=.03)            # the till
+    rbox(M, (L / 2 - .3, -.02, 1.22), (.26, .04, .14), "#8ad0a0", b=.01, rot=(-25, 0, 0))
+    return M
+
+def town_booth():
+    M = Model(); red, chrome = "#c8303a", "#c8ccd0"
+    for y in (-.32, .32):
+        rbox(M, (0, y, .3), (1.7, .3, .18), red, b=.07)
+        rbox(M, (0, y + (y > 0 and .16 or -.16), .62), (1.7, .12, .6), red, b=.06)
+    rbox(M, (0, 0, .7), (1.5, .4, .05), "#f4f0e4", b=.02)
+    cyl(M, (0, 0, 0), (0, 0, .68), .05, chrome, 10)
+    ell(M, (.3, 0, .76), (.08, .08, .03), "#ffffff", 10, 6); ell(M, (-.25, .05, .75), (.04, .04, .06), "#d8302a", 8, 6)
+    return M
+
+def town_sofa():
+    M = Model(); c = "#6a7a9a"
+    rbox(M, (0, .05, .28), (1.8, .8, .32), c, b=.12, segs=3)
+    rbox(M, (0, -.32, .6), (1.8, .22, .55), c, b=.1, segs=3)
+    for x in (-.88, .88):
+        rbox(M, (x, .02, .48), (.2, .84, .4), c, b=.09, segs=3)
+    for x in (-.42, .42):
+        rbox(M, (x, .08, .48), (.78, .62, .12), _shade(c, 1.1), b=.05, segs=3)
+    return M
+
+def town_bed():
+    M = Model()
+    rbox(M, (0, 0, .25), (.95, 1.95, .3), "#8a5a32", b=.04)
+    rbox(M, (0, .05, .46), (.9, 1.8, .16), "#f4f0e8", b=.06)
+    rbox(M, (0, .35, .55), (.92, 1.2, .06), "#5a8ac8", b=.03)
+    rbox(M, (0, -.7, .58), (.6, .3, .12), "#ffffff", b=.05, segs=3)
+    rbox(M, (0, -.98, .55), (.95, .08, .7), "#6a4224", b=.03)
+    return M
+
+def town_table():
+    M = Model()
+    rbox(M, (0, 0, .72), (1.8, .9, .06), "#a87444", b=.02)
+    for x in (-.8, .8):
+        for y in (-.36, .36):
+            rbox(M, (x, y, .36), (.07, .07, .7), "#7a4e2a", b=.02)
+    ell(M, (.3, 0, .77), (.1, .1, .03), "#ffffff", 12, 6)
+    return M
+
+def town_timber_stack():
+    """500 timber: bundles of sawn planks stacked on bearers, strapped, in the corner of the house (2 x 2)."""
+    M = Model(); r = _rng(21)
+    woods = ["#d8aa70", "#c89a60", "#e0b880", "#c48e54"]
+    for y in (-.6, 0, .6):
+        rbox(M, (0, y, .05), (1.9, .12, .1), "#7a5230", b=.02)
+    for layer in range(5):
+        z = .14 + layer * .2
+        for i in range(9):
+            x = -.84 + i * .21
+            rbox(M, (x, r.uniform(-.03, .03), z), (.19, 1.85 - layer * .05, .17), r.choice(woods), b=.02)
+        if layer % 2:
+            for y in (-.5, .5):
+                rbox(M, (0, y, z + .1), (1.95, .05, .02), "#3a3a3a", b=.005)
+    return M
+
+def town_crate(kind):
+    M = Model(); r = _rng(len(kind))
+    rbox(M, (0, 0, .25), (.8, .7, .5), "#b08a5c", b=.02, cuts=8, colorfn=grain("#b08a5c", "#8a6a40", "#c09a68"))
+    rbox(M, (0, 0, .47), (.7, .6, .05), "#4a3a2a", b=.01)
+    for i in range(22 if kind in ("potato", "carrot", "corn") else 8):
+        x, y = r.uniform(-.3, .3), r.uniform(-.24, .24)
+        if kind == "potato": ell(M, (x, y, .54 + r.uniform(0, .06)), (.08, .065, .055), r.choice(("#b8885a", "#a87a4e", "#c8986a")), 10, 6)
+        elif kind == "carrot":
+            a = r.uniform(0, 6.28); d = Vector((math.cos(a), math.sin(a), .1)) * .22
+            cyl(M, (x, y, .56), (x + d.x, y + d.y, .58), .035, "#f08a2a", 8, r2=.008)
+            ell(M, (x - d.x * .2, y - d.y * .2, .58), (.04, .04, .05), "#4aa040", 8, 6)
+        elif kind == "corn":
+            a = r.uniform(0, 6.28); d = Vector((math.cos(a), math.sin(a), 0)) * .14
+            ell(M, (x, y, .58), (abs(d.x) + .04, abs(d.y) + .04, .04), "#f2c84c", 10, 6)
+            ell(M, (x - d.x, y - d.y, .58), (.06, .06, .04), "#8ab45a", 8, 6)
+        elif kind == "meat":
+            rbox(M, (x * .8, y * .8, .58 + i * .015), (.26, .2, .07), r.choice(("#f4e8d8", "#e8dcc8")), b=.03)
+            rbox(M, (x * .8, y * .8, .62 + i * .015), (.18, .12, .02), r.choice(("#a8543a", "#8a4430")), b=.01)
+        elif kind == "cloth":
+            rbox(M, (0, -.2 + (i % 4) * .13, .56 + (i // 4) * .1), (.66, .12, .09), r.choice(("#e8e0cc", "#c8303a", "#3a6ab0", "#f2c94c")), b=.04, segs=3)
+    return M
+
+def town_bread_rack():
+    M = Model(); r = _rng(7)
+    for x in (-.4, .4):
+        for y in (-.25, .25):
+            cyl(M, (x, y, 0), (x, y, 1.3), .02, "#a8acb0", 8)
+    for z in (.3, .7, 1.1):
+        rbox(M, (0, 0, z), (.86, .56, .02), "#c8ccd0", b=.005)
+        for i in range(4):
+            x = -.3 + i * .2
+            ell(M, (x + r.uniform(-.02, .02), r.uniform(-.1, .1), z + .08), (.08, .2, .07), r.choice(("#c88a4a", "#d89a54", "#b87a3a")), 12, 8)
+    return M
+
+def town_stew_pot():
+    M = Model()
+    rbox(M, (0, 0, .4), (.8, .7, .8), "#3a3e42", b=.04)
+    for x in (-.18, .18):
+        cyl(M, (x, 0, .8), (x, 0, .83), .14, "#1a1a1c", 14)
+    lathe(M, (0, 0, .82), [(.0001, 0), (.3, 0), (.33, .05), (.34, .42), (.37, .44), (.0001, .44)], "#9aa0a6", 22)
+    ell(M, (0, 0, 1.24), (.31, .31, .02), "#a8603a", 20, 6)
+    for x in (-.37, .37):
+        tube(M, [(x * .95, 0, 1.15), (x * 1.15, 0, 1.17), (x * 1.15, 0, 1.08)], .02, "#7a8086", res=2, segs=6)
+    return M
+
+def bowling_pin():
+    """A giant bowling pin from a roadside attraction: about 3 m tall, white with red neck stripes, weathered."""
+    M = Model(subtle=.04)
+    prof = [(.0001, 0), (.42, 0), (.5, .1), (.62, .45), (.66, .75), (.6, 1.1), (.44, 1.45), (.28, 1.75), (.24, 1.92), (.25, 2.1), (.3, 2.3),
+            (.31, 2.45), (.26, 2.62), (.15, 2.74), (.0001, 2.78)]
+    def paint(c, n):
+        if 1.86 < c.z < 1.97 or 2.03 < c.z < 2.14: return "#d8202a"
+        if vnoise(c.x * 4 + 3, c.z * 3) > .82 or (c.z < .35 and vnoise(c.y * 6, c.z * 9) > .5): return "#b8a888"   # chips and grime
+        return "#f8f6f0"
+    bm = bmesh.new(); segs = 40; rings = []
+    pts = []
+    for r0, z0 in prof:   # resample for smooth bands
+        pts.append((r0, z0))
+    fine = []
+    for i in range(len(pts) - 1):
+        for k in range(6):
+            t = k / 6
+            fine.append((pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t))
+    fine.append(pts[-1])
+    for r0, z0 in fine:
+        rings.append([bm.verts.new((r0 * math.cos(math.tau * j / segs), r0 * math.sin(math.tau * j / segs), z0)) for j in range(segs)])
+    for a, b in zip(rings, rings[1:]):
+        for j in range(segs):
+            bm.faces.new((a[j], a[(j + 1) % segs], b[(j + 1) % segs], b[j]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    M.add_bm(bm, "#f8f6f0", colorfn=paint)
+    for i in range(6):   # weeds round the base
+        a = i * 1.1
+        shrub(M, math.cos(a) * .55, math.sin(a) * .55, .28)
+    return M
+
+def statue_plinth():
+    M = Model()
+    def stone(c, n): return "#d8d2c4" if vnoise(c.x * 7 + c.z * 3, c.y * 7) > .45 else "#cac4b6"
+    rbox(M, (0, 0, .08), (.9, .9, .16), "#bcb6a8", b=.03, cuts=2, colorfn=stone)
+    rbox(M, (0, 0, .4), (.66, .66, .5), "#d8d2c4", b=.03, cuts=3, colorfn=stone)
+    rbox(M, (0, 0, .7), (.8, .8, .12), "#bcb6a8", b=.03)
+    rbox(M, (0, .335, .42), (.36, .02, .16), "#e6b52c", b=.01)
+    return M
+
+def town_steeple():
+    """The church tower above the door: a white belfry with louvres, a slate spire and a gold cross."""
+    M = Model()
+    rbox(M, (0, 0, 2.9), (1.5, 1.5, 1.2), "#efe6d4", b=.03)
+    for sx, sy in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        c = (sx * .76, sy * .76, 3.0)
+        rbox(M, c, (.5 if sy else .03, .03 if sy else .5, .6), "#3a3430", b=.01)
+        for k in range(4):
+            rbox(M, (c[0] + sx * .01, c[1] + sy * .01, 2.78 + k * .14), (.48 if sy else .04, .04 if sy else .48, .03), "#8a8478", b=.005)
+    rbox(M, (0, 0, 3.55), (1.62, 1.62, .12), "#b89a70", b=.02)
+    bm = bmesh.new()
+    base = [bm.verts.new((x, y, 3.6)) for x, y in ((-.72, -.72), (.72, -.72), (.72, .72), (-.72, .72))]
+    tip = bm.verts.new((0, 0, 5.3))
+    for i in range(4):
+        bm.faces.new((base[i], base[(i + 1) % 4], tip))
+    bm.faces.new(list(reversed(base)))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    M.add_bm(bm, "#4a5560", smooth=False)
+    rbox(M, (0, 0, 5.55), (.06, .06, .5), "#e6b52c", b=.015)
+    rbox(M, (0, 0, 5.65), (.3, .06, .06), "#e6b52c", b=.015)
+    ell(M, (0, .76, 2.55), (.32, .04, .32), "#f4f0e4", 20, 8)                         # the clock face
+    rbox(M, (0, .79, 2.6), (.03, .02, .22), "#2a2a2a", b=.005); rbox(M, (.06, .79, 2.55), (.14, .02, .03), "#2a2a2a", b=.005)
+    return M
+
+
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "rug": rug,
@@ -3030,7 +3416,14 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "cave_valve": cave_valve, "cave_valve_wheel": cave_valve_wheel, "cave_vent": cave_vent, "cave_gate": cave_gate, "cave_shaft": cave_shaft,
          "revolver": lambda: revolver(False), "revolver_gold": lambda: revolver(True),
          "lab_door": lab_door, "lab_heart": lab_heart, "lab_rifle": lab_rifle,
-         "lab_light": lambda: lab_beacon(False), "lab_alarm": lambda: lab_beacon(True), "lab_window": lab_window}
+         "lab_light": lambda: lab_beacon(False), "lab_alarm": lambda: lab_beacon(True), "lab_window": lab_window,
+         "town_car0": lambda: town_car("#3a8a9a", 1), "town_car1": lambda: town_car("#c8503a", 2), "town_sandbags": town_sandbags, "town_barrier": town_barrier, "town_tyres": town_tyres,
+         **{"town_barricade" + str(v): lambda v=v: town_barricade(v) for v in range(3)}, "town_lamp": town_lamp, "town_bench": town_bench, "town_hydrant": town_hydrant,
+         "town_mailbox": town_mailbox, "town_trash": town_trash, "town_welcome": town_welcome, "town_pump": town_pump, "town_canopy": town_canopy, "town_pew": town_pew,
+         "town_altar": town_altar, "town_shelf": town_shelf, "town_counter": lambda: town_counter(2), "town_counter3": lambda: town_counter(3), "town_booth": town_booth,
+         "town_sofa": town_sofa, "town_bed": town_bed, "town_table": town_table, "town_timber_stack": town_timber_stack,
+         **{"town_crate_" + k: lambda k=k: town_crate(k) for k in ("potato", "carrot", "corn", "meat", "cloth")}, "town_bread_rack": town_bread_rack,
+         "town_stew_pot": town_stew_pot, "bowling_pin": bowling_pin, "statue_plinth": statue_plinth, "town_steeple": town_steeple}
 
 if __name__ == "__main__":
     import sys
