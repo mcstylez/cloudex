@@ -8,7 +8,11 @@ Q = {"cooked_meat": ["roast chicken leg isolated", "grilled steak isolated"], "s
      "deer_head": ["deer head antlers illustration", "stag head trophy"], "radio": ["vintage radio isolated white background", "old radio isolated"], "lantern": ["oil lantern isolated white background", "kerosene lamp isolated"],
      "campfire": ["campfire illustration", "bonfire isolated"], "log_seat": ["tree log isolated white background", "wooden log isolated"], "fireplace": ["fireplace illustration", "stone fireplace isolated"],
      "rug": ["rug isolated white background", "carpet isolated"], "log_cabin": ["log cabin illustration", "log cabin isolated"], "farm_field": ["vegetable garden illustration", "plowed field illustration"],
-     "cooking_station": ["wood burning stove isolated", "antique cast iron stove illustration"]}
+     "cooking_station": ["wood burning stove isolated", "antique cast iron stove illustration"],
+     # weapons: museum photos and old catalogue drawings of real guns
+     "shotgun": ["double barrel shotgun", "shotgun isolated", "side by side shotgun"], "rifle": ["assault rifle isolated", "m16 rifle", "carbine rifle isolated"],
+     "revolver": ["revolver isolated", "smith wesson revolver", "revolver pistol"], "six_shooter": ["colt single action army", "colt peacemaker revolver", "colt revolver 1873"],
+     "golden_revolver": ["engraved revolver", "gold revolver", "presentation revolver"]}
 meta = json.load(open(f"{OUT}/meta.json")) if os.path.exists(f"{OUT}/meta.json") else {}
 def get(url):
     for t in range(6):
@@ -28,7 +32,9 @@ for k in (sys.argv[2:] or list(Q)):
             for r in d.get("results", []):
                 if r["id"] in meta: continue
                 try:
-                    data = get(r["thumbnail"]); time.sleep(2)
+                    try: data = get(r["thumbnail"])
+                    except Exception: data = get(r["url"])   # the thumbnail proxy can fail; fetch the original
+                    time.sleep(2)
                     fn = f"{OUT}/{k}/{n:02d}.img"; open(fn, "wb").write(data); n += 1
                     meta[r["id"]] = {"res": k, "file": fn, "title": r.get("title"), "creator": r.get("creator"), "license": r["license"], "license_version": r.get("license_version"), "source": r.get("source"), "landing": r.get("foreign_landing_url")}
                 except Exception as e: print("skip", k, e, flush=True)

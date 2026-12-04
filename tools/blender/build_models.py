@@ -2472,146 +2472,290 @@ def flesh_col(k=2.5):
     return lambda p, _: FLESH[min(3, int(vnoise(p.x * k, p.y * k + p.z) * 4))]
 
 
+def rock_col(k=3.0):
+    """Cave rock: dark strata in bands up the height, mottled, with the odd wet highlight."""
+    cols = (ROCK3, ROCK, ROCK2, "#5e4a48")
+    def fn(c, n):
+        band = vnoise(c.z * 5.5 + vnoise(c.x * k, c.y * k) * 1.4, c.x * .3)
+        wet = n.z > .55 and vnoise(c.x * 9, c.y * 9) > .82
+        return "#7a6562" if wet else cols[min(3, int(band * 4))]
+    return fn
+
+
+def veined_flesh(k=2.4):
+    """Flesh with darker veins wandering across it and pale wet patches."""
+    def fn(c, n):
+        v = vnoise(c.x * k * 2.3 + c.z, c.y * k * 2.3 - c.z)
+        if abs(v - .5) < .045:
+            return "#4a1426"
+        w = vnoise(c.x * k, c.y * k + c.z * 1.7)
+        return FLESH[min(3, int(w * 4))] if n.z < .7 or w < .8 else "#d77a8c"
+    return fn
+
+
+def vein_wrap(M, rng, r0, z0, z1, turns, rad, col, cx=0.0, cy=0.0, taper=.6):
+    """A vein spiralling up round a column."""
+    pts = []
+    a0 = rng.uniform(0, math.tau)
+    for k in range(9):
+        t = k / 8
+        r = r0 * (1 - taper * t)
+        a = a0 + t * turns * math.tau
+        pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r, z0 + (z1 - z0) * t))
+    tube(M, pts, rad, col, r_end=rad * .4, res=3, segs=7)
+
+
 def cave_spire():
     M = Model(subtle=.04)
     rng = random.Random(3)
-    lathe(M, (0, 0, 0), [(.42, 0), (.38, .2), (.27, .55), (.17, .95), (.08, 1.3), (.0001, 1.45)], ROCK2, segs=12)
-    lathe(M, (.28, .12, 0), [(.2, 0), (.15, .25), (.07, .55), (.0001, .66)], ROCK, segs=10)
-    for i in range(5):
+    # a lumpy stalagmite of banded rock with two smaller ones grown into it, flesh veins climbing it,
+    # glowing amber nodules in the cracks and loose stones round its foot
+    blobs(M, [('ELLIPSOID', (0, 0, .15), .55, (1, .9, .45)), ('ELLIPSOID', (0, 0, .6), .33, (1, 1, 1.9)), ('ELLIPSOID', (.02, .03, 1.05), .2, (1, 1, 1.9)),
+              ('BALL', (0, 0, 1.35), .1), ('ELLIPSOID', (.3, .1, .3), .24, (1, 1, 1.5)), ('ELLIPSOID', (-.22, -.2, .25), .22, (1, 1, 1.1))],
+          ROCK2, res=.035, colorfn=rock_col())
+    lathe(M, (.32, .12, .45), [(.12, 0), (.08, .2), (.03, .4), (.0001, .5)], ROCK, segs=10)
+    lathe(M, (0, 0, 1.35), [(.07, 0), (.04, .12), (.0001, .25)], ROCK2, segs=10)
+    for i in range(3):
+        vein_wrap(M, rng, .34, .02, rng.uniform(.8, 1.15), rng.uniform(.5, .9), .04, rng.choice(FLESH[:3]))
+    for i in range(4):
         a = rng.uniform(0, math.tau)
-        tube(M, [(math.cos(a) * .4, math.sin(a) * .4, .02), (math.cos(a) * .25, math.sin(a) * .25, .5), (math.cos(a) * .12, math.sin(a) * .12, rng.uniform(.8, 1.2))],
-             .045, rng.choice(FLESH), r_end=.015, segs=6)
-    ell(M, (-.15, .2, .45), (.13, .13, .16), "#ffb24a", segs=10, rings=7, glow=True)
+        z = rng.uniform(.25, .9)
+        r = .3 - z * .12
+        ell(M, (math.cos(a) * r, math.sin(a) * r, z), (.07, .07, .09), rng.choice(("#ffb24a", "#ffd36a", "#ff8a2a")), segs=10, rings=7, glow=True)
+    for i in range(7):
+        a = rng.uniform(0, math.tau)
+        r = rng.uniform(.5, .75)
+        ell(M, (math.cos(a) * r, math.sin(a) * r, .03), (rng.uniform(.05, .1), rng.uniform(.04, .08), .05), rng.choice((ROCK, ROCK2, ROCK3)), segs=7, rings=5)
     return M
 
 
 def cave_pod():
     M = Model()
     rng = random.Random(5)
-    blobs(M, [('BALL', (0, 0, .1), .38), ('BALL', (.2, .1, .15), .26), ('BALL', (-.15, -.12, .12), .24)], FLESH[1], res=.04, colorfn=flesh_col())
-    for i in range(6):
-        a = rng.uniform(0, math.tau)
-        r = rng.uniform(.12, .3)
-        ell(M, (math.cos(a) * r, math.sin(a) * r, .3 + rng.uniform(0, .15)), (rng.uniform(.08, .14),) * 3, rng.choice(("#ffcf5a", "#ff9a3a", "#ffe08a")), segs=10, rings=7, glow=True)
+    # a clutch of egg sacs on a bed of flesh: veins run over each sac, the top splits open on a glowing yolk
+    blobs(M, [('ELLIPSOID', (0, 0, .04), .5, (1.1, 1, .2))], FLESH[0], res=.04, colorfn=veined_flesh())
+    for (x, y, sz) in ((0, 0, 1.0), (.26, .14, .75), (-.2, -.16, .7), (.05, -.3, .55)):
+        h = .42 * sz
+        blobs(M, [('ELLIPSOID', (x, y, h * .55), .3 * sz, (1, 1, 1.35))], FLESH[2], res=.03, colorfn=veined_flesh(3))
+        for k in range(4):
+            a = rng.uniform(0, math.tau)
+            pts = [(x + math.cos(a) * .2 * sz, y + math.sin(a) * .2 * sz, .05), (x + math.cos(a) * .26 * sz, y + math.sin(a) * .26 * sz, h * .5),
+                   (x + math.cos(a + .6) * .14 * sz, y + math.sin(a + .6) * .14 * sz, h * .95)]
+            tube(M, pts, .018 * sz + .006, "#4a1426", r_end=.006, res=2, segs=5)
+        ell(M, (x, y, h * 1.02), (.13 * sz, .13 * sz, .07 * sz), rng.choice(("#ffcf5a", "#ffe08a")), segs=12, rings=7, glow=True)
+        ring(M, (x, y, h * .99), .14 * sz, .025 * sz, FLESH[3], n=18)
     return M
 
 
 def cave_pillar():
     M = Model(subtle=.04)
-    blobs(M, [('ELLIPSOID', (0, 0, .2), .5, (1, 1, .6)), ('CAPSULE', (0, 0, .9), .32, (1.2, 1, 1)), ('ELLIPSOID', (0, 0, 1.7), .5, (1, 1, .6)),
-              ('BALL', (.2, .1, 1.0), .25), ('BALL', (-.18, -.12, .6), .22)], FLESH[1], res=.05, colorfn=flesh_col(2))
-    for z in (.5, 1.2):
-        ell(M, (.3, -.12, z), (.08, .08, .08), "#ffe36a", segs=8, rings=6, glow=True)
+    rng = random.Random(8)
+    # rock grown solid with flesh: a ribbed fleshy column on a rock foot, joined to the ceiling, sinew hanging
+    # between the ribs and pustules glowing yellow
+    blobs(M, [('ELLIPSOID', (0, 0, .12), .62, (1, 1, .35))], ROCK2, res=.05, colorfn=rock_col())
+    blobs(M, [('ELLIPSOID', (0, 0, .35), .62, (1, 1, .6)), ('ELLIPSOID', (0, 0, .95), .5, (1.1, 1, 1.9)), ('ELLIPSOID', (0, 0, 1.75), .66, (1, 1, .5)),
+              ('BALL', (.24, .1, 1.05), .32), ('BALL', (-.22, -.12, .65), .3), ('BALL', (-.1, .22, 1.35), .28)], FLESH[1], res=.04, colorfn=veined_flesh(2))
+    for z in (.55, .8, 1.05, 1.3):
+        ring(M, (0, 0, z), .33 + .02 * math.sin(z * 9), .05, FLESH[3], n=24)
+    for i in range(4):
+        a = rng.uniform(0, math.tau)
+        tube(M, [(math.cos(a) * .38, math.sin(a) * .38, 1.5), (math.cos(a) * .5, math.sin(a) * .5, 1.1), (math.cos(a) * .4, math.sin(a) * .4, .7)], .025, FLESH[0], r_end=.012, res=2, segs=5)
+    for i in range(6):
+        a = rng.uniform(0, math.tau)
+        z = rng.uniform(.45, 1.6)
+        ell(M, (math.cos(a) * .36, math.sin(a) * .36, z), (.07, .07, .07), rng.choice(("#ffe36a", "#ffcf3a")), segs=9, rings=6, glow=True)
     return M
 
 
 def cave_heart():
     M = Model(subtle=.03)
     rng = random.Random(77)
-    # roots spread across the cavern floor, a huge beating knot on top, gold seams glowing through it
-    for j in range(12):
-        a = j * math.tau / 12 + rng.uniform(-.1, .1)
+    # the heart of the cave: roots heaving across the floor, a huge knotted organ in chambers, ribs of bone
+    # arching over it, arteries looping out of the top, gold seams and gold pustules glowing through it
+    for j in range(14):
+        a = j * math.tau / 14 + rng.uniform(-.1, .1)
         x, y = math.cos(a), math.sin(a)
-        tube(M, [(x * 3.3, y * 3.1, .04), (x * 2.2, y * 2.0, .3), (x * 1.5, y * 1.4, .9), (x * .7, y * .6, 1.9)],
-             .14, rng.choice(FLESH[:3]), r_end=.3, res=3, segs=10)
-    blobs(M, [('ELLIPSOID', (0, 0, 1.9), 1.6, (1.0, .85, 1.15)), ('BALL', (-.7, .2, 2.6), .9), ('BALL', (.75, .1, 2.7), .85),
-              ('BALL', (.1, .7, 1.8), .8), ('BALL', (-.3, -.7, 1.5), .75), ('BALL', (.5, -.6, 1.4), .7)], FLESH[1], res=.07, colorfn=flesh_col(1.6))
-    for i in range(6):
+        mid = rng.uniform(-.25, .25)
+        tube(M, [(x * 3.5, y * 3.3, .04), (x * 2.6 + mid, y * 2.4 - mid, .2), (x * 1.8, y * 1.6, .7), (x * .9, y * .8, 1.6)],
+             .16, rng.choice(FLESH[:3]), r_end=.32, res=3, segs=10)
+        if j % 2:
+            tube(M, [(x * 3.5, y * 3.3, .04), (x * 3.9 + y * .4, y * 3.7 - x * .4, .03), (x * 4.2, y * 4.0, .02)], .07, FLESH[0], r_end=.02, res=2, segs=6)
+    blobs(M, [('ELLIPSOID', (0, 0, 1.9), 2.1, (1.0, .85, 1.1)), ('BALL', (-.8, .2, 2.7), 1.2), ('BALL', (.85, .1, 2.8), 1.15),
+              ('BALL', (.1, .8, 1.8), 1.1), ('BALL', (-.4, -.75, 1.5), 1.0), ('BALL', (.6, -.65, 1.4), .95), ('BALL', (0, -.2, 3.3), .85)],
+          FLESH[1], res=.06, colorfn=veined_flesh(1.5))
+    # the chambers' seams: deep grooves picked out in dark red
+    for a in (.3, 2.2, 4.1):
+        pts = [(math.cos(a + t * .5) * (1.25 - .15 * abs(t)), math.sin(a + t * .5) * (1.1 - .15 * abs(t)), 1.9 + t * .9) for t in (-1, -.5, 0, .5, 1)]
+        tube(M, pts, .07, "#4a1426", r_end=.04, res=3, segs=7)
+    # ribs of bone curving up over it
+    for k in range(5):
+        a = math.pi * (.15 + k * .17)
+        for side in (1, -1):
+            x0, y0 = math.cos(a) * 2.3 * side, math.sin(a) * 2.0
+            tube(M, [(x0, y0, .05), (x0 * .95, y0 * .95, 1.4), (x0 * .6, y0 * .6, 2.9), (x0 * .2, y0 * .2, 3.5)], .09, "#efe0c8", r_end=.05, res=3, segs=8)
+    # gold seams through the flesh, and gold pustules
+    for i in range(8):
         a = rng.uniform(0, math.tau)
-        pts = [(math.cos(a) * .9, math.sin(a) * .8, rng.uniform(1.0, 1.4))]
+        pts = [(math.cos(a) * .95, math.sin(a) * .85, rng.uniform(1.0, 1.4))]
         for k in range(3):
-            pts.append((pts[-1][0] * 1.08 + rng.uniform(-.2, .2), pts[-1][1] * 1.08 + rng.uniform(-.2, .2), pts[-1][2] + rng.uniform(.35, .55)))
-        tube(M, pts, .06, "#ffd24a", r_end=.02, res=2, segs=6)
-    for x in (-.7, 0, .7):
-        tube(M, [(x * .5, .2, 3.0), (x, .4, 3.6), (x * 1.2, .5, 4.0)], .22, FLESH[3], r_end=.14, segs=10)
-        ell(M, (x * 1.2, .5, 4.05), (.16, .16, .1), "#ffd24a", segs=12, rings=7, glow=True)
+            pts.append((pts[-1][0] * 1.06 + rng.uniform(-.2, .2), pts[-1][1] * 1.06 + rng.uniform(-.2, .2), pts[-1][2] + rng.uniform(.35, .55)))
+        tube(M, pts, .065, "#ffd24a", r_end=.02, res=2, segs=6)
+    for i in range(10):
+        a = rng.uniform(0, math.tau)
+        z = rng.uniform(1.2, 3.0)
+        r = 1.35 - abs(z - 2.0) * .35
+        ell(M, (math.cos(a) * r, math.sin(a) * r * .9, z), (.14, .14, .14), rng.choice(("#ffd24a", "#ffe58a")), segs=12, rings=8, glow=True)
+    # arteries looping out of the top
+    for x in (-.8, 0, .8):
+        tube(M, [(x * .5, .1, 3.0), (x, .4, 3.7), (x * 1.3, .2, 4.2), (x * 1.6, -.2, 4.0)], .24, FLESH[3], r_end=.16, segs=10)
+        ell(M, (x * 1.6, -.2, 4.0), (.18, .18, .12), "#ffd24a", segs=12, rings=7, glow=True)
     return M
 
 
 def cave_node(col):
     M = Model()
     rng = random.Random(12)
-    tube(M, [(0, 0, 0), (.05, .03, .35), (-.03, 0, .75), (0, 0, 1.0)], .14, FLESH[1], r_end=.07, segs=10)
-    for i in range(4):
-        a = i * math.tau / 4 + .4
-        tube(M, [(math.cos(a) * .45, math.sin(a) * .45, .02), (math.cos(a) * .2, math.sin(a) * .2, .2), (0, 0, .4)], .05, rng.choice(FLESH), r_end=.03, segs=6)
-    ell(M, (0, 0, 1.18), (.26, .26, .26), col, segs=20, rings=14, glow=True)
-    vring(M, (0, 0, 1.18), .3, .03, FLESH[2], n=24, glow=False)
+    # a fleshy stalk rising from roots to a cradle of petals that holds a glowing orb
+    for i in range(5):
+        a = i * math.tau / 5 + .4
+        tube(M, [(math.cos(a) * .55, math.sin(a) * .55, .02), (math.cos(a) * .25, math.sin(a) * .25, .18), (0, 0, .4)], .055, rng.choice(FLESH), r_end=.03, segs=7)
+    tube(M, [(0, 0, 0), (.06, .03, .35), (-.04, 0, .7), (0, 0, .95)], .15, FLESH[1], r_end=.08, segs=12)
+    vein_wrap(M, rng, .16, .1, .9, 1.2, .025, "#4a1426", taper=.4)
+    for i in range(6):
+        a = i * math.tau / 6
+        tube(M, [(0, 0, .95), (math.cos(a) * .22, math.sin(a) * .22, 1.02), (math.cos(a) * .34, math.sin(a) * .34, 1.22), (math.cos(a) * .3, math.sin(a) * .3, 1.38)],
+             .05, FLESH[2], r_end=.015, res=3, segs=7)
+    ell(M, (0, 0, 1.18), (.26, .26, .26), col, segs=22, rings=16, glow=True)
+    ell(M, (-.08, -.12, 1.3), (.07, .05, .05), "#ffffff", segs=10, rings=6, glow=True)
     return M
 
 
 def cave_glyph():
     M = Model(subtle=.04)
-    # a slab of rock grown over with flesh, three empty sockets in a row (the game lights them in order)
-    rbox(M, (0, 0, .85), (2.4, .4, 1.7), ROCK2, b=.25, segs=3)
-    blobs(M, [('ELLIPSOID', (-.8, .15, 1.4), .5, (1, .5, 1)), ('ELLIPSOID', (.9, .18, .4), .5, (1, .5, .8))], FLESH[1], res=.05, colorfn=flesh_col())
+    rng = random.Random(31)
+    # a standing slab of banded rock, carved with a ring of grooves round three sockets (the game lights them in
+    # order), flesh overgrowing its corners and dripping down its face
+    rbox(M, (0, 0, .85), (2.4, .4, 1.7), ROCK2, b=.22, segs=3, cuts=6, colorfn=rock_col(2))
+    rbox(M, (0, .02, .12), (2.7, .55, .24), ROCK3, b=.1, segs=2)
     for x in (-.7, 0, .7):
-        vring(M, (x, .22, 1.0), .2, .05, FLESH[3], n=22, glow=False)
-        cyl(M, (x, .18, 1.0), (x, .22, 1.0), .17, ROCK3, segs=20)
+        vring(M, (x, .22, 1.0), .22, .045, "#6f5a58", n=24, glow=False)
+        cyl(M, (x, .18, 1.0), (x, .23, 1.0), .17, ROCK3, segs=22)
+        for k in range(6):
+            a = k * math.tau / 6
+            rbox(M, (x + math.cos(a) * .3, .21, 1.0 + math.sin(a) * .3), (.05, .03, .05), "#8a7470", b=.01)
+    tube(M, [(-.95, .21, .6), (-.35, .22, .55), (.35, .22, .55), (.95, .21, .6)], .03, "#6f5a58", res=2, segs=6)
+    blobs(M, [('ELLIPSOID', (-.95, .15, 1.5), .5, (1, .5, 1)), ('ELLIPSOID', (1.0, .18, .4), .5, (1, .5, .8)), ('BALL', (-.6, .2, 1.75), .25)], FLESH[1], res=.045, colorfn=veined_flesh())
+    for i in range(5):
+        x = rng.uniform(-1, 1)
+        top = rng.uniform(1.3, 1.65)
+        tube(M, [(x, .26, top), (x + rng.uniform(-.03, .03), .27, top - rng.uniform(.25, .55))], .025, FLESH[2], r_end=.04, res=2, segs=6)
     return M
 
 
 def cave_valve():
     M = Model()
-    # a pipe the growth has swallowed, rising out of the floor to a big wheel (the wheel is its own mesh)
-    cyl(M, (0, 0, 0), (0, 0, .9), .16, "#6f7780", segs=16)
-    cyl(M, (0, 0, .86), (0, .3, .86), .14, "#6f7780", segs=16)
-    rbox(M, (0, .32, .86), (.3, .06, .3), "#8a939c", b=.05)
-    blobs(M, [('ELLIPSOID', (0, 0, .25), .4, (1, 1, .6)), ('BALL', (.12, .1, .55), .2)], FLESH[1], res=.04, colorfn=flesh_col())
-    for z in (.4, .7):
-        ring(M, (0, 0, z), .17, .02, "#ff7a2a", n=20)
+    rng = random.Random(14)
+    # an old steel pipe the growth has swallowed: flanged joints and bolts, rust streaks, a gauge, and the
+    # wheel's housing (the wheel is its own mesh)
+    rust = lambda c, n: "#8a4a2a" if vnoise(c.x * 14, c.z * 6) > .7 else "#6f7780" if vnoise(c.y * 8, c.z * 9) > .35 else "#5a6168"
+    cyl(M, (0, 0, 0), (0, 0, .9), .16, "#6f7780", segs=18)
+    cyl(M, (0, 0, .86), (0, .3, .86), .14, "#6f7780", segs=18)
+    for (a, b) in (((0, 0, .38), (0, 0, .44)), ((0, 0, .78), (0, 0, .84)), ((0, .12, .86), (0, .18, .86))):
+        cyl(M, a, b, .21, "#8a939c", segs=20)
+    for z in (.41, .81):
+        for k in range(6):
+            q = k * math.tau / 6
+            cyl(M, (math.cos(q) * .19, math.sin(q) * .19, z - .04), (math.cos(q) * .19, math.sin(q) * .19, z + .04), .018, "#c8ccd2", segs=6)
+    rbox(M, (0, .32, .86), (.32, .07, .32), "#8a939c", b=.05, colorfn=rust)
+    cyl(M, (.2, .0, .62), (.3, .0, .62), .02, "#8a939c", segs=8)
+    cyl(M, (.3, -.02, .62), (.3, .03, .62), .07, "#f4f4f4", segs=18)
+    ring(M, (.3, .0, .62), .07, .012, "#c8ccd2", n=18)
+    blobs(M, [('ELLIPSOID', (0, 0, .2), .45, (1, 1, .55)), ('BALL', (.12, .1, .55), .2), ('BALL', (-.1, -.08, .7), .14)], FLESH[1], res=.035, colorfn=veined_flesh())
+    for z in (.28, .6):
+        ring(M, (0, 0, z), .175, .02, "#ff7a2a", n=20)
     return M
 
 
 def cave_valve_wheel():
     M = Model()
-    # round its own axis (y): spokes and a rim, a red-orange grip
-    vring(M, (0, 0, 0), .32, .035, "#e03a2a", n=28, glow=False)
+    # round its own axis (y): a thick red rim with grip knobs, steel spokes and hub
+    vring(M, (0, 0, 0), .32, .045, "#e03a2a", n=32, glow=False)
+    for k in range(8):
+        a = k * math.tau / 8 + math.tau / 16
+        ell(M, (math.cos(a) * .32, 0, math.sin(a) * .32), (.055, .055, .055), "#ff5a3a", segs=10, rings=6)
     for k in range(4):
         a = k * math.pi / 4
-        cyl(M, (math.cos(a) * -.32, 0, math.sin(a) * -.32), (math.cos(a) * .32, 0, math.sin(a) * .32), .022, "#c8ccd2", segs=8)
-    cyl(M, (0, -.05, 0), (0, .05, 0), .07, "#c8ccd2", segs=14)
+        cyl(M, (math.cos(a) * -.32, 0, math.sin(a) * -.32), (math.cos(a) * .32, 0, math.sin(a) * .32), .025, "#c8ccd2", segs=8)
+    cyl(M, (0, -.06, 0), (0, .06, 0), .08, "#c8ccd2", segs=16)
+    ell(M, (0, .07, 0), (.04, .02, .04), "#ffffff", segs=10, rings=5)
     return M
 
 
 def cave_vent():
     M = Model(subtle=.04)
-    # a crater of cooked rock with the plasma boiling up out of it
-    lathe(M, (0, 0, 0), [(.95, 0), (.8, .18), (.55, .32), (.42, .26), (.3, .1), (.0001, .1)], ROCK, segs=24)
-    ell(M, (0, 0, .16), (.4, .4, .1), "#ffcf3a", segs=18, rings=8, glow=True)
-    for a in range(5):
-        r = math.tau * a / 5
-        ell(M, (math.cos(r) * .2, math.sin(r) * .2, .24), (.09, .09, .07), "#fff2a0", segs=8, rings=6, glow=True)
+    rng = random.Random(16)
+    # a crater of cooked rock, cracked with glowing fissures running out from it, plasma boiling in the pit
+    lathe(M, (0, 0, 0), [(1.05, 0), (.92, .12), (.7, .3), (.52, .36), (.42, .26), (.3, .1), (.0001, .1)], ROCK3, segs=28)
+    for i in range(9):
+        a = rng.uniform(0, math.tau)
+        ell(M, (math.cos(a) * .62, math.sin(a) * .62, .28), (.14, .11, .1), rng.choice((ROCK, ROCK2)), segs=8, rings=5)
+    for i in range(7):
+        a = i * math.tau / 7 + rng.uniform(-.2, .2)
+        pts = [(math.cos(a) * .55, math.sin(a) * .55, .32)]
+        for k in range(3):
+            b = a + rng.uniform(-.35, .35)
+            r = .75 + k * .25
+            pts.append((math.cos(b) * r, math.sin(b) * r, max(.02, .25 - k * .1)))
+        tube(M, pts, .03, "#ff9a2a", r_end=.01, res=2, segs=5)
+    ell(M, (0, 0, .16), (.42, .42, .1), "#ffcf3a", segs=20, rings=9, glow=True)
+    for a in range(7):
+        r = math.tau * a / 7
+        k = .1 + .12 * (a % 3)
+        ell(M, (math.cos(r) * k * 1.6, math.sin(r) * k * 1.6, .24), (.07 + .03 * (a % 2),) * 2 + (.06,), "#fff2a0", segs=9, rings=6, glow=True)
     return M
 
 
 def cave_gate():
     M = Model()
     rng = random.Random(44)
-    # four tiles of sinew strung across the passage, wet and twitching
-    for i in range(14):
-        x0, x1 = rng.uniform(-2, 2), rng.uniform(-2, 2)
-        tube(M, [(x0, 0, rng.uniform(0, .3)), ((x0 + x1) / 2 + rng.uniform(-.3, .3), rng.uniform(-.1, .1), rng.uniform(.6, 1.1)), (x1, 0, rng.uniform(1.4, 1.7))],
-             rng.uniform(.04, .08), rng.choice(FLESH), r_end=.03, res=2, segs=6)
+    # four tiles of sinew strung across the passage from two swollen posts: a web of strands, thin membranes
+    # stretched between them, and glowing pustules
     for x in (-2, 2):
-        blobs(M, [('CAPSULE', (x, 0, .85), .3, (1, 1, 2.6))], FLESH[0], res=.05, colorfn=flesh_col())
-    for i in range(5):
-        ell(M, (rng.uniform(-1.6, 1.6), 0, rng.uniform(.4, 1.4)), (.12, .1, .12), "#ffe36a", segs=8, rings=6, glow=True)
+        blobs(M, [('ELLIPSOID', (x, 0, .85), .44, (1, 1, 2.3)), ('BALL', (x, 0, .1), .45), ('BALL', (x * .97, .05, 1.75), .3)], FLESH[0], res=.045, colorfn=veined_flesh())
+    for i in range(22):
+        x0, x1 = rng.uniform(-2, 2), rng.uniform(-2, 2)
+        z0, z1 = rng.uniform(0, .5), rng.uniform(1.2, 1.75)
+        tube(M, [(x0, 0, z0), ((x0 + x1) / 2 + rng.uniform(-.3, .3), rng.uniform(-.1, .1), (z0 + z1) / 2 + rng.uniform(-.2, .2)), (x1, 0, z1)],
+             rng.uniform(.03, .07), rng.choice(FLESH), r_end=.025, res=2, segs=6)
+    for i in range(6):
+        x = rng.uniform(-1.6, 1.6)
+        z = rng.uniform(.25, 1.25)
+        blobs(M, [('ELLIPSOID', (x, 0, z), .42, (1.1, .28, .8))], FLESH[3], res=.035, colorfn=veined_flesh(4))
+    for i in range(7):
+        ell(M, (rng.uniform(-1.7, 1.7), 0, rng.uniform(.3, 1.5)), (.11, .1, .11), "#ffe36a", segs=9, rings=6, glow=True)
     return M
 
 
 def cave_shaft():
     M = Model(subtle=.04)
-    # the way out from the bottom: a ring of roots round a shaft of daylight, a root rope to climb
-    lathe(M, (0, 0, 0), [(1.1, 0), (1.0, .12), (.8, .16), (.7, .08), (.0001, .06)], ROCK, segs=24)
-    cyl(M, (0, 0, .07), (0, 0, .1), .7, "#fff6d0", segs=24, glow=True)   # the daylight pool; the shaft itself is a soft beam drawn in the game
+    # the way out from the bottom: a lip of rock round a pool of daylight, roots and vines hanging down the
+    # shaft, a knotted root rope to climb, and moss where the light falls
     rng = random.Random(9)
-    for k in range(3):
-        x = rng.uniform(-.3, .3)
-        tube(M, [(x, .2, 2.0), (x + .1, .15, 1.4), (x - .1, .2, .7), (x, .2, .05)], .05, "#7a5a32", res=2, segs=7)
-    for j in range(8):
-        a = j * math.tau / 8
-        tube(M, [(math.cos(a) * 1.0, math.sin(a) * 1.0, .1), (math.cos(a) * .85, math.sin(a) * .85, .6), (math.cos(a) * .78, math.sin(a) * .78, 1.4)], .06, rng.choice(FLESH), r_end=.02, segs=6)
+    lathe(M, (0, 0, 0), [(1.15, 0), (1.05, .14), (.85, .18), (.72, .09), (.0001, .06)], ROCK, segs=28)
+    cyl(M, (0, 0, .07), (0, 0, .1), .7, "#fff6d0", segs=28, glow=True)   # the daylight pool; the shaft itself is a soft beam drawn in the game
+    for i in range(10):
+        a = rng.uniform(0, math.tau)
+        r = rng.uniform(.75, .95)
+        ell(M, (math.cos(a) * r, math.sin(a) * r, .14), (.12, .1, .05), rng.choice(("#5a8a3a", "#7ab04a")), segs=8, rings=5)
+    for k in range(2):
+        x = (-.18, .2)[k]
+        pts = [(x + rng.uniform(-.05, .05), .2, z) for z in (2.0, 1.5, 1.0, .5, .05)]
+        tube(M, pts, .05, "#7a5a32", res=2, segs=7)
+        for z in (1.6, 1.1, .6):
+            ell(M, (x, .2, z), (.085, .085, .07), "#5a3a1a", segs=8, rings=5)
+    for j in range(10):
+        a = j * math.tau / 10
+        tube(M, [(math.cos(a) * 1.0, math.sin(a) * 1.0, .1), (math.cos(a) * .88, math.sin(a) * .88, .7), (math.cos(a) * .8, math.sin(a) * .8, 1.6)], .06, rng.choice(FLESH + ("#5a7a3a",)), r_end=.02, segs=6)
     return M
 
 
@@ -2631,6 +2775,32 @@ def cave_flight():
         for k in range(4):
             t = .1 + k * .25
             tube(M, [(x, L / 2 - t * L, .15 + t * H), (x * .8, L / 2 - t * L - .2, .1 + t * H + .05)], .05, rng.choice(FLESH), r_end=.015, segs=6)
+    return M
+
+
+def six_shooter():
+    M = Model()
+    # the frontier six-gun: a long nickel barrel with an ejector rod under it, a fluted cylinder, a hammer with a
+    # wide spur, and a curved ivory grip; barrel down -z like the revolver
+    nickel, dark, ivory = "#c9d1d8", "#5a6068", "#f1e7cf"
+    cyl(M, (0, 0, -.02), (0, 0, -.62), .026, nickel, segs=16)
+    cyl(M, (0, -.042, -.05), (0, -.042, -.42), .011, dark, segs=8)
+    cyl(M, (0, -.042, -.42), (0, -.042, -.44), .018, nickel, segs=10)
+    rbox(M, (0, .028, -.32), (.016, .014, .58), nickel, b=.006)
+    rbox(M, (0, .04, -.6), (.01, .022, .02), dark, b=.004)
+    rbox(M, (0, 0, .04), (.06, .12, .2), nickel, b=.025, segs=3)
+    cyl(M, (0, 0, -.12), (0, 0, .03), .062, nickel, segs=6)
+    for k in range(6):
+        a = k * math.tau / 6
+        cyl(M, (math.cos(a) * .043, math.sin(a) * .043, -.125), (math.cos(a) * .043, math.sin(a) * .043, .035), .013, dark, segs=8)
+        rbox(M, (math.cos(a + .52) * .062, math.sin(a + .52) * .062, -.045), (.008, .008, .1), dark, b=.003)
+    rbox(M, (0, -.035, .22), (.05, .1, .2), ivory, b=.03, segs=3, rot=(-32, 0, 0))
+    rbox(M, (0, -.085, .31), (.055, .06, .07), nickel, b=.025, segs=2, rot=(-32, 0, 0))
+    tube(M, [(0, -.07, .02), (0, -.115, .06), (0, -.085, .115)], .008, nickel, res=2, segs=6)
+    rbox(M, (0, .07, .13), (.018, .04, .05), dark, b=.008, rot=(35, 0, 0))
+    rbox(M, (0, .095, .16), (.03, .012, .04), dark, b=.005, rot=(35, 0, 0))
+    for z in (.16, .26):
+        cyl(M, (-.03, -.04, z), (.03, -.04, z), .008, nickel, segs=8)
     return M
 
 
@@ -2667,7 +2837,7 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "merchant_pickup": merchant_pickup,
          **{"lab_flesh" + str(i): lambda i=i: lab_flesh(i) for i in range(3)},
          "lab_wall": lab_wall, "lab_wall_clot": lab_wall_clot, "lab_console": lab_console,
-         "lab_bench": lab_bench, "lab_tank": lab_tank, "lab_crate": lab_crate, "lab_flight": lab_flight, "cave_flight": cave_flight, "lab_chair": lab_chair, "lab_desk": lab_desk, "lab_table": lab_table, "lab_shelf": lab_shelf,
+         "lab_bench": lab_bench, "lab_tank": lab_tank, "lab_crate": lab_crate, "lab_flight": lab_flight, "cave_flight": cave_flight, "six_shooter": six_shooter, "lab_chair": lab_chair, "lab_desk": lab_desk, "lab_table": lab_table, "lab_shelf": lab_shelf,
          "lab_barricade": lab_barricade, "lab_breach": lab_breach, "lab_beast": lab_beast, "lab_beast_leg": lab_beast_leg,
          "loot_chest": loot_chest, "loot_chest_lid": loot_chest_lid,
          "cave_spire": cave_spire, "cave_pod": cave_pod, "cave_pillar": cave_pillar, "cave_heart": cave_heart, "cave_glyph": cave_glyph,

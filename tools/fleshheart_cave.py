@@ -88,7 +88,14 @@ CHAMBERS = [
 PUZZLE = {"floor": 1, "gate": [[x, z] for x in range(38, 42) for z in range(34, 35)],
           "nodes": [[10.5, 24.5, "#5ab8ff"], [52.5, 11.5, "#34c759"], [23.5, 51.5, "#ffb020"]],
           "glyph": [31.5, 13.4], "extra": 6}
-PLASMA = {"floor": 2, "vents": [[31, 38]], "valves": [[18.5, 50.5], [53.5, 26.5]], "rate": .8, "burn": 7, "enemy_burn": 12, "slow": .45, "drain": 2.4}
+# the plasma creeps out (rate cells a second) to a tide line that surges and ebbs: at its lowest (cap) there is
+# always a dry way round the vein to both valves and the stairs down; at a surge (cap + surge) the crossings
+# flood for a few seconds, so you wait for the ebb. Each valve shut pulls the tide back (shrink); both drain it.
+PLASMA = {"floor": 2, "vents": [[31, 38]], "valves": [[18.5, 50.5], [53.5, 26.5]], "rate": .5, "cap": 8, "surge": 8, "period": 14,
+          "shrink": .6, "burn": 3.5, "enemy_burn": 12, "slow": .6, "drain": 3}
+# the bottom floor: a few seconds after you arrive the whole heart chamber comes at you at once, up to `max` on
+# their feet at a time (the rest keep pouring in as those fall), faster than usual, spreading out to surround the squad
+HORDE = {"floor": 3, "max": 70, "speed": 1.3, "delay": 3, "ring": 1.7}
 HEART = {"floor": 3, "at": [38.5, 36.5], "tiles": [[x, z] for x in range(36, 41) for z in range(34, 39)],
          "hp": 1600, "model": "cave_heart", "scale": 1, "opens": "exit", "spew": True}
 
@@ -179,6 +186,31 @@ def enemies_for(i, rng, keep, blocked):
     return out
 
 
+def plasma_ok():
+    """At low tide there must be a dry way from the arrival to both valves and to the stairs down."""
+    from collections import deque
+    cells, (vx, vz) = FLOORS[PLASMA["floor"]], PLASMA["vents"][0]
+    def bfs(start, ok):
+        d, q = {start: 0}, deque([start])
+        while q:
+            x, z = q.popleft()
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                p = (x + dx, z + dz)
+                if p not in d and 0 <= p[0] < W and 0 <= p[1] < D and cells[p[1]][p[0]] in ".~^vGP" and ok(p):
+                    d[p] = d[(x, z)] + 1
+                    q.append(p)
+        return d
+    dv = bfs((vx, vz), lambda p: True)
+    a = arrival(PLASMA["floor"])
+    dry = bfs((int(a[0]), int(a[1])), lambda p: dv.get(p, 99) > PLASMA["cap"] + 1)
+    s = next(s for s in STAIRS if s["top"] == PLASMA["floor"])
+    for x, z in [(int(v[0]), int(v[1])) for v in PLASMA["valves"]] + [(s["x"][0] + 1, s["z"][1])]:
+        assert (x, z) in dry, ("plasma blocks", x, z)
+
+
+plasma_ok()
+
+
 def make():
     floors = []
     loot = [{"item": "revolver", "qty": 1, "floor": 1, "at": [8.5, 30.5], "label": "TAKE REVOLVER"},
@@ -218,7 +250,7 @@ def make():
         "floor_names": ["The Mouth", "The Gullet", "The Boiling Vein", "The Heart"],
         "exits": [{"floor": 0, "at": ENTRY, "label": "EXTRACT"},
                   {"floor": 3, "at": [38.5, 44.5], "label": "CLIMB OUT", "needs": "heart"}],
-        "heart": HEART, "puzzle": PUZZLE, "plasma": PLASMA, "loot": loot,
+        "heart": HEART, "puzzle": PUZZLE, "plasma": PLASMA, "horde": HORDE, "loot": loot,
         "reward": {"item": "golden_revolver", "qty": 1},
         "floors": floors,
     }

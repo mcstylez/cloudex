@@ -133,6 +133,12 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }   /* sit above the squad bar on an expedition */
 .vnstop { position: absolute; right: 10px; top: -14px; } #gconvo.vn { cursor: default; }
 @media (max-width: 520px) { .gtalk.vn { padding-left: 104px; } .vnport { width: 84px; height: 104px; left: 10px; } .vnname { left: 94px; } .vntext { font-size: 15px; } }
+.gswap { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(106px + env(safe-area-inset-bottom, 0px)); z-index: 31; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 20px; max-width: calc(100% - 24px);
+  background: linear-gradient(rgba(255,255,255,.9), rgba(214,240,255,.86)); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid #fff; box-shadow: 0 8px 22px rgba(0,60,120,.3); }
+.gswap[hidden] { display: none; } .gswhead { display: flex; align-items: center; gap: 4px; } .gswhead img { width: 36px; height: 36px; border-radius: 10px; }
+.gswrow { display: flex; flex-wrap: wrap; gap: 6px; } .gswface { width: 22px; height: 22px; border-radius: 6px; } .wschip.trade { background: linear-gradient(#fff, #e3f6ff); }
+.sqgun { cursor: pointer; } .sqgun.none { opacity: .7; }
+.pxgun { image-rendering: pixelated; image-rendering: crisp-edges; object-fit: contain; vertical-align: middle; }
 .npchead { display: flex; align-items: center; gap: 8px; } .npchead img { width: 38px; height: 38px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,60,120,.3); }
 .njobs { display: flex; flex-wrap: wrap; gap: 6px; } .njob { width: 64px; padding: 6px 2px 4px; border-radius: 14px; border: 1px solid #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
   background: linear-gradient(#fff, #e6f6ff 48%, #aee6fb 52%, #d8f2ff); box-shadow: 0 2px 5px rgba(0,60,120,.22); font: 700 10px var(--font); color: #0b3a5e; }
@@ -2801,7 +2807,7 @@ function enterGame(state, opening) {
   if (Game.player) Game.player.ch.root.parent && Game.player.ch.root.parent.remove(Game.player.ch.root);
   const ch = new Character(); ch.apply(d); ch.root.scale.setScalar(HS.character_scale);
   Game.player = { ch, data: d, x: state.pos[0] * TILE, z: state.pos[1] * TILE, dir: state.dir || 0, t: 0, walk: 0, run: 0 }; Game.sit = null;
-  if (Expedition.viewing) { Expedition.clearScene(); Expedition.viewing = null; $("gsquad").hidden = true; }
+  if (Expedition.viewing) { Expedition.clearScene(); Expedition.viewing = null; $("gsquad").hidden = true; if ($("gswap")) $("gswap").hidden = true; }
   setArea(state.where === "expedition" ? "outside" : state.where);
   closeBuild(); $("phone").hidden = true; $("gmenu").hidden = true; $("gtalk").hidden = true; Game.peek = false;
   Clock.ensure(state); Work.ensure(state); Raid.st(); Game.awakeAt = performance.now(); Clock.apply(); Work.refreshWorld(); Game.sleep = null; $("greport").hidden = true;
@@ -4470,7 +4476,7 @@ const Raid = {
     }
     const visible = tgt && d < stats.sight * .75 * TILE && PathNav.clear(A, e.x, e.z, tgt.x, tgt.z);
     e.alert = visible ? 2.8 : Math.max(0, (e.alert || 0) - dt);
-    const chase = !!tgt && (A.lab ? d < stats.sight * TILE && e.alert > 0 : d < stats.sight * .75 * TILE);
+    const chase = !!tgt && (e.horde || (A.lab ? d < stats.sight * TILE && e.alert > 0 : d < stats.sight * .75 * TILE));
     const spit = chase && stats.spit_range && visible && d < stats.spit_range * TILE;
     let tx = e.hx, tz = e.hz;
     if (chase) { tx = tgt.x; tz = tgt.z; }
@@ -4491,7 +4497,8 @@ const Raid = {
     e.t += dt;
     e.stagger = Math.max(0, e.stagger - dt * 3);
     const moving = !spit && e.stagger <= 0 && Math.hypot(tx - e.x, tz - e.z) > (chase ? stats.reach * .82 : .2);
-    if (moving) PathNav.go(A, e, tx, tz, stats.speed * (chase ? 1 : .45), dt);
+    if (moving && e.horde && chase) Biolab.rush(A, e, tgt, d, stats.speed * LAB.horde.speed, dt);
+    else if (moving) PathNav.go(A, e, tx, tz, stats.speed * (chase ? 1 : .45), dt);
     if (spit) e.dir = angTo(e.dir, Math.atan2(tx - e.x, tz - e.z), 1 - Math.exp(-dt * 10));
     const sprint = e.kind === "sprinter" && moving && chase;
     if (e.kind === "beast") { if (moving) e.t -= dt; crawlBeast(e, dt, moving); }
@@ -4676,11 +4683,11 @@ const RIFLE = { ...CB.shotgun, range: 10, shells: 6, reload: 1.27, fire_gap: .26
 const AIM_Z = 0;   // right arm straight ahead when aiming, so the barrels point where you face
 const Gun = {
   state: "holstered", t: 0, shells: CB.shotgun.shells, target: null, gap: 0, recoil: 0, idle: 0, model: null,
-  profile(p = Game.player) { return { rifle: RIFLE, revolver: CB.revolver, golden_revolver: CB.golden_revolver }[p?.weapon] || CB.shotgun; },
-  six(p = Game.player) { return p?.weapon === "revolver" || p?.weapon === "golden_revolver"; },
+  profile(p = Game.player) { return { rifle: RIFLE, revolver: CB.revolver, six_shooter: CB.six_shooter, golden_revolver: CB.golden_revolver }[p?.weapon] || CB.shotgun; },
+  six(p = Game.player) { return SIXGUNS.includes(p?.weapon); },
   make(weapon) {
-    if (weapon === "revolver" || weapon === "golden_revolver") {
-      const model = meshNode(weapon === "golden_revolver" ? "revolver_gold" : "revolver", "satin"), tip = new THREE.Object3D();
+    if (SIXGUNS.includes(weapon)) {
+      const model = meshNode({ golden_revolver: "revolver_gold", six_shooter: "six_shooter" }[weapon] || "revolver", "satin"), tip = new THREE.Object3D();
       model.scale.setScalar(.95 / TILE); tip.position.y = -.52 * TILE;
       model.add(tip); model.userData.tip = tip; model.userData.kind = weapon;
       return model;
@@ -5372,6 +5379,16 @@ const Biolab = {
   wake(A) {
     const near = (x, z, R) => Expedition.up().some(n => Math.hypot(n.x - x, n.z - z) < R * TILE);
     let awake = Raid.here().length;
+    const H = LAB.horde;
+    if (H && A.floor === H.floor && !Game.busy) {   /* the bottom: after a breath, everything down here comes at once */
+      A.hordeAt ??= Game.t + H.delay;
+      if (Game.t < A.hordeAt) return;
+      if (!A.hordeOn) { A.hordeOn = true; toast("\u26A0 The heart shrieks. Every one of them is coming."); }
+      const P = Game.player, d2 = r => (r.x - P.x) ** 2 + (r.z - P.z) ** 2;
+      if (awake < H.max && A.dormant.length) { A.dormant.sort((a, b) => d2(a) - d2(b)); for (const r of A.dormant.splice(0, H.max - awake)) Biolab.wakeOne(A, r); }
+      for (const e of Raid.here()) if (!e.horde) { e.horde = true; e.ang = Math.random() * Math.PI * 2; e.leash = 0; e.alert = 99; }
+      return;
+    }
     if (awake < DUNGEON.MAX) A.dormant = A.dormant.filter(r => { if (awake >= DUNGEON.MAX || !near(r.x, r.z, DUNGEON.WAKE)) return true; Biolab.wakeOne(A, r); awake++; return false; });
     for (const e of Raid.here()) {
       if (e.alert > 0 || e.kind === "beast" || near(e.x, e.z, DUNGEON.SLEEP)) continue;
@@ -5379,6 +5396,35 @@ const Biolab = {
       for (const o of [e.ch.root, e.ring]) o.parent?.remove(o);
       Raid.enemies.splice(Raid.enemies.indexOf(e), 1);
     }
+  },
+  /* a shared "which way to the squad" map for the horde: a breadth-first walk out from everyone standing,
+     redone a few times a second, so seventy of them can rush without each planning its own path */
+  flow(A) {
+    if (A.flow && Game.t - A.flow.at < .35) return A.flow;
+    const cells = LAB.floors[A.floor].cells, W = cells[0].length, D = cells.length, d = A.flow?.d || new Float32Array(W * D);
+    d.fill(Infinity); const q = [];
+    for (const n of Expedition.up()) { const i = Math.floor(n.z / TILE) * W + Math.floor(n.x / TILE); if (d[i] !== 0) { d[i] = 0; q.push(i); } }
+    const ok = i => walkable((i % W + .5) * TILE, (Math.floor(i / W) + .5) * TILE, A.blocked, "expedition");
+    for (let h = 0; h < q.length; h++) { const i = q[h], x = i % W;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < W * D && d[j] === Infinity && ok(j)) { d[j] = d[i] + 1; q.push(j); } }
+    return (A.flow = { d, W, at: Game.t });
+  },
+  /* one of the horde: down the flow map, then fan out round whoever is nearest and close in */
+  rush(A, e, tgt, dist, speed, dt) {
+    const T = TILE; let ax = tgt.x, az = tgt.z;
+    if (dist > 1.2 * T) { const r = Math.min(dist * .5, LAB.horde.ring * T); ax += Math.sin(e.ang) * r; az += Math.cos(e.ang) * r; }
+    const head = (x, z) => { e.path = [[x, z]]; e.pathTo = [x, z]; e.repath = 1; PathNav.go(A, e, x, z, speed, dt); };
+    if (dist < 4.5 * T && walkable(ax, az, A.blocked, "expedition") && PathNav.clear(A, e.x, e.z, ax, az)) { head(ax, az); return; }
+    const F = Biolab.flow(A), cx = Math.floor(e.x / T), cz = Math.floor(e.z / T), at = (x, z) => F.d[z * F.W + x] ?? Infinity;
+    let best = null, bd = at(cx, cz);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const v = at(cx + dx, cz + dz) + (dx && dz ? .4 : 0);
+      if (dx && dz && (at(cx + dx, cz) === Infinity || at(cx, cz + dz) === Infinity)) continue;   /* no cutting corners */
+      if (v < bd) { bd = v; best = [cx + dx, cz + dz]; }
+    }
+    if (!best) { PathNav.go(A, e, tgt.x, tgt.z, speed, dt); return; }
+    e.jx ??= (Math.random() - .5) * .5; e.jz ??= (Math.random() - .5) * .5;
+    head((best[0] + .5 + e.jx) * T, (best[1] + .5 + e.jz) * T);
   },
   /* the cave answers a mistake with more of them, just out of sight */
   summon(A, n) {
@@ -5535,7 +5581,7 @@ const Biolab = {
     x.hp[uid] = 80;
     Settlement.join(uid, "Scientist", VALE.character.name + " was found barricaded in the Valley Biolab and came home with the squad.");
     const rec = Settlement.find(uid);
-    if (rec) { rec.gun = false; rec.story = 0; }
+    if (rec) { rec.gun = false; rec.arm = null; rec.rifle = false; rec.story = 0; }
     Biolab.refresh(A, x);
     const n = Expedition.member(uid, Expedition.party.length, VALE.scientist, A);
     n.dir = -Math.PI / 2;
@@ -5592,7 +5638,10 @@ const Biolab = {
     }
   },
   // ---- the scalding plasma: it floods out from the vents a cell at a time, burns and slows whatever stands in it
-  reach(A) { const p = Biolab.state().plasma; return p ? p.t * LAB.plasma.rate : 0; },
+  /* how far (cells from the vent) the plasma reaches: it creeps out to a tide line that surges and ebbs */
+  reach(A) { const p = Biolab.state().plasma, L = LAB.plasma; if (!p) return 0; return Math.min(p.t * L.rate, Biolab.tide(p)); },
+  tide(p) { const L = LAB.plasma; if (L.cap == null) return 1e9;
+    return (L.cap + L.surge * (.5 - .5 * Math.cos(Game.t * Math.PI * 2 / L.period))) * Math.pow(L.shrink, p.closed.filter(Boolean).length); },
   inPlasma(A, wx, wz) {
     if (!A?.plasmaDist) return false;
     const d = A.plasmaDist.get(Math.floor(wx / TILE) + "," + Math.floor(wz / TILE));
@@ -5603,7 +5652,7 @@ const Biolab = {
     const lab = Biolab.state(), P = lab.plasma, L = LAB.plasma;
     if (P.drained) { A.plasmaMesh.count = 0; return; }
     if (P.closed.every(Boolean)) { P.t = Math.max(0, P.t - dt * L.drain); if (!P.t) P.drained = true; }
-    else P.t += dt;
+    else P.t = Math.min(P.t + dt, L.cap == null ? 1e9 : (L.cap + L.surge) / L.rate);
     const reach = Biolab.reach(A), cells = A.plasmaCells;
     let k = 0; while (k < cells.length && cells[k].d <= reach) k++;
     A.plasmaMesh.count = k;
@@ -5914,10 +5963,39 @@ const Expedition = {
   // one of the squad in the scene, at p (tiles)
   member(u, i, p, A) {
     const x = Expedition.viewing, n = makeNPC(library()[u].data, p[0] * TILE, p[1] * TILE, A.scene);
-    n.uid = u; n.idx = i; n.dir = Math.PI; n.weapon = Expedition.weapon(u); n.gun = !!n.weapon;
+    n.uid = u; n.idx = i; n.dir = Math.PI;
     n.cool = 1 + Math.random(); n.hp = x.hp[u] ?? 100; n.hits = x.hits?.[u] || 0; n.down = n.hp <= 0;
-    if (n.gun) { const g = Gun.make(n.weapon); n.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); n.gunModel = g; }
-    animatePlayer(n, 0, false); return n;
+    Expedition.arm(n); animatePlayer(n, 0, false); return n;
+  },
+  // give a squad member the gun in their weapon slot (and a model in hand)
+  arm(n) {
+    n.weapon = Arms.of(n.uid); n.gun = !!n.weapon;
+    if (n.gunModel) { n.gunModel.parent?.remove(n.gunModel); n.gunModel = null; }
+    if (n.gun) { const g = Gun.make(n.weapon); n.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); n.gunModel = g; g.visible = !n.ctrl; }
+  },
+  // after a weapon swap mid-expedition: everyone holds what's in their slot now
+  rearm() {
+    if (!Expedition.viewing) return;
+    for (const n of Expedition.party) Expedition.arm(n);
+    const P = Game.player; if (P && P.ctrl) { if (P.gun) Gun.reset(); else { if (Gun.model) Gun.model.visible = false; Gun.state = "holstered"; } }
+    Expedition.drawSquad();
+  },
+  // the squad bar's gun badge: pick from storage, or trade with someone else in the squad
+  swapPicker(uid) {
+    let box = $("gswap"); if (!box) { box = el("div", "gswap"); box.id = "gswap"; $("gsquad").parentNode.append(box); }
+    if (box.dataset.uid === uid && !box.hidden) { box.hidden = true; return; }
+    box.dataset.uid = uid; box.hidden = false; box.innerHTML = "";
+    const cur = Arms.of(uid), close = () => { box.hidden = true; };
+    const head = el("div", "gswhead"); const im = el("img"); im.src = characterPortrait(uid); im.alt = ""; head.append(im);
+    const now = el("span", "gswcur"); now.innerHTML = cur ? gunSvg(cur, 34) : WS_EMPTY; head.append(now); box.append(head);
+    const row = el("div", "gswrow"), chip = (html, title, f, cls = "") => { const b = el("button", "wschip " + cls); b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.innerHTML = html; b.onclick = () => { f(); close(); }; row.append(b); };
+    for (const k of Arms.kinds) if (k !== cur && Work.stock(k) > 0) chip(gunSvg(k) + "<b>\u00D7" + Work.stock(k) + "</b>", "Equip " + RES[k].name.toLowerCase() + " from storage", () => Arms.set(uid, k));
+    for (const n of Expedition.party) { if (n.uid === uid) continue; const w = Arms.of(n.uid); if (w === cur) continue;
+      const pi = '<img class="gswface" src="' + characterPortrait(n.uid) + '" alt="">';
+      chip(pi + (w ? gunSvg(w) : WS_EMPTY) + '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M2 5h10l-3-3M14 11H4l3 3" stroke="#0288d1" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>', "Swap with " + Expedition.name(n.uid), () => Arms.swap(uid, n.uid), "trade"); }
+    if (cur) chip(WS_STORE, "Put it in storage", () => Arms.set(uid, null), "out");
+    if (!row.childElementCount) row.append(el("span", "wsnone", "\u2715"));
+    box.append(row);
   },
   control(n) {
     if (!n || n.down) return; const prev = Game.player;
@@ -5932,7 +6010,7 @@ const Expedition = {
     Game.busy = true; await fade(true, 450);
     if (x.leg === "there") Expedition.record(x);
     if (Gun.model && Gun.model.parent) Gun.model.parent.remove(Gun.model); Gun.model = null; Gun.owner = null;
-    Expedition.clearScene(); Expedition.viewing = null; Expedition.ending = false; Game.player = Expedition.homeP; $("gsquad").hidden = true; setArea("outside"); Gun.reset(); Game.camInit = false;
+    Expedition.clearScene(); Expedition.viewing = null; Expedition.ending = false; Game.player = Expedition.homeP; $("gsquad").hidden = true; if ($("gswap")) $("gswap").hidden = true; setArea("outside"); Gun.reset(); Game.camInit = false;
     await fade(false, 450); Game.busy = false;
     if (finished) showReport({ day: Clock.day(), title: Expedition.loc(x.loc).name, lines: finished });
   },
@@ -6025,7 +6103,7 @@ const Expedition = {
         n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1 - Math.exp(-dt * 10)); n.cool -= dt;
         if (fd < 1.4 * TILE) { const sp = PathNav.away(A2, n, foe.x, foe.z, 1.5); if (sp) moving = PathNav.go(A2, n, sp[0], sp[1], 2.6, dt); }   // too close: back off
         animatePlayer(n, dt, moving, false); const r = n.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55);
-        if (n.cool <= 0) { n.cool = ({ rifle: .72, revolver: .6, golden_revolver: .45 }[n.weapon] || 1.4) + Math.random() * .6; Expedition.shoot(n, foe, fd); } continue; }
+        if (n.cool <= 0) { n.cool = ({ rifle: .72, revolver: .6, six_shooter: .55, golden_revolver: .45 }[n.weapon] || 1.4) + Math.random() * .6; Expedition.shoot(n, foe, fd); } continue; }
       if (foe && !n.gun && fd < 2.6 * TILE) { const sp = PathNav.away(A2, n, foe.x, foe.z, 2.5); if (sp) { moving = PathNav.go(A2, n, sp[0], sp[1], 3.6, dt); running = true; } }   // unarmed: get away
       if (!moving && !running) { const [gx, gz] = Expedition.goal(n); moving = PathNav.go(A2, n, gx, gz, 2.8, dt); }
       animatePlayer(n, dt, moving, running);
@@ -6058,7 +6136,8 @@ const Expedition = {
     box.innerHTML = "";
     for (const n of Expedition.party) { const b = el("button", "sqm" + (n.ctrl ? " on" : "") + (n.down ? " down" : "")); b.type = "button"; b.dataset.uid = n.uid; b.title = Expedition.name(n.uid);
       const im = el("img"); im.src = characterPortrait(n.uid); im.alt = ""; const hp = el("span", "sqhp"), f = el("i"); f.style.width = n.hp + "%"; hp.append(f); b.append(im, hp);
-      if (n.gun) b.insertAdjacentHTML("beforeend", '<span class="sqgun">' + gunSvg(n.weapon) + "</span>");
+      const gb = el("span", "sqgun" + (n.gun ? "" : " none")); gb.innerHTML = n.gun ? gunSvg(n.weapon, 26) : WS_EMPTY; gb.title = "Swap weapons"; gb.setAttribute("role", "button");
+      gb.onclick = e => { e.stopPropagation(); Expedition.swapPicker(n.uid); }; b.append(gb);
       b.onclick = () => Expedition.control(n); box.append(b); }
     const gold = el("span", "sqgold" + (S.looted ? " done" : "")), gi = el("img"); gi.src = resThumb("gold"); gi.alt = "Gold"; gold.append(gi); gold.insertAdjacentHTML("beforeend", '<svg class="sqtick" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" fill="#34c759" stroke="#fff"/><path d="M4.5 8l2.4 2.4 4.6-5" stroke="#fff" stroke-width="2" fill="none"/></svg>'); box.append(gold);
     const inf = el("span", "sqinf"); inf.innerHTML = '<svg viewBox="0 0 16 16" width="18" height="18"><circle cx="8" cy="8" r="6.5" fill="#8ad06a" stroke="#2a6a2a"/><circle cx="6" cy="7" r="1.1" fill="#fff"/><circle cx="10" cy="7" r="1.1" fill="#fff"/><path d="M5.5 11h5" stroke="#2a6a2a" stroke-width="1.2"/></svg><b>' + Raid.enemies.filter(e => e.area === "expedition" && !e.dead).length + "</b>"; box.append(inf);
@@ -6069,17 +6148,24 @@ window.Expedition = Expedition;
 
 // ---- weapon slots: you and every settler have one. Take a weapon out and it goes into storage;
 // put one in from storage. Settlers on an expedition (or you, while leading one) can't swap.
+const SIXGUNS = ["revolver", "six_shooter", "golden_revolver"];
 const Arms = {
-  kinds: ["shotgun", "rifle", "revolver", "golden_revolver"],
+  kinds: ["shotgun", "rifle", "revolver", "six_shooter", "golden_revolver"],
   icon(id) { return gunSvg(id); },
   of(uid) { if (Game.state && uid === Game.state.player) { const a = Game.state.armed; return a === undefined ? "shotgun" : a === "none" ? null : a; } return Expedition.weapon(uid); },
-  busy(uid) { return uid === Game.state.player ? !!Expedition.viewing : Expedition.away(uid); },
-  set(uid, id) {
-    if (Arms.busy(uid)) return false; const cur = Arms.of(uid); if (cur === id) return true; if (id && Work.stock(id) < 1) return false;
-    if (cur) Work.add(cur, 1); if (id) Work.add(id, -1);
-    if (uid === Game.state.player) { Game.state.armed = id || "none"; if (Game.player && Game.where !== "expedition") Gun.reset(); }
+  busy() { return false; },   /* anyone can be re-armed, even out on an expedition (a runner brings it) */
+  // put a weapon in someone's slot without touching storage
+  put(uid, id) {
+    if (uid === Game.state.player) Game.state.armed = id || "none";
     else { const r = Settlement.find(uid); if (!r) return false; r.gun = !!id; r.rifle = id === "rifle"; r.arm = id || null; }
     return true; },
+  set(uid, id) {
+    const cur = Arms.of(uid); if (cur === id) return true; if (id && Work.stock(id) < 1) return false;
+    if (!Arms.put(uid, id)) return false; if (cur) Work.add(cur, 1); if (id) Work.add(id, -1);
+    Arms.changed(); return true; },
+  // two people trade weapons (either may be empty-handed)
+  swap(a, b) { const wa = Arms.of(a), wb = Arms.of(b); Arms.put(a, wb); Arms.put(b, wa); Arms.changed(); },
+  changed() { if (Expedition.viewing) Expedition.rearm(); else if (Game.player && Game.where !== "expedition") Gun.reset(); },
 };
 window.Arms = Arms;
 const WS_EMPTY = '<svg viewBox="0 0 24 12" width="30" height="15"><path d="M1 4.5h15l1-1h6v2.2h-6.5l-1 1H9.5l-3.5 4H3.2l2.4-4H1z" fill="none" stroke="#8fbcd8" stroke-width=".9" stroke-dasharray="1.6 1.1"/></svg>';
@@ -6089,7 +6175,7 @@ const WS_STORE = '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M2.5 
 function weaponSlot(uid) {
   const cur = Arms.of(uid), busy = Arms.busy(uid), open = Phone.wsOpen === uid && !busy, wrap = el("div", "wslot" + (open ? " open" : "")), row = el("div", "wsrow");
   const slot = el("button", "wsbox" + (cur ? " full" : "") + (busy ? " busy" : "")); slot.type = "button"; slot.title = cur ? RES[cur].name : "Empty weapon slot"; slot.setAttribute("aria-label", slot.title);
-  slot.innerHTML = cur ? Arms.icon(cur) : WS_EMPTY; if (busy) slot.insertAdjacentHTML("beforeend", '<i class="wsaway"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M2 8h10M8 4l4 4-4 4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></i>');
+  slot.innerHTML = cur ? Arms.icon(cur) : WS_EMPTY; if (uid === Game.state.player ? Expedition.viewing : Expedition.away(uid)) slot.insertAdjacentHTML("beforeend", '<i class="wsaway"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M2 8h10M8 4l4 4-4 4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></i>');
   slot.disabled = busy; slot.onclick = () => { Phone.wsOpen = open ? null : uid; drawPhone(); }; row.append(slot);
   if (cur && !busy) { const out = el("button", "wsout"); out.type = "button"; out.title = "Put it in storage"; out.setAttribute("aria-label", "Put the " + RES[cur].name.toLowerCase() + " in storage"); out.innerHTML = WS_STORE;
     out.onclick = () => { Arms.set(uid, null); Phone.wsOpen = null; drawPhone(); }; row.append(out); }
@@ -6192,7 +6278,7 @@ function buildBiolabFloor(x) {
   for (const loot of LAB.loot) {
     if (loot.floor !== floor) continue;
     const root = new THREE.Group(), lid = meshNode("loot_chest_lid", "satin"), hinge = new THREE.Group();
-    root.add(meshNode("loot_chest", "satin"));
+    root.add(meshNode("loot_chest", "satin"), chestFront(loot.item));
     hinge.position.set(0, .4 * TILE, -.31 * TILE); hinge.add(lid); root.add(hinge);
     root.position.set(loot.at[0] * TILE, 0, loot.at[1] * TILE);
     A.root.add(root);
@@ -6302,6 +6388,34 @@ function buildBiolabFloor(x) {
 }
 /* the item a chest holds, as a glossy floating icon */
 const itemSprites = {};
+/* the front of a quest chest: a little pixel-art panel of what's inside (the item's pixel picture on a
+   dithered aqua plate with a dark pixel frame), drawn at 46 x 28 pixels and shown with hard square pixels */
+const chestFronts = {};
+function chestFront(id) {
+  const tex = chestFronts[id] ??= (() => {
+    const W = 46, H = 28, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), t = new THREE.CanvasTexture(c);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+    const paint = im => {
+      g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, H);
+      g.fillStyle = "#04283a"; g.fillRect(0, 0, W, H);
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {   /* a two-tone dither, lighter at the top like glass */
+        const k = y / H; g.fillStyle = (x + y) % 2 && k > .5 ? "#5ab8ff" : k < .25 ? "#e8f8ff" : k < .5 ? "#aee6fb" : (x + y) % 2 ? "#8fd4f6" : "#aee6fb"; g.fillRect(x, y, 1, 1); }
+      g.fillStyle = "#ffffff"; g.fillRect(2, 2, W - 4, 1); g.fillRect(2, 2, 1, 4);
+      g.fillStyle = "#0288d1"; g.fillRect(1, H - 2, W - 2, 1);
+      if (im) { const S = 24; g.drawImage(im, (W - S) / 2, (H - S) / 2, S, S); }
+      for (const [x, y] of [[3, H - 5], [W - 5, H - 5], [W - 5, 3]]) { g.fillStyle = "#fff"; g.fillRect(x, y, 2, 2); g.fillStyle = "#0288d1"; g.fillRect(x + 1, y + 1, 1, 1); }   /* rivets */
+      t.needsUpdate = true; };
+    paint(null);
+    const im = new Image(); im.onload = () => { if (!DATA.item_images[id]) {   /* a drawing, not a pixel picture: crunch it down to pixels first */
+        const s2 = document.createElement("canvas"); s2.width = s2.height = 24; const g2 = s2.getContext("2d"); g2.drawImage(im, 0, 0, 24, 24);
+        const d = g2.getImageData(0, 0, 24, 24); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0; g2.putImageData(d, 0, 0); paint(s2); }
+      else paint(im); };
+    im.src = DATA.item_images[id] || resThumb(id);
+    return t;
+  })();
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(.46 * TILE, .28 * TILE), new THREE.MeshBasicMaterial({ map: tex, color: 0xe8e8e8 }));
+  m.position.set(0, .17 * TILE, .325 * TILE); return m;
+}
 function itemSprite(id) {
   const tex = itemSprites[id] ??= (() => {
     const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), t = new THREE.CanvasTexture(c);
@@ -6413,7 +6527,7 @@ function buildCabinWoods() {
   const [cx, cz] = XW.cabin, cab = meshNode("cabin_ruin", "matte"); cab.position.set(cx * TILE, 0, cz * TILE); A.root.add(cab);
   for (let x = cx; x < cx + 6; x++) for (let z = cz; z < cz + 5; z++) { const edge = x === cx || x === cx + 5 || z === cz || z === cz + 4, door = z === cz + 4 && (x === cx + 2 || x === cx + 3); if (edge && !door) blocked.add(x + "," + z); }
   /* the gold: in the same quest chest as everywhere else, its icon floating over it until it's taken */
-  const ch = new THREE.Group(), hinge = new THREE.Group(); ch.add(meshNode("loot_chest", "satin")); hinge.position.set(0, .4 * TILE, -.31 * TILE); hinge.add(meshNode("loot_chest_lid", "satin")); ch.add(hinge);
+  const ch = new THREE.Group(), hinge = new THREE.Group(); ch.add(meshNode("loot_chest", "satin"), chestFront("gold")); hinge.position.set(0, .4 * TILE, -.31 * TILE); hinge.add(meshNode("loot_chest_lid", "satin")); ch.add(hinge);
   ch.position.set(XW.chest[0] * TILE, 0, (XW.chest[1] - .45) * TILE); A.root.add(ch);
   A.gold = itemSprite("gold"); A.gold.position.set(ch.position.x, TILE, ch.position.z); A.root.add(A.gold); A.goldLid = hinge;
   // the broken fence round the yard: whole, snapped and missing panels; a gap where the trail comes in
@@ -6460,7 +6574,12 @@ const NAV_ICON = {
 const RIFLE_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1 5h4V3h13v1h5v2h-9l-1 4h-3l1-4H8l-2 3H4l1-3H1z" fill="#465c5c" stroke="#fff" stroke-width=".65"/><path d="M10 2.5h5m-5 2h6" stroke="#8cb7b8" stroke-width="1.1"/></svg>';
 const REVOLVER_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M3 3.2h13.5v2.2H11l-.6 1.6H8.6l-1.4 4.4H3.6l1.6-4.6L3 6.4z" fill="#4a5560" stroke="#fff" stroke-width=".6" stroke-linejoin="round"/><rect x="7.6" y="2.4" width="3.8" height="3.6" rx="1.2" fill="#6d7a86" stroke="#fff" stroke-width=".5"/><path d="M4.6 7.2l-1.3 3.8" stroke="#8a5a32" stroke-width="2.2" stroke-linecap="round"/><path d="M9 7.1q.2 1.6 1.6 1.2" stroke="#fff" stroke-width=".55" fill="none"/></svg>';
 const GOLDEN_REVOLVER_SVG = REVOLVER_SVG.replace("#4a5560", "#e6a91c").replace("#6d7a86", "#ffd65a").replace("#8a5a32", "#fff2c0").replace('<svg ', '<svg style="filter:drop-shadow(0 0 2px #ffd65a)" ');
-function gunSvg(id) { return { rifle: RIFLE_SVG, revolver: REVOLVER_SVG, golden_revolver: GOLDEN_REVOLVER_SVG }[id] || SHOTGUN_SVG; }
+const SIX_SHOOTER_SVG = REVOLVER_SVG.replace("#4a5560", "#b8c2cc").replace("#6d7a86", "#dfe6ec").replace("#8a5a32", "#f4ecd8");
+/* a weapon's picture: the pixelated public-domain photo when there is one (like the foods), else a drawing */
+function gunSvg(id, size = 26) {
+  if (DATA.item_images[id]) return '<img class="pxgun" src="' + DATA.item_images[id] + '" width="' + size + '" height="' + size + '" alt="">';
+  return gunDrawing(id); }
+function gunDrawing(id) { return { rifle: RIFLE_SVG, revolver: REVOLVER_SVG, six_shooter: SIX_SHOOTER_SVG, golden_revolver: GOLDEN_REVOLVER_SVG }[id] || SHOTGUN_SVG; }
 const SHOTGUN_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1 4.5h15l1-1h6v2.2h-6.5l-1 1H9.5l-3.5 4H3.2l2.4-4H1z" fill="#3a3e46" stroke="#fff" stroke-width=".6"/><path d="M6 6.7l-2.8 4" stroke="#8a5a32" stroke-width="2.2" stroke-linecap="round"/></svg>';
 let navGlobeN = 0;   /* each icon has its own gradient: one inside a hidden pin wouldn't paint for the others */
 const navGlobe = (icon, size) => { const id = "ngl" + (++navGlobeN); return '<svg viewBox="-12 -12 24 24" width="' + size + '" height="' + size + '"><defs><radialGradient id="' + id + '" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#aee6fb"/><stop offset="1" stop-color="#0288d1"/></radialGradient></defs><circle r="11" fill="url(#' + id + ')"/>' + NAV_ICON[icon] + "</svg>"; };
@@ -6725,7 +6844,7 @@ function drawNavigation(pane) {
   const need = pick2.members.reduce((a, u) => a + Food.need(u), 0) * Math.ceil(L.phases * 2 / PHASES.length), have = Object.entries(pick2.supplies).reduce((a, [k, n]) => a + n * RES[k].nutrition, 0);
   if (pick2.members.length) { const fb = el("div", "nfood" + (have < need ? " short" : "")), f = el("i"); f.style.width = Math.min(100, need ? have / need * 100 : 100) + "%"; fb.append(f); const lab = el("span", "nfoodlab"); lab.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 7h10a5 5 0 0 1-10 0z" fill="#f2c27a" stroke="#8a5a32"/><path d="M6 5c0-1.5 1-1.5 1-3M9 5c0-1.5 1-1.5 1-3" stroke="#aaa" stroke-width="1" fill="none"/></svg>' + have + "/" + need; fb.append(lab); box.append(fb); }
   const why = Expedition.why(L.id, pick2.members), row = el("div", "nsend");
-  if (why) { const w = el("span", "nwhy"); if (/shotgun/.test(why)) w.innerHTML = SHOTGUN_SVG + '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" fill="#e0302a"/><path d="M5 5l6 6M11 5l-6 6" stroke="#fff" stroke-width="2"/></svg>'; w.append(why); row.append(w); }
+  if (why) { const w = el("span", "nwhy"); if (/gun/.test(why)) w.innerHTML = gunSvg("shotgun", 22) + '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" fill="#e0302a"/><path d="M5 5l6 6M11 5l-6 6" stroke="#fff" stroke-width="2"/></svg>'; w.append(why); row.append(w); }
   const go = el("button", "imbtn green nsendbtn"); go.type = "button"; go.disabled = !!why; go.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 8.5L14 2 9.5 14 8 9.5z" fill="#fff" stroke="#1a7a3a" stroke-width=".8" stroke-linejoin="round"/></svg>Send';
   go.onclick = () => { const x = Expedition.send(L.id, pick2.members, { ...pick2.supplies }); if (x) { Phone.navPick = null; Phone.navSel = null; N.sheetScroll = 0; drawPhone(); N.flyTo((EX.map.base[0] + L.x) / 2, (EX.map.base[1] + L.y) / 2, Math.min(N.v.z, Math.log2(Math.min(N.W, N.H) * .7 / 256 * Terrain.SZ / Math.max(800, L.dist)))); } };
   row.append(go); box.append(row);
@@ -6739,10 +6858,13 @@ function drawDebug(pane) {
   const advance = n => { const lines = []; for (let i = 0; i < n; i++) { const r = Clock.advance(); if (r) lines.push(...r.lines); } Game.awakeAt = performance.now() - HS.time.sleep_after_seconds * 1000; if (lines.length) { closePhone(); showReport({ day: Clock.day(), title: "Debug: time skipped", lines }); } return Clock.label(); };
   group("Stuff", [act("+500 timber", () => { Work.add("timber", 500); }), act("+100 stone", () => { Work.add("stone", 100); }), act("+50 cloth", () => { Work.add("cloth", 50); }),
     act("+20 of each food", () => { for (const k of Food.foods()) Work.add(k, 20); }), act("+20 gold", () => { Work.add("gold", 20); })]);
-  group("Settlers", [act("New settler", () => { const c = randomCharacter(); c.uid = uid(); const lib = library(); lib[c.uid] = { data: validate(c), thumb: "" }; store.set("cc_library", lib); Settlement.join(c.uid, "Settler", c.name + " turned up (debug)."); spawnResidents(); return c.name + " joined" + (Settlement.find(c.uid).gun ? " with a shotgun" : ""); }),
-    act("Shotguns for all", () => { for (const r of Work.settlers()) r.gun = true; }), act("Take shotguns", () => { for (const r of Work.settlers()) r.gun = false; }),
+  group("Settlers", [act("New settler", () => { const c = randomCharacter(); c.uid = uid(); const lib = library(); lib[c.uid] = { data: validate(c), thumb: "" }; store.set("cc_library", lib); Settlement.join(c.uid, "Settler", c.name + " turned up (debug)."); spawnResidents(); const w = Expedition.weapon(c.uid); return c.name + " joined" + (w ? " with a " + RES[w].name.toLowerCase() : ""); }),
+    
     act("Heal everyone", () => { for (const r of Settlement.get().residents) { r.injury = 0; r.hungry = 0; } Game.state.hp = CB.player_hp; }),
     act("God mode " + (Game.god ? "off" : "on"), () => { Game.god = !Game.god; return "God mode " + (Game.god ? "on" : "off"); })]);
+  group("Weapons", [...Arms.kinds.map(k => act("+1 " + RES[k].name.toLowerCase(), () => { Work.add(k, 1); return RES[k].name + " in storage: " + Work.stock(k); })),
+    ...Arms.kinds.map(k => act("Arm all: " + RES[k].name.toLowerCase(), () => { for (const r of Work.settlers()) { r.gun = true; r.arm = k; r.rifle = k === "rifle"; } Game.state.armed = k; if (Game.player && !Expedition.viewing) Gun.reset(); Expedition.rearm && Expedition.rearm(); })),
+    act("Take all weapons", () => { for (const r of Work.settlers()) { r.gun = false; r.arm = null; r.rifle = false; } Game.state.armed = "none"; if (Game.player && !Expedition.viewing) Gun.reset(); Expedition.rearm && Expedition.rearm(); })]);
   group("Time", [act("Next part of day", () => advance(1)), act("Skip a day", () => advance(PHASES.length)), act("Skip 3 days", () => advance(PHASES.length * 3)), act("Wake up rested", () => { Game.awakeAt = performance.now() - HS.time.sleep_after_seconds * 1000; return "You can sleep now"; })]);
   group("Infected", [act("Raid now", () => { Raid.st().active = false; Raid.start(); }), act("Kill all infected", () => { for (const e of Raid.enemies) if (!e.dead) { e.hp = 0; e.dead = .001; e.ring.visible = false; } }),
     act("Gate -50", () => { Gate.hurt(50); return "Gate " + Math.round(Gate.st().hp); }), act("Break the gate", () => { Gate.hurt(999); }), act("Fix the gate", () => { const G = Gate.st(); G.hp = CB.gate.hp; G.down = false; })]);
@@ -6852,7 +6974,7 @@ const Settlement = {
     const S = Settlement.get(); if (Settlement.find(uid) || !library()[uid]) return false;
     const day = Settlement.day(), nm = library()[uid].data.name || "Someone";
     const rec = Settlement.record(uid, role, day); S.residents.push(rec); S.log.push({ day, text: note || nm + " moved into the settlement." }); S.unseen.push(uid);
-    if (Math.random() < EX.join_gun_chance) { rec.gun = true; S.log.push({ day, text: nm + " brought a shotgun." }); }
+    { let roll = Math.random(); for (const [w, p] of EX.join_weapons || [["shotgun", EX.join_gun_chance]]) { if ((roll -= p) < 0) { rec.gun = true; rec.arm = w; rec.rifle = false; S.log.push({ day, text: nm + " brought a " + RES[w].name.toLowerCase() + "." }); break; } } }
     toast(nm + " joined your settlers!"); Settlement.listeners.forEach(f => f("join", uid)); if (!$("phone").hidden) drawPhone(); return true;
   },
   leave(uid, note) {
@@ -7079,7 +7201,7 @@ function drawWork(pane) {
 }
 const resThumbCache = {};
 function resThumb(id) {
-  if (Arms.kinds.includes(id)) return "data:image/svg+xml," + encodeURIComponent(gunSvg(id).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '));
+  if (Arms.kinds.includes(id) && !DATA.item_images[id]) return "data:image/svg+xml," + encodeURIComponent(gunDrawing(id).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '));
   if (DATA.item_images[id]) return DATA.item_images[id];   // a real (public-domain) picture, pixelated
   if (resThumbCache[id]) return resThumbCache[id];
   if (!Game.thumbR) { Game.thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); Game.thumbR.setSize(96, 96); }

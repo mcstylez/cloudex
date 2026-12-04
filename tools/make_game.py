@@ -592,6 +592,7 @@ RESOURCES = {
     "shotgun":     {"name": "Shotgun", "tab": "items"},
     "rifle":       {"name": "Tactical rifle", "tab": "items", "sell_gold": 12},
     "revolver":    {"name": "Revolver", "tab": "items", "sell_gold": 6},
+    "six_shooter": {"name": "Six shooter", "tab": "items", "sell_gold": 8},
     "golden_revolver": {"name": "Golden revolver", "tab": "items", "unique": True},
 }
 WORK = {
@@ -920,6 +921,8 @@ COMBAT = {
     # six-shooters: quick single shots, a cylinder to reload; the golden one hits harder and faster
     "revolver": {"name": "Revolver", "range": 8, "shells": 6, "draw": .5, "holster_after": 2.8, "fire_gap": .3, "reload": 1.9,
                  "damage": [[4, 46], [7, 36], [99, 26]], "pellets": 1, "spread": .02},
+    "six_shooter": {"name": "Six shooter", "range": 8.5, "shells": 6, "draw": .45, "holster_after": 2.8, "fire_gap": .26, "reload": 1.8,
+                    "damage": [[4, 52], [7, 40], [99, 30]], "pellets": 1, "spread": .016},
     "golden_revolver": {"name": "Golden revolver", "range": 9, "shells": 6, "draw": .42, "holster_after": 2.8, "fire_gap": .2, "reload": 1.5,
                         "damage": [[4, 78], [7, 62], [99, 48]], "pellets": 1, "spread": .012},
     "infected": {"hp": 100, "speed": .95, "damage": 12, "attack_every": 1.3, "reach": .85, "sight": 12},
@@ -964,7 +967,9 @@ EXPEDITIONS = {
                        {"name": "Ashby Woods", "x": 28500, "y": 23000, "min": .8, "max": 4.5, "kind": "forest"},
                        {"name": "Fernmoor", "x": 15500, "y": 30000, "min": .8, "max": 4.5, "kind": "forest"}]},
     "gun_needed": True,                                       # someone in the party must carry a shotgun
-    "join_gun_chance": .5,                                    # chance a survivor who joins brings a shotgun
+    "join_gun_chance": .5,                                    # (old saves) chance a survivor who joins brings a shotgun
+    # what newcomers bring: one roll, so at most one weapon each (the rest come empty-handed)
+    "join_weapons": [["six_shooter", .10], ["revolver", .05], ["shotgun", .25]],
     "locations": [
         _loc(id="infected_cabin", name="Infected cabin", icon="cabin", x=9000, y=17500, infected=5, loot={"gold": [20, 20]}, once=True, scene="cabin_woods",
              about="An old cabin deep in the woods. The fences are broken and the infected wander round it. Something glints inside."),

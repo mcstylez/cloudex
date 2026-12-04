@@ -111,6 +111,13 @@ party at the infected cabin, unlocks research, and has a god mode.
   distance, valves drain it; `Biolab.slow` is used by movement and `PathNav`), `heart` (a shootable
   target: `Biolab.shootable` comes after every enemy in `Gun.pickTarget`), `exits` with `needs: "heart"`,
   and `reward` (unique item if `lab.downs` is 0; `hurtMember` counts downs).
+- **Horde** (`LAB.horde`): on its floor `Biolab.wake` wakes everything nearest-first up to `max` and tags it
+  `horde`; `Raid.wild` then moves those with `Biolab.rush` down a BFS flow field (`Biolab.flow`, rebuilt every
+  .35 s from the squad's tiles) and fans them out round the target (`e.ang`).
+- **Weapons**: `Arms.kinds`, `SIXGUNS`; `Arms.set` (storage), `Arms.swap` (two people), `Arms.changed` re-arms the
+  live squad (`Expedition.rearm` / `Expedition.arm`). `gunSvg(id, size)` shows the pixel picture from
+  `DATA.item_images` when there is one (`tools/item_images/fetch_weapons.py` + `process.py` +
+  `make_item_images.py`). `chestFront(id)` is the pixel-art plate on quest chests.
 - **Gun**: `Gun.six()` switches to `Gun.sixgun` for the revolvers (hip holster, spinning draw,
   cylinder reload, idle `trick` state that reparents the gun to the root for the toss).
 - **VN**: all character speech goes through `VN.say` (drawn into `#gtalk` with class `vn`;
