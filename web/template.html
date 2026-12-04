@@ -130,6 +130,7 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .vnnext { position: absolute; right: 14px; bottom: 10px; width: 22px; height: 22px; animation: vnnext 1s ease-in-out infinite; } .vnnext[hidden] { display: none; }
 @keyframes vnnext { 50% { transform: translateY(3px); } }
 .vnchoices { position: relative; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; } .vnchoices:empty { display: none; }
+body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }   /* sit above the squad bar on an expedition */
 .vnstop { position: absolute; right: 10px; top: -14px; } #gconvo.vn { cursor: default; }
 @media (max-width: 520px) { .gtalk.vn { padding-left: 104px; } .vnport { width: 84px; height: 104px; left: 10px; } .vnname { left: 94px; } .vntext { font-size: 15px; } }
 .npchead { display: flex; align-items: center; gap: 8px; } .npchead img { width: 38px; height: 38px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,60,120,.3); }
