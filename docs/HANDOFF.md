@@ -125,6 +125,17 @@ party at the infected cabin, unlocks research, and has a god mode.
 - **Map roads and towns:** `NavMap.drawRoads` strokes `EX.map.roads` (Catmull-Rom curves, casing then fill;
   kinds highway / road / lane, only Highway 9 for now) and draws `EX.map.towns` (a built-up patch along the highway, with streets and
   buildings when zoomed in).
+- **Redirecting parties:** `Expedition.redirect(x, locId | null)` turns a party round where it is (`Expedition.pos`):
+  `x.from` is where the leg began (null: home or the place), travel time from `Expedition.phasesFor(metres)`. Loot
+  carried so far moves to `x.bag` (so a dungeon's `x.carry` starts clean); `home` adds both. `canGo` gives the reason
+  it can't. UI: `Phone.navRedir` (the curved-arrow button in "On the road").
+- **Defense** (`Defense`): `updateNPCs` calls `Defense.drive` before `Work.drive`; during a raid an armed, awake,
+  unhurt settler gets a gun model, holds behind the gate (or chases ones inside, never past the palisade) and fires with
+  `Expedition.shoot(..., scene)`. `Raid.update` picks the nearest of you and `Defense.list()` on the infected's side
+  of the gate; `Defense.hurt` injures a settler at 0 hp. Kills are in `Raid.st().kills` for the log.
+- **Relationships:** besides `relations` and `love`, a settler keeps `spouse`, `exes`, `since` (day they got together)
+  and `met` (last day they talked). `Social.endOfDay` does break-ups (`breakUp`), proposals, rivals, gifts and drift;
+  `Social.finish` does fights and jealousy; `Social.workMod` feeds `Work.mult`. Numbers and lines: `SOC` / `SOC.drama`.
 - **Horde** (`LAB.horde`): on its floor `Biolab.wake` wakes everything nearest-first up to `max` and tags it
   `horde`; `Raid.wild` then moves those with `Biolab.rush` down a BFS flow field (`Biolab.flow`, rebuilt every
   .35 s from the squad's tiles) and fans them out round the target (`e.ang`).

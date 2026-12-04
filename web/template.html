@@ -287,6 +287,8 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
 .sqinf { display: inline-flex; align-items: center; gap: 2px; font: 800 14px var(--font); color: #d81e2a; }
 .sqhome { width: 40px; height: 40px; border-radius: 20px; border: 1px solid #0a72b8; cursor: pointer; display: grid; place-items: center; background: linear-gradient(#8fd6ff, #2a9ae8 50%, #0a82d8 51%, #3aa8f0); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 2px 4px rgba(0,60,120,.3); }
 .nlead { display: inline-flex; align-items: center; gap: 4px; }
+.nredir { padding: 0 8px; margin-left: 4px; }
+.nredirtip { gap: 6px; } .nredirtip b { font-weight: 800; color: #0a4a7a; } .nredirtip span { flex: 1; } .nredirtip .nmclose { position: static; }
 .ggate { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 16px; background: rgba(255,255,255,.72); border: 1px solid #fff; box-shadow: 0 2px 8px rgba(0,60,120,.22); backdrop-filter: blur(6px); }
 .ggate[hidden] { display: none !important; } .ggate .ghp { width: 70px; } .ggate .ghp i { background: linear-gradient(#ffe0a8, #c8945a 50%, #a87040 51%, #d8a46a); }
 .ggate.low .ghp i { background: linear-gradient(#ffb0b0, #ff4a4a 50%, #e03030 51%, #ff6a6a); } .ggate .ggx { display: none; } .ggate.down .ggx { display: block; } .ggate.down .ghp { display: none; }
@@ -3429,6 +3431,7 @@ const Work = {
     if (job === "lumber" || job === "build") m += .08 * Work.stat(r.uid, "combat");           // combat: strength for physical work
     if (job === "build" && Research.has("woodworking")) m += .2; if (job === "cook" && Research.has("cooking")) m += .25;
     for (const q of mates) m += TraitFX.get(q.uid).teach; if (!mates.length) m += f.loner;
+    m += Social.workMod(r);
     if (f.home) { const share = r.home && r.home !== "none" && Settlement.get().residents.some(q => q !== r && q.home === r.home); m += r.home === "none" ? -f.home : share ? f.home : 0; }
     return clamp(m, .1, 3); },
   // lucky days double the output, fumbles waste it: returns 2, 1 or 0
@@ -3848,13 +3851,33 @@ const Social = {
   isPartner(a, b) { return Social.partners(a).includes(b); },
   crush(uid) { const r = Settlement.find(uid); if (!r || !r.love) return null; let best = null, bv = SOC.crush - 1; for (const [u, v] of Object.entries(r.love)) if (v > bv && Settlement.find(u) && !Social.isPartner(uid, u)) { bv = v; best = u; } return best; },
   // relationship label from a's side, for the profile
-  label(a, b) { const v = Social.rel(a, b), r = Settlement.find(a); if (Social.isPartner(a, b)) return "Partner"; if (Social.love(a, b) >= SOC.crush) return "In love";
+  label(a, b) { const v = Social.rel(a, b), r = Settlement.find(a); if (r && r.spouse === b) return "Spouse"; if (Social.isPartner(a, b)) return "Partner"; if (Social.love(a, b) >= SOC.crush) return "In love";
+    if (Social.rival(a, b)) return "Rival"; if (r && (r.exes || []).includes(b) && v < SOC.friend) return "Ex";
     return v >= SOC.best_friend ? "Best of friends" : v >= SOC.friend ? "Friend" : v <= SOC.enemy * 2.5 ? "Enemy" : v <= SOC.enemy ? "Dislikes" : "Neutral"; },
+  // two people in love with the same person
+  rival(a, b) { const c = Social.crush(a); return !!c && c !== b && c === Social.crush(b); },
+  met(r, u) { r.met ||= {}; return r.met[u] ??= Clock.day(); },   /* the last day they talked (old saves: today) */
+  spouse(uid) { const r = Settlement.find(uid); return r && r.spouse && Settlement.find(r.spouse) ? r.spouse : null; },
+  breakUp(a, b, lines) {
+    const A = Settlement.find(a), B = Settlement.find(b); if (!A || !B) return; const wed = A.spouse === b;
+    for (const [X, u] of [[A, b], [B, a]]) { if (X.partner === u) X.partner = (X.partners || []).find(q => q !== u) || null; X.partners = (X.partners || []).filter(q => q !== u && q !== X.partner);
+      if (X.spouse === u) X.spouse = null; X.exes = [...new Set([...(X.exes || []), u])]; X.love ||= {}; X.love[u] = Math.round((X.love[u] || 0) * .4); }
+    Settlement.relate(a, b, -15);
+    const t = (wed ? SOC.drama.divorce : pick(SOC.drama.breakup)).replace("{a}", Work.name(A)).replace("{b}", Work.name(B));
+    Settlement.get().log.push({ day: Clock.day(), text: t }); if (lines) lines.push(t); else toast(t);
+  },
+  // how the people round them change a settler's work: friends on the same job help, enemies get in the way,
+  // and a partner who's away or hurt is a worry
+  workMod(r) { const job = r.job || "none"; if (job === "none") return 0; let m = 0, k = 0;
+    for (const q of Work.settlers()) { if (q === r || q.job !== job) continue; const v = Social.rel(r.uid, q.uid);
+      if ((Social.isPartner(r.uid, q.uid) || v >= SOC.friend) && k < 2) { m += SOC.work_friend; k++; } else if (v <= SOC.enemy) m += SOC.work_enemy; }
+    if (Social.partners(r.uid).some(u => Expedition.away(u) || (Settlement.find(u)?.injury || 0) > 0)) m += SOC.worry;
+    return m; },
   checkPartner(a, b) {
     const A = Settlement.find(a), B = Settlement.find(b); if (!A || !B || Social.isPartner(a, b)) return;
     if (Social.partners(a).length >= TraitFX.get(a).partners || Social.partners(b).length >= TraitFX.get(b).partners) return;
     if (Social.love(a, b) >= SOC.partner && Social.love(b, a) >= SOC.partner && Social.attracted(a, b) && Social.attracted(b, a)) {
-      for (const [X, u] of [[A, b], [B, a]]) { if (!X.partner) X.partner = u; else X.partners = [...(X.partners || []), u]; } const t = Work.name(A) + " and " + Work.name(B) + " are together now!"; Settlement.get().log.push({ day: Clock.day(), text: t }); toast(t); }
+      for (const [X, u] of [[A, b], [B, a]]) { if (!X.partner) X.partner = u; else X.partners = [...(X.partners || []), u]; X.since = { ...(X.since || {}), [u]: Clock.day() }; } const t = Work.name(A) + " and " + Work.name(B) + " are together now!"; Settlement.get().log.push({ day: Clock.day(), text: t }); toast(t); }
   },
   // ---- a line is a list of pieces: plain text or a name (coloured by how the speaker feels about them)
   line(tpl, a, b, c) { const out = []; tpl.split(/(\{[abc]\})/).forEach(s => { if (s === "{a}") out.push({ n: a }); else if (s === "{b}") out.push({ n: b }); else if (s === "{c}") out.push({ n: c }); else if (s) out.push({ t: s }); }); return out; },
@@ -3867,6 +3890,9 @@ const Social = {
     const JOBV = { lumber: "chopping", farm: "farming", build: "building", research: "studying", cook: "cooking" };
     const topic = (who) => {
       const s = who ? b : a, l = who ? a : b, sr = Settlement.find(s), att = Social.attracted(s, l) && Social.attracted(l, s);
+      // people who can't stand each other argue, and it can come to blows
+      if (Social.rel(s, l) <= SOC.enemy && Math.random() < SOC.argue_chance) { exch(who, pick(SOC.drama.argue), "angry"); fx.delta -= 4;
+        if (Social.rel(s, l) <= SOC.fight_below && Social.rel(l, s) <= SOC.fight_below && Math.random() < SOC.fight_chance) fx.fight = [s, l]; return; }
       // romance first, deeper the further along they are
       if (Social.isPartner(s, l) && Math.random() < .75) { exch(who, pick(SOC.romance.partners), "heart"); fx.delta += 4; fx.romance.push([s, l, 3], [l, s, 3]); return; }
       if (att && Social.love(s, l) >= 25 && Social.love(l, s) >= 25 && Math.random() < .7) { exch(who, pick(SOC.romance.mutual), "heart"); fx.delta += 3; fx.romance.push([s, l, 4], [l, s, 4]); return; }
@@ -3912,7 +3938,17 @@ const Social = {
       if (f.slight) { const r = Settlement.find(f.slight[0]); r.relations[f.slight[1]] = clamp((r.relations[f.slight[1]] || 0) - 3, -100, 100); }
       if (f.gossip) { const r = Settlement.find(f.gossip[0]); r.relations[f.gossip[1]] = clamp((r.relations[f.gossip[1]] || 0) + f.gossip[2], -100, 100); }
       for (const [x, y] of [[a, b], [b, a]]) if (Social.attracted(x, y) && Social.rel(x, y) >= 10) Social.addLove(x, y, Math.round((rnd(2, 6) + (Social.has(x, "trait_romantic") ? 3 : 0)) * clamp(1 + WK.stat_effects.looks_love * Work.stat(y, "looks"), .15, 2.6)));
-      for (const [s, l, yes] of (f.flirt || [])) { if (yes) Social.addLove(l, s, 6); else Social.addLove(s, l, -4); }
+      for (const [s, l, yes] of (f.flirt || [])) { if (yes) Social.addLove(l, s, 6); else Social.addLove(s, l, -4);
+        // a flirt with someone who's taken: their partner (or the flirter's) may hear of it
+        for (const [p2, cheat, other] of [...Social.partners(l).map(u => [u, l, s]), ...Social.partners(s).map(u => [u, s, l])]) {
+          if (p2 === s || p2 === l || Math.random() >= SOC.jealous_chance || !(yes || cheat === s)) continue;
+          Settlement.relate(p2, other, -8); Social.addLove(p2, cheat, -8); const P = Settlement.find(p2); P.relations[cheat] = clamp((P.relations[cheat] || 0) - 6, -100, 100);
+          Settlement.get().log.push({ day: Clock.day(), text: pick(SOC.drama.jealous).replace("{a}", Work.name(P)).replace("{b}", Work.name(Settlement.find(cheat))).replace("{c}", Work.name(Settlement.find(other))) }); } }
+      if (f.fight) { const [x1, y1] = f.fight, cx = Work.stat(x1, "combat") - Work.stat(y1, "combat"), loser = Math.random() < clamp(.5 - cx * .06, .15, .85) ? x1 : y1, win = loser === x1 ? y1 : x1;
+        const t = pick(SOC.drama.fight).replace("{a}", Work.name(Settlement.find(x1))).replace("{b}", Work.name(Settlement.find(y1))); Settlement.get().log.push({ day: Clock.day(), text: t }); toast(t);
+        Settlement.relate(x1, y1, -8); Health.injure(Settlement.find(loser), 1, "in a fight with " + Work.name(Settlement.find(win)));
+        for (const q of Work.settlers()) { if (q.uid === x1 || q.uid === y1) continue; for (const u of [x1, y1]) if (Social.isPartner(q.uid, u) || Social.rel(q.uid, u) >= SOC.best_friend) Settlement.relate(q.uid, u === x1 ? y1 : x1, -4); } }
+      A.met ||= {}; B.met ||= {}; A.met[b] = B.met[a] = Clock.day();
       for (const [x, y, v] of (f.romance || [])) Social.addLove(x, y, v);
       Social.checkPartner(a, b);
     }
@@ -3940,7 +3976,7 @@ const Social = {
     n.bubble.material.map = bubbleTex(mood); n.bubble.visible = true; const hp = new THREE.Vector3(); n.ch.rig.Head.getWorldPosition(hp); n.bubble.position.set(hp.x, hp.y + .55, hp.z);
   },
   update(dt) {
-    const out = Game.npcs.filter(n => n.uid && !n.walkIn && n.ch.root.visible && Settlement.find(n.uid) && Social.awake(Settlement.find(n.uid)));
+    const out = Game.npcs.filter(n => n.uid && !n.walkIn && !n.defending && n.ch.root.visible && Settlement.find(n.uid) && Social.awake(Settlement.find(n.uid)));
     for (const n of out) {
       if (n.convo) continue; if (n.talkT == null) n.talkT = rnd(4, SOC.talk_every[1]);
       if ((n.talkT -= dt) > 0) continue; n.talkT = rnd(SOC.talk_every[0], SOC.talk_every[1]);
@@ -3974,6 +4010,24 @@ const Social = {
     const sv = Work.settlers();
     for (let i = 0; i < sv.length; i++) for (let j = i + 1; j < sv.length; j++) { const a = sv[i], b = sv[j]; if (!a.home || a.home !== b.home || a.home === "none") continue;
       Settlement.relate(a.uid, b.uid, SOC.housemates_daily); for (const [x, y] of [[a.uid, b.uid], [b.uid, a.uid]]) if (Social.attracted(x, y)) Social.addLove(x, y, SOC.housemates_love); }
+    const D = Clock.day(), N = r => Work.name(r), done = new Set();
+    for (const a of sv) for (const b of Social.partners(a.uid)) { const key = [a.uid, b].sort().join(); if (done.has(key)) continue; done.add(key); const B = Settlement.find(b);
+      // partners who've fallen out of love, or grown to dislike each other, split up
+      if (Social.love(a.uid, b) < SOC.breakup_love || Social.love(b, a.uid) < SOC.breakup_love || Social.rel(a.uid, b) < SOC.breakup_rel || Social.rel(b, a.uid) < SOC.breakup_rel) { Social.breakUp(a.uid, b, lines); continue; }
+      // long, happy couples may marry; the whole settlement comes to the wedding
+      if (a.spouse !== b && !a.spouse && !B.spouse && D - ((a.since || {})[b] ?? 0) >= SOC.propose_days && Social.love(a.uid, b) >= SOC.propose_love && Social.love(b, a.uid) >= SOC.propose_love && Math.random() < SOC.propose_chance) {
+        const [p1, p2] = Math.random() < .5 ? [a, B] : [B, a]; a.spouse = b; B.spouse = a.uid;
+        lines.push(pick(SOC.drama.propose).replace(/\{a\}/g, N(p1)).replace(/\{b\}/g, N(p2)));
+        const t = SOC.drama.wedding.replace("{a}", N(p1)).replace("{b}", N(p2)); lines.push(t); Settlement.get().log.push({ day: D, text: t }); toast(t);
+        for (const q of sv) if (q !== a && q !== B) { Settlement.relate(q.uid, a.uid, SOC.wedding_rel); Settlement.relate(q.uid, b, SOC.wedding_rel); } } }
+    for (let i = 0; i < sv.length; i++) for (let j = i + 1; j < sv.length; j++) if (Social.rival(sv[i].uid, sv[j].uid)) Settlement.relate(sv[i].uid, sv[j].uid, SOC.rival_daily);
+    // little gifts for the one they love (or a good friend)
+    for (const r of sv) { if (Expedition.away(r.uid) || Math.random() >= SOC.gift_chance) continue; const to = Social.partners(r.uid)[0] || Social.crush(r.uid) || Social.bestFriend(r.uid); if (!to || Expedition.away(to)) continue;
+      const g = pick(SOC.drama.gift); Settlement.relate(r.uid, to, SOC.gift_rel); if (Social.attracted(to, r.uid) && (Social.isPartner(r.uid, to) || Social.love(r.uid, to) >= SOC.crush)) Social.addLove(to, r.uid, SOC.gift_love); Social.checkPartner(r.uid, to);
+      Settlement.get().log.push({ day: D, text: N(r) + " gave " + N(Settlement.find(to)) + " " + g + "." }); }
+    // people who don't talk drift back towards neutral (partners and housemates keep in touch)
+    for (const r of sv) for (const [u, v] of Object.entries(r.relations)) { const q = Settlement.find(u); if (!v || !q || Social.isPartner(r.uid, u) || (r.home && r.home !== "none" && r.home === q.home)) continue;
+      if (D - Social.met(r, u) > SOC.drift_days) r.relations[u] = v - Math.sign(v); }
     for (const r of sv) { const c = Social.crush(r.uid); if (!c || r.ask || Social.isPartner(r.uid, c) || Math.random() >= SOC.note_chance) continue;
       const res = Social.deliver(r.uid, c); lines.push(Work.name(r) + " left a love note for " + Work.name(Settlement.find(c)) + (res ? ". They liked it!" : ". It wasn't returned.")); }
   },
@@ -4525,7 +4579,10 @@ const Raid = {
     r.ShoulderR.rotation.set(Rr("ShoulderR").x - 1.35 + Math.sin(e.t * 2.1 + 1) * .12 - lunge * .6, 0, Rr("ShoulderR").z + .1);
     r.Head.rotation.set(Rr("Head").x + .25, Rr("Head").y + Math.sin(e.t * .8) * .3, Rr("Head").z + .35 + Math.sin(e.t * 1.3) * .1);
     r.Chest.rotation.set(Rr("Chest").x + .22 + lunge * .3 - e.stagger * .5, Rr("Chest").y, Rr("Chest").z + Math.sin(e.t * 2) * .12); },
-  win() { const R = Raid.st(); R.active = false; delete R.roster; Settlement.get().log.push({ day: Clock.day(), text: "You fought off the infected." }); toast("The infected are dealt with."); },
+  win() { const R = Raid.st(), k = Object.entries(R.kills || {}).filter(([u]) => Settlement.find(u)); R.active = false; delete R.roster; delete R.kills;
+    const who = k.map(([u, n]) => Expedition.name(u) + " " + n).join(", ");
+    for (let i = 0; i < k.length; i++) for (let j = i + 1; j < k.length; j++) Settlement.relate(k[i][0], k[j][0], SOC.trip_bond);   /* fighting side by side */
+    Settlement.get().log.push({ day: Clock.day(), text: "The settlement fought off the infected." + (who ? " Shot by settlers: " + who + "." : "") }); toast("The infected are dealt with."); },
   // left alone overnight: they get in and eat
   overnight(lines) {
     const R = Raid.st(); if (!R.active) return; let lost = 0;
@@ -4557,16 +4614,19 @@ const Raid = {
       Settlement.get().log.push({ day: Clock.day(), text: "You were knocked out by the infected. " + lines.join(" ") }); return fade(false, 700); }).then(() => { Game.busy = false; showReport({ day: Clock.day(), title: Health.tents().length ? "You wake up at the hospital tent" : "You wake up in the cabin", lines: ["The infected knocked you out and dragged off some of the food.", ...[]] }); });
   },
   update(dt) {
-    Raid.check(); const P = Game.player, R = Raid.st(), out = Game.where === "outside";
+    Raid.check(); const P = Game.player, R = Raid.st(), out = Game.where === "outside", defenders = Defense.list();
     for (const e of Raid.enemies) {
       const stats = INFECTED[e.kind], here = (e.area || "outside") === Game.where; e.ch.root.visible = here;
       if (e.area === "expedition") { if (here) Raid.wild(e, dt); else e.ring.visible = false; continue; }
       e.ring.visible = !e.dead && out; e.ring.position.set(e.x, .03, e.z); const pulse = Gun.target === e ? 1 + Math.sin(Game.t * 10) * .12 : 1; e.ring.scale.setScalar(pulse * stats.scale);
       if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = e.dead > 1.6 ? -(e.dead - 1.6) * .4 : 0; continue; }
-      const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz), GS = Gate.st(), gx = (GATE.x + 1.5) * TILE, eIn = e.z > 0, pIn = P.z > 0;
-      const chase = out && d < stats.sight * TILE && !Game.sleep && (GS.down || eIn === pIn);
+      const GS = Gate.st(), gx = (GATE.x + 1.5) * TILE, eIn = e.z > 0;
+      // who it goes for: you, or the nearest settler defending the settlement, on its side of the gate
+      let T = null, d = Infinity; if (out && !Game.sleep && (GS.down || eIn === P.z > 0)) { T = P; d = Math.hypot(P.x - e.x, P.z - e.z); }
+      for (const n of defenders) { if (!GS.down && eIn !== n.z > 0) continue; const k = Math.hypot(n.x - e.x, n.z - e.z); if (k < d) { d = k; T = n; } }
+      const chase = !!T && d < stats.sight * TILE;
       let tx, tz; e.pound = false;
-      if (chase) { tx = P.x; tz = P.z; }
+      if (chase) { tx = T.x; tz = T.z; }
       else if (GS.down) { const cf = Work.campfire(); tx = cf ? cf.x : gx; tz = cf ? cf.z + TILE : 8 * TILE; }    // through the broken gate, into the settlement
       else { e.gx = e.gx ?? (Math.random() - .5) * 2.2; tx = gx + e.gx * TILE; tz = -1.0 * TILE;                   // at the gate: pound on it
         if (Math.hypot(tx - e.x, tz - e.z) < .45 * TILE) { e.pound = true; Gate.hurt(CB.gate.pound * stats.gate_damage * dt); if (Math.random() < dt * 1.5) FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(e.x, .9, -.35 * TILE), "dust"); } }
@@ -4586,7 +4646,7 @@ const Raid = {
       // attacks
       e.atk -= dt; if (!e.pound) e.lunge = (e.lunge || 0) - dt * 3;
       if (chase && d < stats.reach && e.atk <= 0 && !Game.busy) { e.atk = stats.attack_every; e.lunge = 1;
-        FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(P.x, .6, P.z), "splat"); Raid.hit(stats.damage); }
+        if (T === P) { FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(P.x, .6, P.z), "splat"); Raid.hit(stats.damage); } else Defense.hurt(T, stats.damage); }
     }
     Raid.enemies = Raid.enemies.filter(e => { if (e.dead > 3.5) { for (const x of [e.ch.root, e.ring]) x.parent && x.parent.remove(x); return false; } return true; });
     if (R.active && !Raid.alive().length && !Raid.enemies.some(e => (e.area || "outside") === "outside")) Raid.win();
@@ -4923,6 +4983,7 @@ function updateNPCs(dt) {
     let moving = false;
     if (n.hold > Game.t) { const P = Game.player; n.dir = angTo(n.dir, Math.atan2(P.x - n.x, P.z - n.z), 1 - Math.exp(-dt * 6)); animateNPC(n, dt, false); continue; }   // stopped to talk to you
     if (n.walkIn) { moving = npcWalk(n, dt, 1.8, true); if (!moving) n.walkIn = false; }
+    else if (Defense.drive(n, dt)) continue;   // armed: defending the settlement
     else if (Work.drive(n, dt)) continue;   // at work (moves and animates them itself)
     else if (n.target) { moving = npcWalk(n, dt, 1.5); }
     else if ((n.wait -= dt) <= 0) {   // wander near the campfire, avoiding things in the way
@@ -4945,6 +5006,35 @@ function updateNPCs(dt) {
       Gate.shake = Math.max(0, (Gate.shake || 0) - dt); const j = Gate.shake > 0 ? Math.sin(Game.t * 60) * .03 * Gate.shake * 4 : 0; G.l.position.z = j; G.r.position.z = -j; G.l.rotation.z = j * .3; G.r.rotation.z = -j * .3; }
     G.bang.visible = !!Visitors.st().current || Merchant.present() || Raid.st().active; G.bang.position.y = 4.4 * TILE + Math.sin(Game.t * 3) * .25; G.bang.lookAt(Game.camera.position.x, G.bang.getWorldPosition(new THREE.Vector3()).y, Game.camera.position.z); }
 }
+// ---- settlers with a weapon defend the settlement by themselves during a raid: they drop what they're doing,
+// line up behind the gate and shoot over it (or go after any that get in), back off if one gets too close,
+// and the infected go for them as well as you. Hurt badly, they're injured and off to the hospital tent.
+const FIRE_GAP = { rifle: .72, revolver: .6, six_shooter: .55, golden_revolver: .45 };
+const Defense = {
+  list() { return Game.npcs.filter(n => n.defending && n.ch.root.visible); },
+  arm(n, w) { if (n.gunModel && n.gunW === w) return; Defense.stow(n); const g = Gun.make(w); n.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); n.gunModel = g; n.gunW = w; },
+  stow(n) { if (n.gunModel) { n.gunModel.parent?.remove(n.gunModel); n.gunModel = null; n.gunW = null; } if (n.defending) { n.defending = false; n.target = null; n.path = null; } },
+  drive(n, dt) {
+    const R = Raid.st(), r = n.uid && Settlement.find(n.uid), w = r && Expedition.weapon(n.uid), foes = R.active ? Raid.alive() : [];
+    if (!foes.length || !w || n.walkIn || !Social.awake(r) || (r.injury || 0) > 0 || Expedition.away(n.uid)) { Defense.stow(n); if (!R.active) n.dhp = 100; return false; }
+    if (n.convo) Social.finish(n.convo); Props.show(n, null); n.work = null; n.ch.root.visible = true; n.weapon = w; n.defending = true; n.dhp ??= 100; Defense.arm(n, w);
+    if (n.lying) { n.lying = false; n.ch.root.rotation.set(0, n.dir, 0); n.ch.root.position.y = 0; }
+    const GS = Gate.st(), gx = (GATE.x + 1.5) * TILE, open = GS.down || foes.some(e => e.z > 0);
+    let e = null, d = Infinity; for (const f of foes) { const k = Math.hypot(f.x - n.x, f.z - n.z) - (f.z > 0 ? 4 * TILE : 0); if (k < d) { d = k; e = f; } } d = Math.hypot(e.x - n.x, e.z - n.z);
+    const range = Gun.profile(n).range * TILE * .9, ok = d < range && (open || (n.z > 0 && e.z < 0)), slot = (Game.npcs.indexOf(n) % 7 - 3) * .9;
+    let moving = false;
+    if (ok) { n.target = null; n.dir = angTo(n.dir, Math.atan2(e.x - n.x, e.z - n.z), 1 - Math.exp(-dt * 10));
+      if (d < 1.3 * TILE) { n.target = { x: n.x - (e.x - n.x) / d * 1.5 * TILE, z: Math.max(.9 * TILE, n.z - (e.z - n.z) / d * 1.5 * TILE) }; moving = npcWalk(n, dt, 2.6, true); n.dir = angTo(n.dir, Math.atan2(e.x - n.x, e.z - n.z), 1); }
+      n.cool = (n.cool ?? .5) - dt; if (n.cool <= 0) { n.cool = (FIRE_GAP[w] || 1.4) + Math.random() * .6; if (Expedition.shoot(n, e, d, Game.scenes.outside.scene)) { R.kills ||= {}; R.kills[n.uid] = (R.kills[n.uid] || 0) + 1; } } }
+    else { n.target = open ? { x: e.x, z: Math.max(.9 * TILE, e.z) } : { x: gx + slot * TILE, z: 1.9 * TILE }; moving = npcWalk(n, dt, Math.hypot(n.target.x - n.x, n.target.z - n.z) > 4 * TILE ? 3.6 : 2.6); }
+    animatePlayer(n, dt, moving, moving);
+    if (ok) { const rg = n.ch.rig; rg.ShoulderR.rotation.x = rg.ShoulderR.userData.rest.x - 1.45; rg.ShoulderL.rotation.set(rg.ShoulderL.userData.rest.x - 1.5, 0, rg.ShoulderL.userData.rest.z - .55); }
+    r.activity = "Defending the settlement"; r.where = "outside"; return true;
+  },
+  hurt(n, dmg) { n.dhp = (n.dhp ?? 100) - dmg; FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(n.x, .6, n.z), "splat");
+    if (n.dhp <= 0) { const r = Settlement.find(n.uid), lines = []; Defense.stow(n); n.dhp = 100; if (r) { Health.injure(r, 2, "hurt defending the settlement", lines); toast(Work.name(r) + " is down!"); } } },
+};
+window.Defense = Defense;
 function animateNPC(n, dt, moving) { const P = { ...n }; animatePlayer(n, dt, moving, false); }
 // The gate: infected pound it during raids; untended it rots a little every day. At 0 it's torn down (or falls)
 // and stays down until it's repaired back up to rebuild_at (REPAIR at the gate, or builders tending it).
@@ -5894,9 +5984,30 @@ const Expedition = {
     spawnResidents(); toast("The party sets off for " + placeName(L)); return x;
   },
   progress(x) { const span = Math.max(1, x.arrive - x.start); return clamp((Expedition.now() - x.start) / span, 0, 1); },
-  mapPos(x) { const L = Expedition.loc(x.loc), B = EX.map.base, p = x.leg === "there" ? 1 : x.leg === "out" ? Expedition.progress(x) : 1 - Expedition.progress(x), c = Expedition.bend(L);
-    const u = 1 - p; return [u * u * B[0] + 2 * u * p * c[0] + p * p * L.x, u * u * B[1] + 2 * u * p * c[1] + p * p * L.y]; },
-  bend(L) { const B = EX.map.base; return [(B[0] + L.x) / 2 + (L.y - B[1]) * .18, (B[1] + L.y) / 2 - (L.x - B[0]) * .12]; },
+  /* where a party is on the map: a straight walk from where the leg began (home, the place, or wherever they were
+     when they were redirected: x.from) to where it ends */
+  pos(x) { const L = Expedition.loc(x.loc), B = EX.map.base, p = Expedition.progress(x); if (x.leg === "there") return [L.x, L.y];
+    const [a, b] = x.leg === "out" ? [x.from || B, [L.x, L.y]] : [x.from || [L.x, L.y], B]; return [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p]; },
+  phasesFor(m) { return Math.max(1, Math.round(m / 2300)); },   /* the same pace as the map's travel times */
+  // ---- redirect a party: on the way out, waiting at a place, or already coming home. They turn round where they are.
+  canGo(x, locId) {
+    if (Expedition.viewing === x) return "You're leading them";
+    if (!locId) return x.leg === "back" ? "Already heading home" : null;
+    const L = Expedition.loc(locId), S = Expedition.locSt(locId);
+    if (x.loc === locId && x.leg !== "back") return "Already going there";
+    if (Biolab.active({ loc: locId }) && Expedition.st().list.some(q => q !== x && q.loc === locId && q.leg !== "back")) return "A party is already there";
+    if (L.once && S.looted && !S.infected) return "Nothing left there";
+    return null;
+  },
+  redirect(x, locId) {
+    if (Expedition.canGo(x, locId)) return false;
+    const [px, py] = Expedition.pos(x), B = EX.map.base, old = Expedition.loc(x.loc), who = x.members.map(Expedition.name).join(", ");
+    x.bag ||= {}; for (const [k, n] of Object.entries(x.carry)) x.bag[k] = (x.bag[k] || 0) + n; x.carry = {};   /* loot from earlier stops rides along */
+    let to; if (locId) { x.loc = locId; x.leg = "out"; const L = Expedition.loc(locId); to = [L.x, L.y]; Expedition.locSt(locId).visits++; } else { x.leg = "back"; to = B; }
+    x.from = [px, py]; x.start = Expedition.now(); x.arrive = Expedition.abs() + Expedition.phasesFor(Math.hypot(to[0] - px, to[1] - py)); x.pos = null; x.floor = 0; x.labV = null;
+    const t = locId ? who + " changed course for " + placeName(Expedition.loc(locId)) + "." : who + " turned back for home.";
+    Settlement.get().log.push({ day: Clock.day(), text: t }); toast(t); return true;
+  },
   // every part of the day: parties arrive; at a place you can lead (the cabin) they wait one part of the day
   // for you to take over, then sort it out themselves; then they walk home
   advance(lines) {
@@ -5909,7 +6020,7 @@ const Expedition = {
       else if (x.leg === "back" && a >= x.arrive) Expedition.home(x, lines);
     }
   },
-  goHome(x) { x.leg = "back"; x.start = Expedition.abs(); x.arrive = x.start + Expedition.loc(x.loc).phases; },
+  goHome(x) { x.leg = "back"; x.from = null; x.start = Expedition.abs(); x.arrive = x.start + Expedition.loc(x.loc).phases; },
   // a party nobody leads: their strength (shotguns count most) against the infected there
   resolve(x, lines) {
     const L = Expedition.loc(x.loc), S = Expedition.locSt(x.loc), who = x.members.map(Expedition.name).join(", ");
@@ -5934,11 +6045,17 @@ const Expedition = {
     if (L.once) S.looted = true; },
   home(x, lines) {
     const S = Expedition.st(), L = Expedition.loc(x.loc); S.list = S.list.filter(q => q !== x);
-    const got = []; for (const [k, n] of Object.entries(x.carry)) { Work.add(k, n); got.push(n + " " + foodName(k, n)); }
+    const all = { ...(x.bag || {}) }; for (const [k, n] of Object.entries(x.carry)) all[k] = (all[k] || 0) + n;
+    const got = []; for (const [k, n] of Object.entries(all)) { Work.add(k, n); got.push(n + " " + foodName(k, n)); }
     for (const [k, n] of Object.entries(x.supplies)) if (n > 0) Work.add(k, n);
     for (const [u, sev] of Object.entries(x.hurt)) { const r = Settlement.find(u); if (r) Health.injure(r, sev, "hurt at " + placeName(L), lines); }
-    const t = x.members.map(Expedition.name).join(", ") + " came back from " + placeName(L) + (got.length ? " with " + got.join(", ") + "." : ".");
-    lines.push(t); Settlement.get().log.push({ day: Clock.day(), text: t }); if (Game.scenes.outside) spawnResidents();
+    const t = x.members.map(Expedition.name).join(", ") + (x.from ? " came home" : " came back from " + placeName(L)) + (got.length ? " with " + got.join(", ") + "." : ".");
+    lines.push(t); Settlement.get().log.push({ day: Clock.day(), text: t });
+    // a trip together brings people closer (more so if they got hurt); partners at home run to meet them
+    const hurt = Object.keys(x.hurt).length > 0; for (let i = 0; i < x.members.length; i++) for (let j = i + 1; j < x.members.length; j++) Settlement.relate(x.members[i], x.members[j], SOC.trip_bond + (hurt ? SOC.trip_hurt_bond : 0));
+    for (const u of x.members) for (const p2 of Social.partners(u)) if (!x.members.includes(p2) && !Expedition.away(p2)) { Social.addLove(u, p2, SOC.reunion_love); Social.addLove(p2, u, SOC.reunion_love);
+      lines.push(SOC.drama.reunion.replace("{a}", Expedition.name(p2)).replace("{b}", Expedition.name(u))); }
+    if (Game.scenes.outside) spawnResidents();
   },
   // ---- leading the party at the infected cabin. You watch from above one of them; tap a portrait (or
   // tap them) to play as someone else. The rest fight and go for the gold by themselves.
@@ -6110,7 +6227,7 @@ const Expedition = {
         n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1 - Math.exp(-dt * 10)); n.cool -= dt;
         if (fd < 1.4 * TILE) { const sp = PathNav.away(A2, n, foe.x, foe.z, 1.5); if (sp) moving = PathNav.go(A2, n, sp[0], sp[1], 2.6, dt); }   // too close: back off
         animatePlayer(n, dt, moving, false); const r = n.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55);
-        if (n.cool <= 0) { n.cool = ({ rifle: .72, revolver: .6, six_shooter: .55, golden_revolver: .45 }[n.weapon] || 1.4) + Math.random() * .6; Expedition.shoot(n, foe, fd); } continue; }
+        if (n.cool <= 0) { n.cool = (FIRE_GAP[n.weapon] || 1.4) + Math.random() * .6; Expedition.shoot(n, foe, fd); } continue; }
       if (foe && !n.gun && fd < 2.6 * TILE) { const sp = PathNav.away(A2, n, foe.x, foe.z, 2.5); if (sp) { moving = PathNav.go(A2, n, sp[0], sp[1], 3.6, dt); running = true; } }   // unarmed: get away
       if (!moving && !running) { const [gx, gz] = Expedition.goal(n); moving = PathNav.go(A2, n, gx, gz, 2.8, dt); }
       animatePlayer(n, dt, moving, running);
@@ -6124,8 +6241,8 @@ const Expedition = {
   },
   hurtMember(n, dmg) { if (Game.god && n.ctrl) return; n.hp = Math.max(0, n.hp - dmg); n.hits++; if (n.ctrl) Raid.hurtT = .35;
     if (n.hp <= 0 && !n.down) { n.down = true; if (Biolab.active()) Biolab.state().downs++; if (n.gunModel) n.gunModel.visible = false; toast(Expedition.name(n.uid) + " is down!"); Expedition.drawSquad(); } },
-  shoot(n, T, d) {
-    const scene = Game.scene, tip = new THREE.Vector3(); n.gunModel.userData.tip.getWorldPosition(tip);
+  shoot(n, T, d, scene = Game.scene) {
+    const tip = new THREE.Vector3(); n.gunModel.userData.tip.getWorldPosition(tip);
     const flash = new THREE.Mesh(FX.geo, new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true })); flash.position.copy(tip); flash.scale.setScalar(.12); scene.add(flash); setTimeout(() => scene.remove(flash), 70);
     FX.spawn(scene, tip.clone(), "smoke");
     for (let i = 0; i < 4; i++) { const a = Math.atan2(T.x - tip.x, T.z - tip.z) + (Math.random() - .5) * .2, end = new THREE.Vector3(tip.x + Math.sin(a) * (d + .3), .5 + Math.random() * .3, tip.z + Math.cos(a) * (d + .3));
@@ -6133,7 +6250,7 @@ const Expedition = {
     const dmg = Gun.profile(n).pellets === 1 ? Gun.profile(n).damage[1][1] : d / TILE < 3 ? 55 : 30;
     if (T.heart) { Biolab.hitHeart(dmg); return; }
     T.hp -= dmg;
-    T.stagger = INFECTED[T.kind].stagger; FX.spawn(scene, new THREE.Vector3(T.x, .6, T.z), "splat"); if (T.hp <= 0 && !T.dead) { T.dead = .001; T.ring.visible = false; }
+    T.stagger = INFECTED[T.kind].stagger; FX.spawn(scene, new THREE.Vector3(T.x, .6, T.z), "splat"); if (T.hp <= 0 && !T.dead) { T.dead = .001; T.ring.visible = false; return true; }
   },
   // the squad bar: a portrait per member (health, shotgun), tap to play as them; the gold; home
   drawSquad(soft) {
@@ -6842,6 +6959,7 @@ function gunSvg(id, size = 26) {
   if (DATA.item_images[id]) return '<img class="pxgun" src="' + DATA.item_images[id] + '" width="' + size + '" height="' + size + '" alt="">';
   return gunDrawing(id); }
 function gunDrawing(id) { return { rifle: RIFLE_SVG, revolver: REVOLVER_SVG, six_shooter: SIX_SHOOTER_SVG, golden_revolver: GOLDEN_REVOLVER_SVG }[id] || SHOTGUN_SVG; }
+const NAV_REDIR = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 14V9a4 4 0 0 1 4-4h6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M10 2l3.5 3L10 8" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SHOTGUN_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1 4.5h15l1-1h6v2.2h-6.5l-1 1H9.5l-3.5 4H3.2l2.4-4H1z" fill="#3a3e46" stroke="#fff" stroke-width=".6"/><path d="M6 6.7l-2.8 4" stroke="#8a5a32" stroke-width="2.2" stroke-linecap="round"/></svg>';
 let navGlobeN = 0;   /* each icon has its own gradient: one inside a hidden pin wouldn't paint for the others */
 const navGlobe = (icon, size) => { const id = "ngl" + (++navGlobeN); return '<svg viewBox="-12 -12 24 24" width="' + size + '" height="' + size + '"><defs><radialGradient id="' + id + '" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#aee6fb"/><stop offset="1" stop-color="#0288d1"/></radialGradient></defs><circle r="11" fill="url(#' + id + ')"/>' + NAV_ICON[icon] + "</svg>"; };
@@ -6996,7 +7114,7 @@ const NavMap = {
     if (base) { NavMap.flyTo(EX.map.base[0], EX.map.base[1], Math.max(NavMap.v.z, 7.2)); return; }
     if (Phone.navSel) { Phone.navSel = null; Phone.navPick = null; drawPhone(); } },
   // a party walks straight across country there and back; at the place it waits beside the pin
-  partyPos(x) { const L = Expedition.loc(x.loc), B = EX.map.base, p = x.leg === "there" ? 1 : x.leg === "out" ? Expedition.progress(x) : 1 - Expedition.progress(x); return [B[0] + (L.x - B[0]) * p, B[1] + (L.y - B[1]) * p]; },
+  partyPos(x) { return Expedition.pos(x); },
   start() { const N = NavMap; if (N.running) return; N.running = true; N.last = performance.now(); requestAnimationFrame(N.frame); },
   frame(now) { const N = NavMap; if (!N.el || !N.el.isConnected || $("phone").hidden || Phone.app !== "navigation") { N.running = false; return; }
     const dt = Math.min(.05, (now - N.last) / 1000); N.last = now;
@@ -7101,6 +7219,14 @@ function drawNavigation(pane) {
   const box = N.sheetIn, keep = N.sheetScroll || 0; box.innerHTML = ""; N.sheet.classList.toggle("sel", !!Phone.navSel);
   const S = Expedition.st(), me = Game.state.player, L = Phone.navSel && Expedition.loc(Phone.navSel);
   N.sheet.classList.toggle("empty", !L && !S.list.length);
+  // changing a party's course: pick a place on the map, or home
+  const rx = Phone.navRedir && S.list.find(q => q.id === Phone.navRedir); if (!rx) Phone.navRedir = null;
+  if (rx && !L) { const h = el("div", "nmtip nredirtip"); h.innerHTML = NAV_REDIR.replace(/#fff/g, "#0288d1");
+    h.append(el("b", null, rx.members.map(Expedition.name).join(", ")), el("span", null, "Tap a place"));
+    const home = el("button", "imbtn green nlead"); home.type = "button"; home.disabled = !!Expedition.canGo(rx, null); home.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 8l6-5.5L14 8v6H2z" fill="#fff"/></svg>Home';
+    home.onclick = () => { Expedition.redirect(rx, null); Phone.navRedir = null; drawPhone(); };
+    const no = el("button", "nmclose"); no.type = "button"; no.setAttribute("aria-label", "Cancel"); no.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 4l8 8M12 4l-8 8" stroke="#4c6a84" stroke-width="2" stroke-linecap="round"/></svg>'; no.onclick = () => { Phone.navRedir = null; drawPhone(); };
+    h.append(home, no); box.append(h); return; }
   // parties on the move
   if (S.list.length && !L) { box.append(el("div", "nmhd", "On the road")); const g = el("div", "igroup");
     for (const x of S.list) { const L2 = Expedition.loc(x.loc), r = el("div", "irow nxrow"), ic = el("span", "nxic"); ic.innerHTML = navGlobe(L2.icon, 30);
@@ -7108,6 +7234,7 @@ function drawNavigation(pane) {
       const bar = el("div", "nxbar " + x.leg), fill = el("i"); fill.dataset.x = x.id; fill.style.width = (x.leg === "there" ? 100 : Expedition.progress(x) * 100) + "%"; bar.append(fill); info.append(bar);
       const left = Math.max(0, x.arrive - Expedition.abs()), eta = el("span", "nxeta"); eta.innerHTML = (x.leg === "back" ? '<svg viewBox="0 0 12 12" width="13" height="13"><path d="M2 6h8M5 3L2 6l3 3" stroke="#0288d1" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 12 12" width="13" height="13"><path d="M10 6H2M7 3l3 3-3 3" stroke="#0288d1" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>') + (x.leg === "there" ? "" : phaseIcons(left));
       r.append(ic, info, eta); r.onclick = e => { if (e.target.closest("button")) return; const [px, py] = N.partyPos(x); N.focus(px, py, Math.max(N.v.z, 5)); };
+      if (Expedition.viewing !== x) { const rd = el("button", "imbtn nlead nredir"); rd.type = "button"; rd.title = "Change course"; rd.innerHTML = NAV_REDIR; rd.onclick = () => { Phone.navRedir = x.id; Phone.navSel = null; drawPhone(); }; r.append(rd); }
       if (x.leg === "there" && L2.scene) { const lead = el("button", "imbtn green nlead"); lead.type = "button"; lead.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 14V2M4 3h8l-2 3 2 3H4" stroke="#fff" stroke-width="1.6" fill="#fff" stroke-linejoin="round"/></svg>Lead'; lead.onclick = () => Expedition.watch(x); r.append(lead); }
       g.append(r); }
     box.append(g); }
@@ -7128,6 +7255,11 @@ function drawNavigation(pane) {
   for (const x of S.list.filter(q => q.loc === L.id)) { const r = el("div", "nmhere"); r.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle r="6" cx="8" cy="8" fill="#ff9a1a" stroke="#fff" stroke-width="1.2"/></svg>'; r.append(el("span", null, x.members.map(Expedition.name).join(", ")));
     if (x.leg === "there" && L.scene) { const lead = el("button", "imbtn green nlead"); lead.type = "button"; lead.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 14V2M4 3h8l-2 3 2 3H4" stroke="#fff" stroke-width="1.6" fill="#fff" stroke-linejoin="round"/></svg>Lead'; lead.onclick = () => Expedition.watch(x); r.append(lead); }
     box.append(r); }
+  if (rx) { const why = Expedition.canGo(rx, L.id), row = el("div", "nsend"); if (why) row.append(el("span", "nwhy", why));
+    const go = el("button", "imbtn green nsendbtn"); go.type = "button"; go.disabled = !!why; go.innerHTML = NAV_REDIR + rx.members.map(Expedition.name).join(", ");
+    go.onclick = () => { if (Expedition.redirect(rx, L.id)) { Phone.navRedir = null; Phone.navSel = null; drawPhone(); } };
+    const back = el("button", "imbtn"); back.type = "button"; back.textContent = "Cancel"; back.onclick = () => { Phone.navRedir = null; drawPhone(); };
+    row.append(back, go); box.append(row); return; }
   // who goes: tick them; a shotgun shows who's armed
   const pick2 = Phone.navPick ||= { members: [], supplies: {} };
   box.append(el("div", "nmhd", "Party")); const g = el("div", "igroup");
@@ -7662,8 +7794,13 @@ function drawOral(scr) {
   const loveRows = [], parts = Social.partners(p.uid), partner = parts[0] || null, crush = Social.crush(p.uid), bf = Social.bestFriend(p.uid), foe = Social.enemy(p.uid);
   const cell = (uid, tag) => { const c = el("div", "olove"); if (uid) c.append(face(uid, tag)); else c.append(el("span", "onone", "nobody")); return c; };
   const pc2 = el("div", "olove"); if (parts.length) parts.forEach(u => pc2.append(face(u))); else pc2.append(el("span", "onone", "nobody"));
+  const wed = Social.spouse(p.uid), exes = (rec.exes || []).filter(u => Settlement.find(u) && library()[u]), rivals = Settlement.residents().filter(q => q.uid !== p.uid && Social.rival(p.uid, q.uid)).map(q => q.uid);
+  if (wed) loveRows.push(["Married to", cell(wed)]);
   loveRows.push([parts.length > 1 ? "Partners" : "Partner", pc2], ["In love with", cell(crush, crush && crush !== partner ? (Social.love(crush, p.uid) >= SOC.crush ? "feels the same" : "secretly") : "")],
     ["Best friend", cell(bf)], ["Can't stand", cell(foe)]);
+  if (rivals.length) { const c = el("div", "olove"); rivals.forEach(u => c.append(face(u))); loveRows.push(["Rival in love", c]); }
+  if (exes.length) { const c = el("div", "olove"); exes.forEach(u => c.append(face(u))); loveRows.push([exes.length > 1 ? "Exes" : "Ex", c]); }
+  { const wm = Social.workMod(rec); if (wm) loveRows.push(["At work", (wm > 0 ? "+" : "") + Math.round(wm * 100) + "% from the people round them"]); }
   if (rec.ask) loveRows.push(["Wants", "you to pass a love message to " + library()[rec.ask.to].data.name]);
   table("Love & friends", loveRows);
   { const st2 = k => Work.stat(p.uid, k), pc = v => (v >= 0 ? "+" : "") + Math.round(v * 100) + "%", SE = WK.stat_effects;

@@ -216,6 +216,8 @@ Work happens in the morning and at midday and is counted when you sleep through 
 ## Infected raids and the shotgun
 On day 1, day 3 and then every 2-4 days, infected tumour people (grey skin, pink growths) gather in the clearing beyond the north gate. The gate opens when you walk up to it; go out and deal with them. You carry a **double-barrelled shotgun** that aims itself: when an infected is within 7 tiles you reach over your shoulder and draw it, turn to face them, swing it up to aim, and only fire once you're facing them square on (muzzle flash, smoke, a fan of pellets, recoil). After both barrels you break it open and reload two shells. Close shots hit hardest. Enemies have a red circle round their feet (pulsing on the one you're aiming at). They shamble at you with their arms out and lunge; a heart bar and two shells show in the top-left. If they knock you out you wake in the cabin and they take some food; if you leave them at the gate overnight they get in and eat a quarter of the food. Tuning: `homestead.json` -> `combat`.
 
+**Settlers defend the base**: any settler with a weapon in their slot (shotgun, rifle or revolver) drops what they're doing when a raid comes, lines up behind the gate and shoots over it, or goes after any that get inside. They back off if one gets too close. The infected go for them as well as you; a settler who takes too much is injured and goes to the hospital tent. The log says who shot how many.
+
 ## Starting out
 1. The game opens on **the field**, empty at first.
 2. **NEW CHARACTER**: make a character; NEXT on the Name step puts them on the field. Make as many as you like.
@@ -258,6 +260,15 @@ Your own work is deliberately slow: chopping takes 7 good hits and gives 15-40 t
 - **Relationships** (-100..100) move with every conversation, from trait compatibility, agreeing or disagreeing, gossip and sharing a home (settlers who live together bond every day; assign homes in the Work app or in Oral).
 - **Romance**: settlers who are attracted to each other (from gender and sexuality traits) fall for each other, flirt, and can become **partners**. A settler with a crush sometimes gets a pink heart: press **TALK** to take their love message (a mission), then find the other settler and TALK to hand it over. Sometimes they leave a note themselves.
 - **Oral** profiles show their partner, who they're in love with, their best friend, who they can't stand, and a bar for every relationship.
+- **Arguments and fights**: settlers who can't stand each other argue instead of chatting (storm-cloud bubbles). When both are bitter enough it can come to blows: the weaker fighter is injured, and their partners and best friends hold it against the other.
+- **Jealousy**: flirting with someone who's taken can get back to their partner, who sours on both of them.
+- **Break-ups**: partners who fall out of love or come to dislike each other split up and become exes.
+- **Marriage**: couples who've been together a few days and are deeply in love may propose. The whole settlement comes to the wedding and warms to them both. Spouses show as **Married to** on profiles. A married couple who fall apart divorce.
+- **Rivals**: two settlers in love with the same person grow to resent each other.
+- **Gifts**: settlers leave little gifts (wildflowers, a carved bird) for the one they love or their best friend.
+- **Drifting apart**: people who haven't talked for a few days drift back towards neutral (partners and housemates keep in touch).
+- **Hardship together**: going on an expedition together brings people closer (more so if they got hurt), so does fighting off a raid side by side. Partners run to meet each other at the gate when a party comes home.
+- **At work**: working the same job beside a friend or partner is quicker, beside someone they can't stand is slower, and a settler whose partner is away or injured is too worried to work as well. Profiles show it.
 Lines and rules: `data/game/social.json` (`tools/make_social.py`).
 
 ## Food, hunger and stats
@@ -283,6 +294,8 @@ Infected left at the gate pound on it during a raid; it shakes and its health ba
 
 ### Expeditions (Navigation app)
 The Navigation app is a big map of the wild you can drag and zoom like a phone maps app: a 32.8 km square of forest with a few mountains (Greyhorn, Kestrel Peak, Ravensfell, Mount Ashby, Old Man of Larch), drawn on the fly. Drag to move; pinch, scroll or use + / - to zoom (from the whole map down to single trees); double-tap to zoom in; the target button flies home; the layers button switches between **Map** (bright, with hill shading, contour lines, peak heights and forest names) and **Satellite** (the real canopy, tree by tree close up). Zoomed right in you can see your palisade and cabin.
+
+**Changing course**: in the "On the road" list, the curved arrow next to a party lets you redirect them, whether they're on the way out, waiting at a place, or already coming home. Tap another place and the arrow button there, or **Home**. They turn round where they are; anything they've already picked up comes along.
 
 There are no trails: there are **key points** (glossy pins, also listed as chips along the top): the **Infected cabin** (5 infected, 20 gold), Berry glade, Old campsite, Logging camp, Hunting lodge, Ranger tower, Mountain hut and Old quarry (`expeditions` in `tools/make_game.py`). Tap one and a frosted sheet slides up with its distance, travel time, height, infected and loot. Tick which settlers go (at least one must carry a shotgun; each survivor who joins has a 50% chance of bringing one), add food with +/-, and press Send: the party walks straight across country, shown as an orange marker moving over the map (green on the way home). Travel time comes from the distance, about 2.3 km per part of the day, from one part of the day up to three days each way.
 
