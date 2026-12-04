@@ -1914,34 +1914,89 @@ def deer_leg():
     lathe(M, (0, 0, -.78), [(.0001, 0), (.032, 0), (.03, .05), (.0001, .06)], "#2a1e16", 8)
     return M
 
+# The cow: a Holstein. The neck belongs to the head (its joint sits at the shoulders, COW_NECK) so it can drop
+# all the way to the grass; the legs' tops are buried in the body so the joints never show. Metaballs come out
+# much smaller than their radius (about .4 of it on their own), so the elements are big and overlap a lot.
+# Everything stuck on (udder, teats, tail, eyes, ears, horns, nostrils) is found on the real surface (a BVH of the
+# metaballs) and sunk into it, so nothing floats.
+COW_NECK = (0, .55, 1.1)
+COW_PINK = "#f0a8a8"
+def cow_hide(c, n):
+    """Black and white patches (big, soft-edged), white legs and belly, a pink udder."""
+    if c.z < .7 and -.62 < c.y < .02 and abs(c.x) < .26: return COW_PINK
+    if c.z < .74: return "#f4f2ee"
+    k = vnoise(c.x * 2.2 + 5.3, c.y * 1.9 + c.z * 1.4) + .35 * vnoise(c.x * 6 + 1.7, c.y * 5 - c.z * 4)
+    return "#1c1a1a" if k > .74 else "#f4f2ee"
+
+def _sunk(tree, p, depth):
+    loc, nrm, _, _ = tree.find_nearest(Vector(p))
+    return loc - nrm * depth, nrm
+
 def cow_body():
     M = Model()
-    def hide(c, n):   # black and white patches
-        if n.z < -.6 and c.y < -.1 and c.z < .7: return "#f2b8b8"
-        return "#1e1c1c" if vnoise(c.x * 2.4 + 5, c.y * 2.2 + c.z * 1.8) > .52 else "#f4f2ee"
-    blobs(M, [('ELLIPSOID', (0, .42, 1.0), .36, (.95, 1.0, .9)), ('ELLIPSOID', (0, .05, 1.0), .38, (.95, 1.1, .9)), ('ELLIPSOID', (0, -.36, 1.02), .37, (.95, 1.0, .9)),
-              ('ELLIPSOID', (0, .62, 1.1), .22, (.8, 1.0, 1.1))], "#f4f2ee", res=.028, colorfn=hide)
-    ell(M, (0, -.32, .66), (.11, .12, .07), "#f2b8b8", 12, 8)   # udder
-    tube(M, [(0, -.72, 1.16), (0, -.78, .9), (0, -.79, .62)], .025, "#1e1c1c", r_end=.02, res=2, segs=6, bev_res=1)
-    ell(M, (0, -.79, .58), (.04, .04, .07), "#1e1c1c", 8, 6)
+    els = [('ELLIPSOID', (0, 0, .97), .62, (1.35, 1.55, 1.08)),           # the barrel
+           ('ELLIPSOID', (0, .44, 1.0), .56, (1.3, 1.0, 1.15)),          # chest
+           ('ELLIPSOID', (0, -.46, 1.02), .56, (1.3, 1.0, 1.1)),         # rump
+           ('ELLIPSOID', (0, .38, 1.22), .3, (1.1, 1.4, .8)),            # withers
+           ('ELLIPSOID', (0, -.72, 1.14), .26, (1.2, 1.0, 1.0)),         # tail head / pin bones
+           ('ELLIPSOID', (0, .7, .98), .4, (1.1, 1.0, 1.2)),             # the base of the neck
+           ('ELLIPSOID', (0, -.3, .6), .36, (1.15, 1.2, .85))]          # udder, grown on to the belly
+    for sx in (-1, 1):
+        els += [('ELLIPSOID', (sx * .26, -.44, 1.2), .17, (1, 1, 1)),    # hip bones
+                ('ELLIPSOID', (sx * .22, .44, .8), .32, (.9, 1.0, 1.3)),  # shoulders down to the legs
+                ('ELLIPSOID', (sx * .22, -.5, .82), .36, (.9, 1.15, 1.3))]   # thighs
+    blobs(M, els, "#f4f2ee", res=.026, colorfn=cow_hide)
+    T = surface_bvh(els, res=.03)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            top, nrm = _sunk(T, (sx * .08, -.3 + sy * .09, .25), .03)
+            cyl(M, tuple(top), (top.x + sx * .005, top.y, top.z - .1), .022, "#e89090", 8, r2=.015)
+    root, nrm = _sunk(T, (0, -.95, 1.2), .05)
+    tube(M, [tuple(root), (0, root.y - .06, root.z - .1), (0, root.y - .07, .86), (0, root.y - .06, .66)], .03, "#f4f2ee", r_end=.018, res=3, segs=8, bev_res=1)
+    blobs(M, [('ELLIPSOID', (0, root.y - .06, .6), .09, (.8, .8, 1.6)), ('ELLIPSOID', (0, root.y - .06, .54), .08, (.9, .9, 1.2))], "#1c1a1a", res=.012)   # the switch
     return M
 
 def cow_head():
+    """A thick neck and a broad, blunt head, modelled round the neck joint at the shoulders (origin), looking along +y."""
     M = Model()
-    blobs(M, [('ELLIPSOID', (0, .05, .02), .15, (1.0, 1.0, 1.1)), ('ELLIPSOID', (0, .18, .12), .16, (1.0, 1.0, 1.0)), ('ELLIPSOID', (0, .3, .06), .13, (.95, 1.1, .9))], "#f4f2ee", res=.016)
-    rbox(M, (0, .4, .0), (.2, .12, .15), "#f2b8b8", .05)   # muzzle
-    for sg in (-1, 1):
-        ell(M, (sg * .04, .46, .02), (.018, .012, .018), "#5a3030", 8, 6)
-        ell(M, (sg * .1, .29, .14), (.024, .02, .026), "#141010", 10, 8)
-        ell(M, (sg * .2, .16, .2), (.08, .025, .04), "#1e1c1c", 10, 6)   # ears
-        tube(M, [(sg * .09, .14, .25), (sg * .17, .14, .3), (sg * .2, .16, .38)], .022, "#e8dcc0", r_end=.01, res=2, segs=6, bev_res=1)   # horns
-    ell(M, (0, .2, .24), (.1, .08, .05), "#1e1c1c", 10, 6)   # a dark patch
+    def coat(c, n):
+        if c.y > .47 and c.z < -.04: return "#f2b0a8"                    # the muzzle
+        if c.y > .27:   # the face: a white blaze down the middle, dark round the eyes and ears
+            return "#f4f2ee" if abs(c.x) < .07 + (c.y - .27) * .35 else "#1c1a1a"
+        return cow_hide(Vector(c) + Vector(COW_NECK), n)
+    els = [('ELLIPSOID', (0, .02, 0), .4, (1.1, 1.0, 1.15)), ('ELLIPSOID', (0, .18, .04), .34, (1.05, 1.0, 1.1)),     # neck
+           ('ELLIPSOID', (0, .18, -.15), .2, (.55, 1.6, 1.2)),                                                      # dewlap
+           ('ELLIPSOID', (0, .34, .08), .32, (1.15, 1.0, 1.1)),                                                       # skull
+           ('ELLIPSOID', (0, .45, -.03), .27, (1.1, 1.0, 1.0)),                                                     # face
+           ('ELLIPSOID', (0, .52, -.11), .24, (1.2, .85, .95))]                                                     # muzzle
+    blobs(M, els, "#f4f2ee", res=.014, colorfn=coat)
+    T = surface_bvh(els, res=.02)
+    for sx in (-1, 1):
+        p, nrm = _sunk(T, (sx * .09, .62, -.11), .006)
+        ell(M, tuple(p), (.026, .016, .028), "#5a2a2a", 10, 8)                                                   # nostrils
+        p, nrm = _sunk(T, (sx * .3, .4, .08), .014)
+        ell(M, tuple(p), (.05, .042, .055), "#18100e", 12, 10)                                                    # eyes
+        ell(M, tuple(p + nrm * .04 + Vector((0, .008, .012))), (.015, .013, .016), "#ffffff", 8, 6)
+        p, nrm = _sunk(T, (sx * .3, .28, .16), .03)
+        out = Vector((sx, -.15, -.05)).normalized()
+        ell(M, tuple(p + out * .09), (.11, .04, .06), "#1c1a1a", 14, 8)                                         # ears, held out sideways
+        ell(M, tuple(p + out * .1 + Vector((0, .02, 0))), (.085, .022, .04), "#e8a0a0", 12, 6)
+        p, nrm = _sunk(T, (sx * .17, .3, .3), .05)                                                              # horns: rooted in the poll
+        tube(M, [tuple(p), (p.x + sx * .1, p.y, p.z + .06), (p.x + sx * .17, p.y + .05, p.z + .16)], .05, "#efe4c8", r_end=.014, res=3, segs=8, bev_res=1)
+        ell(M, (p.x + sx * .172, p.y + .052, p.z + .165), (.02, .02, .024), "#4a3a2a", 8, 6)
+    p, nrm = _sunk(T, (0, .32, .36), .03)
+    blobs(M, [('ELLIPSOID', tuple(p), .14, (1.4, .8, .7)), ('ELLIPSOID', (p.x + .03, p.y + .04, p.z - .01), .1, (1, 1, .8))], "#1c1a1a", res=.01)   # forelock
     return M
 
 def cow_leg():
+    """One leg from the hip joint (origin) to the ground at z -.8: forearm, knee, cannon, fetlock, a cloven hoof."""
     M = Model()
-    lathe(M, (0, 0, -.82), [(.0001, 0), (.05, 0), (.05, .07), (.045, .14), (.048, .38), (.06, .48), (.09, .66), (.11, .8), (.1, .86), (.0001, .88)], "#f4f2ee", 10)
-    lathe(M, (0, 0, -.82), [(.0001, 0), (.055, 0), (.052, .07), (.0001, .08)], "#2a2220", 8)
+    lathe(M, (0, 0, -.8), [(.0001, .06), (.066, .06), (.07, .1), (.08, .14), (.072, .2), (.07, .3), (.078, .36), (.1, .43), (.104, .48),
+                           (.13, .56), (.155, .66), (.165, .74), (.14, .84), (.09, .92), (.0001, .95)], "#f4f2ee", 14)
+    for sx in (-1, 1):
+        ell(M, (sx * .036, .016, -.775), (.04, .074, .034), "#2a2422", 12, 8)
+        ell(M, (sx * .03, -.045, -.7), (.014, .014, .014), "#2a2422", 8, 6)          # dewclaws
+    lathe(M, (0, 0, -.8), [(.0001, 0), (.076, 0), (.078, .03), (.07, .062), (.0001, .066)], "#2a2422", 14)
     return M
 
 

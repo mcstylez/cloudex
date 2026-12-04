@@ -473,7 +473,7 @@ for i in range(5200):
 WILD = {"border": BORDER, "meadows": MEADOWS, "trees": WILD_TREES,
         # herds graze in the meadows; a herd comes back the morning after it's hunted down
         "animals": {"deer": {"name": "Deer", "hp": 40, "meat": [4, 6], "herds": 4, "size": [2, 4], "walk": 1.3, "run": 5.6, "shy": 4.5, "hips": [[.12, .3], [.12, -.3]], "hip_y": .8, "head": [0, .98, .44], "graze": .95},
-                    "cattle": {"name": "Cattle", "hp": 90, "meat": [8, 12], "herds": 3, "size": [2, 3], "walk": .9, "run": 3.2, "shy": 2.5, "hips": [[.2, .42], [.2, -.42]], "hip_y": .84, "head": [0, 1.12, .7], "graze": .75}}}
+                    "cattle": {"name": "Cattle", "hp": 90, "meat": [8, 12], "herds": 3, "size": [2, 3], "walk": .9, "run": 3.2, "shy": 2.5, "hips": [[.2, .44], [.2, -.5]], "hip_y": .8, "head": [0, 1.1, .55], "graze": 1.05}}}
 
 TREE_KINDS = [
     [rod([0, 0, 0], [0, .9, 0], .12, "#6a4424"), cone([0, .45, 0], .82, 1.2, "#2a6e34"), cone([0, .95, 0], .68, 1.1, "#2f7a3a"), cone([0, 1.45, 0], .52, 1.0, "#3a8c44"), cone([0, 1.95, 0], .34, .85, "#47a052")],
