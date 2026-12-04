@@ -8,41 +8,20 @@ Stair flights rise towards -z (north): the low end is the south edge (z1 + 1), t
 Props: [model, x, z, quarter turns, w, d] - the model sits in the middle of the w x d tiles from (x, z), which it blocks.
 """
 
+import dungeon
+
 WIDTH, DEPTH = 52, 64
 FLOOR_H = 1.8   # tiles from one floor to the next
-STAIRS = [{"from": 0, "x": [24, 26], "z": [4, 10]},   # receiving hall -> first floor
-          {"from": 1, "x": [42, 44], "z": [30, 36]}]  # east lab -> top floor
+STAIRS = [{"bottom": 0, "top": 1, "x": [24, 26], "z": [4, 10]},   # receiving hall -> first floor
+          {"bottom": 1, "top": 2, "x": [42, 44], "z": [30, 36]}]  # east lab -> top floor
 
 
 def grid(build):
-    cells = [["#"] * WIDTH for _ in range(DEPTH)]
-
-    def room(x0, z0, x1, z1, m="."):
-        for z in range(z0, z1 + 1):
-            for x in range(x0, x1 + 1):
-                cells[z][x] = m
-    build(room)
-    return cells
+    return dungeon.grid(WIDTH, DEPTH, lambda room, cells: build(room))
 
 
 def carve_stairs(cells, floor):
-    for s in STAIRS:
-        (x0, x1), (z0, z1) = s["x"], s["z"]
-        if s["from"] == floor:   # going up: open at the low (south) end, a wall past the high end
-            for z in range(z0, z1 + 1):
-                for x in range(x0, x1 + 1):
-                    cells[z][x] = "^"
-                cells[z][x0 - 1] = cells[z][x1 + 1] = "#"
-            for x in range(x0 - 1, x1 + 2):
-                cells[z0 - 1][x] = "#"
-        elif s["from"] == floor - 1:   # coming down: a stairwell, open at the high (north) end
-            for z in range(z0, z1 + 1):
-                for x in range(x0, x1 + 1):
-                    cells[z][x] = "v"
-                cells[z][x0 - 1] = cells[z][x1 + 1] = "#"
-            for x in range(x0 - 1, x1 + 2):
-                cells[z1 + 1][x] = "#"
-    return ["".join(r) for r in cells]
+    return dungeon.carve_stairs(cells, floor, STAIRS)
 
 
 def ground(room):
@@ -99,11 +78,14 @@ FLOORS = [carve_stairs(grid(f), i) for i, f in enumerate((ground, first, top))]
 CHAIRS = lambda x0, z0, cols, rows, turn=0: [["lab_chair", x0 + c * 2, z0 + r * 2, turn, 1, 1] for r in range(rows) for c in range(cols)]
 
 BIOLAB = {
-    "w": WIDTH, "d": DEPTH, "floor_h": FLOOR_H, "version": 2,
+    "id": "valley_biolab", "dungeon": True, "theme": "dorf", "w": WIDTH, "d": DEPTH, "floor_h": FLOOR_H, "version": 2,
+    "floor_names": ["Floor 1", "Floor 2", "Floor 3"],
+    "exits": [{"floor": 0, "at": [25.5, 60.3], "label": "EXTRACT"}],
     "entry": [25.5, 60.3],
     "stairs": STAIRS,
-    "heart": [25.5, 29.5],
-    "heart_tiles": [[x, z] for x in range(24, 28) for z in range(28, 32)],
+    # the tumor heart: shoot it (the infected come first); it opens the armory seal ('D' cells)
+    "heart": {"floor": 1, "at": [25.5, 29.5], "tiles": [[x, z] for x in range(24, 28) for z in range(28, 32)],
+              "hp": 420, "model": "lab_heart", "scale": 1, "opens": "D"},
     "secret": {"floor": 2, "breach": [[x, 48] for x in range(24, 29)], "barricade": [[31, z] for z in range(55, 58)],
                "table": [35.5, 55.5], "scientist": [36.7, 57.3], "beast": [22.5, 55.5],
                "uid": "biolab_iris",
@@ -134,9 +116,9 @@ BIOLAB = {
                         "North of the valley. I keep thinking about that lab.",
                         "The light here is so warm. I'd forgotten what a sky looks like."]},
     "loot": [
-        {"item": "cloth", "qty": 100, "floor": 0, "at": [5.5, 44.5], "mesh": "lab_crate", "label": "TAKE CLOTH"},
-        {"item": "gold", "qty": 64, "floor": 0, "at": [45.5, 16.5], "mesh": "gold_pile", "label": "TAKE GOLD"},
-        {"item": "rifle", "qty": 1, "floor": 1, "at": [25.5, 54.5], "mesh": "lab_rifle", "label": "TAKE RIFLE"},
+        {"item": "cloth", "qty": 100, "floor": 0, "at": [5.5, 44.5], "label": "TAKE CLOTH"},
+        {"item": "gold", "qty": 64, "floor": 0, "at": [45.5, 16.5], "label": "TAKE GOLD"},
+        {"item": "rifle", "qty": 1, "floor": 1, "at": [25.5, 54.5], "label": "TAKE RIFLE", "needs": "heart"},
     ],
     "floors": [
         {   # ground floor

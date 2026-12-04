@@ -14,6 +14,7 @@ Every part has "col" ("#rrggbb"); "e":1 makes it glow (unshaded).
 """
 import json, math, pathlib, random
 from valley_biolab import BIOLAB
+from fleshheart_cave import CAVE
 
 root = pathlib.Path(__file__).resolve().parent.parent
 R = random.Random(7)
@@ -590,6 +591,8 @@ RESOURCES = {
     "gold":        {"name": "Gold", "tab": "materials", "nutrition": 0, "parts": [ell([x, .03 + k * .045, z], [.13, .025, .13], ["#f2b828", "#ffd24a"][k % 2]) for (x, z, n) in ((-.12, 0, 4), (.13, .05, 3), (0, -.14, 2)) for k in range(n)]},
     "shotgun":     {"name": "Shotgun", "tab": "items"},
     "rifle":       {"name": "Tactical rifle", "tab": "items", "sell_gold": 12},
+    "revolver":    {"name": "Revolver", "tab": "items", "sell_gold": 6},
+    "golden_revolver": {"name": "Golden revolver", "tab": "items", "unique": True},
 }
 WORK = {
     "jobs": [
@@ -914,6 +917,11 @@ COMBAT = {
     "player_hp": 100, "regen": 2,                             # hp a second, once nothing's attacking
     "shotgun": {"name": "Double-barrelled shotgun", "range": 7, "shells": 2, "draw": .6, "holster_after": 2.5, "fire_gap": .45, "reload": 1.6,
                 "damage": [[3, 70], [5, 40], [99, 22]], "pellets": 6, "spread": .1},
+    # six-shooters: quick single shots, a cylinder to reload; the golden one hits harder and faster
+    "revolver": {"name": "Revolver", "range": 8, "shells": 6, "draw": .5, "holster_after": 2.8, "fire_gap": .3, "reload": 1.9,
+                 "damage": [[4, 46], [7, 36], [99, 26]], "pellets": 1, "spread": .02},
+    "golden_revolver": {"name": "Golden revolver", "range": 9, "shells": 6, "draw": .42, "holster_after": 2.8, "fire_gap": .2, "reload": 1.5,
+                        "damage": [[4, 78], [7, 62], [99, 48]], "pellets": 1, "spread": .012},
     "infected": {"hp": 100, "speed": .95, "damage": 12, "attack_every": 1.3, "reach": .85, "sight": 12},
     "infected_variants": {
         "sprinter": {"hp": 65, "speed": 3.35, "damage": 9, "attack_every": .85, "scale": .93},
@@ -979,11 +987,17 @@ EXPEDITIONS = {
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in BIOLAB["loot"]},
              scene="valley_biolab", once=True,
              about="A gleaming DORFic lab of glossy orange glass and white resin, gone quiet. Lead a squad up its three floors. The tumor heart seals the armory. Recover 64 gold, 100 cloth and the tactical rifle. Survivors were never found."),
+        _loc(id="fleshheart_cave", name="Fleshheart Cave", icon="cave", x=23600, y=14800,
+             infected=sum(len(floor["enemies"]) for floor in CAVE["floors"]),
+             loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in CAVE["loot"]},
+             scene="fleshheart_cave", once=True,
+             about="A cave the growth has swallowed whole: four floors down, 500 infected. Nerve nodes seal the gullet, scalding plasma floods the vein, and at the bottom a flesh heart sits on 100 gold. Bring everyone back standing."),
     ],
     # the infected cabin, walked in person: 32 x 30 tiles, entered (and left) from the trail at the bottom
     "cabin_woods": {"w": 32, "d": 30, "entry": [16, 27.5], "cabin": [13, 7], "chest": [16, 8.6], "fence": [8, 3, 24, 17], "fence_gaps": [15, 16, 9, 21],
                     "infected_at": [[11, 12], [20, 10], [17, 14], [22, 15], [12, 6]]},
     "valley_biolab": BIOLAB,
+    "fleshheart_cave": CAVE,
 }
 
 # faith buildings: one per settlement, the kind follows your character (Christian: church, Muslim: mosque,
@@ -1025,7 +1039,7 @@ out = {
             ["timber", 50, 2], ["stone", 20, 2], ["cloth", 8, 2],
             ["potato", 8, 2], ["wheat", 12, 2], ["bread", 3, 2],
             ["cooked_meat", 3, 2], ["stew", 2, 3],
-            ["lantern", 1, 2], ["chair", 1, 2], ["bed", 1, 4], ["shotgun", 1, 8],
+            ["lantern", 1, 2], ["chair", 1, 2], ["bed", 1, 4], ["shotgun", 1, 8], ["revolver", 1, 10],
         ],
     },
     "work": WORK,

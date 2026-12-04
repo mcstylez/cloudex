@@ -116,6 +116,22 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .gtalk { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(620px, calc(100% - 24px)); z-index: 4; padding: 12px 14px; border-radius: 18px; display: flex; flex-direction: column; gap: 8px;
   background: linear-gradient(rgba(255,255,255,.94), rgba(225,245,255,.9)); border: 1px solid #fff; box-shadow: 0 10px 30px rgba(0,50,100,.35); }
 .gtalk[hidden] { display: none !important; } .tkhead b { font-size: 15px; color: #0b5a8e; } .tkline { font-size: 15px; font-weight: 600; } .tkinfo { color: #4a6a80; font-size: 12px; }
+/* the visual-novel box: every character's speech. A big glossy portrait, a name pill, typed-out text, tap to go on */
+.gtalk.vn { padding: 22px 18px 14px 140px; min-height: 118px; cursor: pointer; overflow: visible; background: linear-gradient(rgba(255,255,255,.88), rgba(214,240,255,.84)); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 22px; }
+.gtalk.vn::before { content: ""; position: absolute; left: 2px; right: 2px; top: 2px; height: 46%; border-radius: 20px 20px 50% 50% / 20px 20px 18px 18px; background: linear-gradient(rgba(255,255,255,.85), rgba(255,255,255,.1)); pointer-events: none; }
+.vnport { position: absolute; left: 12px; bottom: 12px; width: 116px; height: 140px; border-radius: 24px; overflow: hidden; border: 2px solid #fff; background: radial-gradient(circle at 50% 28%, #fff, #aee6fb 55%, #5ab8ff); box-shadow: 0 8px 18px rgba(0,60,120,.35), inset 0 -10px 18px rgba(2,136,209,.25); animation: vnbob 3.2s ease-in-out infinite; }
+.vnport::after { content: ""; position: absolute; inset: 0 0 55% 0; background: linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,0)); border-radius: 22px 22px 40% 40%; }
+.vnport img, .vnport svg { width: 100%; height: 100%; object-fit: cover; display: block; } .vnport.unknown img { filter: brightness(0) opacity(.55); }
+@keyframes vnbob { 50% { transform: translateY(-3px); } }
+.vnname { position: absolute; top: -15px; left: 128px; padding: 4px 16px; border-radius: 999px; color: #fff; font-weight: 800; font-size: 14px; letter-spacing: .02em; text-shadow: 0 1px 1px rgba(0,50,100,.5);
+  background: linear-gradient(#a8dcff, #5ab8ff 48%, #0288d1 52%, #2ea0e8); border: 1px solid #fff; box-shadow: 0 3px 8px rgba(0,60,120,.35); }
+.vntext { position: relative; font-size: 16px; font-weight: 600; line-height: 1.42; color: #123a5a; min-height: 46px; }
+.vninfo { position: relative; align-self: flex-start; font-size: 12px; color: #0a5a96; background: rgba(174,230,251,.6); border: 1px solid #fff; border-radius: 999px; padding: 2px 10px; }
+.vnnext { position: absolute; right: 14px; bottom: 10px; width: 22px; height: 22px; animation: vnnext 1s ease-in-out infinite; } .vnnext[hidden] { display: none; }
+@keyframes vnnext { 50% { transform: translateY(3px); } }
+.vnchoices { position: relative; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; } .vnchoices:empty { display: none; }
+.vnstop { position: absolute; right: 10px; top: -14px; } #gconvo.vn { cursor: default; }
+@media (max-width: 520px) { .gtalk.vn { padding-left: 104px; } .vnport { width: 84px; height: 104px; left: 10px; } .vnname { left: 94px; } .vntext { font-size: 15px; } }
 .npchead { display: flex; align-items: center; gap: 8px; } .npchead img { width: 38px; height: 38px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,60,120,.3); }
 .njobs { display: flex; flex-wrap: wrap; gap: 6px; } .njob { width: 64px; padding: 6px 2px 4px; border-radius: 14px; border: 1px solid #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
   background: linear-gradient(#fff, #e6f6ff 48%, #aee6fb 52%, #d8f2ff); box-shadow: 0 2px 5px rgba(0,60,120,.22); font: 700 10px var(--font); color: #0b3a5e; }
@@ -2856,6 +2872,7 @@ function initGameRenderer() {
   $("gGate").onclick = () => openGateTalk();
   $("phoneHome").onclick = () => phoneHome();
   $("phone").addEventListener("click", e => { if (e.target.id === "phone") closePhone(); });
+  addEventListener("keydown", e => { if (Game.on && VN.on() && (e.key === "Enter" || e.key === " ") && !(e.target && e.target.closest && e.target.closest("button,input,textarea"))) { e.preventDefault(); VN.next(); return; } }, true);
   addEventListener("keydown", e => { if (!Game.on || Merchant.talking() || Game.build.ghost) return;
     if (e.key.toLowerCase() === "e") startSit(); if (e.key.toLowerCase() === "z") startSleep(); });
   $("gSleep").onclick = () => startSleep();
@@ -3123,7 +3140,7 @@ const Economy = {
     const built = Work.st().sites.filter(site => site.done && !Work.P(site).field);
     for (const r of Settlement.get().residents) {
       const weapon = Expedition.weapon(r.uid);
-      if (weapon) value += Economy.offer("sell", weapon).gold;
+      if (weapon) value += Economy.offer("sell", weapon)?.gold || 0;
     }
     return value + built.length * 4;
   },
@@ -3174,7 +3191,7 @@ const Merchant = {
   ensure(s) { return s.merchant ??= { nextDay: s.day + rnd(1, 2), visit: null }; },
   present() { return !!Merchant.npc?.ch.root.parent && Game.state.merchant?.visit?.day === Clock.day(); },
   talking() { const box = $("gtalk"); return !box.hidden && box.dataset.gate === "merchant"; },
-  closeTalk() { $("gtalk").hidden = true; delete $("gtalk").dataset.gate; endPeek(); },
+  closeTalk() { VN.close(); endPeek(); },
   clearVisit() {
     $("gtrade").close();
     if (Merchant.talking()) Merchant.closeTalk();
@@ -3979,11 +3996,11 @@ function convoLine(L, C) {
   return row;
 }
 function drawConvo(ended) {
-  const C = Social.listening, box = $("gconvo"); if (!C) return; box.hidden = false; box.innerHTML = "";
-  const head = el("div", "tkhead"); head.append(el("b", null, "Listening in: " + Work.name(Settlement.find(C.a.uid)) + " & " + Work.name(Settlement.find(C.b.uid)))); box.append(head);
-  const list = el("div", "rplines"); for (let i = 0; i <= Math.min(C.i, C.lines.length - 1); i++) list.append(convoLine(C.lines[i], C)); if (ended) list.append(el("div", "muted", "They've stopped talking.")); box.append(list); list.scrollTop = 1e6;
-  box.append(el("div", "tkinfo", "Blue names: the speaker likes them. Red: they don't."));
-  const row = el("div", "tkbtns"); row.append(btn("", "STOP LISTENING", "Stop listening", () => { box.hidden = true; Social.listening = null; })); box.append(row);
+  const C = Social.listening, box = $("gconvo"); if (!C) return; box.hidden = false;
+  const L = C.lines[Math.max(0, Math.min(C.i, C.lines.length - 1))], node = convoLine(L, C); node.querySelector(".cvwho")?.remove();
+  const stop = btn("vnstop", "", "Stop listening", () => { box.hidden = true; box.classList.remove("vn"); clearInterval(box._tm); Social.listening = null; });
+  stop.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M5 5l10 10M15 5L5 15" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+  VN.paint(box, { uid: L.who ? C.b.uid : C.a.uid, node }, { extra: stop, info: ended ? "\u2026" : null });
 }
 // TALK: take on (or hand over) a love message
 // ---- tap someone near you: talk, or give them a job. Out on an expedition, tap someone to play as them.
@@ -4012,16 +4029,17 @@ function worldTap(e) {
   openNpcMenu(best);
 }
 function openNpcMenu(n) {
-  delete $("gtalk").dataset.gate;
+  VN.close();
   const r = Settlement.find(n.uid), box = $("gtalk"); if (!r) return; n.hold = Game.t + 12; n.target = null; Social.talkTo = n; box.hidden = false; box.innerHTML = "";
   const head = el("div", "tkhead npchead"), im = el("img"); im.src = characterPortrait(r.uid); im.alt = ""; head.append(im, el("b", null, Work.name(r))); box.append(head);
   const asks = r.want || r.ask || Social.messageFor(n.uid), row = el("div", "tkbtns");
   const talk = btn("gold", asks ? "Talk ✉" : "Talk", "Talk", () => {
     if (asks) { openSettlerTalk(); return; }
     const day = Clock.day(), nm = (library()[Game.state.player].data.name || "you"), mood = (r.relations[Game.state.player] || 0);
-    const line = Biolab.talk(r) || pick(mood < -20 ? SL.bad : SL.greet).replace(/\{b\}/g, nm).replace(/\{a\}/g, Work.name(r)) + " " + pick(SL.small).replace(/\{b\}/g, nm).replace(/\{a\}/g, Work.name(r));
+    const fill = t => t.replace(/\{b\}/g, nm).replace(/\{a\}/g, Work.name(r));
+    const lines = Biolab.talk(r) || [fill(pick(mood < -20 ? SL.bad : SL.greet)), fill(pick(SL.small))];
     if (r.chatDay !== day) { r.chatDay = day; Settlement.relate(r.uid, Game.state.player, 2); }
-    box.querySelector(".tkline") && box.querySelector(".tkline").remove(); const l = el("div", "tkline", line); box.insertBefore(l, box.querySelector(".njobs")); n.hold = Game.t + 8; });
+    n.hold = Game.t + 6 + lines.length * 4; VN.say(lines.map(text => ({ uid: r.uid, text }))); });
   row.append(talk, btn("", "Bye", "Close", () => { box.hidden = true; n.hold = 0; })); box.append(row);
   // jobs as icons: tap one to give it to them
   const jobs = el("div", "njobs");
@@ -4032,27 +4050,22 @@ function openNpcMenu(n) {
   box.append(jobs);
 }
 function openSettlerTalk() {
-  delete $("gtalk").dataset.gate;
-  const n = Social.talkTo; if (!n) return; const r = Settlement.find(n.uid), box = $("gtalk"), me = Settlement.find(Game.state.player); box.hidden = false; box.innerHTML = "";
-  const head = el("div", "tkhead"); head.append(el("b", null, Work.name(r))); box.append(head); const row = el("div", "tkbtns");
-  const m = Social.messageFor(n.uid);
+  const n = Social.talkTo; if (!n) return; const r = Settlement.find(n.uid), me = Game.state.player; if (!r) return;
+  const m = Social.messageFor(n.uid), them = text => ({ uid: r.uid, text });
   if (m) { const ok = Social.deliver(m.from, n.uid), from = Settlement.find(m.from);
-    box.append(el("div", "tkinfo", "You pass on " + Work.name(from) + "'s message: " + m.msg));
-    box.append(el("div", "tkline", pick(ok ? SL.deliver_yes : SL.deliver_no).replace(/\{a\}/g, Work.name(from))));
-    Settlement.finishMission(Game.state.player, m.id, true); Settlement.get().log.push({ day: Clock.day(), text: "You gave " + Work.name(r) + " a love message from " + Work.name(from) + (ok ? ". It went well." : ". It didn't go well.") });
-    row.append(btn("gold", "OK", "Close", () => { box.hidden = true; }));
+    Settlement.finishMission(me, m.id, true); Settlement.get().log.push({ day: Clock.day(), text: "You gave " + Work.name(r) + " a love message from " + Work.name(from) + (ok ? ". It went well." : ". It didn't go well.") });
+    VN.say([{ uid: me, text: Work.name(from) + " asked me to tell you: " + m.msg }, them(pick(ok ? SL.deliver_yes : SL.deliver_no).replace(/\{a\}/g, Work.name(from)))]);
   } else if (r.want && !r.ask) { const W2 = r.want, fn = foodName(W2.food, W2.qty), have = Work.stock(W2.food), mis = Food.wantMission(r.uid);
-    const ask2 = el("div", "tkline"); ask2.append(mis ? "Did you find the " : "I'm sick of eating the same thing. Could you get me ");
-    const want2 = el("span", "tkwant", (mis ? "" : W2.qty + " ") + fn); ask2.append(want2, "?"); box.append(ask2);
-    const g = btn("gold", "Give " + W2.qty + " " + fn, "Give it", () => { Food.give(r); box.hidden = true; toast(Work.name(r) + " is fired up!"); }); g.disabled = have < W2.qty; row.append(g);
-    if (!mis) row.append(btn("", "I'll find some", "Take the request", () => { Settlement.addMission(Game.state.player, { id: "food_" + r.uid + "_" + Date.now(), kind: "food", to: r.uid, title: "Bring " + Work.name(r) + " " + W2.qty + " " + fn }); box.hidden = true; }));
-    row.append(btn("", "Not now", "Say no", () => { box.hidden = true; }));
+    const ch = [];
+    if (have >= W2.qty) ch.push({ t: "Give " + W2.qty + " " + fn, cls: "gold", f: () => { Food.give(r); VN.say(them(pick(["Oh, that's perfect. Thank you!", "You're a lifesaver. I'm starving for something different.", "Real food! I owe you one."]))); toast("\u2764 " + Work.name(r)); } });
+    if (!mis) ch.push({ t: "I'll find some", f: () => { Settlement.addMission(me, { id: "food_" + r.uid + "_" + Date.now(), kind: "food", to: r.uid, title: "Bring " + Work.name(r) + " " + W2.qty + " " + fn }); VN.close(); } });
+    ch.push({ t: "Not now", f: () => VN.close() });
+    VN.say(them(mis ? "Did you find the " + fn + "?" : "I'm sick of eating the same thing. Could you get me " + W2.qty + " " + fn + "?"), { choices: ch, info: have + " / " + W2.qty + " " + fn });
   } else if (r.ask) { const to = Settlement.find(r.ask.to);
-    box.append(el("div", "tkline", r.ask.line.replace(/\{b\}/g, Work.name(to))), el("div", "tkinfo", "The message: " + r.ask.msg));
-    row.append(btn("gold", "I'll tell them", "Take the message", () => { Settlement.addMission(Game.state.player, { id: "love_" + r.uid + "_" + Date.now(), kind: "love", from: r.uid, to: r.ask.to, msg: r.ask.msg, title: "Give " + Work.name(to) + " a love message from " + Work.name(r) }); r.ask = null; box.hidden = true; toast("Find " + Work.name(to) + " and tell them"); }),
-      btn("", "Not now", "Say no", () => { r.ask = null; box.hidden = true; }));
+    VN.say([them(r.ask.line.replace(/\{b\}/g, Work.name(to))), them("Tell them: \u201C" + r.ask.msg + "\u201D")], { choices: [
+      { t: "I'll tell them", cls: "gold", f: () => { Settlement.addMission(me, { id: "love_" + r.uid + "_" + Date.now(), kind: "love", from: r.uid, to: r.ask.to, msg: r.ask.msg, title: "Give " + Work.name(to) + " a love message from " + Work.name(r) }); r.ask = null; VN.close(); toast("\u2764 \u2192 " + Work.name(to)); } },
+      { t: "Not now", f: () => { r.ask = null; VN.close(); } }] });
   }
-  box.append(row);
 }
 
 // ======================================================================
@@ -4662,8 +4675,15 @@ const RIFLE = { ...CB.shotgun, range: 10, shells: 6, reload: 1.27, fire_gap: .26
 const AIM_Z = 0;   // right arm straight ahead when aiming, so the barrels point where you face
 const Gun = {
   state: "holstered", t: 0, shells: CB.shotgun.shells, target: null, gap: 0, recoil: 0, idle: 0, model: null,
-  profile(p = Game.player) { return p?.weapon === "rifle" ? RIFLE : CB.shotgun; },
+  profile(p = Game.player) { return { rifle: RIFLE, revolver: CB.revolver, golden_revolver: CB.golden_revolver }[p?.weapon] || CB.shotgun; },
+  six(p = Game.player) { return p?.weapon === "revolver" || p?.weapon === "golden_revolver"; },
   make(weapon) {
+    if (weapon === "revolver" || weapon === "golden_revolver") {
+      const model = meshNode(weapon === "golden_revolver" ? "revolver_gold" : "revolver", "satin"), tip = new THREE.Object3D();
+      model.scale.setScalar(.95 / TILE); tip.position.y = -.52 * TILE;
+      model.add(tip); model.userData.tip = tip; model.userData.kind = weapon;
+      return model;
+    }
     if (weapon === "rifle") {
       const model = meshNode("lab_rifle", "satin"), tip = new THREE.Object3D();
       model.scale.setScalar(1.15 / TILE); tip.position.y = -.99 * TILE;
@@ -4679,15 +4699,19 @@ const Gun = {
     const tip = new THREE.Object3D(); tip.position.set(0, -.97, 0); g.add(tip); g.userData.tip = tip; g.userData.kind = "shotgun"; g.scale.setScalar(1.15); return g;
   },
   // where the gun sits: across the back, or in the right hand
-  holster() { const P = Game.player, g = Gun.model; P.ch.rig.Chest.add(g); g.position.set(.12, .32, -.3); g.rotation.set(Math.PI, 0, .55); },
+  holster() { const P = Game.player, g = Gun.model;
+    if (Gun.six(P)) { P.ch.rig.Hips.add(g); g.position.set(-.37, -.14, .03); g.rotation.set(-.12, 0, .08); return; }   /* a six-gun rides on the right hip */
+    P.ch.rig.Chest.add(g); g.position.set(.12, .32, -.3); g.rotation.set(Math.PI, 0, .55); },
   inHand() { const P = Game.player, g = Gun.model; P.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); g.rotation.set(0, 0, 0); },
   reset() { if (!Game.player) return; if (!Expedition.viewing && Game.state) Game.player.weapon = Arms.of(Game.state.player);   /* at home you carry what's in your weapon slot */
-    const want = Game.player.weapon === "rifle" ? "rifle" : "shotgun";
+    const want = Arms.kinds.includes(Game.player.weapon) ? Game.player.weapon : "shotgun";
     if (!Gun.model || Gun.owner !== Game.player || Gun.model.userData.kind !== want) { if (Gun.model && Gun.model.parent) Gun.model.parent.remove(Gun.model); Gun.model = Gun.make(want); Gun.owner = Game.player; }
     Gun.model.visible = Expedition.viewing ? !!Game.player.gun : !!Game.player.weapon; Gun.state = "holstered"; Gun.t = 0; Gun.shells = Gun.profile().shells; Gun.target = null; Gun.holster(); },
   pickTarget() { const P = Game.player; let best = null, bd = Gun.profile().range * TILE;
     if (!Raid.here().length && Gun.hunt && !Gun.hunt.dead && Game.where === "outside" && Math.hypot(Gun.hunt.x - P.x, Gun.hunt.z - P.z) < bd) return Gun.hunt;   // the animal you picked
-    for (const e of Raid.here()) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd && (Game.where !== "expedition" || PathNav.clear(Game.scenes.expedition, P.x, P.z, e.x, e.z))) { bd = d; best = e; } } return best; },
+    for (const e of Raid.here()) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd && (Game.where !== "expedition" || PathNav.clear(Game.scenes.expedition, P.x, P.z, e.x, e.z))) { bd = d; best = e; } }
+    if (!best && Game.where === "expedition" && Game.scenes.expedition?.lab) best = Biolab.shootable(P, Gun.profile().range * TILE);   /* the heart: only once no infected are in reach */
+    return best; },
   update(dt) {
     const P = Game.player; if (!P || !Gun.model) return; const S = Gun.profile(P), r = P.ch.rig, R = k => r[k].userData.rest;
     const ok = Game.where !== "inside" && (Game.where !== "expedition" ? !!Arms.of(Game.state.player) : Game.player.gun && !Game.player.down) && !Game.sit && !Game.sleep && !Mini.cur && !Game.busy && !Merchant.talking();
@@ -4696,12 +4720,14 @@ const Gun = {
     if (Gun.target) Gun.idle = 0; else Gun.idle += dt;
     if (Gun.state === "holstered" && Gun.target) { Gun.state = "drawing"; Gun.t = 0; }
     if ((Gun.state === "aimed" || Gun.state === "reloading") && Gun.idle > S.holster_after) { Gun.state = "holstering"; Gun.t = 0; }
+    if (Gun.state === "trick" && Gun.target && !Gun.six(P)) Gun.state = "holstered";
     const aimPose = (k) => {   // both arms up, stock to the shoulder
       r.ShoulderR.rotation.set(R("ShoulderR").x - 1.45 * k + Gun.recoil * .5, R("ShoulderR").y, R("ShoulderR").z * (1 - k) + AIM_Z * k); r.ElbowR.rotation.x = R("ElbowR").x - .15 * k;
       r.ShoulderL.rotation.set(R("ShoulderL").x - 1.5 * k + Gun.recoil * .4, 0, R("ShoulderL").z - .55 * k); r.ElbowL.rotation.x = R("ElbowL").x - .35 * k;
       r.Chest.rotation.y = R("Chest").y; r.Chest.rotation.x = R("Chest").x - Gun.recoil * .15; r.Head.rotation.x = R("Head").x - .05 * k; r.HandR.rotation.x = R("HandR").x - Gun.recoil * .35;
     };
     const face = () => { if (!Gun.target) return; P.dir = angTo(P.dir, Math.atan2(Gun.target.x - P.x, Gun.target.z - P.z), 1 - Math.exp(-dt * 14)); P.ch.root.rotation.y = P.dir; };
+    if (Gun.six(P)) { Gun.sixgun(dt, S, P, r, R, face); return; }
     if (Gun.state === "drawing" || Gun.state === "holstering") {
       const u = Math.min(1, Gun.t / S.draw), w = Gun.state === "drawing" ? u : 1 - u;
       // reach back over the right shoulder, grab it, swing it round to the shoulder
@@ -4730,6 +4756,76 @@ const Gun = {
     }
     // holstered: nothing to do (the gun rides on the back)
   },
+  // ---- the six-gun, cowboy style: a spinning quick-draw from the hip, aimed one-handed, the cylinder
+  // swung out to reload and flicked shut with a spin, twirled back into the holster; and while you
+  // stand about, now and then a trick: tossed up spinning and caught, or a long twirl round the finger
+  sixgun(dt, S, P, r, R, face) {
+    const g = Gun.model, arm = (sx, el, sz = 0) => { r.ShoulderR.rotation.set(R("ShoulderR").x + sx, R("ShoulderR").y, R("ShoulderR").z + sz); r.ElbowR.rotation.x = R("ElbowR").x + el; };
+    const aim = k => { arm(-1.5 * k + Gun.recoil * .7, -.05 * k); r.HandR.rotation.x = R("HandR").x - Gun.recoil * .7; r.ShoulderL.rotation.set(R("ShoulderL").x + .15 * k, 0, R("ShoulderL").z + .25 * k); r.Head.rotation.x = R("Head").x - .05 * k; };
+    const inHand = () => { if (g.parent !== r.HandR) Gun.inHand(); };
+    if (Gun.state === "trick") {
+      const T = Gun.trick, u = Math.min(1, Gun.t / T.len);
+      if (Gun.target) { inHand(); g.rotation.set(0, 0, 0); g.position.set(0, -.02, .02); Gun.state = "aimed"; Gun.t = 0; return; }   /* trouble: catch it and aim */
+      if (T.kind === "toss") {
+        if (u < .2) { const k = easeInOut(u / .2); arm(-.75 * k, -.9 * k); if (u > .08) inHand(); g.rotation.x = 0; }
+        else if (u < .3) { const k = (u - .2) / .1; arm(-.75 + .3 * Math.sin(k * Math.PI), -.9 + .2 * k); }
+        else if (u < .8) {
+          if (g.parent !== P.ch.root) {   /* let go: it flies up from the hand, spinning */
+            P.ch.root.attach(g); T.from = g.position.clone(); T.rot = g.rotation.clone();
+          }
+          const sF = (u - .3) / .5, up = 1.15 / P.ch.root.scale.y;
+          g.position.set(T.from.x, T.from.y + up * 4 * sF * (1 - sF), T.from.z); g.rotation.set(T.rot.x - sF * Math.PI * 6, T.rot.y, T.rot.z);
+          arm(-.95, -.75); r.Head.rotation.x = R("Head").x - .45 * Math.sin(sF * Math.PI);
+        } else {
+          if (g.parent !== r.HandR) { Gun.inHand(); }   /* caught */
+          const k = (u - .8) / .2; arm(-.95 + .2 * Math.sin(Math.min(1, k * 3) * Math.PI) + .95 * Math.max(0, k - .6) / .4, -.75 + .75 * Math.max(0, k - .6) / .4);
+          g.rotation.x = -k * Math.PI * 4;
+          if (u >= .97) Gun.holster();
+        }
+      } else {   /* a twirl round the trigger finger: forward, a stop, then back the other way */
+        if (u < .15) { const k = easeInOut(u / .15); arm(-.7 * k, -.8 * k); if (u > .06) inHand(); }
+        else if (u < .85) { const k = (u - .15) / .7; arm(-.7 + Math.sin(k * Math.PI * 3) * .06, -.8); g.rotation.x = k < .55 ? -k / .55 * Math.PI * 6 : -Math.PI * 6 + (k - .55) / .45 * Math.PI * 4; }
+        else { const k = (u - .85) / .15; arm(-.7 * (1 - k), -.8 * (1 - k)); g.rotation.x = 0; if (u >= .97) Gun.holster(); }
+      }
+      if (u >= 1) { Gun.state = "holstered"; Gun.t = 0; Gun.bored = 0; Gun.holster(); g.rotation.set(-.12, 0, .08); }
+      return;
+    }
+    if (Gun.state === "holstered") {
+      Gun.bored = (Gun.bored || 0) + dt; Gun.nextTrick ??= 5 + Math.random() * 4;
+      if (Gun.bored > Gun.nextTrick && (P.walk || 0) < .05 && !Gun.target) {
+        Gun.trick = Math.random() < .55 ? { kind: "toss", len: 2.3 } : { kind: "twirl", len: 1.8 };
+        Gun.state = "trick"; Gun.t = 0; Gun.nextTrick = 6 + Math.random() * 6;
+      }
+      return;
+    }
+    if (Gun.state === "drawing" || Gun.state === "holstering") {
+      const u = Math.min(1, Gun.t / S.draw), w = Gun.state === "drawing" ? u : 1 - u;
+      /* the hand snaps to the hip, and the gun comes up spinning round the finger */
+      if (w < .3) { const k = easeInOut(w / .3); arm(.3 * k, -.35 * k, .12 * k); }
+      else { const k = easeInOut((w - .3) / .7); arm(.3 * (1 - k) - 1.5 * k, -.35 * (1 - k) - .05 * k, .12 * (1 - k)); r.ShoulderL.rotation.set(R("ShoulderL").x + .15 * k, 0, R("ShoulderL").z + .25 * k); }
+      if (w >= .3) { inHand(); g.rotation.set(-(1 - (w - .3) / .7) * Math.PI * 4, 0, 0); }
+      else if (g.parent === r.HandR) Gun.holster();
+      face(); if (u >= 1) { if (Gun.state === "drawing") g.rotation.set(0, 0, 0); Gun.state = Gun.state === "drawing" ? "aimed" : "holstered"; Gun.t = 0; Gun.bored = 0; }
+      return;
+    }
+    if (Gun.state === "aimed") { inHand(); aim(1); face();
+      const T = Gun.target; if (T) { const want = Math.atan2(T.x - P.x, T.z - P.z), off = Math.abs(Math.atan2(Math.sin(want - P.dir), Math.cos(want - P.dir)));
+        Gun.facing = off < .1 ? (Gun.facing || 0) + dt : 0;
+        if (Gun.gap <= 0 && Gun.shells > 0 && Gun.facing > .1) Gun.fire(T); }
+      if (Gun.shells <= 0 && Gun.gap <= 0) { Gun.state = "reloading"; Gun.t = 0; }
+      return;
+    }
+    if (Gun.state === "reloading") {
+      /* barrel up by the shoulder, cylinder out, six rounds thumbed in, then a flick and a spin back to aim */
+      const u = Math.min(1, Gun.t / (S.reload * (Research.has("gunsmith") ? .7 : 1)));
+      if (u < .2) { const k = easeInOut(u / .2); arm(-.9 * k, -1.3 * k); r.HandR.rotation.x = R("HandR").x + 1.1 * k; }
+      else if (u < .78) { const k = (u - .2) / .58, push = Math.abs(Math.sin(k * Math.PI * 6)); arm(-.9, -1.3); r.HandR.rotation.x = R("HandR").x + 1.1;
+        r.ShoulderL.rotation.set(R("ShoulderL").x - .95 - push * .15, 0, R("ShoulderL").z - .5); r.ElbowL.rotation.x = R("ElbowL").x - 1.1; r.Head.rotation.x = R("Head").x + .3; }
+      else { const k = (u - .78) / .22; arm(-.9 + (-.6) * k, -1.3 + 1.25 * k); r.HandR.rotation.x = R("HandR").x + 1.1 * (1 - k); g.rotation.x = -k * Math.PI * 2; }
+      face();
+      if (u >= 1) { g.rotation.x = 0; Gun.shells = S.shells; Gun.state = Gun.target ? "aimed" : "holstering"; Gun.t = 0; }
+    }
+  },
   fire(T) {
     const P = Game.player, S = Gun.profile(P), scene = Game.scene; Gun.shells--; Gun.gap = S.fire_gap; Gun.recoil = 1;
     const tip = new THREE.Vector3(); Gun.model.userData.tip.getWorldPosition(tip);
@@ -4743,6 +4839,7 @@ const Gun = {
     for (let i = 0; i < S.pellets; i++) { const a = base + (Math.random() - .5) * S.spread * 2, L = d + .3, end = new THREE.Vector3(tip.x + Math.sin(a) * L, .45 + Math.random() * .35, tip.z + Math.cos(a) * L);
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip.clone(), end]), new THREE.LineBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .9 })); scene.add(line); setTimeout(() => scene.remove(line), 90); }
     const dt2 = d / TILE, dmg = S.damage.find(x => dt2 <= x[0])[1] * (Research.has("gunsmith") ? 1.25 : 1);
+    if (T.heart) { Biolab.hitHeart(dmg); return; }
     const stagger = INFECTED[T.kind]?.stagger ?? 1;
     T.hp -= dmg; T.stagger = stagger; T.x += Math.sin(base) * .25 * stagger; T.z += Math.cos(base) * .25 * stagger;
     FX.spawn(scene, new THREE.Vector3(T.x, .6, T.z), "splat", new THREE.Vector3(Math.sin(base), .5, Math.cos(base)));
@@ -4886,31 +4983,29 @@ function openGateTalk(msg, merchant = false) {
   merchant ||= !visitor && Merchant.present();
   const p = merchant ? MERCHANT : visitor;
   if (!p || (merchant && !Merchant.canTrade())) return;
-  const box = $("gtalk"); box.hidden = false; box.innerHTML = "";
-  box.dataset.gate = merchant ? "merchant" : "visitor";
   const c = Visitors.st().current, known = merchant || c.seen;
-  const head = el("div", "tkhead"); head.append(el("b", null, known ? p.name : "Someone at the gate")); box.append(head);
-  box.append(el("div", "tkline", msg || (merchant ? p.greet : Visitors.line("greet", p))));
-  if (known && p.carries) box.append(el("div", "tkinfo", "Carrying: " + p.carries));
-  const row = el("div", "tkbtns");
-  const b = (t, cls, f) => { const x = btn(cls, t, t, f); row.append(x); };
+  const L = text => ({ uid: p.uid, data: merchant ? MERCHANT : p.character, who: known ? p.name : "???", unknown: !known, text });
+  const ch = [], b = (t, cls, f) => ch.push({ t, cls, f });
+  const opts = { gate: merchant ? "merchant" : "visitor", choices: ch, info: known && p.carries ? "\uD83C\uDF92 " + p.carries : null };
   if (merchant) {
     b("See them", "", () => peekVisitor(Merchant.npc, "Every receipt goes in the glove box. The truck is my office.", true));
     b("What are you funding?", "", () => openGateTalk(p.project, true));
     b("Trade", "gold", () => Merchant.open());
     if (visitor) b("Talk to the other visitor", "", () => { endPeek(); openGateTalk(); });
     b("Leave", "", () => Merchant.closeTalk());
-    box.append(row);
+    VN.say(L(msg || p.greet), opts);
     return;
   }
   if (Merchant.present()) b("Talk to Marlow", "", () => { endPeek(); openGateTalk(null, true); });
   b("See them", "", () => { c.seen = true; peekVisitor(Game.visitorNPC, Visitors.line("see", p)); });
   b("Are you infected?", "", () => { c.asked = true; const det = Work.settlers().find(r => TraitFX.get(r.uid).detect);
-    openGateTalk(Visitors.line(c.infected ? "infected_lie" : "infected", p) + (det ? "  (" + Work.name(det) + " watches closely: " + (c.infected ? "they're lying, they're infected." : "they're telling the truth.") + ")" : "")); });
-  b("Let them in", "gold", () => { const l = Visitors.line("accept", p); box.hidden = true; endPeek(); Visitors.accept(); toast(p.name + ": " + l); });
-  b("Turn away", "red", () => { const l = Visitors.line("reject", p); box.hidden = true; endPeek(); Visitors.reject(); toast(p.name + ": " + l); });
-  b("Leave", "", () => { box.hidden = true; endPeek(); });
-  box.append(row);
+    const lines = [L(Visitors.line(c.infected ? "infected_lie" : "infected", p))];
+    if (det) lines.push({ uid: det.uid, text: c.infected ? "They're lying. They're infected." : "They're telling the truth." });
+    VN.say(lines, opts); });
+  b("Let them in", "gold", () => { const l = Visitors.line("accept", p), line = L(l); line.who = p.name; line.unknown = false; endPeek(); Visitors.accept(); VN.say(line); });
+  b("Turn away", "red", () => { const l = Visitors.line("reject", p), line = L(l); endPeek(); Visitors.reject(); VN.say(line); });
+  b("Leave", "", () => { VN.close(); endPeek(); });
+  VN.say(L(msg || Visitors.line("greet", p)), opts);
 }
 // "See them": the view from outside the gate, looking at the visitor's face
 function peekVisitor(n, line, merchant = false) {
@@ -4927,7 +5022,7 @@ function gameFrame(now) {
   const dt = Math.min(.1, (now - Game.last) / 1000); Game.last = now; Game.t += dt;
   const P = Game.player, A = Game.scenes[Game.where];
   let mx = 0, mz = 0;
-  if (!Game.busy && !Game.build.ghost && $("phone").hidden && $("gmenu").hidden && !Merchant.talking() && !$("gtrade").open) {
+  if (!Game.busy && !Game.build.ghost && $("phone").hidden && $("gmenu").hidden && !Merchant.talking() && !$("gtrade").open && !(VN.on() && Game.where !== "expedition")) {
     const k = Game.keys; mx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0) + Game.joy.x; mz = (k.s || k.arrowdown ? 1 : 0) - (k.w || k.arrowup ? 1 : 0) + Game.joy.y;
     const L = Math.hypot(mx, mz); if (L > 1) { mx /= L; mz /= L; }
   }
@@ -4940,7 +5035,7 @@ function gameFrame(now) {
   // run with Shift, or by pushing the stick right to its edge
   const running = moving && (Game.keys.shift || Math.hypot(Game.joy.x, Game.joy.y) > .92);
   if (moving) {
-    const sp = (running ? 5.6 : 3.0) * dt * Paths.speed(), nx = P.x + mx * sp, nz = P.z + mz * sp, blocked = areaBlocked(Game.where);
+    const sp = (running ? 5.6 : 3.0) * dt * Paths.speed() * Biolab.slow(P.x, P.z), nx = P.x + mx * sp, nz = P.z + mz * sp, blocked = areaBlocked(Game.where);
     // doors: walking into the cabin's door (outside) or out of the doorway (inside)
     if (Game.where === "outside") { const dX = (CAB.x + CAB.door_x) * TILE, front = (CAB.z + CAB.d) * TILE; if (mz < -.3 && Math.abs(P.x - dX) < .45 * TILE && nz < front + .3 && P.z > front - .1 * TILE && P.z < front + 1.2 * TILE) { useDoor("inside"); } }
     else if (Game.where === "inside") { const dX = INS.door_x * TILE; if (mz > .3 && Math.abs(P.x - dX) < .45 * TILE && nz > (INS.d - .25) * TILE) { useDoor("outside"); } }
@@ -5233,16 +5328,25 @@ function buildTiles(cat) {
 // by the trail you came in on. Data: HS.expeditions (tools/make_game.py).
 // ======================================================================
 const EX = HS.expeditions, XW = EX.cabin_woods;
-const LAB = EX.valley_biolab;
+let LAB = EX.valley_biolab;   /* the dungeon being walked: set by Biolab.active() */
+const VALE = EX.valley_biolab.secret;
+const DUNGEON = { WAKE: 15, SLEEP: 21, MAX: 44 };   /* tiles: infected wake near the squad and sleep again far from it */
 const Biolab = {
-  scenes: [],
-  active(x = Expedition.viewing) { return x?.loc === "valley_biolab"; },
+  scenes: {},
+  active(x = Expedition.viewing) { const d = x && EX[x.loc]; if (!d?.dungeon) return false; LAB = d; return true; },
   state() {
-    const S = Expedition.locSt("valley_biolab");
-    if (S.lab && S.lab.version !== LAB.version) S.lab = null;   /* an old two-floor save: the building changed, start it fresh */
-    return S.lab ??= { version: LAB.version, rosters: {}, heartDown: false, secured: [], breached: false, rescued: false };
+    const S = Expedition.locSt(LAB.id);
+    if (S.lab && S.lab.version !== LAB.version) S.lab = null;   /* an old save: the place changed, start it fresh */
+    if (!S.lab) {
+      S.lab = { version: LAB.version, rosters: {}, heartDown: false, heartHp: LAB.heart?.hp ?? 0, secured: [], breached: false, rescued: false, downs: 0 };
+      if (LAB.puzzle) { const o = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } S.lab.puzzle = { order: o, step: 0, solved: false }; }
+      if (LAB.plasma) S.lab.plasma = { t: 0, closed: LAB.plasma.valves.map(() => false), drained: false };
+    }
+    return S.lab;
   },
-  count(floor) { return Biolab.state().rosters[floor]?.length ?? LAB.floors[floor].enemies.length; },
+  defs(f) { return LAB.floors[f].enemies.map(([kind, x, z, guard, leash], id) => ({ id, kind, x: x * TILE, z: z * TILE, hx: x * TILE, hz: z * TILE, guard: !!guard, leash: leash ? leash * TILE : 0 })); },
+  roster(f) { return Biolab.state().rosters[f] ?? Biolab.defs(f); },
+  count(f) { return Biolab.roster(f).length; },
   remaining(x) {
     const S = Expedition.locSt(x.loc);
     S.infected = LAB.floors.reduce((n, _, f) => n + Biolab.count(f), 0);
@@ -5251,39 +5355,61 @@ const Biolab = {
   record(x) {
     const A = Game.scenes.expedition;
     if (!A?.lab || x.leg !== "there") return;
-    Biolab.state().rosters[A.floor] = Raid.here().map(e => ({ id: e.labId, hp: e.hp, x: e.x, z: e.z }));
+    const awake = Raid.here().map(e => ({ id: e.labId, kind: e.kind, hp: e.hp, x: e.x, z: e.z, hx: e.hx, hz: e.hz, guard: e.guard, leash: e.leash }));
+    Biolab.state().rosters[A.floor] = awake.concat(A.dormant || []);
     Biolab.remaining(x);
   },
-  spawn(A) {
-    const defs = LAB.floors[A.floor].enemies;
-    const roster = Biolab.state().rosters[A.floor] ?? defs.map((_, id) => ({ id }));
-    for (const saved of roster) {
-      const [kind, x, z, guard, leash] = defs[saved.id];
-      const e = makeInfected(saved.x ?? x * TILE, saved.z ?? z * TILE, "expedition", kind);
-      e.labId = saved.id;
-      e.guard = !!guard;
-      e.leash = leash ? leash * TILE : 0;
-      e.hx = x * TILE;
-      e.hz = z * TILE;
-      e.hp = saved.hp ?? e.hp;
-      Raid.enemies.push(e);
+  /* everyone on the floor starts asleep (just a record); Biolab.wake brings the near ones to life */
+  spawn(A) { A.dormant = Biolab.roster(A.floor).map(r => ({ ...r })); A.wakeT = 0; },
+  wakeOne(A, r) {
+    const e = makeInfected(r.x, r.z, "expedition", r.kind);
+    Object.assign(e, { labId: r.id, guard: !!r.guard, leash: r.leash || 0, hx: r.hx ?? r.x, hz: r.hz ?? r.z });
+    if (r.hp != null) e.hp = r.hp;
+    Raid.enemies.push(e);
+    return e;
+  },
+  wake(A) {
+    const near = (x, z, R) => Expedition.up().some(n => Math.hypot(n.x - x, n.z - z) < R * TILE);
+    let awake = Raid.here().length;
+    if (awake < DUNGEON.MAX) A.dormant = A.dormant.filter(r => { if (awake >= DUNGEON.MAX || !near(r.x, r.z, DUNGEON.WAKE)) return true; Biolab.wakeOne(A, r); awake++; return false; });
+    for (const e of Raid.here()) {
+      if (e.alert > 0 || e.kind === "beast" || near(e.x, e.z, DUNGEON.SLEEP)) continue;
+      A.dormant.push({ id: e.labId, kind: e.kind, hp: e.hp, x: e.x, z: e.z, hx: e.hx, hz: e.hz, guard: e.guard, leash: e.leash });
+      for (const o of [e.ch.root, e.ring]) o.parent?.remove(o);
+      Raid.enemies.splice(Raid.enemies.indexOf(e), 1);
+    }
+  },
+  /* the cave answers a mistake with more of them, just out of sight */
+  summon(A, n) {
+    const P = Game.player;
+    for (let k = 0, tries = 0; k < n && tries < 200; tries++) {
+      const a = Math.random() * Math.PI * 2, r = (7 + Math.random() * 4) * TILE, x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r;
+      if (!walkable(x, z, A.blocked, "expedition")) continue;
+      const e = Biolab.wakeOne(A, { id: -1, kind: pick(["standard", "sprinter", "crawler"]), x, z });
+      e.alert = 3; k++;
     }
   },
   floor(x) { return x.floor >= 1 && x.floor < LAB.floors.length ? x.floor : 0; },
-  /* the stairs: up from floor f is the flight with from === f, down is the one with from === f - 1 */
-  flight(f, up) { return LAB.stairs.find(s => s.from === (up ? f : f - 1)); },
-  /* where a squad stands on arriving: the landing at the top of a flight, or the hall at its foot */
-  landing(s, top) { const cx = (s.x[0] + s.x[1] + 1) / 2; return top ? [cx, s.z[0] - .55] : [cx, s.z[1] + 1.55]; },
-  entry(x) { const f = Biolab.floor(x); return f ? Biolab.landing(Biolab.flight(f, false), true) : LAB.entry; },
+  name(f) { return LAB.floor_names?.[f] ?? "Floor " + (f + 1); },
+  /* stairs: a flight joins its bottom floor ('^' cells, foot to the south) to its top floor ('v' cells, head to the north) */
+  stairAt(f, tx, tz) { return LAB.stairs.find(s => (s.bottom === f || s.top === f) && tx >= s.x[0] && tx < s.x[1] + 1 && tz >= s.z[0] && tz < s.z[1] + 1); },
+  head(s) { return [(s.x[0] + s.x[1] + 1) / 2, s.z[0] - .55]; },
+  foot(s) { return [(s.x[0] + s.x[1] + 1) / 2, s.z[1] + 1.55]; },
+  /* where a squad stands on reaching floor f the usual way (from above in a cave, from below in a building) */
+  arrive(f) {
+    if (!f) return { at: LAB.entry, back: 1 };
+    const s = LAB.descend ? LAB.stairs.find(s => s.bottom === f) : LAB.stairs.find(s => s.top === f);
+    return LAB.descend ? { at: Biolab.foot(s), back: 1 } : { at: Biolab.head(s), back: -1 };
+  },
+  entry(x) { return Biolab.arrive(Biolab.floor(x)).at; },
   cell(A, wx, wz) { return LAB.floors[A.floor].cells[Math.floor(wz / TILE)]?.[Math.floor(wx / TILE)] ?? "#"; },
-  /* how far up a flight someone is: 0 at its foot (south end) to 1 at its head (north end) */
+  /* how far up a flight someone is: 0 at its foot to 1 at its head */
   stairT(A, wx, wz) {
     const c = Biolab.cell(A, wx, wz);
     if (c !== "^" && c !== "v") return null;
-    const s = Biolab.flight(A.floor, c === "^");
-    return { up: c === "^", t: clamp((s.z[1] + 1 - wz / TILE) / (s.z[1] + 1 - s.z[0]), 0, 1) };
+    const s = Biolab.stairAt(A.floor, wx / TILE, wz / TILE);
+    return s && { s, up: c === "^", t: clamp((s.z[1] + 1 - wz / TILE) / (s.z[1] + 1 - s.z[0]), 0, 1) };
   },
-  /* standing height in the lab: on a flight going up you climb above this floor, in a stairwell you're below it */
   height(wx, wz, A = Game.scenes.expedition) {
     if (!A?.lab || Game.where !== "expedition") return 0;
     const s = Biolab.stairT(A, wx, wz);
@@ -5295,43 +5421,57 @@ const Biolab = {
     for (const { item } of LAB.loot) if (x.carry[item] && !lab.secured.includes(item)) lab.secured.push(item);
     S.looted = lab.secured.length === LAB.loot.length;
   },
+  needs(n) { return !n || (n === "heart" && Biolab.state().heartDown); },
   setBlocked(A, tiles, on) { for (const [tx, tz] of tiles) { const key = tx + "," + tz; if (on) A.blocked.add(key); else A.blocked.delete(key); } },
   refresh(A, x) {
-    const lab = Biolab.state();
-    for (const [id, model] of A.loot) model.visible = !Biolab.hasLoot(x, id);
-    if (A.floor === 1) {
-      Biolab.setBlocked(A, A.sealTiles, !lab.heartDown);
-      A.seal.visible = !lab.heartDown;
-      if (!A.heartFalls) A.heart.visible = !lab.heartDown;
-      Biolab.setBlocked(A, LAB.heart_tiles, !lab.heartDown);
+    const lab = Biolab.state(), H = LAB.heart;
+    for (const [id, c] of A.chests) {
+      c.root.visible = Biolab.needs(c.loot.needs) || c.rise > 0;
+      c.open = Biolab.hasLoot(x, id);
+      Biolab.setBlocked(A, [c.tile], c.root.visible);
     }
-    if (A.floor === LAB.secret.floor) {
+    if (H && A.floor === H.floor) {
+      if (!A.heartFalls) A.heart.visible = !lab.heartDown;
+      Biolab.setBlocked(A, H.tiles, !lab.heartDown);
+      if (A.sealTiles.length) { Biolab.setBlocked(A, A.sealTiles, !lab.heartDown); A.seal.visible = !lab.heartDown; }
+      A.heartT.hp = lab.heartHp; A.heartT.dead = lab.heartDown;
+    }
+    for (const ex of A.exits) ex.node && (ex.node.visible = Biolab.needs(ex.needs));
+    if (LAB.secret && A.floor === LAB.secret.floor) {
       Biolab.setBlocked(A, LAB.secret.breach, !lab.breached);
       if (!A.breachFalls) A.breach.visible = !lab.breached;
       Biolab.setBlocked(A, LAB.secret.barricade, !lab.rescued);
       A.barricade.visible = !lab.rescued;
       A.scientist.ch.root.visible = !lab.rescued;
     }
+    if (LAB.puzzle && A.floor === LAB.puzzle.floor) {
+      const P = lab.puzzle;
+      Biolab.setBlocked(A, LAB.puzzle.gate, !P.solved);
+      if (!A.gateFalls) A.gate.visible = !P.solved;
+      A.nodes.forEach((n, i) => { n.lit = P.solved || P.order.slice(0, P.step).includes(i); });
+    }
   },
   near(p, [x, z], range) { return Math.hypot(p.x / TILE - x, p.z / TILE - z) <= range; },
   beast() { return Raid.here().find(e => e.kind === "beast"); },
+  mid(tiles) { return [tiles.reduce((n, t) => n + t[0], 0) / tiles.length + .5, tiles.reduce((n, t) => n + t[1], 0) / tiles.length + .5]; },
   target(x) {
     const p = Game.player, A = Game.scenes.expedition, lab = Biolab.state(), sec = LAB.secret;
-    if (!A.floor && Biolab.near(p, LAB.entry, 1.3)) return { kind: "lab", action: "exit", label: "EXTRACT" };
-    if (A.floor === 1 && !lab.heartDown && Biolab.near(p, LAB.heart, 2.25)) {
-      return { kind: "lab", action: "heart", label: Raid.here().some(e => e.guard) ? "HEART GUARDED" : "DESTROY HEART" };
+    for (const ex of LAB.exits) if (ex.floor === A.floor && Biolab.needs(ex.needs) && Biolab.near(p, ex.at, 1.4)) return { kind: "lab", action: "exit", label: ex.label, exit: ex };
+    if (sec && A.floor === sec.floor) {
+      if (!lab.breached && Biolab.near(p, Biolab.mid(sec.breach), 2.2)) return { kind: "lab", action: "breach", label: "TEAR THE FLESH" };
+      if (lab.breached && !lab.rescued && Biolab.near(p, Biolab.mid(sec.barricade), 1.9)) return { kind: "lab", action: "rescue", label: Biolab.beast() ? "BARRICADED" : "RESCUE" };
     }
-    if (A.floor === sec.floor) {
-      const mid = (a, i) => a.reduce((n, t) => n + t[i], 0) / a.length + .5;
-      if (!lab.breached && Biolab.near(p, [mid(sec.breach, 0), mid(sec.breach, 1)], 2.2)) return { kind: "lab", action: "breach", label: "TEAR THE FLESH" };
-      if (lab.breached && !lab.rescued && Biolab.near(p, [mid(sec.barricade, 0), mid(sec.barricade, 1)], 1.9)) {
-        return { kind: "lab", action: "rescue", label: Biolab.beast() ? "BARRICADED" : "RESCUE" };
-      }
+    if (LAB.puzzle && A.floor === LAB.puzzle.floor && !lab.puzzle.solved) {
+      const i = LAB.puzzle.nodes.findIndex(([nx, nz]) => Biolab.near(p, [nx, nz], 1.6));
+      if (i >= 0 && !A.nodes[i].lit) return { kind: "lab", action: "node", node: i, label: "WAKE THE NODE" };
     }
-    for (const loot of LAB.loot) {
-      if (loot.floor !== A.floor || Biolab.hasLoot(x, loot.item) || !Biolab.near(p, loot.at, 1.25)) continue;
-      if (loot.item === "rifle" && !lab.heartDown) continue;
-      return { kind: "lab", action: "loot", loot, label: loot.label };
+    if (LAB.plasma && A.floor === LAB.plasma.floor) {
+      const i = LAB.plasma.valves.findIndex(v => Biolab.near(p, v, 1.5));
+      if (i >= 0 && !lab.plasma.closed[i]) return { kind: "lab", action: "valve", valve: i, label: "CLOSE THE VALVE" };
+    }
+    for (const [id, c] of A.chests) {
+      if (c.open || !c.root.visible || c.rise > 0 || !Biolab.near(p, c.loot.at, 1.3)) continue;
+      return { kind: "lab", action: "loot", loot: c.loot, label: c.loot.label };
     }
     return null;
   },
@@ -5340,86 +5480,153 @@ const Biolab = {
     const target = Biolab.target(x), A = Game.scenes.expedition, lab = Biolab.state();
     if (!target) return;
     if (target.action === "exit") {
-      if (!Expedition.up().every(n => Biolab.near(n, LAB.entry, 3))) { toast("Wait for the squad to reach extraction."); return; }
+      if (!Expedition.up().every(n => Biolab.near(n, target.exit.at, 3.2))) { toast("Wait for the squad to catch up."); return; }
       Expedition.finish(false);
       return;
     }
-    if (target.action === "heart") {
-      if (Raid.here().some(e => e.guard)) { toast("Clear the infected guarding the tumor heart."); return; }
-      lab.heartDown = true;
-      A.heartFalls = .7;
-      Biolab.refresh(A, x);
-      toast("Tumor heart destroyed. Armory seal released.");
-      return;
-    }
     if (target.action === "breach") {
-      lab.breached = true;
-      A.breachFalls = .8;
-      Biolab.refresh(A, x);
+      lab.breached = true; A.breachFalls = .8; Biolab.refresh(A, x);
       FX.spawn(A.scene, new THREE.Vector3(Game.player.x, .8, Game.player.z - .8 * TILE), "splat");
       toast("The flesh tears open. Something heavy shifts in the dark.");
       return;
     }
     if (target.action === "rescue") {
-      if (Biolab.beast()) { Biolab.say(pick(LAB.secret.trapped)); return; }
+      if (Biolab.beast()) { VN.say([{ uid: VALE.uid, text: pick(VALE.trapped) }]); return; }
       Biolab.rescue(x);
       return;
     }
-    const { item, qty } = target.loot;
-    x.carry[item] = qty;
-    Biolab.refresh(A, x);
+    if (target.action === "node") {
+      const P = lab.puzzle, i = target.node;
+      if (P.order[P.step] === i) {
+        P.step++; A.nodes[i].pulse = 1;
+        if (P.step === P.order.length) { P.solved = true; A.gateFalls = 1.1; toast("The sinew gate shudders and comes apart."); }
+      } else {
+        P.step = 0; A.nodes.forEach(n => { n.pulse = n.lit ? -1 : 0; });
+        Biolab.summon(A, LAB.puzzle.extra);
+        toast("Wrong order. The cave screams and something answers.");
+      }
+      Biolab.refresh(A, x);
+      return;
+    }
+    if (target.action === "valve") {
+      lab.plasma.closed[target.valve] = true; A.valves[target.valve].spin = 1.2;
+      toast(lab.plasma.closed.every(Boolean) ? "Both valves shut. The plasma starts to drain." : "Valve shut. One more to go.");
+      return;
+    }
+    const { item, qty } = target.loot, c = A.chests.get(item);
+    x.carry[item] = qty; c.open = true;
+    FX.spawn(A.scene, new THREE.Vector3(c.root.position.x, .8, c.root.position.z), "ember");
     toast("Recovered " + qty + " " + RES[item].name.toLowerCase());
   },
-  say(line) { toast(LAB.secret.character.name + ": " + line); },
+  /* the secret: clear the whole place with nobody going down (ever, on any visit) and something unique comes home */
+  reward(x) {
+    const R = LAB.reward, lab = Biolab.state(), uniq = Game.state.uniques ??= {};
+    if (!R || uniq[R.item] || lab.downs || !LAB.loot.every(l => Biolab.hasLoot(x, l.item)) || Expedition.party.some(n => n.down)) return null;
+    uniq[R.item] = true; x.carry[R.item] = R.qty;
+    return "Not one of them went down. In the heart's gold they found a " + RES[R.item].name.toLowerCase() + ".";
+  },
   /* the scientist: always the same person. She joins the settlement now and walks home with the squad */
   rescue(x) {
-    const sec = LAB.secret, uid = sec.uid, A = Game.scenes.expedition, lab = Biolab.state();
+    const uid = VALE.uid, A = Game.scenes.expedition, lab = Biolab.state();
     lab.rescued = true;
     Biolab.addScientist();
     if (!x.members.includes(uid)) x.members.push(uid);
     x.hp[uid] = 80;
-    Settlement.join(uid, "Scientist", sec.character.name + " was found barricaded in the Valley Biolab and came home with the squad.");
+    Settlement.join(uid, "Scientist", VALE.character.name + " was found barricaded in the Valley Biolab and came home with the squad.");
     const rec = Settlement.find(uid);
     if (rec) { rec.gun = false; rec.story = 0; }
     Biolab.refresh(A, x);
-    const n = Expedition.member(uid, Expedition.party.length, sec.scientist, A);
+    const n = Expedition.member(uid, Expedition.party.length, VALE.scientist, A);
     n.dir = -Math.PI / 2;
     Expedition.party.push(n);
     Expedition.drawSquad();
-    Biolab.say(sec.rescued);
+    VN.say([{ uid, text: VALE.rescued }]);
   },
   addScientist() {
-    const sec = LAB.secret, lib = library();
-    if (lib[sec.uid]) return;
-    lib[sec.uid] = { data: validate(JSON.parse(JSON.stringify(sec.character))), thumb: "", visitor: "biolab" };
+    const lib = library();
+    if (lib[VALE.uid]) return;
+    lib[VALE.uid] = { data: validate(JSON.parse(JSON.stringify(VALE.character))), thumb: "", visitor: "biolab" };
     store.set("cc_library", lib);
   },
-  /* her own lines at the settlement: the story in order, one a chat, then what's still on her mind */
+  /* her own lines at the settlement: the story in order (a few lines a chat), then what's still on her mind */
   talk(r) {
-    const sec = LAB.secret;
-    if (r.uid !== sec.uid) return null;
+    if (r.uid !== VALE.uid) return null;
     const i = r.story ?? 0;
-    if (i < sec.story.length) {
-      r.story = i + 1;
-      if (r.story === sec.story.length) Settlement.get().log.push({ day: Clock.day(), text: sec.character.name + " told you about another lab, north of the valley." });
-      return sec.story[i];
+    if (i < VALE.story.length) {
+      const lines = VALE.story.slice(i, i + 3);
+      r.story = i + lines.length;
+      if (r.story >= VALE.story.length && i < VALE.story.length) Settlement.get().log.push({ day: Clock.day(), text: VALE.character.name + " told you about another lab, north of the valley." });
+      return lines;
     }
-    return pick(sec.idle);
+    return [pick(VALE.idle)];
   },
-  /* walking off the head of a flight or the foot of a stairwell takes the squad to the next floor */
-  async switchFloor(x, to, up) {
+  // ---- the hearts: shot (the infected come first), they fall, open what they seal and spill their gold
+  shootable(P, range) {
+    const A = Game.scenes.expedition, T = A?.heartT;
+    if (!T || T.dead || A.floor !== LAB.heart.floor) return null;
+    const d = Math.hypot(T.x - P.x, T.z - P.z) - T.r;
+    return d < range ? T : null;
+  },
+  hitHeart(dmg) {
+    const A = Game.scenes.expedition, lab = Biolab.state(), T = A.heartT;
+    if (lab.heartDown) return;
+    lab.heartHp = Math.max(0, lab.heartHp - dmg); T.hp = lab.heartHp; A.heartHit = .25;
+    FX.spawn(A.scene, new THREE.Vector3(T.x + (Math.random() - .5) * TILE, 1.4 + Math.random() * 1.6, T.z + T.r * .6), "splat");
+    if (lab.heartHp > 0) return;
+    lab.heartDown = true; T.dead = true; A.heartFalls = 1.2;
+    if (LAB.heart.spew) { Biolab.coins(A, 60, 1.6); for (const c of A.chests.values()) if (c.loot.needs === "heart") c.rise = 1; }
+    Biolab.refresh(A, Expedition.viewing);
+    toast(LAB.heart.opens === "D" ? "Tumor heart destroyed. Armory seal released." : "The heart bursts. Gold everywhere. A shaft of daylight opens above.");
+  },
+  /* gold coins thrown up out of the heart, spinning, falling back into the flesh */
+  coins(A, n, power) {
+    const [hx, hz] = LAB.heart.at;
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(Biolab.coinGeo ??= new THREE.CylinderGeometry(.07, .07, .015, 12), vcMat("glow"));
+      if (!m.geometry.attributes.color) { const c = new Float32Array(m.geometry.attributes.position.count * 3); for (let k = 0; k < c.length; k += 3) { c[k] = 1; c[k + 1] = .78; c[k + 2] = .2; } m.geometry.setAttribute("color", new THREE.BufferAttribute(c, 3)); }
+      const a = Math.random() * Math.PI * 2, s = (1 + Math.random() * 2.2) * power;
+      m.position.set(hx * TILE, 3.6 * TILE * LAB.heart.scale, hz * TILE);
+      A.scene.add(m);
+      A.coins.push({ m, vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: 3 + Math.random() * 3 * power, life: 2.4, spin: Math.random() * 20 });
+    }
+  },
+  // ---- the scalding plasma: it floods out from the vents a cell at a time, burns and slows whatever stands in it
+  reach(A) { const p = Biolab.state().plasma; return p ? p.t * LAB.plasma.rate : 0; },
+  inPlasma(A, wx, wz) {
+    if (!A?.plasmaDist) return false;
+    const d = A.plasmaDist.get(Math.floor(wx / TILE) + "," + Math.floor(wz / TILE));
+    return d != null && d <= Biolab.reach(A);
+  },
+  slow(wx, wz) { const A = Game.scenes.expedition; return Game.where === "expedition" && A?.lab && Biolab.inPlasma(A, wx, wz) ? LAB.plasma.slow : 1; },
+  plasma(A, dt) {
+    const lab = Biolab.state(), P = lab.plasma, L = LAB.plasma;
+    if (P.drained) { A.plasmaMesh.count = 0; return; }
+    if (P.closed.every(Boolean)) { P.t = Math.max(0, P.t - dt * L.drain); if (!P.t) P.drained = true; }
+    else P.t += dt;
+    const reach = Biolab.reach(A), cells = A.plasmaCells;
+    let k = 0; while (k < cells.length && cells[k].d <= reach) k++;
+    A.plasmaMesh.count = k;
+    A.plasmaMesh.material.opacity = .78 + Math.sin(Game.t * 4) * .08;
+    for (const n of Expedition.up()) if (Biolab.inPlasma(A, n.x, n.z)) {
+      if (!(Game.god && n.ctrl)) n.hp = Math.max(0, n.hp - L.burn * dt);
+      if (n.ctrl) Raid.hurtT = Math.max(Raid.hurtT || 0, .12);
+      if (n.hp <= 0) Expedition.hurtMember(n, 0);
+    }
+    for (const e of Raid.here()) if (Biolab.inPlasma(A, e.x, e.z)) { e.hp -= L.enemy_burn * dt; if (e.hp <= 0 && !e.dead) { e.dead = .001; e.ring.visible = false; } }
+    for (const r of A.dormant) if (Biolab.inPlasma(A, r.x, r.z)) r.hp = (r.hp ?? INFECTED[r.kind].hp) - L.enemy_burn * dt;
+    A.dormant = A.dormant.filter(r => r.hp == null || r.hp > 0);
+  },
+  /* walking off the head of a flight or the foot of a stairwell takes the squad to the floor it joins */
+  async switchFloor(x, s, up) {
     Game.busy = true;
     await fade(true, 160);
-    const old = Game.scenes.expedition;
-    for (const s of old.spit) old.scene.remove(s.orb);
-    old.spit = [];
     Biolab.record(x);
     Expedition.clearEnemies();
-    x.floor = to;
+    x.floor = up ? s.top : s.bottom;
     const A = buildExpeditionScene(x);
     Game.scenes.expedition = A;
     setArea("expedition");
-    const spot = up ? Biolab.landing(Biolab.flight(to, false), true) : Biolab.landing(Biolab.flight(to, true), false);
+    const spot = up ? Biolab.head(s) : Biolab.foot(s);
     for (const n of Expedition.party) {
       const p = Biolab.formation(n.idx, spot, up ? -1 : 1);
       n.x = p[0] * TILE; n.z = p[1] * TILE; n.dir = up ? Math.PI : 0;
@@ -5428,6 +5635,7 @@ const Biolab = {
       animatePlayer(n, 0, false);
     }
     Biolab.spawn(A);
+    Biolab.wake(A);
     Gun.target = null;
     Game.camInit = false;
     followCamera(0);
@@ -5455,22 +5663,55 @@ const Biolab = {
     A.scene.add(orb);
     A.spit.push({ orb, sx: e.x, sz: e.z, tx: tgt.x, tz: tgt.z, y0: Biolab.height(e.x, e.z), y1: Biolab.height(tgt.x, tgt.z), dmg: stats.damage, time: 0 });
   },
+  goalText(x) {
+    const A = Game.scenes.expedition, lab = Biolab.state(), f = A.floor, left = Raid.here().length + (A.dormant?.length || 0);
+    if (LAB.id === "valley_biolab") {
+      if (f === 2) return lab.rescued ? "Survivor found · Bring her home" : lab.breached ? (Biolab.beast() ? "Something guards the far office" : "Someone barricaded the far office") : "Search the top floor · Something is behind the flesh ward";
+      if (Biolab.hasLoot(x, "rifle")) return "Rifle recovered · Extract through receiving";
+      if (f === 1) return lab.heartDown ? "Armory unlocked · Recover the rifle" : "Shoot the tumor heart · " + Raid.here().filter(e => e.guard).length + " guards";
+      return "Search the stores and isolation wing · Climb the stairs north of the hall";
+    }
+    const inf = " · " + Math.max(0, left) + " infected";
+    if (f === 3) return (lab.heartDown ? (Biolab.hasLoot(x, "gold") ? "Climb out of the shaft" : "Take the gold") : "Shoot the flesh heart") + inf;
+    if (f === 2) return (lab.plasma.drained ? "Plasma drained · Head down" : lab.plasma.closed.every(Boolean) ? "Plasma draining" : "Shut the valves · " + lab.plasma.closed.filter(Boolean).length + "/2") + inf;
+    if (f === 1) return (lab.puzzle.solved ? "Gate open · Head down" : "Wake the nodes in the glyph's order · " + lab.puzzle.step + "/3") + inf;
+    return "Find the way down" + inf;
+  },
   update(A, dt) {
-    const x = Expedition.viewing, P = Game.player;
+    const x = Expedition.viewing, P = Game.player, lab = Biolab.state();
     if (P && !P.down && !Game.busy) {
       const s = Biolab.stairT(A, P.x, P.z);
-      if (s?.up && s.t > .95) { Biolab.switchFloor(x, A.floor + 1, true); return; }
-      if (s && !s.up && s.t < .05) { Biolab.switchFloor(x, A.floor - 1, false); return; }
+      if (s?.up && s.t > .95) { Biolab.switchFloor(x, s.s, true); return; }
+      if (s && !s.up && s.t < .05) { Biolab.switchFloor(x, s.s, false); return; }
     }
+    if ((A.wakeT = (A.wakeT || 0) - dt) <= 0) { A.wakeT = .4; Biolab.wake(A); }
     if (A.heart?.visible) {
+      const hs = LAB.heart.scale;
       if (A.heartFalls) {
         A.heartFalls = Math.max(0, A.heartFalls - dt);
-        A.heart.scale.set(1, A.heartFalls / .7, 1);
+        A.heart.scale.set(hs, hs * A.heartFalls / 1.2, hs);
         A.heart.visible = A.heartFalls > 0;
       } else {
-        const pulse = Math.pow(Math.max(0, Math.sin(Game.t * 5.4)), 5) * .08;
-        A.heart.scale.set(1 + pulse, 1 + pulse * .7, 1 + pulse);
+        const pulse = Math.pow(Math.max(0, Math.sin(Game.t * 5.4)), 5) * .08, hit = (A.heartHit = Math.max(0, (A.heartHit || 0) - dt)) * .3;
+        A.heart.scale.set(hs * (1 + pulse + hit), hs * (1 + pulse * .7 - hit * .5), hs * (1 + pulse + hit));
+        if (LAB.heart.spew && (A.spewT = (A.spewT || 0) - dt) <= 0) { A.spewT = 1.1 + Math.random(); Biolab.coins(A, 5, .6); }
       }
+      A.heartBar.visible = !lab.heartDown && lab.heartHp < LAB.heart.hp;
+      if (A.heartBar.visible && A.heartBar.userData.hp !== lab.heartHp / LAB.heart.hp) labBar(A.heartBar, lab.heartHp / LAB.heart.hp);
+    }
+    A.coins = A.coins.filter(c => {
+      c.life -= dt; c.vy -= 14 * dt;
+      c.m.position.x += c.vx * dt; c.m.position.z += c.vz * dt; c.m.position.y = Math.max(.05, c.m.position.y + c.vy * dt);
+      c.m.rotation.x += c.spin * dt; c.m.rotation.z += c.spin * .6 * dt;
+      if (c.m.position.y <= .05) { c.vx *= .6; c.vz *= .6; c.vy = Math.abs(c.vy) * .3; }
+      if (c.life > 0) return true;
+      A.scene.remove(c.m); return false;
+    });
+    for (const c of A.chests.values()) {
+      if (c.rise > 0) { c.rise = Math.max(0, c.rise - dt * .7); c.root.position.y = -c.rise * .7 * TILE; c.root.visible = true; }
+      c.lidA = lerp(c.lidA || 0, c.open ? -1.9 : 0, 1 - Math.exp(-dt * 6)); c.lid.rotation.x = c.lidA;
+      c.icon.visible = !c.open && c.root.visible;
+      c.icon.position.y = (1.05 + Math.sin(Game.t * 2.4 + c.tile[0]) * .06) * TILE + c.root.position.y;
     }
     if (A.breach?.visible) {
       if (A.breachFalls) {
@@ -5479,6 +5720,20 @@ const Biolab = {
         A.breach.visible = A.breachFalls > 0;
       } else A.breach.scale.set(1, 1, 1 + Math.sin(Game.t * 1.7) * .08);
     }
+    if (A.gate?.visible) {
+      if (A.gateFalls) { A.gateFalls = Math.max(0, A.gateFalls - dt); A.gate.scale.set(1 + (1.1 - A.gateFalls) * .3, A.gateFalls / 1.1, 1); A.gate.visible = A.gateFalls > 0; }
+      else A.gate.scale.set(1, 1 + Math.sin(Game.t * 2.2) * .03, 1 + Math.sin(Game.t * 3.1) * .1);
+    }
+    for (const n of A.nodes || []) {
+      n.pulse = n.pulse > 0 ? Math.max(0, n.pulse - dt) : n.pulse < 0 ? Math.min(0, n.pulse + dt) : 0;
+      const glow = n.lit ? 1.25 + Math.sin(Game.t * 6) * .08 : .85 + Math.sin(Game.t * 2 + n.i) * .06;
+      n.orb.scale.setScalar(glow + Math.abs(n.pulse) * .6);
+      n.halo.material.opacity = n.lit ? .75 : .25 + Math.abs(n.pulse) * .5;
+    }
+    for (const v of A.valves || []) {
+      if (v.spin > 0) { v.spin = Math.max(0, v.spin - dt); v.wheel.rotation.y += dt * 9 * v.spin; }
+    }
+    if (LAB.plasma && A.floor === LAB.plasma.floor) Biolab.plasma(A, dt);
     if (A.scientist?.ch.root.visible) {
       const n = A.scientist, r = n.ch.rig, R = k => r[k].userData.rest, shiver = Math.sin(Game.t * 23) * .02;
       sitPose(n, 1);
@@ -5502,6 +5757,17 @@ const Biolab = {
     });
   },
 };
+/* a glossy health bar floating over the heart */
+function labBar(sprite, u) {
+  const c = sprite.userData.canvas, g = c.getContext("2d");
+  sprite.userData.hp = u;
+  g.clearRect(0, 0, 256, 40);
+  g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); g.roundRect(2, 2, 252, 36, 18); g.fill();
+  const grad = g.createLinearGradient(0, 6, 0, 34); grad.addColorStop(0, "#ff8a8a"); grad.addColorStop(.5, "#e0302a"); grad.addColorStop(1, "#a01810");
+  g.fillStyle = grad; g.beginPath(); g.roundRect(7, 7, Math.max(20, 242 * u), 26, 13); g.fill();
+  g.fillStyle = "rgba(255,255,255,.45)"; g.beginPath(); g.roundRect(11, 9, Math.max(12, 234 * u), 9, 5); g.fill();
+  sprite.material.map.needsUpdate = true;
+}
 // ---- pathfinding for any area: A* over the area's tiles (A.blocked = "x,z" tiles you can't stand on),
 // eight directions without cutting corners, then the path is straightened wherever there's a clear line.
 const PathNav = {
@@ -5529,7 +5795,7 @@ const PathNav = {
       n.path = PathNav.clear(A, n.x, n.z, tx, tz) ? [[tx, tz]] : PathNav.find(A, n.x, n.z, tx, tz) || [[tx, tz]]; n.pathTo = [tx, tz]; n.repath = 1.2 + Math.random() * .6; }
     while (n.path.length > 1 && Math.hypot(n.path[0][0] - n.x, n.path[0][1] - n.z) < .18 * TILE) n.path.shift();
     const [px, pz] = n.path[0], dx = px - n.x, dz = pz - n.z, d = Math.hypot(dx, dz); if (d < .1) return false;
-    const st = Math.min(d, speed * dt), nx = n.x + dx / d * st, nz = n.z + dz / d * st, B = A.blocked, W2 = A.where;
+    const st = Math.min(d, speed * dt * (A.lab ? Biolab.slow(n.x, n.z) : 1)), nx = n.x + dx / d * st, nz = n.z + dz / d * st, B = A.blocked, W2 = A.where;
     if (walkable(nx, nz, B, W2) || !walkable(n.x, n.z, B, W2)) { n.x = nx; n.z = nz; } else if (walkable(nx, n.z, B, W2)) n.x = nx; else if (walkable(n.x, nz, B, W2)) n.z = nz; else n.repath = 0;
     n.dir = angTo(n.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * 8)); return true; },
   // somewhere open about r tiles away from a threat, as far from it as the walls allow
@@ -5547,7 +5813,7 @@ const Expedition = {
   of(uid) { return Game.state && Game.state.exped ? Game.state.exped.list.find(x => x.members.includes(uid)) : null; },
   away(uid) { return !!Expedition.of(uid); },
   pack(r) { const x = Expedition.of(r.uid); return x ? x.supplies : null; },
-  weapon(uid) { const r = Settlement.find(uid); return r?.rifle ? "rifle" : r?.gun ? "shotgun" : null; },
+  weapon(uid) { const r = Settlement.find(uid); return r?.arm || (r?.rifle ? "rifle" : r?.gun ? "shotgun" : null); },
   hasGun(uid) { return !!Expedition.weapon(uid); },
   name(uid) { return Work.name(Settlement.find(uid)); },
   // only settlers go: you stay to run the settlement
@@ -5555,7 +5821,7 @@ const Expedition = {
     const L = Expedition.loc(locId), S = Expedition.locSt(locId);
     if (!members.length) return "Pick who goes";
     if (members.includes(Game.state.player)) return "You stay at the settlement";
-    if (EX.gun_needed && !members.some(Expedition.hasGun)) return "Someone needs a shotgun or rifle";
+    if (EX.gun_needed && !members.some(Expedition.hasGun)) return "Someone needs a gun";
     if (members.some(u => Expedition.away(u))) return "Someone is already away";
     if (members.some(u => (Settlement.find(u) || {}).injury > 0)) return "Someone is injured";
     if (Biolab.active({ loc: locId }) && Expedition.st().list.some(x => x.loc === locId && x.leg !== "back")) return "A party is already at the biolab";
@@ -5593,7 +5859,7 @@ const Expedition = {
     if (Biolab.active(x)) {
       if (x.leg === "there") {
         x.carry = {};
-        lines.push(who + " withdrew from Valley Biolab without extracting any loot.");
+        lines.push(who + " withdrew from " + L.name + " without extracting any loot.");
         Settlement.get().log.push({ day: Clock.day(), text: lines.at(-1) });
       }
       return;
@@ -5626,9 +5892,9 @@ const Expedition = {
     if (lab && x.labV !== LAB.version) { x.pos = null; x.floor = 0; x.labV = LAB.version; }   /* the building changed under an old save */
     Expedition.clearScene(); Expedition.viewing = x; Expedition.homeP = Game.player;
     const A = Game.scenes.expedition = buildExpeditionScene(x);
-    if (lab) Biolab.spawn(A);
+    if (lab) { Biolab.spawn(A); A.wakeT = 0; }
     else {
-      A.gold.visible = !S.looted;
+      A.gold.visible = !S.looted; A.goldLid.rotation.x = S.looted ? -1.9 : 0;
       XW.infected_at.slice(0, S.infected).forEach(([ix, iz]) => { const e = makeInfected(ix * TILE, iz * TILE, "expedition"); e.hx = e.x; e.hz = e.z; Raid.enemies.push(e); });
     }
     const pos = x.pos || {};
@@ -5642,7 +5908,7 @@ const Expedition = {
     setArea("expedition");
     Expedition.banner();
     Expedition.drawSquad(); $("gsquad").hidden = false; await fade(false, 450); Game.busy = false;
-    toast(lab ? "Follow the hallways. Bring your squad back to receiving to extract." : "Tap someone to play as them. The others fight by themselves");
+    toast(lab ? (LAB.descend ? "Down into the dark. Keep everyone standing." : "Follow the hallways. Bring your squad back to receiving to extract.") : "Tap someone to play as them. The others fight by themselves");
   },
   // one of the squad in the scene, at p (tiles)
   member(u, i, p, A) {
@@ -5699,20 +5965,20 @@ const Expedition = {
     const x = Expedition.viewing, L = Expedition.loc(x.loc), lines = [];
     for (const n of Expedition.party) { if (n.down) x.hurt[n.uid] = 3; else if (n.hits >= 3) x.hurt[n.uid] = Math.max(x.hurt[n.uid] || 0, Math.min(2, 1 + Math.floor(n.hits / 4))); x.hp[n.uid] = n.hp; }
     Expedition.record(x);
-    if (!failed && Biolab.active(x)) Biolab.recover(x);
+    const bonus = !failed && Biolab.active(x) ? (Biolab.recover(x), Biolab.reward(x)) : null;
     if (failed) { x.carry = {}; lines.push("Everyone went down at the " + L.name.toLowerCase() + ". They limp home with nothing."); }
     else {
       const recovered = Object.entries(x.carry).map(([id, qty]) => qty + " " + foodName(id, qty));
       lines.push("The party left the " + L.name.toLowerCase() + (recovered.length ? " with " + recovered.join(", ") : "") + ". They're walking home.");
     }
-    Settlement.get().log.push({ day: Clock.day(), text: lines[0] }); Expedition.goHome(x); x.pos = null; Expedition.unwatch(lines);
+    if (bonus) { lines.push(bonus); Settlement.get().log.push({ day: Clock.day(), text: bonus }); } Settlement.get().log.push({ day: Clock.day(), text: lines[0] }); Expedition.goHome(x); x.pos = null; Expedition.unwatch(lines);
   },
   target() { const x = Expedition.viewing, P = Game.player; if (!x || P.down) return null; const S = Expedition.locSt(x.loc);
     if (Biolab.active(x)) return Biolab.target(x);
     if (!S.looted && Math.hypot(P.x - XW.chest[0] * TILE, P.z - XW.chest[1] * TILE) < 1.6 * TILE) return { kind: "loot", label: "TAKE" };
     if (S.looted && Math.hypot(P.x - XW.entry[0] * TILE, P.z - XW.entry[1] * TILE) < 1.2 * TILE) return { kind: "leave", label: "LEAVE" };   // with the gold: go
     return null; },
-  take(n) { const x = Expedition.viewing; Expedition.loot(x, "gold"); Game.scenes.expedition.gold.visible = false;
+  take(n) { const x = Expedition.viewing; Expedition.loot(x, "gold"); Game.scenes.expedition.gold.visible = false; Game.scenes.expedition.goldLid.rotation.x = -1.9;
     FX.spawn(Game.scene, new THREE.Vector3(XW.chest[0] * TILE, .7, XW.chest[1] * TILE), "ember"); toast(Expedition.name(n.uid) + " grabbed " + (x.carry.gold || 0) + " gold! Back to the trail"); Expedition.drawSquad(); },
   act(t) {
     if (t.kind === "lab") { Biolab.act(Expedition.viewing); return; }
@@ -5724,14 +5990,7 @@ const Expedition = {
     node.hidden = !Biolab.active(x);
     if (node.hidden) return;
     const A = Game.scenes.expedition, lab = Biolab.state();
-    const title = "Valley Biolab · Floor " + (A.floor + 1);
-    const guards = Raid.here().filter(e => e.guard).length;
-    let goal = "Search the stores and isolation wing · Climb the stairs north of the hall";
-    if (A.floor === 1) goal = lab.heartDown ? "Armory unlocked · Recover the rifle" : "Tumor heart · " + guards + " guards remaining";
-    if (A.floor === 2) goal = lab.rescued ? "Survivor found · Bring her home" : lab.breached ? (Biolab.beast() ? "Something guards the far office" : "Someone barricaded the far office")
-      : "Search the top floor · Something is behind the flesh ward";
-    if (A.floor < 2 && Biolab.hasLoot(x, "rifle")) goal = "Rifle recovered · Extract through receiving";
-    const label = title + "\n" + goal;
+    const label = Expedition.loc(x.loc).name + " · " + Biolab.name(A.floor) + "\n" + Biolab.goalText(x);
     if (node.textContent !== label) node.textContent = label;
   },
   // ---- the party's own minds
@@ -5758,13 +6017,14 @@ const Expedition = {
         const d = Math.hypot(e.x - n.x, e.z - n.z);
         if (d < fd && PathNav.clear(A, n.x, n.z, e.x, e.z)) { fd = d; foe = e; }
       }
+      if (!foe && lab && (foe = Biolab.shootable(n, 6 * TILE))) fd = Math.hypot(foe.x - n.x, foe.z - n.z) - foe.r;
       let moving = false, running = false;
       const A2 = A;
-      if (foe && n.gun && fd < (n.weapon === "rifle" ? 9 : 6) * TILE) {   // a clear shot: stand and shoot
+      if (foe && n.gun && fd < Gun.profile(n).range * TILE * .95) {   // a clear shot: stand and shoot
         n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1 - Math.exp(-dt * 10)); n.cool -= dt;
         if (fd < 1.4 * TILE) { const sp = PathNav.away(A2, n, foe.x, foe.z, 1.5); if (sp) moving = PathNav.go(A2, n, sp[0], sp[1], 2.6, dt); }   // too close: back off
         animatePlayer(n, dt, moving, false); const r = n.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55);
-        if (n.cool <= 0) { n.cool = (n.weapon === "rifle" ? .72 : 1.4) + Math.random() * .6; Expedition.shoot(n, foe, fd); } continue; }
+        if (n.cool <= 0) { n.cool = ({ rifle: .72, revolver: .6, golden_revolver: .45 }[n.weapon] || 1.4) + Math.random() * .6; Expedition.shoot(n, foe, fd); } continue; }
       if (foe && !n.gun && fd < 2.6 * TILE) { const sp = PathNav.away(A2, n, foe.x, foe.z, 2.5); if (sp) { moving = PathNav.go(A2, n, sp[0], sp[1], 3.6, dt); running = true; } }   // unarmed: get away
       if (!moving && !running) { const [gx, gz] = Expedition.goal(n); moving = PathNav.go(A2, n, gx, gz, 2.8, dt); }
       animatePlayer(n, dt, moving, running);
@@ -5777,14 +6037,16 @@ const Expedition = {
     if ((Expedition.sqT = (Expedition.sqT || 0) + dt) > .3) { Expedition.sqT = 0; Expedition.drawSquad(true); }
   },
   hurtMember(n, dmg) { if (Game.god && n.ctrl) return; n.hp = Math.max(0, n.hp - dmg); n.hits++; if (n.ctrl) Raid.hurtT = .35;
-    if (n.hp <= 0 && !n.down) { n.down = true; if (n.gunModel) n.gunModel.visible = false; toast(Expedition.name(n.uid) + " is down!"); Expedition.drawSquad(); } },
+    if (n.hp <= 0 && !n.down) { n.down = true; if (Biolab.active()) Biolab.state().downs++; if (n.gunModel) n.gunModel.visible = false; toast(Expedition.name(n.uid) + " is down!"); Expedition.drawSquad(); } },
   shoot(n, T, d) {
     const scene = Game.scene, tip = new THREE.Vector3(); n.gunModel.userData.tip.getWorldPosition(tip);
     const flash = new THREE.Mesh(FX.geo, new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true })); flash.position.copy(tip); flash.scale.setScalar(.12); scene.add(flash); setTimeout(() => scene.remove(flash), 70);
     FX.spawn(scene, tip.clone(), "smoke");
     for (let i = 0; i < 4; i++) { const a = Math.atan2(T.x - tip.x, T.z - tip.z) + (Math.random() - .5) * .2, end = new THREE.Vector3(tip.x + Math.sin(a) * (d + .3), .5 + Math.random() * .3, tip.z + Math.cos(a) * (d + .3));
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip.clone(), end]), new THREE.LineBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .9 })); scene.add(line); setTimeout(() => scene.remove(line), 90); }
-    T.hp -= n.weapon === "rifle" ? 44 : d / TILE < 3 ? 55 : 30;
+    const dmg = Gun.profile(n).pellets === 1 ? Gun.profile(n).damage[1][1] : d / TILE < 3 ? 55 : 30;
+    if (T.heart) { Biolab.hitHeart(dmg); return; }
+    T.hp -= dmg;
     T.stagger = INFECTED[T.kind].stagger; FX.spawn(scene, new THREE.Vector3(T.x, .6, T.z), "splat"); if (T.hp <= 0 && !T.dead) { T.dead = .001; T.ring.visible = false; }
   },
   // the squad bar: a portrait per member (health, shotgun), tap to play as them; the gold; home
@@ -5795,7 +6057,7 @@ const Expedition = {
     box.innerHTML = "";
     for (const n of Expedition.party) { const b = el("button", "sqm" + (n.ctrl ? " on" : "") + (n.down ? " down" : "")); b.type = "button"; b.dataset.uid = n.uid; b.title = Expedition.name(n.uid);
       const im = el("img"); im.src = characterPortrait(n.uid); im.alt = ""; const hp = el("span", "sqhp"), f = el("i"); f.style.width = n.hp + "%"; hp.append(f); b.append(im, hp);
-      if (n.gun) b.insertAdjacentHTML("beforeend", '<span class="sqgun">' + (n.weapon === "rifle" ? RIFLE_SVG : SHOTGUN_SVG) + "</span>");
+      if (n.gun) b.insertAdjacentHTML("beforeend", '<span class="sqgun">' + gunSvg(n.weapon) + "</span>");
       b.onclick = () => Expedition.control(n); box.append(b); }
     const gold = el("span", "sqgold" + (S.looted ? " done" : "")), gi = el("img"); gi.src = resThumb("gold"); gi.alt = "Gold"; gold.append(gi); gold.insertAdjacentHTML("beforeend", '<svg class="sqtick" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" fill="#34c759" stroke="#fff"/><path d="M4.5 8l2.4 2.4 4.6-5" stroke="#fff" stroke-width="2" fill="none"/></svg>'); box.append(gold);
     const inf = el("span", "sqinf"); inf.innerHTML = '<svg viewBox="0 0 16 16" width="18" height="18"><circle cx="8" cy="8" r="6.5" fill="#8ad06a" stroke="#2a6a2a"/><circle cx="6" cy="7" r="1.1" fill="#fff"/><circle cx="10" cy="7" r="1.1" fill="#fff"/><path d="M5.5 11h5" stroke="#2a6a2a" stroke-width="1.2"/></svg><b>' + Raid.enemies.filter(e => e.area === "expedition" && !e.dead).length + "</b>"; box.append(inf);
@@ -5807,15 +6069,15 @@ window.Expedition = Expedition;
 // ---- weapon slots: you and every settler have one. Take a weapon out and it goes into storage;
 // put one in from storage. Settlers on an expedition (or you, while leading one) can't swap.
 const Arms = {
-  kinds: ["shotgun", "rifle"],
-  icon(id) { return id === "rifle" ? RIFLE_SVG : SHOTGUN_SVG; },
+  kinds: ["shotgun", "rifle", "revolver", "golden_revolver"],
+  icon(id) { return gunSvg(id); },
   of(uid) { if (Game.state && uid === Game.state.player) { const a = Game.state.armed; return a === undefined ? "shotgun" : a === "none" ? null : a; } return Expedition.weapon(uid); },
   busy(uid) { return uid === Game.state.player ? !!Expedition.viewing : Expedition.away(uid); },
   set(uid, id) {
     if (Arms.busy(uid)) return false; const cur = Arms.of(uid); if (cur === id) return true; if (id && Work.stock(id) < 1) return false;
     if (cur) Work.add(cur, 1); if (id) Work.add(id, -1);
     if (uid === Game.state.player) { Game.state.armed = id || "none"; if (Game.player && Game.where !== "expedition") Gun.reset(); }
-    else { const r = Settlement.find(uid); if (!r) return false; r.gun = id === "shotgun"; r.rifle = id === "rifle"; }
+    else { const r = Settlement.find(uid); if (!r) return false; r.gun = !!id; r.rifle = id === "rifle"; r.arm = id || null; }
     return true; },
 };
 window.Arms = Arms;
@@ -5841,30 +6103,32 @@ function weaponSlot(uid) {
 
 function buildExpeditionScene(x) {
   if (Biolab.active(x)) {
-    const f = Biolab.floor(x), A = Biolab.scenes[f] ??= buildBiolabFloor(x);
+    const f = Biolab.floor(x), A = Biolab.scenes[LAB.id + f] ??= buildBiolabFloor(x);
     A.heartFalls = 0;
-    if (A.heart) A.heart.scale.setScalar(1);
+    if (A.heart) A.heart.scale.setScalar(LAB.heart.scale);
     Biolab.refresh(A, x);
     return A;
   }
   return Expedition.cabinScene ??= buildCabinWoods();
 }
 function buildBiolabFloor(x) {
-  const floor = Biolab.floor(x), plan = LAB.floors[floor], A = makeScene(0xf3e2d0);   /* DORFic: warm white light round glossy orange */
+  const floor = Biolab.floor(x), plan = LAB.floors[floor], cave = LAB.theme === "cave", lab = Biolab.state();
+  const A = makeScene(cave ? 0x1c1014 : 0xf3e2d0);   /* DORFic: warm white light round glossy orange; the cave: dark and red */
   Object.assign(A, { floor, lab: true, where: "expedition", w: LAB.w, d: LAB.d,
-    blocked: new Set(), sealTiles: [], loot: new Map(), spit: [] });
+    blocked: new Set(), sealTiles: [], chests: new Map(), spit: [], coins: [], exits: [], dormant: [] });
   const batches = new Map();
   const instance = (key, x, z, yaw = 0, y = 0) => {
     if (!batches.has(key)) batches.set(key, []);
     batches.get(key).push([x, z, yaw, y]);
   };
-  const cell = (x, z) => plan.cells[z]?.[x] ?? "#", open = (x, z) => cell(x, z) !== "#", H = LAB.floor_h;
-  A.root.add(labFloorPlane(plan.cells));
-  const walls = new LabGeo(), glow = new LabGeo(), runs = new Map();
+  const solid = c => c === "#" || c === "P";
+  const cell = (x, z) => plan.cells[z]?.[x] ?? "#", open = (x, z) => !solid(cell(x, z)), H = LAB.floor_h;
+  A.root.add(labFloorPlane(plan.cells, cave));
+  const walls = new LabGeo(), glow = new LabGeo(), runs = new Map(), skin = cave ? CAVE_SKIN : LAB_SKIN;
   const sides = [[0, -1, 0], [0, 1, Math.PI], [1, 0, -Math.PI / 2], [-1, 0, Math.PI / 2]];
   for (let z = 0; z < LAB.d; z++) for (let x = 0; x < LAB.w; x++) {
     const c = cell(x, z);
-    if (c === "#") { A.blocked.add(x + "," + z); continue; }
+    if (solid(c)) { A.blocked.add(x + "," + z); continue; }
     const h = hashF(x + floor * 53, z);
     if (c === "~") instance("lab_flesh" + Math.floor(h * 3), x + .5, z + .5, Math.floor(h * 4) * Math.PI / 2);
     if (c === "D") A.sealTiles.push([x, z]);
@@ -5875,8 +6139,9 @@ function buildBiolabFloor(x) {
       if (!runs.has(key)) runs.set(key, []);
       runs.get(key).push(dz ? x : z);
       const wx = x + .5 + dx * .5, wz = z + .5 + dz * .5;
-      if (c === "~" && h > .22) instance("lab_wall_clot", wx, wz, yaw);
+      if ((c === "~" || cave) && h > (cave ? .55 : .22)) instance("lab_wall_clot", wx, wz, yaw);
       if (dz > 0 || c === "v" || c === "^") continue;
+      if (cave) { if (h > .9) instance("cave_pod", wx - dx * .25, wz - dz * .25, yaw); continue; }
       if (h > .8 && (dz ? x : z) % 2) instance(c === "~" ? "lab_alarm" : "lab_light", wx, wz, yaw);
       else if (c !== "~" && hashF(x * 7 + floor, z * 5 + dx * 3) < .16) instance("lab_window", wx, wz, yaw);   /* big round light windows */
     }
@@ -5887,7 +6152,7 @@ function buildBiolabFloor(x) {
     for (let i = 0; i < list.length;) {
       let j = i;
       while (j + 1 < list.length && list[j + 1] === list[j] + 1) j++;
-      labWallRun(walls, glow, dz ? "x" : "z", line, list[i], list[j], dz ? -dz : -dx, dz > 0 ? .29 : 1, pit ? -H : 0);
+      labWallRun(walls, glow, dz ? "x" : "z", line, list[i], list[j], dz ? -dz : -dx, dz > 0 ? .29 : 1, pit ? -H : 0, skin);
       i = j + 1;
     }
   }
@@ -5898,16 +6163,16 @@ function buildBiolabFloor(x) {
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) near ||= open(x + dx, z + dz);
     if (!near) continue;
     const low = open(x, z - 1) || open(x - 1, z - 1) || open(x + 1, z - 1);
-    walls.box(x, x + 1, 0, (low ? .29 : 1) * 1.66, z, z + 1, LAB_W, LAB_OR3);
+    walls.box(x, x + 1, 0, (low ? .29 : 1) * 1.66, z, z + 1, skin.top, skin.side);
   }
   A.root.add(walls.mesh("satin"), glow.mesh("glow"));
-  /* the flights: up from this floor, and down into the stairwell from the one above */
+  /* the flights: up out of this floor, and down into the stairwell to the floor below */
   for (const s of LAB.stairs) {
     const at = [(s.x[0] + s.x[1] + 1) / 2, (s.z[0] + s.z[1] + 1) / 2];
-    if (s.from === floor) instance("lab_flight", at[0], at[1], 0);
-    if (s.from === floor - 1) {
-      instance("lab_flight", at[0], at[1], 0, -H);
-      const pit = new THREE.Mesh(new THREE.PlaneGeometry((s.x[1] - s.x[0] + 1) * TILE, (s.z[1] - s.z[0] + 1) * TILE), new THREE.MeshBasicMaterial({ color: 0xe8e2da }));
+    if (s.bottom === floor) instance(cave ? "cave_flight" : "lab_flight", at[0], at[1], 0);
+    if (s.top === floor) {
+      instance(cave ? "cave_flight" : "lab_flight", at[0], at[1], 0, -H);
+      const pit = new THREE.Mesh(new THREE.PlaneGeometry((s.x[1] - s.x[0] + 1) * TILE, (s.z[1] - s.z[0] + 1) * TILE), new THREE.MeshBasicMaterial({ color: cave ? 0x3a2a2c : 0xe8e2da }));
       pit.rotation.x = -Math.PI / 2; pit.position.set(at[0] * TILE, -H * TILE + .01, at[1] * TILE); A.root.add(pit);
     }
   }
@@ -5915,6 +6180,107 @@ function buildBiolabFloor(x) {
     const ew = turns % 2 ? d : w, ed = turns % 2 ? w : d;
     instance(key, x + ew / 2, z + ed / 2, turns * Math.PI / 2);
     for (let i = 0; i < ew; i++) for (let j = 0; j < ed; j++) A.blocked.add((x + i) + "," + (z + j));
+  }
+  const place = (key, [x, z], height = 0) => {
+    const model = meshNode(key, "satin");
+    model.position.set(x * TILE, height * TILE, z * TILE);
+    A.root.add(model);
+    return model;
+  };
+  /* quest items: all in the same chest, the item's icon floating over it until it's taken */
+  for (const loot of LAB.loot) {
+    if (loot.floor !== floor) continue;
+    const root = new THREE.Group(), lid = meshNode("loot_chest_lid", "satin"), hinge = new THREE.Group();
+    root.add(meshNode("loot_chest", "satin"));
+    hinge.position.set(0, .4 * TILE, -.31 * TILE); hinge.add(lid); root.add(hinge);
+    root.position.set(loot.at[0] * TILE, 0, loot.at[1] * TILE);
+    A.root.add(root);
+    const icon = itemSprite(loot.item); icon.position.set(root.position.x, TILE, root.position.z); A.root.add(icon);
+    const tile = [Math.floor(loot.at[0]), Math.floor(loot.at[1])];
+    A.chests.set(loot.item, { root, lid: hinge, icon, loot, tile, open: false, rise: 0 });
+  }
+  const H2 = LAB.heart;
+  if (H2 && floor === H2.floor) {
+    A.heart = place(H2.model, H2.at);
+    A.heart.scale.setScalar(H2.scale);
+    const xs = H2.tiles.map(t => t[0]), r = (Math.max(...xs) - Math.min(...xs) + 1) / 2 * TILE;
+    A.heartT = { heart: true, kind: "heart", x: H2.at[0] * TILE, z: H2.at[1] * TILE, r, hp: lab.heartHp, ring: { visible: false }, dead: lab.heartDown };
+    const c = document.createElement("canvas"); c.width = 256; c.height = 40;
+    A.heartBar = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+    A.heartBar.userData.canvas = c; A.heartBar.scale.set(2.2, .34, 1); A.heartBar.renderOrder = 5;
+    A.heartBar.position.set(A.heartT.x, (H2.model === "cave_heart" ? 4.9 : 2.7) * TILE, A.heartT.z); A.root.add(A.heartBar);
+    if (A.sealTiles.length) A.seal = place("lab_door", Biolab.mid(A.sealTiles));
+  }
+  for (const ex of LAB.exits) {
+    if (ex.floor !== floor) continue;
+    const e = { ...ex };
+    if (ex.needs) { e.node = place("cave_shaft", ex.at);   /* a soft see-through beam of daylight from above */
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(.55 * TILE, .75 * TILE, 3 * TILE, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff6d0, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      beam.position.y = 1.5 * TILE / e.node.scale.y; beam.scale.setScalar(1 / e.node.scale.x); e.node.add(beam); }
+    else {
+      e.node = new THREE.Mesh(new THREE.RingGeometry(.55, .69, 40), new THREE.MeshBasicMaterial({ color: cave ? 0x5ab8ff : 0xff8a2a, transparent: true, opacity: .85, side: THREE.DoubleSide }));
+      e.node.rotation.x = -Math.PI / 2; e.node.position.set(ex.at[0] * TILE, .035, ex.at[1] * TILE); A.root.add(e.node); A.mark = e.node;
+    }
+    A.exits.push(e);
+  }
+  if (!A.mark) { A.mark = new THREE.Object3D(); A.root.add(A.mark); }
+  const sec = LAB.secret;
+  if (sec && floor === sec.floor) {
+    A.breach = place("lab_breach", Biolab.mid(sec.breach));
+    A.barricade = place("lab_barricade", Biolab.mid(sec.barricade));
+    A.barricade.rotation.y = Math.PI / 2;
+    Biolab.addScientist();
+    const n = A.scientist = makeNPC(library()[sec.uid].data, sec.scientist[0] * TILE, sec.scientist[1] * TILE, A.scene);
+    sitPose(n, 1);
+    n.ch.root.position.set(n.x, -n.ch.rig.Hips.userData.restPos.y * HS.character_scale + .1, n.z);
+    n.ch.root.rotation.y = -Math.PI / 2 - .4;   /* huddled in the corner, watching the door */
+    n.ch.setEyes("open");
+  }
+  const PZ = LAB.puzzle;
+  if (PZ && floor === PZ.floor) {
+    A.gate = place("cave_gate", Biolab.mid(PZ.gate));
+    A.nodes = PZ.nodes.map(([nx, nz, col], i) => {
+      const node = place("cave_node" + i, [nx, nz]);
+      A.blocked.add(Math.floor(nx) + "," + Math.floor(nz));
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(.2 * TILE, 18, 12), new THREE.MeshBasicMaterial({ color: col }));
+      orb.position.set(0, 1.18 * TILE, 0); node.add(orb);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireSprite(), color: col, transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending }));
+      halo.scale.setScalar(1.6 * TILE); halo.position.copy(orb.position); node.add(halo);
+      return { node, orb, halo, i, lit: false, pulse: 0 };
+    });
+    const glyph = place("cave_glyph", PZ.glyph);
+    A.blocked.add(Math.floor(PZ.glyph[0]) + "," + Math.floor(PZ.glyph[1]));
+    lab.puzzle.order.forEach((i, k) => {   /* the glyph shows the order: the node colours from left to right */
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(.14 * TILE, 16, 10), new THREE.MeshBasicMaterial({ color: PZ.nodes[i][2] }));
+      orb.position.set((-.7 + k * .7) * TILE, 1.0 * TILE, .24 * TILE); glyph.add(orb);
+    });
+  }
+  const PL = LAB.plasma;
+  if (PL && floor === PL.floor) {
+    for (const [vx, vz] of PL.vents) place("cave_vent", [vx + .5, vz + .5]);
+    A.valves = PL.valves.map(v => {
+      const node = place("cave_valve", v), wheel = meshNode("cave_valve_wheel", "satin");
+      wheel.position.set(0, .86 * TILE, .36 * TILE); node.add(wheel);
+      A.blocked.add(Math.floor(v[0]) + "," + Math.floor(v[1]));
+      return { node, wheel, spin: 0 };
+    });
+    /* how far each cell is from a vent, walking: the flood fills them in that order */
+    A.plasmaDist = new Map(); const todo = PL.vents.map(([vx, vz]) => [vx, vz, 0]);
+    for (const [vx, vz] of PL.vents) A.plasmaDist.set(vx + "," + vz, 0);
+    while (todo.length) {
+      const [cx, cz, d] = todo.shift();
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx, nz = cz + dz, k = nx + "," + nz, c = cell(nx, nz);
+        if (A.plasmaDist.has(k) || solid(c) || c === "v" || c === "^") continue;
+        A.plasmaDist.set(k, d + 1); todo.push([nx, nz, d + 1]);
+      }
+    }
+    A.plasmaCells = [...A.plasmaDist].map(([k, d]) => { const [cx, cz] = k.split(",").map(Number); return { cx, cz, d }; }).sort((a, b) => a.d - b.d);
+    const geo = new THREE.PlaneGeometry(TILE * 1.02, TILE * 1.02); geo.rotateX(-Math.PI / 2);
+    A.plasmaMesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: plasmaTexture(), color: 0xffffff, transparent: true, opacity: .8, depthWrite: false }), A.plasmaCells.length);
+    const m = new THREE.Object3D();
+    A.plasmaCells.forEach(({ cx, cz }, i) => { m.position.set((cx + .5) * TILE, .17 * TILE, (cz + .5) * TILE); m.rotation.y = (cx * 7 + cz * 3) % 4 * Math.PI / 2; m.updateMatrix(); A.plasmaMesh.setMatrixAt(i, m.matrix); });
+    A.plasmaMesh.count = 0; A.plasmaMesh.frustumCulled = false; A.plasmaMesh.renderOrder = 3; A.root.add(A.plasmaMesh);
   }
   for (const [key, transforms] of batches) {
     for (const part of meshGeos(key)) {
@@ -5930,48 +6296,33 @@ function buildBiolabFloor(x) {
       A.root.add(set);
     }
   }
-  const place = (key, [x, z], height = 0) => {
-    const model = meshNode(key, "satin");
-    model.position.set(x * TILE, height * TILE, z * TILE);
-    A.root.add(model);
-    return model;
-  };
-  for (const { item, floor: f, at, mesh } of LAB.loot) {
-    if (f !== floor) continue;
-    if (item === "gold") place("lab_crate", at);
-    if (item === "rifle") place("lab_bench", at);
-    const node = place(mesh, at, item === "gold" ? .51 : item === "rifle" ? .83 : 0);
-    if (item === "rifle") node.rotation.set(0, .24, Math.PI / 2);
-    A.loot.set(item, node);
-    A.blocked.add(Math.floor(at[0]) + "," + Math.floor(at[1]));
-  }
-  const mid = tiles => [tiles.reduce((n, t) => n + t[0], 0) / tiles.length + .5, tiles.reduce((n, t) => n + t[1], 0) / tiles.length + .5];
-  if (floor === 1) {
-    A.seal = place("lab_door", mid(A.sealTiles));
-    A.sealTiles = A.sealTiles.map(([tx, tz]) => [tx, tz]);
-    A.heart = place("lab_heart", LAB.heart);
-  }
-  const sec = LAB.secret;
-  if (floor === sec.floor) {
-    A.breach = place("lab_breach", mid(sec.breach));
-    A.barricade = place("lab_barricade", mid(sec.barricade));
-    A.barricade.rotation.y = Math.PI / 2;
-    Biolab.addScientist();
-    const n = A.scientist = makeNPC(library()[sec.uid].data, sec.scientist[0] * TILE, sec.scientist[1] * TILE, A.scene);
-    sitPose(n, 1);
-    n.ch.root.position.set(n.x, -n.ch.rig.Hips.userData.restPos.y * HS.character_scale + .1, n.z);
-    n.ch.root.rotation.y = -Math.PI / 2 - .4;   /* huddled in the corner, watching the door */
-    n.ch.setEyes("open");
-  }
-  const [ex, ez] = floor ? Biolab.landing(Biolab.flight(floor, false), true) : LAB.entry;
-  const marker = new THREE.Mesh(new THREE.RingGeometry(.55, .69, 40),
-    new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: .85, side: THREE.DoubleSide }));
-  marker.rotation.x = -Math.PI / 2;
-  marker.position.set(ex * TILE, .035, ez * TILE);
-  marker.visible = !floor;   /* only the way out is marked */
-  A.root.add(marker); A.mark = marker;
   Biolab.refresh(A, x);
   return A;
+}
+/* the item a chest holds, as a glossy floating icon */
+const itemSprites = {};
+function itemSprite(id) {
+  const tex = itemSprites[id] ??= (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), t = new THREE.CanvasTexture(c);
+    const grad = g.createRadialGradient(64, 50, 6, 64, 64, 60); grad.addColorStop(0, "#ffffff"); grad.addColorStop(.6, "#aee6fb"); grad.addColorStop(1, "#5ab8ff");
+    g.fillStyle = grad; g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#fff"; g.lineWidth = 5; g.stroke();
+    g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.ellipse(64, 38, 40, 20, 0, 0, Math.PI * 2); g.fill();
+    const im = new Image(); im.onload = () => { g.drawImage(im, 22, 22, 84, 84); t.needsUpdate = true; }; im.src = resThumb(id);
+    return t;
+  })();
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  s.scale.setScalar(.62 * TILE); s.renderOrder = 4;
+  return s;
+}
+let plasmaTex = null;
+function plasmaTexture() {
+  if (plasmaTex) return plasmaTex;
+  const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
+  const grad = g.createRadialGradient(32, 32, 4, 32, 32, 46); grad.addColorStop(0, "#fff6b0"); grad.addColorStop(.45, "#ffb02a"); grad.addColorStop(1, "#ff5a10");
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 9; i++) { g.fillStyle = "rgba(255,250,200,.55)"; g.beginPath(); g.arc(hashF(i, 3) * 64, hashF(i, 7) * 64, 2 + hashF(i, 9) * 4, 0, Math.PI * 2); g.fill(); }
+  return (plasmaTex = new THREE.CanvasTexture(c));
 }
 /* the lab's walls and floor are built here from the grid (not per-tile models), so they run on without seams */
 const LAB_OR = new THREE.Color("#f06a10"), LAB_OR2 = new THREE.Color("#ff8a2a"), LAB_OR3 = new THREE.Color("#c84e08"), LAB_W = new THREE.Color("#f6f4f1"), LAB_GLOW = new THREE.Color("#fff8ec");
@@ -6001,28 +6352,37 @@ class LabGeo {
 }
 /* one wall: [depth from the line into the room (-behind, +in front), height range, colour]. Every layer runs past both
    ends by its own depth, so at an outside corner the two walls wrap round each other and inside corners close up. */
-const LAB_WALL = [[-.08, .08, 0, 1.645, LAB_OR3], [-.068, .092, .2, 1.52, LAB_OR], [-.035, .095, .65, 1.15, LAB_OR2],
-  [-.08, .12, 0, .2, LAB_W], [-.11, .15, 1.5, 1.66, LAB_W]];
-function labWallRun(G, glow, axis, line, a, b, s, k, y0) {
+const LAB_SKIN = { top: LAB_W, side: LAB_OR3, pit: LAB_OR, glow: LAB_GLOW, layers: [[-.08, .08, 0, 1.645, LAB_OR3], [-.068, .092, .2, 1.52, LAB_OR], [-.035, .095, .65, 1.15, LAB_OR2],
+  [-.08, .12, 0, .2, LAB_W], [-.11, .15, 1.5, 1.66, LAB_W]] };
+const CV = h => new THREE.Color(h);
+const CAVE_SKIN = { top: CV("#2a1d20"), side: CV("#3b2c2e"), pit: CV("#4d3a3c"), glow: CV("#ffb24a"), layers: [[-.08, .08, 0, 1.645, CV("#3b2c2e")], [-.07, .11, 0, .55, CV("#4d3a3c")],
+  [-.06, .14, .1, .32, CV("#6c2840")], [-.07, .09, .55, 1.3, CV("#45343a")], [-.08, .12, 1.3, 1.66, CV("#2f2326")]] };
+function labWallRun(G, glow, axis, line, a, b, s, k, y0, skin = LAB_SKIN) {
   const put = (geo, n0, n1, h0, h1, col, end) => {
     const u0 = a - end, u1 = b + 1 + end, p0 = line + s * n0, p1 = line + s * n1, lo = Math.min(p0, p1), hi = Math.max(p0, p1);
     if (axis === "x") geo.box(u0, u1, h0, h1, lo, hi, col); else geo.box(lo, hi, h0, h1, u0, u1, col);
   };
-  if (y0) put(G, -.08, .02, y0, 0, LAB_OR, .08);   /* the stairwell drops below the floor */
-  for (const [n0, n1, h0, h1, col] of LAB_WALL) put(G, n0, n1, h0 * k, h1 * k, col, Math.max(-n0, n1));
-  if (k === 1) put(glow, .14, .17, 1.4825, 1.5175, LAB_GLOW, 0);
+  if (y0) put(G, -.08, .02, y0, 0, skin.pit, .08);   /* the stairwell drops below the floor */
+  for (const [n0, n1, h0, h1, col] of skin.layers) put(G, n0, n1, h0 * k, h1 * k, col, Math.max(-n0, n1));
+  if (k === 1) put(glow, .14, .17, 1.4825, 1.5175, skin.glow, 0);
 }
-/* the floor: poured white resin with faint joints and an orange inlay along the walls, flesh stains, and a hole for the stairwell */
-function labFloorPlane(cells) {
+/* the floor: poured white resin with faint joints and an orange inlay along the walls (or cave rock), flesh stains, a hole for the stairwell */
+function labFloorPlane(cells, cave) {
   const W = cells[0].length, D = cells.length, px = 16, cv = document.createElement("canvas");
   cv.width = W * px; cv.height = D * px;
-  const g = cv.getContext("2d"), at = (x, z) => cells[z]?.[x] ?? "#";
+  const g = cv.getContext("2d"), at = (x, z) => cells[z]?.[x] ?? "#", wall = c => c === "#" || c === "P";
   for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
     const c = at(x, z), h = hashF(x * 3 + 1, z * 7 + 2);
     if (c === "v") continue;
-    g.fillStyle = c === "#" ? "#d9cdc1" : c === "~" ? "#6e2c40" : ["#f4f2ee", "#f0ede8", "#f6f4f0"][Math.floor(h * 3)];
+    if (cave) {
+      g.fillStyle = wall(c) ? "#1e1416" : c === "~" ? "#5e2236" : ["#4e3c3e", "#56423f", "#4a3a3c"][Math.floor(h * 3)];
+      g.fillRect(x * px, z * px, px, px);
+      if (!wall(c)) for (let k = 0; k < 3; k++) { g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(x * px + hashF(x, z * 3 + k) * 12, z * px + hashF(x * 5 + k, z) * 12, 4, 3); }
+      continue;
+    }
+    g.fillStyle = wall(c) ? "#d9cdc1" : c === "~" ? "#6e2c40" : ["#f4f2ee", "#f0ede8", "#f6f4f0"][Math.floor(h * 3)];
     g.fillRect(x * px, z * px, px, px);
-    if (c === "#" || c === "~") continue;
+    if (wall(c) || c === "~") continue;
     g.fillStyle = "#e1dbd3";
     g.fillRect(x * px, z * px, px, 1); g.fillRect(x * px, z * px, 1, px);
     g.fillStyle = "#f6883a";
@@ -6051,8 +6411,10 @@ function buildCabinWoods() {
   // the ruined cabin: walls on the edge tiles, the doorway at x 15-16 on its front
   const [cx, cz] = XW.cabin, cab = meshNode("cabin_ruin", "matte"); cab.position.set(cx * TILE, 0, cz * TILE); A.root.add(cab);
   for (let x = cx; x < cx + 6; x++) for (let z = cz; z < cz + 5; z++) { const edge = x === cx || x === cx + 5 || z === cz || z === cz + 4, door = z === cz + 4 && (x === cx + 2 || x === cx + 3); if (edge && !door) blocked.add(x + "," + z); }
-  const ch = meshNode("chest", "satin"); ch.position.set(XW.chest[0] * TILE, 0, (XW.chest[1] - .45) * TILE); A.root.add(ch);
-  A.gold = meshNode("gold_pile", "satin"); A.gold.position.copy(ch.position); A.root.add(A.gold);
+  /* the gold: in the same quest chest as everywhere else, its icon floating over it until it's taken */
+  const ch = new THREE.Group(), hinge = new THREE.Group(); ch.add(meshNode("loot_chest", "satin")); hinge.position.set(0, .4 * TILE, -.31 * TILE); hinge.add(meshNode("loot_chest_lid", "satin")); ch.add(hinge);
+  ch.position.set(XW.chest[0] * TILE, 0, (XW.chest[1] - .45) * TILE); A.root.add(ch);
+  A.gold = itemSprite("gold"); A.gold.position.set(ch.position.x, TILE, ch.position.z); A.root.add(A.gold); A.goldLid = hinge;
   // the broken fence round the yard: whole, snapped and missing panels; a gap where the trail comes in
   const panel = (x, z, rot) => { const k = hf(x * 3 + rot, z * 5), kind = k < .18 ? null : k < .45 ? "fence_broken0" : k < .65 ? "fence_broken1" : "fence"; if (!kind) return;
     const n = meshNode(kind, "matte"); n.position.set(x * TILE, 0, z * TILE); n.rotation.set(kind === "fence" ? 0 : (hf(x, z) - .5) * .12, rot, (hf(z, x) - .5) * .15); A.root.add(n); return true; };
@@ -6082,6 +6444,7 @@ function buildCabinWoods() {
 // The land is made on the fly: rolling forest from noise, a few mountains from EX.map.peaks, drawn in
 // 256 px tiles for each zoom level and cached, with the next-coarser tile stretched in while a tile is made.
 const NAV_ICON = {
+  cave: '<path d="M-9 7c0-9 4-14 9-14s9 5 9 14z" fill="#7a5a6a" stroke="#3a2030" stroke-width="1"/><path d="M-4.5 7c0-5 2-8 4.5-8s4.5 3 4.5 8z" fill="#2a0a14"/><circle cx="0" cy="3" r="2.2" fill="#ff3a5a"/><path d="M-6-3c1.5 0 2 1 2 2M6-3c-1.5 0-2 1-2 2" stroke="#d04a6a" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
   biolab: '<path d="M-8 7V-3.5a3.5 3.5 0 0 1 3.5-3.5h9A3.5 3.5 0 0 1 8-3.5V7z" fill="#ff8a2a" stroke="#b84a06" stroke-width="1"/><path d="M-8-1.5h16" stroke="#fff" stroke-width="1.6"/><circle cx="-3.4" cy="2.6" r="1.7" fill="none" stroke="#fff" stroke-width="1.1"/><circle cx="0" cy="-.6" r="1.7" fill="none" stroke="#fff" stroke-width="1.1"/><circle cx="3.4" cy="2.6" r="1.7" fill="none" stroke="#fff" stroke-width="1.1"/><circle cx="0" cy="5.4" r="1.4" fill="none" stroke="#fff" stroke-width="1"/>',
   cabin: '<path d="M-6 1l6-5 6 5v6h-12z" fill="#c8945a" stroke="#5a3418" stroke-width="1"/><path d="M-7 1.5l7-6 7 6" fill="none" stroke="#7a2a20" stroke-width="1.6" stroke-linecap="round"/><path d="M-1.5 7v-3.5h3v3.5" fill="#3a2414"/><circle cx="4.5" cy="-4" r="2.6" fill="#8ad06a" stroke="#2a6a2a" stroke-width=".8"/><circle cx="3.6" cy="-4.4" r=".6" fill="#fff"/><circle cx="5.4" cy="-4.4" r=".6" fill="#fff"/>',
   berries: '<circle cx="-2.5" cy="1" r="3" fill="#e0304a"/><circle cx="2.5" cy="1.5" r="3" fill="#c8203a"/><circle cx="0" cy="-2.5" r="3" fill="#f04a64"/><path d="M0 -5l2-3" stroke="#2a8a2a" stroke-width="1.4"/><ellipse cx="3" cy="-7" rx="3" ry="1.5" fill="#4ac04a"/><circle cx="-3.4" cy="0" r=".8" fill="#fff" opacity=".8"/>',
@@ -6094,6 +6457,9 @@ const NAV_ICON = {
   hut: '<path d="M-7 7V0l7-6 7 6v7z" fill="#b8b4ac" stroke="#5a5650" stroke-width="1"/><path d="M-8 .5l8-7 8 7" fill="none" stroke="#c8503a" stroke-width="1.8" stroke-linecap="round"/><path d="M-1.6 7V2.6h3.2V7" fill="#5a3418"/><path d="M-5 3h2M3 3h2M-5 5h2M3 5h2" stroke="#8a867e" stroke-width=".7"/><path d="M-8-2l3-5 2 2.6" fill="#fff" stroke="#c8d8e4" stroke-width=".5"/>',
 };
 const RIFLE_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1 5h4V3h13v1h5v2h-9l-1 4h-3l1-4H8l-2 3H4l1-3H1z" fill="#465c5c" stroke="#fff" stroke-width=".65"/><path d="M10 2.5h5m-5 2h6" stroke="#8cb7b8" stroke-width="1.1"/></svg>';
+const REVOLVER_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M3 3.2h13.5v2.2H11l-.6 1.6H8.6l-1.4 4.4H3.6l1.6-4.6L3 6.4z" fill="#4a5560" stroke="#fff" stroke-width=".6" stroke-linejoin="round"/><rect x="7.6" y="2.4" width="3.8" height="3.6" rx="1.2" fill="#6d7a86" stroke="#fff" stroke-width=".5"/><path d="M4.6 7.2l-1.3 3.8" stroke="#8a5a32" stroke-width="2.2" stroke-linecap="round"/><path d="M9 7.1q.2 1.6 1.6 1.2" stroke="#fff" stroke-width=".55" fill="none"/></svg>';
+const GOLDEN_REVOLVER_SVG = REVOLVER_SVG.replace("#4a5560", "#e6a91c").replace("#6d7a86", "#ffd65a").replace("#8a5a32", "#fff2c0").replace('<svg ', '<svg style="filter:drop-shadow(0 0 2px #ffd65a)" ');
+function gunSvg(id) { return { rifle: RIFLE_SVG, revolver: REVOLVER_SVG, golden_revolver: GOLDEN_REVOLVER_SVG }[id] || SHOTGUN_SVG; }
 const SHOTGUN_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1 4.5h15l1-1h6v2.2h-6.5l-1 1H9.5l-3.5 4H3.2l2.4-4H1z" fill="#3a3e46" stroke="#fff" stroke-width=".6"/><path d="M6 6.7l-2.8 4" stroke="#8a5a32" stroke-width="2.2" stroke-linecap="round"/></svg>';
 let navGlobeN = 0;   /* each icon has its own gradient: one inside a hidden pin wouldn't paint for the others */
 const navGlobe = (icon, size) => { const id = "ngl" + (++navGlobeN); return '<svg viewBox="-12 -12 24 24" width="' + size + '" height="' + size + '"><defs><radialGradient id="' + id + '" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#aee6fb"/><stop offset="1" stop-color="#0288d1"/></radialGradient></defs><circle r="11" fill="url(#' + id + ')"/>' + NAV_ICON[icon] + "</svg>"; };
@@ -6345,7 +6711,7 @@ function drawNavigation(pane) {
   for (const r of people) { const away = Expedition.away(r.uid), hurt = r.injury > 0, row = el("label", "irow nprow" + (away || hurt ? " off" : "")), cb = el("input"); cb.type = "checkbox"; cb.checked = pick2.members.includes(r.uid); cb.disabled = away || hurt;
     cb.onchange = () => { pick2.members = cb.checked ? [...pick2.members, r.uid] : pick2.members.filter(u => u !== r.uid); drawPhone(); };
     const im = el("img"); im.src = characterPortrait(r.uid); im.alt = ""; row.append(cb, im, el("span", "irowname", Expedition.name(r.uid)));
-    const st2 = el("span", "npstate"); if (Expedition.hasGun(r.uid)) st2.innerHTML += Expedition.weapon(r.uid) === "rifle" ? RIFLE_SVG : SHOTGUN_SVG; if (hurt) st2.innerHTML += '<svg viewBox="0 0 16 16" width="18" height="18"><rect x="1" y="1" width="14" height="14" rx="4" fill="#fff" stroke="#e0302a"/><path d="M8 4v8M4 8h8" stroke="#e0302a" stroke-width="2.4"/></svg>';
+    const st2 = el("span", "npstate"); if (Expedition.hasGun(r.uid)) st2.innerHTML += gunSvg(Expedition.weapon(r.uid)); if (hurt) st2.innerHTML += '<svg viewBox="0 0 16 16" width="18" height="18"><rect x="1" y="1" width="14" height="14" rx="4" fill="#fff" stroke="#e0302a"/><path d="M8 4v8M4 8h8" stroke="#e0302a" stroke-width="2.4"/></svg>';
     if (away) st2.innerHTML += '<svg viewBox="0 0 16 16" width="18" height="18"><path d="M2 8h10M8 4l4 4-4 4" stroke="#ff9a1a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'; row.append(st2); g.append(row); }
   box.append(g);
   // food to take: + / - per food; a bar shows how much of the trip there and back it covers
@@ -6517,13 +6883,71 @@ Settlement.listeners.push((ev, uid) => { if (ev !== "join" || typeof Social === 
 const portraitCache = {};
 function characterPortrait(uid) {
   const e = library()[uid]; if (!e) return "";
-  const key = uid + (e.data.modified || 0); if (portraitCache[key]) return portraitCache[key];
+  return portraitOf(uid + (e.data.modified || 0), e.data);
+}
+function portraitOf(key, data) {
+  if (portraitCache[key]) return portraitCache[key]; const e = { data };
   if (!Game.portR) { Game.portR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); Game.portR.setSize(160, 160); }
   const ch = new Character(); ch.apply(validate(e.data)); const sc = new THREE.Scene(); sc.add(ch.root); ch.root.updateMatrixWorld(true);
   const hp = new THREE.Vector3(); ch.rig.Head.getWorldPosition(hp);
   const cam = new THREE.PerspectiveCamera(30, 1, .01, 50); cam.position.set(hp.x + .25, hp.y + .1, hp.z + 5.2); cam.lookAt(hp.x, hp.y - .12, hp.z);
   const dt0 = DAY_TINT.value.clone(); DAY_TINT.value.set(1, 1, 1); Game.portR.render(sc, cam); DAY_TINT.value.copy(dt0); return (portraitCache[key] = Game.portR.domElement.toDataURL());
 }
+
+// ======================================================================
+// VN: everything a character says is shown visual-novel style in the talk box: their portrait, a name
+// pill, the line typed out; tap (or Enter / Space) to finish the line or go on to the next. Choices, when
+// there are any, come up under the last line. Menus (jobs, trading) stay menus.
+//   VN.say(lines, { choices: [{ t, cls, f }], gate, info, onDone })
+//   a line: "text", or { uid | data | who, text | node, unknown }
+// ======================================================================
+const VN_NEXT = '<svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#0288d1" stroke="#fff" stroke-width="1.5"/><path d="M6.5 8.5h9L11 15z" fill="#fff"/><path d="M4 9a8 6 0 0 1 14 0" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-linecap="round"/></svg>';
+const VN_NOFACE = '<svg viewBox="0 0 40 48"><circle cx="20" cy="17" r="9" fill="#0a5a96" opacity=".5"/><path d="M4 48c0-11 7-17 16-17s16 6 16 17z" fill="#0a5a96" opacity=".5"/></svg>';
+const VN = {
+  q: null, i: 0, o: {},
+  on() { const b = $("gtalk"); return !b.hidden && b.classList.contains("vn"); },
+  data(L) { if (L.data) return L.data; const lib = L.uid && library()[L.uid]; if (lib) return lib.data;
+    if (L.uid && typeof VALE !== "undefined" && VALE && L.uid === VALE.uid) return VALE.character; return null; },
+  face(L) { if (L.uid && library()[L.uid]) return characterPortrait(L.uid); const d = VN.data(L); return d ? portraitOf("vn_" + (L.uid || d.uid || d.name), d) : ""; },
+  nameOf(L) { if (L.who) return L.who; const r = L.uid && Settlement.find(L.uid); if (r) return Work.name(r); return VN.data(L)?.name || ""; },
+  say(lines, o = {}) {
+    lines = (Array.isArray(lines) ? lines : [lines]).filter(Boolean).map(l => typeof l === "string" ? { text: l } : l); if (!lines.length) return;
+    const box = $("gtalk"); VN.q = lines; VN.i = 0; VN.o = o; box.hidden = false;
+    if (o.gate) box.dataset.gate = o.gate; else delete box.dataset.gate;
+    box.onclick = e => { if (!e.target.closest("button")) VN.next(); };
+    VN.show();
+  },
+  show() { const last = VN.i === VN.q.length - 1; VN.paint($("gtalk"), VN.q[VN.i], { last, choices: last && VN.o.choices, info: last && VN.o.info }); },
+  // draws one line into a box; the line types itself out, then the choices come up
+  paint(box, L, { last = true, choices = null, info = null, extra = null } = {}) {
+    box.innerHTML = ""; box.classList.add("vn");
+    const port = el("div", "vnport" + (L.unknown ? " unknown" : "")), src = VN.face(L);
+    if (src) { const im = el("img"); im.src = src; im.alt = ""; port.append(im); } else port.innerHTML = VN_NOFACE;
+    const text = el("div", "vntext"); if (L.node) text.append(L.node); else text.textContent = L.text;
+    box.append(port, el("div", "vnname", VN.nameOf(L)), text);
+    if (info) box.append(el("div", "vninfo", info));
+    const nx = el("div", "vnnext"); nx.innerHTML = VN_NEXT; nx.hidden = true; box.append(nx);
+    const row = el("div", "vnchoices"); box.append(row); if (extra) box.append(extra);
+    VN.type(box, text, () => { nx.hidden = !!(last && choices && choices.length) || box.id === "gconvo";
+      if (last && choices) for (const c of choices) row.append(btn(c.cls || "", c.t, c.title || c.t, e => { e.stopPropagation(); c.f(); })); });
+  },
+  type(box, node, done) {
+    clearInterval(box._tm); const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), ts = [];
+    for (let t; (t = w.nextNode());) { ts.push([t, t.nodeValue]); t.nodeValue = ""; }
+    const t0 = performance.now(), total = ts.reduce((n, [, s2]) => n + s2.length, 0);   /* 55 letters a second, however slow the frames */
+    const finish = () => { clearInterval(box._tm); for (const [t, s2] of ts) t.nodeValue = s2; box._typing = null; done && done(); };
+    box._typing = finish;
+    box._tm = setInterval(() => { if (!node.isConnected) { clearInterval(box._tm); box._typing = null; return; }
+      let n = Math.floor((performance.now() - t0) * .055); if (n >= total) { finish(); return; }
+      for (const [t, s2] of ts) { t.nodeValue = s2.slice(0, Math.max(0, n)); n -= s2.length; } }, 30);
+  },
+  next() { const box = $("gtalk"); if (!VN.q) return; if (box._typing) { box._typing(); return; }
+    if (VN.i < VN.q.length - 1) { VN.i++; VN.show(); return; }
+    if (VN.o.choices && VN.o.choices.length) return; VN.close(true); },
+  close(done) { const box = $("gtalk"), f = VN.o && VN.o.onDone; clearInterval(box._tm); box._typing = null; box.hidden = true; box.classList.remove("vn"); box.onclick = null; delete box.dataset.gate; VN.q = null; VN.o = {};
+    if (done && f) f(); },
+};
+window.VN = VN;
 
 // ======================================================================
 // The TouchAble: an early-iPhone style phone (glossy black bezel, chrome
@@ -6654,7 +7078,7 @@ function drawWork(pane) {
 }
 const resThumbCache = {};
 function resThumb(id) {
-  if (id === "shotgun" || id === "rifle") return "data:image/svg+xml," + encodeURIComponent((id === "rifle" ? RIFLE_SVG : SHOTGUN_SVG).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '));
+  if (Arms.kinds.includes(id)) return "data:image/svg+xml," + encodeURIComponent(gunSvg(id).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '));
   if (DATA.item_images[id]) return DATA.item_images[id];   // a real (public-domain) picture, pixelated
   if (resThumbCache[id]) return resThumbCache[id];
   if (!Game.thumbR) { Game.thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); Game.thumbR.setSize(96, 96); }

@@ -2405,6 +2405,257 @@ def lab_beast_leg():
     return M
 
 
+# ---- loot chests: every quest item sits in the same chest (Frutiger Aero: glossy aqua shell, a white
+# highlight band, silver trim). The lid is its own mesh, hinged along the back at the origin, so it opens.
+CH_BLUE, CH_BLUE2, CH_PALE, CH_SILVER = "#0288d1", "#5ab8ff", "#aee6fb", "#e8eef2"
+
+
+def loot_chest():
+    M = Model()
+    rbox(M, (0, 0, .2), (.86, .6, .4), CH_BLUE, b=.09, segs=4)
+    rbox(M, (0, 0, .29), (.88, .62, .1), CH_BLUE2, b=.05, segs=3)
+    rbox(M, (0, 0, .03), (.9, .64, .06), CH_SILVER, b=.03, segs=2)
+    for x in (-.3, .3):
+        rbox(M, (x, 0, .2), (.07, .64, .38), CH_SILVER, b=.03, segs=2)
+    rbox(M, (0, .31, .36), (.16, .04, .14), CH_SILVER, b=.03, segs=3)
+    cyl(M, (0, .33, .34), (0, .345, .34), .035, "#34c759", segs=14)
+    rbox(M, (0, 0, .41), (.8, .54, .02), "#04283a", b=.008)
+    return M
+
+
+def loot_chest_lid():
+    M = Model()
+    # modelled closed with the hinge (back top edge) at the origin
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=1, radius2=1, depth=.88)
+    bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(90), 3, 'Y'))
+    bmesh.ops.scale(bm, vec=Vector((1, .31, .2)), verts=bm.verts)
+    bm.verts.ensure_lookup_table()
+    for v in bm.verts:
+        if v.co.z < 0:
+            v.co.z = 0
+    bevel_edges(bm, .03, 2)
+    bmesh.ops.translate(bm, vec=Vector((0, .3, .02)), verts=bm.verts)
+    M.add_bm(bm, CH_BLUE)
+    rbox(M, (0, .3, .03), (.9, .64, .05), CH_SILVER, b=.02, segs=2)
+    for x in (-.3, .3):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=28, radius1=1, radius2=1, depth=.075)
+        bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(90), 3, 'Y'))
+        bmesh.ops.scale(bm, vec=Vector((1, .325, .215)), verts=bm.verts)
+        bm.verts.ensure_lookup_table()
+        for v in bm.verts:
+            if v.co.z < 0:
+                v.co.z = 0
+        bmesh.ops.translate(bm, vec=Vector((x, .3, .02)), verts=bm.verts)
+        M.add_bm(bm, CH_SILVER)
+    # the glassy highlight across the top half of the lid
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=1, radius2=1, depth=.5)
+    bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(90), 3, 'Y'))
+    bmesh.ops.scale(bm, vec=Vector((1, .2, .12)), verts=bm.verts)
+    bm.verts.ensure_lookup_table()
+    for v in bm.verts:
+        if v.co.z < 0:
+            v.co.z = 0
+    bmesh.ops.translate(bm, vec=Vector((-.12, .24, .1)), verts=bm.verts)
+    M.add_bm(bm, "#dff6ff")
+    return M
+
+
+# ---- Fleshheart Cave: dark rock run through with growth, glowing pustules, a heart full of gold
+ROCK, ROCK2, ROCK3 = "#3b2e30", "#4d3b3c", "#2a2023"
+FLESH = ("#6c2840", "#8d3650", "#a84560", "#c35c72")
+
+
+def flesh_col(k=2.5):
+    return lambda p, _: FLESH[min(3, int(vnoise(p.x * k, p.y * k + p.z) * 4))]
+
+
+def cave_spire():
+    M = Model(subtle=.04)
+    rng = random.Random(3)
+    lathe(M, (0, 0, 0), [(.42, 0), (.38, .2), (.27, .55), (.17, .95), (.08, 1.3), (.0001, 1.45)], ROCK2, segs=12)
+    lathe(M, (.28, .12, 0), [(.2, 0), (.15, .25), (.07, .55), (.0001, .66)], ROCK, segs=10)
+    for i in range(5):
+        a = rng.uniform(0, math.tau)
+        tube(M, [(math.cos(a) * .4, math.sin(a) * .4, .02), (math.cos(a) * .25, math.sin(a) * .25, .5), (math.cos(a) * .12, math.sin(a) * .12, rng.uniform(.8, 1.2))],
+             .045, rng.choice(FLESH), r_end=.015, segs=6)
+    ell(M, (-.15, .2, .45), (.13, .13, .16), "#ffb24a", segs=10, rings=7, glow=True)
+    return M
+
+
+def cave_pod():
+    M = Model()
+    rng = random.Random(5)
+    blobs(M, [('BALL', (0, 0, .1), .38), ('BALL', (.2, .1, .15), .26), ('BALL', (-.15, -.12, .12), .24)], FLESH[1], res=.04, colorfn=flesh_col())
+    for i in range(6):
+        a = rng.uniform(0, math.tau)
+        r = rng.uniform(.12, .3)
+        ell(M, (math.cos(a) * r, math.sin(a) * r, .3 + rng.uniform(0, .15)), (rng.uniform(.08, .14),) * 3, rng.choice(("#ffcf5a", "#ff9a3a", "#ffe08a")), segs=10, rings=7, glow=True)
+    return M
+
+
+def cave_pillar():
+    M = Model(subtle=.04)
+    blobs(M, [('ELLIPSOID', (0, 0, .2), .5, (1, 1, .6)), ('CAPSULE', (0, 0, .9), .32, (1.2, 1, 1)), ('ELLIPSOID', (0, 0, 1.7), .5, (1, 1, .6)),
+              ('BALL', (.2, .1, 1.0), .25), ('BALL', (-.18, -.12, .6), .22)], FLESH[1], res=.05, colorfn=flesh_col(2))
+    for z in (.5, 1.2):
+        ell(M, (.3, -.12, z), (.08, .08, .08), "#ffe36a", segs=8, rings=6, glow=True)
+    return M
+
+
+def cave_heart():
+    M = Model(subtle=.03)
+    rng = random.Random(77)
+    # roots spread across the cavern floor, a huge beating knot on top, gold seams glowing through it
+    for j in range(12):
+        a = j * math.tau / 12 + rng.uniform(-.1, .1)
+        x, y = math.cos(a), math.sin(a)
+        tube(M, [(x * 3.3, y * 3.1, .04), (x * 2.2, y * 2.0, .3), (x * 1.5, y * 1.4, .9), (x * .7, y * .6, 1.9)],
+             .14, rng.choice(FLESH[:3]), r_end=.3, res=3, segs=10)
+    blobs(M, [('ELLIPSOID', (0, 0, 1.9), 1.6, (1.0, .85, 1.15)), ('BALL', (-.7, .2, 2.6), .9), ('BALL', (.75, .1, 2.7), .85),
+              ('BALL', (.1, .7, 1.8), .8), ('BALL', (-.3, -.7, 1.5), .75), ('BALL', (.5, -.6, 1.4), .7)], FLESH[1], res=.07, colorfn=flesh_col(1.6))
+    for i in range(6):
+        a = rng.uniform(0, math.tau)
+        pts = [(math.cos(a) * .9, math.sin(a) * .8, rng.uniform(1.0, 1.4))]
+        for k in range(3):
+            pts.append((pts[-1][0] * 1.08 + rng.uniform(-.2, .2), pts[-1][1] * 1.08 + rng.uniform(-.2, .2), pts[-1][2] + rng.uniform(.35, .55)))
+        tube(M, pts, .06, "#ffd24a", r_end=.02, res=2, segs=6)
+    for x in (-.7, 0, .7):
+        tube(M, [(x * .5, .2, 3.0), (x, .4, 3.6), (x * 1.2, .5, 4.0)], .22, FLESH[3], r_end=.14, segs=10)
+        ell(M, (x * 1.2, .5, 4.05), (.16, .16, .1), "#ffd24a", segs=12, rings=7, glow=True)
+    return M
+
+
+def cave_node(col):
+    M = Model()
+    rng = random.Random(12)
+    tube(M, [(0, 0, 0), (.05, .03, .35), (-.03, 0, .75), (0, 0, 1.0)], .14, FLESH[1], r_end=.07, segs=10)
+    for i in range(4):
+        a = i * math.tau / 4 + .4
+        tube(M, [(math.cos(a) * .45, math.sin(a) * .45, .02), (math.cos(a) * .2, math.sin(a) * .2, .2), (0, 0, .4)], .05, rng.choice(FLESH), r_end=.03, segs=6)
+    ell(M, (0, 0, 1.18), (.26, .26, .26), col, segs=20, rings=14, glow=True)
+    vring(M, (0, 0, 1.18), .3, .03, FLESH[2], n=24, glow=False)
+    return M
+
+
+def cave_glyph():
+    M = Model(subtle=.04)
+    # a slab of rock grown over with flesh, three empty sockets in a row (the game lights them in order)
+    rbox(M, (0, 0, .85), (2.4, .4, 1.7), ROCK2, b=.25, segs=3)
+    blobs(M, [('ELLIPSOID', (-.8, .15, 1.4), .5, (1, .5, 1)), ('ELLIPSOID', (.9, .18, .4), .5, (1, .5, .8))], FLESH[1], res=.05, colorfn=flesh_col())
+    for x in (-.7, 0, .7):
+        vring(M, (x, .22, 1.0), .2, .05, FLESH[3], n=22, glow=False)
+        cyl(M, (x, .18, 1.0), (x, .22, 1.0), .17, ROCK3, segs=20)
+    return M
+
+
+def cave_valve():
+    M = Model()
+    # a pipe the growth has swallowed, rising out of the floor to a big wheel (the wheel is its own mesh)
+    cyl(M, (0, 0, 0), (0, 0, .9), .16, "#6f7780", segs=16)
+    cyl(M, (0, 0, .86), (0, .3, .86), .14, "#6f7780", segs=16)
+    rbox(M, (0, .32, .86), (.3, .06, .3), "#8a939c", b=.05)
+    blobs(M, [('ELLIPSOID', (0, 0, .25), .4, (1, 1, .6)), ('BALL', (.12, .1, .55), .2)], FLESH[1], res=.04, colorfn=flesh_col())
+    for z in (.4, .7):
+        ring(M, (0, 0, z), .17, .02, "#ff7a2a", n=20)
+    return M
+
+
+def cave_valve_wheel():
+    M = Model()
+    # round its own axis (y): spokes and a rim, a red-orange grip
+    vring(M, (0, 0, 0), .32, .035, "#e03a2a", n=28, glow=False)
+    for k in range(4):
+        a = k * math.pi / 4
+        cyl(M, (math.cos(a) * -.32, 0, math.sin(a) * -.32), (math.cos(a) * .32, 0, math.sin(a) * .32), .022, "#c8ccd2", segs=8)
+    cyl(M, (0, -.05, 0), (0, .05, 0), .07, "#c8ccd2", segs=14)
+    return M
+
+
+def cave_vent():
+    M = Model(subtle=.04)
+    # a crater of cooked rock with the plasma boiling up out of it
+    lathe(M, (0, 0, 0), [(.95, 0), (.8, .18), (.55, .32), (.42, .26), (.3, .1), (.0001, .1)], ROCK, segs=24)
+    ell(M, (0, 0, .16), (.4, .4, .1), "#ffcf3a", segs=18, rings=8, glow=True)
+    for a in range(5):
+        r = math.tau * a / 5
+        ell(M, (math.cos(r) * .2, math.sin(r) * .2, .24), (.09, .09, .07), "#fff2a0", segs=8, rings=6, glow=True)
+    return M
+
+
+def cave_gate():
+    M = Model()
+    rng = random.Random(44)
+    # four tiles of sinew strung across the passage, wet and twitching
+    for i in range(14):
+        x0, x1 = rng.uniform(-2, 2), rng.uniform(-2, 2)
+        tube(M, [(x0, 0, rng.uniform(0, .3)), ((x0 + x1) / 2 + rng.uniform(-.3, .3), rng.uniform(-.1, .1), rng.uniform(.6, 1.1)), (x1, 0, rng.uniform(1.4, 1.7))],
+             rng.uniform(.04, .08), rng.choice(FLESH), r_end=.03, res=2, segs=6)
+    for x in (-2, 2):
+        blobs(M, [('CAPSULE', (x, 0, .85), .3, (1, 1, 2.6))], FLESH[0], res=.05, colorfn=flesh_col())
+    for i in range(5):
+        ell(M, (rng.uniform(-1.6, 1.6), 0, rng.uniform(.4, 1.4)), (.12, .1, .12), "#ffe36a", segs=8, rings=6, glow=True)
+    return M
+
+
+def cave_shaft():
+    M = Model(subtle=.04)
+    # the way out from the bottom: a ring of roots round a shaft of daylight, a root rope to climb
+    lathe(M, (0, 0, 0), [(1.1, 0), (1.0, .12), (.8, .16), (.7, .08), (.0001, .06)], ROCK, segs=24)
+    cyl(M, (0, 0, .07), (0, 0, .1), .7, "#fff6d0", segs=24, glow=True)   # the daylight pool; the shaft itself is a soft beam drawn in the game
+    rng = random.Random(9)
+    for k in range(3):
+        x = rng.uniform(-.3, .3)
+        tube(M, [(x, .2, 2.0), (x + .1, .15, 1.4), (x - .1, .2, .7), (x, .2, .05)], .05, "#7a5a32", res=2, segs=7)
+    for j in range(8):
+        a = j * math.tau / 8
+        tube(M, [(math.cos(a) * 1.0, math.sin(a) * 1.0, .1), (math.cos(a) * .85, math.sin(a) * .85, .6), (math.cos(a) * .78, math.sin(a) * .78, 1.4)], .06, rng.choice(FLESH), r_end=.02, segs=6)
+    return M
+
+
+def cave_flight():
+    M = Model(subtle=.05)
+    # the cave's way down: rough rock steps, each a little off true, flesh roots creeping down both sides
+    # (same footprint and climb as the lab flight: 3 wide, 7 long, 1.8 up towards -y)
+    n, H, L = 14, 1.8, 7.0
+    rng = random.Random(21)
+    for i in range(n):
+        y0 = L / 2 - i * L / n
+        z = (i + 1) * H / n
+        rbox(M, (rng.uniform(-.04, .04), y0 - L / n / 2, z / 2), (2.9, L / n + .04, z), rng.choice((ROCK, ROCK2, ROCK3)), b=.05, segs=2, rot=(0, 0, rng.uniform(-1.5, 1.5)))
+    for x in (-1.42, 1.42):
+        pts = [(x, L / 2 - t * L, .2 + t * H + rng.uniform(-.05, .08)) for t in (0, .25, .5, .75, 1.0)]
+        tube(M, pts, .1, rng.choice(FLESH), res=3, segs=8)
+        for k in range(4):
+            t = .1 + k * .25
+            tube(M, [(x, L / 2 - t * L, .15 + t * H), (x * .8, L / 2 - t * L - .2, .1 + t * H + .05)], .05, rng.choice(FLESH), r_end=.015, segs=6)
+    return M
+
+
+def revolver(gold):
+    M = Model()
+    # a six-shooter, barrel down -z (the hand rig's long axis): long barrel, fluted cylinder, curved grip
+    steel, dark, grip = ("#f2c14a", "#c8902a", "#f6efe0") if gold else ("#8a9098", "#4a4f56", "#7a4a24")
+    cyl(M, (0, 0, -.02), (0, 0, -.5), .028, steel, segs=14)
+    rbox(M, (0, .03, -.27), (.03, .02, .44), dark, b=.008)
+    rbox(M, (0, 0, .03), (.06, .13, .22), steel, b=.025, segs=3)
+    cyl(M, (0, 0, -.1), (0, 0, .03), .06, steel, segs=6)
+    for k in range(6):
+        a = k * math.tau / 6
+        cyl(M, (math.cos(a) * .042, math.sin(a) * .042, -.105), (math.cos(a) * .042, math.sin(a) * .042, .035), .013, dark, segs=8)
+    rbox(M, (0, -.03, .2), (.055, .1, .22), grip, b=.03, segs=3, rot=(-28, 0, 0))
+    rbox(M, (0, -.075, .3), (.06, .07, .07), steel, b=.025, segs=2, rot=(-28, 0, 0))
+    tube(M, [(0, -.07, .02), (0, -.11, .06), (0, -.08, .11)], .008, steel, res=2, segs=6)
+    rbox(M, (0, .065, .14), (.018, .04, .05), dark, b=.008, rot=(30, 0, 0))
+    rbox(M, (0, .04, -.49), (.012, .02, .02), dark, b=.004)
+    if gold:
+        for z in (-.2, -.35):
+            ring(M, (0, 0, z), .031, .006, "#fff4c0", n=16)
+    return M
+
+
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "rug": rug,
@@ -2416,8 +2667,13 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "merchant_pickup": merchant_pickup,
          **{"lab_flesh" + str(i): lambda i=i: lab_flesh(i) for i in range(3)},
          "lab_wall": lab_wall, "lab_wall_clot": lab_wall_clot, "lab_console": lab_console,
-         "lab_bench": lab_bench, "lab_tank": lab_tank, "lab_crate": lab_crate, "lab_flight": lab_flight, "lab_chair": lab_chair, "lab_desk": lab_desk, "lab_table": lab_table, "lab_shelf": lab_shelf,
+         "lab_bench": lab_bench, "lab_tank": lab_tank, "lab_crate": lab_crate, "lab_flight": lab_flight, "cave_flight": cave_flight, "lab_chair": lab_chair, "lab_desk": lab_desk, "lab_table": lab_table, "lab_shelf": lab_shelf,
          "lab_barricade": lab_barricade, "lab_breach": lab_breach, "lab_beast": lab_beast, "lab_beast_leg": lab_beast_leg,
+         "loot_chest": loot_chest, "loot_chest_lid": loot_chest_lid,
+         "cave_spire": cave_spire, "cave_pod": cave_pod, "cave_pillar": cave_pillar, "cave_heart": cave_heart, "cave_glyph": cave_glyph,
+         "cave_node0": lambda: cave_node("#5ab8ff"), "cave_node1": lambda: cave_node("#34c759"), "cave_node2": lambda: cave_node("#ffb020"),
+         "cave_valve": cave_valve, "cave_valve_wheel": cave_valve_wheel, "cave_vent": cave_vent, "cave_gate": cave_gate, "cave_shaft": cave_shaft,
+         "revolver": lambda: revolver(False), "revolver_gold": lambda: revolver(True),
          "lab_door": lab_door, "lab_heart": lab_heart, "lab_rifle": lab_rifle,
          "lab_light": lambda: lab_beacon(False), "lab_alarm": lambda: lab_beacon(True), "lab_window": lab_window}
 

@@ -104,6 +104,17 @@ party at the infected cabin, unlocks research, and has a god mode.
   foot. The secret wing (`LAB.secret`): `S` membrane cells, the `beast` enemy (`makeBeast` /
   `crawlBeast`), `B` barricade cells, and the rescued scientist (`Biolab.rescue`, story lines via
   `Biolab.talk`). `Biolab.state()` resets saves made before the layout changed (`LAB.version`).
+- **Dungeons in general:** `Biolab` runs any expedition whose data has `dungeon: true`; `Biolab.active(x)`
+  points the global `LAB` at it (Valley Biolab, Fleshheart Cave, `theme` "dorf" or "cave"). Both are made
+  with `tools/dungeon.py`. Enemies sleep in `A.dormant` and only wake within 15 tiles (at most 44 awake).
+  Optional parts: `puzzle` (nodes in an order open `G` gate cells), `plasma` (flood from vents, BFS
+  distance, valves drain it; `Biolab.slow` is used by movement and `PathNav`), `heart` (a shootable
+  target: `Biolab.shootable` comes after every enemy in `Gun.pickTarget`), `exits` with `needs: "heart"`,
+  and `reward` (unique item if `lab.downs` is 0; `hurtMember` counts downs).
+- **Gun**: `Gun.six()` switches to `Gun.sixgun` for the revolvers (hip holster, spinning draw,
+  cylinder reload, idle `trick` state that reparents the gun to the root for the toss).
+- **VN**: all character speech goes through `VN.say` (drawn into `#gtalk` with class `vn`;
+  `Merchant.talking()` still works through `data-gate`). `drawConvo` uses `VN.paint` in `#gconvo`.
 - **Wild** / **Wildlife**: the outer forest (tree collision grid, border) and the deer and cattle
   herds in meadows; they graze, flee, and give raw meat when butchered.
 
