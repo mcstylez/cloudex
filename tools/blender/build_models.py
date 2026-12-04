@@ -2505,27 +2505,102 @@ def vein_wrap(M, rng, r0, z0, z1, turns, rad, col, cx=0.0, cy=0.0, taper=.6):
     tube(M, pts, rad, col, r_end=rad * .4, res=3, segs=7)
 
 
+def organic_lathe(M, c, prof, col, segs=28, wob=.12, seed=0.0, colorfn=None, bvh=False, glow=False):
+    """A lathe whose rings wobble (value noise round and up), so rock and flesh don't look turned on a lathe.
+    Returns a BVH of the surface when asked (to lay veins along it)."""
+    from mathutils.bvhtree import BVHTree
+    bm = bmesh.new()
+    rings = []
+    for (r, z) in prof:
+        ring_ = []
+        for k in range(segs):
+            a = math.tau * k / segs
+            n = 1 + wob * (vnoise(math.cos(a) * 1.7 + seed, z * 2.6 + math.sin(a) * 1.7) - .5) * 2
+            ring_.append(bm.verts.new((c[0] + math.cos(a) * r * n, c[1] + math.sin(a) * r * n, c[2] + z)))
+        rings.append(ring_)
+    for j in range(len(rings) - 1):
+        for k in range(segs):
+            bm.faces.new((rings[j][k], rings[j][(k + 1) % segs], rings[j + 1][(k + 1) % segs], rings[j + 1][k]))
+    for ring_, top in ((rings[0], False), (rings[-1], True)):
+        if prof[-1 if top else 0][0] > 1e-4:
+            bm.faces.new(ring_ if top else list(reversed(ring_)))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    tree = BVHTree.FromBMesh(bm) if bvh else None
+    M.add_bm(bm, col, glow, colorfn=colorfn)
+    return tree
+
+
+def surface_bvh(elems, res=.05, thresh=.6):
+    """The surface a set of metaballs makes, as a BVH (the geometry itself is added separately with blobs)."""
+    from mathutils.bvhtree import BVHTree
+    mb = bpy.data.metaballs.new("s")
+    mb.resolution = res
+    mb.threshold = thresh
+    for e in elems:
+        el = mb.elements.new()
+        el.type, el.co, el.radius = e[0], e[1], e[2]
+        if len(e) > 3:
+            el.size_x, el.size_y, el.size_z = e[3]
+    ob = bpy.data.objects.new("s", mb)
+    SCENE.collection.objects.link(ob)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    tree = BVHTree.FromBMesh(bm)
+    bm.free()
+    bpy.data.meshes.remove(me)
+    bpy.data.objects.remove(ob, do_unlink=True)
+    bpy.data.metaballs.remove(mb)
+    return tree
+
+
+def on_surface(tree, ctrl, lift, n=16):
+    """A path through control points, resampled and pressed onto a surface (lifted off it a little)."""
+    pts = []
+    for k in range(n):
+        t = k / (n - 1) * (len(ctrl) - 1)
+        i = min(int(t), len(ctrl) - 2)
+        f = t - i
+        p0, p1, p2, p3 = (ctrl[max(i - 1, 0)], ctrl[i], ctrl[i + 1], ctrl[min(i + 2, len(ctrl) - 1)])
+        q = [_cat(p0[d], p1[d], p2[d], p3[d], f) for d in range(3)]
+        loc, nrm, _, _ = tree.find_nearest(Vector(q))
+        if loc is None:
+            continue
+        pts.append(tuple(loc + nrm * lift))
+    return pts
+
+
+def stud(tree, p, r, col, glow=True, sink=.4):
+    """A round growth set into a surface at the point nearest p."""
+    loc, nrm, _, _ = tree.find_nearest(Vector(p))
+    return loc + nrm * r * (1 - sink), r, col, glow
+
+
 def cave_spire():
     M = Model(subtle=.04)
     rng = random.Random(3)
-    # a lumpy stalagmite of banded rock with two smaller ones grown into it, flesh veins climbing it,
-    # glowing amber nodules in the cracks and loose stones round its foot
-    blobs(M, [('ELLIPSOID', (0, 0, .15), .55, (1, .9, .45)), ('ELLIPSOID', (0, 0, .6), .33, (1, 1, 1.9)), ('ELLIPSOID', (.02, .03, 1.05), .2, (1, 1, 1.9)),
-              ('BALL', (0, 0, 1.35), .1), ('ELLIPSOID', (.3, .1, .3), .24, (1, 1, 1.5)), ('ELLIPSOID', (-.22, -.2, .25), .22, (1, 1, 1.1))],
-          ROCK2, res=.035, colorfn=rock_col())
-    lathe(M, (.32, .12, .45), [(.12, 0), (.08, .2), (.03, .4), (.0001, .5)], ROCK, segs=10)
-    lathe(M, (0, 0, 1.35), [(.07, 0), (.04, .12), (.0001, .25)], ROCK2, segs=10)
-    for i in range(3):
-        vein_wrap(M, rng, .34, .02, rng.uniform(.8, 1.15), rng.uniform(.5, .9), .04, rng.choice(FLESH[:3]))
+    # a stalagmite of banded rock built up in drip ledges, a flowstone apron at its foot, two younger ones grown
+    # against it, a still puddle; flesh roots creep up out of the ground and over the apron, amber growths in the cracks
+    organic_lathe(M, (0, 0, 0), [(.85, 0), (.8, .04), (.62, .1), (.5, .16)], ROCK3, segs=30, wob=.2, seed=1, colorfn=rock_col(2))
+    prof = [(.52, .1), (.47, .25), (.5, .32), (.4, .42), (.35, .62), (.38, .7), (.29, .82), (.24, 1.0), (.26, 1.07), (.18, 1.2), (.12, 1.36), (.07, 1.48), (.0001, 1.62)]
+    tree = organic_lathe(M, (0, 0, 0), prof, ROCK2, segs=26, wob=.16, seed=4, colorfn=rock_col(), bvh=True)
+    organic_lathe(M, (.38, .18, .05), [(.2, 0), (.16, .18), (.15, .25), (.1, .42), (.05, .58), (.0001, .7)], ROCK, segs=16, wob=.15, seed=7, colorfn=rock_col())
+    organic_lathe(M, (-.3, -.32, .05), [(.14, 0), (.11, .14), (.06, .3), (.0001, .4)], ROCK, segs=14, wob=.15, seed=9, colorfn=rock_col())
+    organic_lathe(M, (-.62, .38, .005), [(.26, 0), (.25, .012), (.0001, .016)], "#2c3a46", segs=20, wob=.25, seed=3)
     for i in range(4):
         a = rng.uniform(0, math.tau)
-        z = rng.uniform(.25, .9)
-        r = .3 - z * .12
-        ell(M, (math.cos(a) * r, math.sin(a) * r, z), (.07, .07, .09), rng.choice(("#ffb24a", "#ffd36a", "#ff8a2a")), segs=10, rings=7, glow=True)
-    for i in range(7):
+        ctrl = [(math.cos(a) * 1.05, math.sin(a) * 1.05, 0), (math.cos(a) * .7, math.sin(a) * .7, .08), (math.cos(a + .25) * .5, math.sin(a + .25) * .5, .3),
+                (math.cos(a + .5) * .4, math.sin(a + .5) * .4, rng.uniform(.5, .8))]
+        tube(M, on_surface(tree, ctrl, .03, n=12), .045, rng.choice(FLESH[:3]), r_end=.012, res=2, segs=7)
+    for i in range(5):
         a = rng.uniform(0, math.tau)
-        r = rng.uniform(.5, .75)
-        ell(M, (math.cos(a) * r, math.sin(a) * r, .03), (rng.uniform(.05, .1), rng.uniform(.04, .08), .05), rng.choice((ROCK, ROCK2, ROCK3)), segs=7, rings=5)
+        c, r, col, g = stud(tree, (math.cos(a), math.sin(a), rng.uniform(.3, 1.1)), rng.uniform(.04, .07), rng.choice(("#ffb24a", "#ffcf6a")))
+        ell(M, tuple(c), (r, r, r * 1.2), col, segs=10, rings=7, glow=g)
+    for i in range(9):
+        a = rng.uniform(0, math.tau)
+        rr = rng.uniform(.75, 1.05)
+        ell(M, (math.cos(a) * rr, math.sin(a) * rr, .02), (rng.uniform(.05, .1), rng.uniform(.04, .08), .045), rng.choice((ROCK, ROCK2, ROCK3)), segs=7, rings=5)
     return M
 
 
@@ -2550,65 +2625,80 @@ def cave_pod():
 def cave_pillar():
     M = Model(subtle=.04)
     rng = random.Random(8)
-    # rock grown solid with flesh: a ribbed fleshy column on a rock foot, joined to the ceiling, sinew hanging
-    # between the ribs and pustules glowing yellow
-    blobs(M, [('ELLIPSOID', (0, 0, .12), .62, (1, 1, .35))], ROCK2, res=.05, colorfn=rock_col())
-    blobs(M, [('ELLIPSOID', (0, 0, .35), .62, (1, 1, .6)), ('ELLIPSOID', (0, 0, .95), .5, (1.1, 1, 1.9)), ('ELLIPSOID', (0, 0, 1.75), .66, (1, 1, .5)),
-              ('BALL', (.24, .1, 1.05), .32), ('BALL', (-.22, -.12, .65), .3), ('BALL', (-.1, .22, 1.35), .28)], FLESH[1], res=.04, colorfn=veined_flesh(2))
-    for z in (.55, .8, 1.05, 1.3):
-        ring(M, (0, 0, z), .33 + .02 * math.sin(z * 9), .05, FLESH[3], n=24)
-    for i in range(4):
+    # a column where a stalactite met a stalagmite: banded rock, pinched in the middle, ledged with drips. Flesh
+    # has taken one side of it: a lumpy growth with veins spreading out over the rock, glowing pustules, and
+    # strands hanging off it
+    prof = [(.78, 0), (.72, .06), (.58, .14), (.5, .3), (.52, .38), (.42, .55), (.36, .75), (.3, .95), (.29, 1.05), (.33, 1.2), (.4, 1.4), (.38, 1.47), (.48, 1.65), (.62, 1.85), (.75, 2.0)]
+    tree = organic_lathe(M, (0, 0, 0), prof, ROCK2, segs=30, wob=.14, seed=2, colorfn=rock_col(2.4), bvh=True)
+    growth = [('ELLIPSOID', (.3, .05, 1.05), .42, (.8, 1.1, 1.6)), ('BALL', (.32, .22, .7), .3), ('BALL', (.36, -.15, 1.4), .32), ('BALL', (.28, .25, 1.3), .25), ('BALL', (.4, -.05, .55), .26)]
+    blobs(M, growth, FLESH[1], res=.035, colorfn=veined_flesh(2.6))
+    flesh = surface_bvh(growth, res=.05)
+    for i in range(7):
+        a = rng.uniform(-1.2, 1.2)
+        z0 = rng.uniform(.6, 1.45)
+        ctrl = [(.5, math.sin(a) * .2, z0), (math.cos(a + .9) * .5, math.sin(a + .9) * .5, z0 + rng.uniform(-.3, .3)), (math.cos(a + 1.7) * .5, math.sin(a + 1.7) * .5, z0 + rng.uniform(-.5, .5))]
+        tube(M, on_surface(tree, ctrl, .02, n=12), .03, rng.choice(("#4a1426", FLESH[0])), r_end=.008, res=2, segs=6)
+    for i in range(5):
+        c, r, col, g = stud(flesh, (.8, rng.uniform(-.4, .4), rng.uniform(.6, 1.5)), rng.uniform(.06, .09), rng.choice(("#ffe36a", "#ffcf3a")), sink=.5)
+        ell(M, tuple(c), (r, r, r), col, segs=10, rings=7, glow=g)
+    for i in range(3):
+        y = rng.uniform(-.25, .25)
+        z = rng.uniform(1.0, 1.5)
+        tube(M, [(.62, y, z), (.72, y + .03, z - .3), (.7, y, z - .55 - rng.uniform(0, .2))], .018, FLESH[2], r_end=.03, res=2, segs=6)
+    for i in range(8):
         a = rng.uniform(0, math.tau)
-        tube(M, [(math.cos(a) * .38, math.sin(a) * .38, 1.5), (math.cos(a) * .5, math.sin(a) * .5, 1.1), (math.cos(a) * .4, math.sin(a) * .4, .7)], .025, FLESH[0], r_end=.012, res=2, segs=5)
-    for i in range(6):
-        a = rng.uniform(0, math.tau)
-        z = rng.uniform(.45, 1.6)
-        ell(M, (math.cos(a) * .36, math.sin(a) * .36, z), (.07, .07, .07), rng.choice(("#ffe36a", "#ffcf3a")), segs=9, rings=6, glow=True)
+        rr = rng.uniform(.8, 1.05)
+        ell(M, (math.cos(a) * rr, math.sin(a) * rr, .02), (rng.uniform(.05, .1), rng.uniform(.04, .08), .045), rng.choice((ROCK, ROCK2, ROCK3)), segs=7, rings=5)
     return M
 
 
 def cave_heart():
     M = Model(subtle=.03)
     rng = random.Random(77)
-    # the heart of the cave: roots heaving across the floor, a huge knotted organ in chambers, ribs of bone
-    # arching over it, arteries looping out of the top, gold seams and gold pustules glowing through it
-    for j in range(14):
-        a = j * math.tau / 14 + rng.uniform(-.1, .1)
+    # the heart of the cave, grown into the floor: a great knotted heart in chambers (two swollen atria on top of a
+    # ventricle), coronary veins and gold seams running over it, gold pustules set in it, an aorta and a second
+    # trunk arching out of the top, roots heaving out across the floor, and curved spurs of bone rising round it
+    body = [('ELLIPSOID', (0, 0, 1.75), 2.45, (1.0, .85, 1.0)), ('ELLIPSOID', (.15, -.1, .95), 1.6, (1, .9, .8)),
+            ('BALL', (-.75, .25, 2.8), 1.45), ('BALL', (.8, .2, 2.85), 1.4), ('BALL', (.05, .8, 2.0), 1.25), ('BALL', (-.2, -.75, 1.6), 1.2)]
+    blobs(M, body, FLESH[1], res=.055, colorfn=veined_flesh(1.3))
+    tree = surface_bvh(body, res=.08)
+    # the groove between the chambers and the veins branching from it
+    tube(M, on_surface(tree, [(-1.5, -.2, 2.3), (-.4, -.9, 1.9), (.5, -.85, 1.6), (1.4, -.3, 1.4)], .03, n=18), .08, "#4a1426", r_end=.05, res=2, segs=7)
+    for i in range(9):
+        a = i * math.tau / 9 + rng.uniform(-.2, .2)
+        ctrl = [(math.cos(a) * 1.3, math.sin(a) * 1.1, 2.9), (math.cos(a + .2) * 1.6, math.sin(a + .2) * 1.4, 2.0), (math.cos(a + .35) * 1.5, math.sin(a + .35) * 1.3, 1.1), (math.cos(a + .4) * 1.1, math.sin(a + .4) * 1.0, .4)]
+        tube(M, on_surface(tree, ctrl, .05, n=16), .065 if i % 3 else .09, "#5a1030" if i % 2 else "#4a1426", r_end=.02, res=2, segs=7)
+    for i in range(6):
+        a = rng.uniform(0, math.tau)
+        ctrl = [(math.cos(a) * 1.4, math.sin(a) * 1.2, rng.uniform(1.0, 1.4)), (math.cos(a + .3) * 1.6, math.sin(a + .3) * 1.4, 1.9), (math.cos(a + .1) * 1.5, math.sin(a + .1) * 1.3, 2.6)]
+        tube(M, on_surface(tree, ctrl, .04, n=14), .05, "#ffd24a", r_end=.015, res=2, segs=6)
+    for i in range(12):
+        a = rng.uniform(0, math.tau)
+        c, r, col, g = stud(tree, (math.cos(a) * 3, math.sin(a) * 3, rng.uniform(.9, 3.0)), rng.uniform(.1, .17), rng.choice(("#ffd24a", "#ffe58a")), sink=.45)
+        ell(M, tuple(c), (r, r, r), col, segs=12, rings=8, glow=g)
+    # the great vessels: an arch to one side, a trunk to the other, and three stubs open at the top
+    tube(M, [(.2, .1, 3.2), (.4, .2, 3.9), (1.0, .15, 4.3), (1.6, 0, 4.0), (1.9, -.1, 3.3)], .3, FLESH[3], r_end=.24, res=4, segs=12)
+    tube(M, [(-.3, -.1, 3.1), (-.5, -.2, 3.8), (-1.1, -.3, 4.0), (-1.5, -.2, 3.6)], .24, FLESH[2], r_end=.2, res=4, segs=12)
+    for (x, y, z, dx) in ((.55, .2, 4.1, .15), (.95, .15, 4.3, .05), (1.35, .05, 4.2, -.05)):
+        tube(M, [(x, y, z), (x + dx, y, z + .35), (x + dx * 1.5, y, z + .55)], .09, FLESH[3], r_end=.08, res=2, segs=9)
+        ring(M, (x + dx * 1.5, y, z + .56), .08, .025, "#4a1426", n=14)
+    for (x, y, z) in ((1.9, -.1, 3.3), (-1.5, -.2, 3.6)):
+        ell(M, (x, y, z - .05), (.22, .22, .16), "#ffd24a", segs=12, rings=7, glow=True)
+    # roots: out of the base and down into the floor
+    for j in range(12):
+        a = j * math.tau / 12 + rng.uniform(-.12, .12)
         x, y = math.cos(a), math.sin(a)
-        mid = rng.uniform(-.25, .25)
-        tube(M, [(x * 3.5, y * 3.3, .04), (x * 2.6 + mid, y * 2.4 - mid, .2), (x * 1.8, y * 1.6, .7), (x * .9, y * .8, 1.6)],
-             .16, rng.choice(FLESH[:3]), r_end=.32, res=3, segs=10)
-        if j % 2:
-            tube(M, [(x * 3.5, y * 3.3, .04), (x * 3.9 + y * .4, y * 3.7 - x * .4, .03), (x * 4.2, y * 4.0, .02)], .07, FLESH[0], r_end=.02, res=2, segs=6)
-    blobs(M, [('ELLIPSOID', (0, 0, 1.9), 2.1, (1.0, .85, 1.1)), ('BALL', (-.8, .2, 2.7), 1.2), ('BALL', (.85, .1, 2.8), 1.15),
-              ('BALL', (.1, .8, 1.8), 1.1), ('BALL', (-.4, -.75, 1.5), 1.0), ('BALL', (.6, -.65, 1.4), .95), ('BALL', (0, -.2, 3.3), .85)],
-          FLESH[1], res=.06, colorfn=veined_flesh(1.5))
-    # the chambers' seams: deep grooves picked out in dark red
-    for a in (.3, 2.2, 4.1):
-        pts = [(math.cos(a + t * .5) * (1.25 - .15 * abs(t)), math.sin(a + t * .5) * (1.1 - .15 * abs(t)), 1.9 + t * .9) for t in (-1, -.5, 0, .5, 1)]
-        tube(M, pts, .07, "#4a1426", r_end=.04, res=3, segs=7)
-    # ribs of bone curving up over it
-    for k in range(5):
-        a = math.pi * (.15 + k * .17)
-        for side in (1, -1):
-            x0, y0 = math.cos(a) * 2.3 * side, math.sin(a) * 2.0
-            tube(M, [(x0, y0, .05), (x0 * .95, y0 * .95, 1.4), (x0 * .6, y0 * .6, 2.9), (x0 * .2, y0 * .2, 3.5)], .09, "#efe0c8", r_end=.05, res=3, segs=8)
-    # gold seams through the flesh, and gold pustules
-    for i in range(8):
-        a = rng.uniform(0, math.tau)
-        pts = [(math.cos(a) * .95, math.sin(a) * .85, rng.uniform(1.0, 1.4))]
-        for k in range(3):
-            pts.append((pts[-1][0] * 1.06 + rng.uniform(-.2, .2), pts[-1][1] * 1.06 + rng.uniform(-.2, .2), pts[-1][2] + rng.uniform(.35, .55)))
-        tube(M, pts, .065, "#ffd24a", r_end=.02, res=2, segs=6)
-    for i in range(10):
-        a = rng.uniform(0, math.tau)
-        z = rng.uniform(1.2, 3.0)
-        r = 1.35 - abs(z - 2.0) * .35
-        ell(M, (math.cos(a) * r, math.sin(a) * r * .9, z), (.14, .14, .14), rng.choice(("#ffd24a", "#ffe58a")), segs=12, rings=8, glow=True)
-    # arteries looping out of the top
-    for x in (-.8, 0, .8):
-        tube(M, [(x * .5, .1, 3.0), (x, .4, 3.7), (x * 1.3, .2, 4.2), (x * 1.6, -.2, 4.0)], .24, FLESH[3], r_end=.16, segs=10)
-        ell(M, (x * 1.6, -.2, 4.0), (.18, .18, .12), "#ffd24a", segs=12, rings=7, glow=True)
+        far = rng.uniform(3.0, 3.8)
+        tube(M, [(x * 1.0, y * .9, 1.0), (x * 1.8, y * 1.6, .55), (x * 2.6, y * 2.4, .15), (x * far, y * far, -.05)], .2, rng.choice(FLESH[:3]), r_end=.04, res=3, segs=10)
+        if j % 2 == 0:
+            b = a + rng.choice((-.35, .35))
+            tube(M, [(x * 2.5, y * 2.3, .15), (math.cos(b) * 3.2, math.sin(b) * 3.0, .06), (math.cos(b) * 3.9, math.sin(b) * 3.7, -.02)], .07, FLESH[0], r_end=.015, res=2, segs=7)
+    # spurs of bone: thick at the floor, curling in over the heart
+    for k in range(6):
+        a = k * math.tau / 6 + .3
+        x, y = math.cos(a), math.sin(a)
+        tube(M, [(x * 2.5, y * 2.3, -.05), (x * 2.55, y * 2.35, 1.0), (x * 2.2, y * 2.0, 2.1), (x * 1.6, y * 1.45, 2.8)], .17, "#e9dcc2", r_end=.03, res=4, segs=10)
+        ring(M, (x * 2.52, y * 2.32, .3), .2, .05, FLESH[1], n=18)
     return M
 
 
@@ -2655,24 +2745,40 @@ def cave_glyph():
 def cave_valve():
     M = Model()
     rng = random.Random(14)
-    # an old steel pipe the growth has swallowed: flanged joints and bolts, rust streaks, a gauge, and the
-    # wheel's housing (the wheel is its own mesh)
-    rust = lambda c, n: "#8a4a2a" if vnoise(c.x * 14, c.z * 6) > .7 else "#6f7780" if vnoise(c.y * 8, c.z * 9) > .35 else "#5a6168"
-    cyl(M, (0, 0, 0), (0, 0, .9), .16, "#6f7780", segs=18)
-    cyl(M, (0, 0, .86), (0, .3, .86), .14, "#6f7780", segs=18)
-    for (a, b) in (((0, 0, .38), (0, 0, .44)), ((0, 0, .78), (0, 0, .84)), ((0, .12, .86), (0, .18, .86))):
-        cyl(M, a, b, .21, "#8a939c", segs=20)
-    for z in (.41, .81):
-        for k in range(6):
-            q = k * math.tau / 6
-            cyl(M, (math.cos(q) * .19, math.sin(q) * .19, z - .04), (math.cos(q) * .19, math.sin(q) * .19, z + .04), .018, "#c8ccd2", segs=6)
-    rbox(M, (0, .32, .86), (.32, .07, .32), "#8a939c", b=.05, colorfn=rust)
-    cyl(M, (.2, .0, .62), (.3, .0, .62), .02, "#8a939c", segs=8)
-    cyl(M, (.3, -.02, .62), (.3, .03, .62), .07, "#f4f4f4", segs=18)
-    ring(M, (.3, .0, .62), .07, .012, "#c8ccd2", n=18)
-    blobs(M, [('ELLIPSOID', (0, 0, .2), .45, (1, 1, .55)), ('BALL', (.12, .1, .55), .2), ('BALL', (-.1, -.08, .7), .14)], FLESH[1], res=.035, colorfn=veined_flesh())
-    for z in (.28, .6):
-        ring(M, (0, 0, z), .175, .02, "#ff7a2a", n=20)
+    # an old steam valve the cave has swallowed: a riser pipe out of a cracked concrete plinth, flanged and bolted,
+    # a pressure gauge, a hazard band, the valve body on top with its stem and gland reaching out to the wheel
+    # (the wheel is its own mesh at y .36, z .86); flesh has climbed the plinth and veins wind up the pipe
+    rust = lambda c, n: "#8a4a2a" if vnoise(c.x * 16 + c.z * 3, c.z * 7) > .74 else "#7c858e" if vnoise(c.y * 8, c.z * 9) > .4 else "#646c74"
+    concrete = mottle(("#6a6660", "#7a766e", "#86827a", "#5a5650"), 6)
+    rbox(M, (0, 0, .09), (.62, .62, .18), "#7a766e", b=.05, segs=2, cuts=3, colorfn=concrete)
+    cyl(M, (0, 0, .16), (0, 0, .7), .13, "#7c858e", segs=22)
+    for z in (.2, .5):
+        cyl(M, (0, 0, z - .03), (0, 0, z + .03), .19, "#8f98a1", segs=24)
+        for k in range(8):
+            q = k * math.tau / 8
+            cyl(M, (math.cos(q) * .165, math.sin(q) * .165, z - .045), (math.cos(q) * .165, math.sin(q) * .165, z + .045), .016, "#cfd4da", segs=6)
+    for z in (.33, .38):
+        cyl(M, (0, 0, z - .022), (0, 0, z + .022), .136, "#ff9a1a" if z < .35 else "#1a1a1a", segs=22)
+    ell(M, (0, 0, .82), (.2, .2, .17), "#7c858e", segs=22, rings=12)
+    rbox(M, (0, 0, .82), (.42, .1, .12), "#7c858e", b=.04, segs=2, colorfn=rust)
+    cyl(M, (0, .05, .86), (0, .2, .86), .1, "#8f98a1", segs=20)
+    cyl(M, (0, .2, .86), (0, .27, .86), .075, "#cfd4da", segs=6)
+    cyl(M, (0, .27, .86), (0, .37, .86), .025, "#cfd4da", segs=10)
+    for k in range(6):
+        q = k * math.tau / 6
+        cyl(M, (math.cos(q) * .085, .2, .86 + math.sin(q) * .085), (math.cos(q) * .085, .23, .86 + math.sin(q) * .085), .014, "#cfd4da", segs=6)
+    cyl(M, (.13, 0, .58), (.22, 0, .58), .022, "#8f98a1", segs=8)
+    cyl(M, (.22, -.03, .58), (.22, .04, .58), .085, "#2a2e34", segs=22)
+    cyl(M, (.22, .04, .58), (.22, .047, .58), .07, "#f6f6f2", segs=22)
+    rbox(M, (.235, .05, .6), (.04, .004, .008), "#e03a2a", b=.002, rot=(0, -40, 0))
+    growth = [('ELLIPSOID', (.12, -.08, .2), .26, (1.2, 1, .55)), ('BALL', (-.18, .12, .2), .17), ('BALL', (.2, -.18, .27), .14)]
+    blobs(M, growth, FLESH[1], res=.03, colorfn=veined_flesh(3))
+    for i in range(3):
+        a0 = rng.uniform(0, math.tau)
+        pts = [(math.cos(a0 + t * 2.2) * .145, math.sin(a0 + t * 2.2) * .145, .25 + t * .42) for t in [k / 8 for k in range(9)]]
+        tube(M, pts, .02, rng.choice(("#4a1426", FLESH[0])), r_end=.006, res=2, segs=6)
+    for i in range(3):
+        ell(M, (rng.uniform(-.25, .25), rng.uniform(-.25, .25), .32), (.045, .045, .045), "#ffcf3a", segs=9, rings=6, glow=True)
     return M
 
 
@@ -2694,45 +2800,69 @@ def cave_valve_wheel():
 def cave_vent():
     M = Model(subtle=.04)
     rng = random.Random(16)
-    # a crater of cooked rock, cracked with glowing fissures running out from it, plasma boiling in the pit
-    lathe(M, (0, 0, 0), [(1.05, 0), (.92, .12), (.7, .3), (.52, .36), (.42, .26), (.3, .1), (.0001, .1)], ROCK3, segs=28)
-    for i in range(9):
-        a = rng.uniform(0, math.tau)
-        ell(M, (math.cos(a) * .62, math.sin(a) * .62, .28), (.14, .11, .1), rng.choice((ROCK, ROCK2)), segs=8, rings=5)
-    for i in range(7):
-        a = i * math.tau / 7 + rng.uniform(-.2, .2)
-        pts = [(math.cos(a) * .55, math.sin(a) * .55, .32)]
+    # a crater of scorched rock round a pool of boiling plasma, the rim cracked and glowing from inside
+    # (the bubbles, embers and steam are particles in the game)
+    organic_lathe(M, (0, 0, 0), [(1.15, 0), (1.05, .06), (.88, .2), (.72, .34), (.58, .38), (.5, .3), (.44, .16), (.0001, .12)], ROCK3, segs=32, wob=.2, seed=5, colorfn=rock_col(3))
+    organic_lathe(M, (0, 0, 0), [(.47, .14), (.3, .155), (.0001, .16)], "#ffb02a", segs=28, wob=.05, seed=2, glow=True)
+    organic_lathe(M, (0, 0, 0), [(.3, .162), (.0001, .17)], "#fff0a0", segs=24, wob=.12, seed=8, glow=True)
+    for i in range(8):
+        a = i * math.tau / 8 + rng.uniform(-.2, .2)
+        pts = [(math.cos(a) * .56, math.sin(a) * .56, .37)]
         for k in range(3):
-            b = a + rng.uniform(-.35, .35)
-            r = .75 + k * .25
-            pts.append((math.cos(b) * r, math.sin(b) * r, max(.02, .25 - k * .1)))
-        tube(M, pts, .03, "#ff9a2a", r_end=.01, res=2, segs=5)
-    ell(M, (0, 0, .16), (.42, .42, .1), "#ffcf3a", segs=20, rings=9, glow=True)
-    for a in range(7):
-        r = math.tau * a / 7
-        k = .1 + .12 * (a % 3)
-        ell(M, (math.cos(r) * k * 1.6, math.sin(r) * k * 1.6, .24), (.07 + .03 * (a % 2),) * 2 + (.06,), "#fff2a0", segs=9, rings=6, glow=True)
+            b = a + rng.uniform(-.3, .3)
+            r = .72 + k * .2
+            pts.append((math.cos(b) * r, math.sin(b) * r, max(.03, .33 - k * .12)))
+        tube(M, pts, .022, "#ff8a1a", r_end=.006, res=2, segs=5)
+    for i in range(10):
+        a = rng.uniform(0, math.tau)
+        rr = rng.uniform(.62, .95)
+        ell(M, (math.cos(a) * rr, math.sin(a) * rr, .3 - (rr - .6) * .5), (rng.uniform(.07, .13), rng.uniform(.06, .1), .06), rng.choice((ROCK, ROCK2, ROCK3)), segs=8, rings=5)
     return M
 
 
 def cave_gate():
     M = Model()
     rng = random.Random(44)
-    # four tiles of sinew strung across the passage from two swollen posts: a web of strands, thin membranes
-    # stretched between them, and glowing pustules
-    for x in (-2, 2):
-        blobs(M, [('ELLIPSOID', (x, 0, .85), .44, (1, 1, 2.3)), ('BALL', (x, 0, .1), .45), ('BALL', (x * .97, .05, 1.75), .3)], FLESH[0], res=.045, colorfn=veined_flesh())
-    for i in range(22):
-        x0, x1 = rng.uniform(-2, 2), rng.uniform(-2, 2)
-        z0, z1 = rng.uniform(0, .5), rng.uniform(1.2, 1.75)
-        tube(M, [(x0, 0, z0), ((x0 + x1) / 2 + rng.uniform(-.3, .3), rng.uniform(-.1, .1), (z0 + z1) / 2 + rng.uniform(-.2, .2)), (x1, 0, z1)],
-             rng.uniform(.03, .07), rng.choice(FLESH), r_end=.025, res=2, segs=6)
+    # a sinew gate strung across the passage (4 tiles wide): two swollen posts ringed with folds, a veined membrane
+    # stretched taut between them and bulging, and sinew cords laced across it in a net, knotted where they cross
+    for x in (-1.95, 1.95):
+        organic_lathe(M, (x, 0, 0), [(.42, 0), (.4, .1), (.33, .3), (.36, .5), (.28, .75), (.32, .95), (.26, 1.2), (.3, 1.42), (.24, 1.62), (.14, 1.8), (.0001, 1.88)],
+                      FLESH[0], segs=26, wob=.12, seed=x, colorfn=flesh_col(1.4))
+        for z in (.42, .88, 1.36):
+            ring(M, (x, 0, z), .31, .045, FLESH[3], n=22)
+        for i in range(3):
+            a = rng.uniform(0, math.tau)
+            ell(M, (x + math.cos(a) * .3, math.sin(a) * .3, rng.uniform(.3, 1.5)), (.07, .07, .07), "#ffe36a", segs=9, rings=6, glow=True)
+    def membrane(u, v):
+        x = -1.75 + 3.5 * u
+        z = .05 + 1.62 * v
+        bulge = math.sin(math.pi * u) * math.sin(math.pi * v)
+        return (x, .16 * bulge + .015 * math.sin(u * 23 + v * 7), z)
+    sheet(M, membrane, 64, 30, FLESH[2], colorfn=veined_flesh(1.6))
+    surf = lambda x, z: membrane((x + 1.75) / 3.5, (z - .05) / 1.62)
+    # sinew cords laced across it in a diamond net, sitting on the bulge
+    for slope in (.62, -.62):
+        for o in range(-5, 6):
+            run = []
+            for j in range(41):
+                x = -1.75 + 3.5 * j / 40
+                z = .86 + slope * x + o * .32
+                if .08 < z < 1.64:
+                    run.append(x)
+            if len(run) < 4:
+                continue
+            pts = [surf(x, .86 + slope * x + o * .32) for x in run[::3] + ([run[-1]] if (len(run) - 1) % 3 else [])]
+            pts = [(px, py + .035, pz) for px, py, pz in pts]
+            tube(M, pts, .03, rng.choice((FLESH[0], "#4a1426", FLESH[0])), res=2, segs=6)
+    # knots where cords cross, and a few glowing pustules in the membrane
+    for i in range(14):
+        u, v = rng.uniform(.12, .88), rng.uniform(.12, .88)
+        px, py, pz = membrane(u, v)
+        ell(M, (px, py + .04, pz), (.05, .04, .05), FLESH[3], segs=9, rings=6)
     for i in range(6):
-        x = rng.uniform(-1.6, 1.6)
-        z = rng.uniform(.25, 1.25)
-        blobs(M, [('ELLIPSOID', (x, 0, z), .42, (1.1, .28, .8))], FLESH[3], res=.035, colorfn=veined_flesh(4))
-    for i in range(7):
-        ell(M, (rng.uniform(-1.7, 1.7), 0, rng.uniform(.3, 1.5)), (.11, .1, .11), "#ffe36a", segs=9, rings=6, glow=True)
+        u, v = rng.uniform(.15, .85), rng.uniform(.15, .85)
+        px, py, pz = membrane(u, v)
+        ell(M, (px, py + .03, pz), (.06, .04, .06), "#ffe36a", segs=9, rings=6, glow=True)
     return M
 
 

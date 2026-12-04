@@ -5781,8 +5781,9 @@ const Biolab = {
       n.halo.material.opacity = n.lit ? .75 : .25 + Math.abs(n.pulse) * .5;
     }
     for (const v of A.valves || []) {
-      if (v.spin > 0) { v.spin = Math.max(0, v.spin - dt); v.wheel.rotation.y += dt * 9 * v.spin; }
+      if (v.spin > 0) { v.spin = Math.max(0, v.spin - dt); v.wheel.rotation.z += dt * 9 * v.spin; }   /* round its own axle */
     }
+    for (const f of A.ventFx || []) f.update(dt, Biolab.state().plasma?.drained);
     if (LAB.plasma && A.floor === LAB.plasma.floor) Biolab.plasma(A, dt);
     if (A.scientist?.ch.root.visible) {
       const n = A.scientist, r = n.ch.rig, R = k => r[k].userData.rest, shiver = Math.sin(Game.t * 23) * .02;
@@ -6208,8 +6209,8 @@ function buildBiolabFloor(x) {
     if (!batches.has(key)) batches.set(key, []);
     batches.get(key).push([x, z, yaw, y]);
   };
-  const solid = c => c === "#" || c === "P";
-  const cell = (x, z) => plan.cells[z]?.[x] ?? "#", open = (x, z) => !solid(cell(x, z)), H = LAB.floor_h;
+  const solid = c => c === "#" || c === "P";   /* can't walk there (a plasma vent is open floor with a crater on it, not a wall) */
+  const cell = (x, z) => plan.cells[z]?.[x] ?? "#", open = (x, z) => cell(x, z) !== "#", H = LAB.floor_h;
   A.root.add(labFloorPlane(plan.cells, cave));
   const walls = new LabGeo(), glow = new LabGeo(), runs = new Map(), skin = cave ? CAVE_SKIN : LAB_SKIN;
   const sides = [[0, -1, 0], [0, 1, Math.PI], [1, 0, -Math.PI / 2], [-1, 0, Math.PI / 2]];
@@ -6344,7 +6345,7 @@ function buildBiolabFloor(x) {
   }
   const PL = LAB.plasma;
   if (PL && floor === PL.floor) {
-    for (const [vx, vz] of PL.vents) place("cave_vent", [vx + .5, vz + .5]);
+    A.ventFx = PL.vents.map(([vx, vz]) => { place("cave_vent", [vx + .5, vz + .5]); return ventParticles(A, (vx + .5) * TILE, (vz + .5) * TILE); });
     A.valves = PL.valves.map(v => {
       const node = place("cave_valve", v), wheel = meshNode("cave_valve_wheel", "satin");
       wheel.position.set(0, .86 * TILE, .36 * TILE); node.add(wheel);
@@ -6431,6 +6432,41 @@ function itemSprite(id) {
   return s;
 }
 let plasmaTex = null;
+/* the vent boils: bubbles swell on the pool and pop, embers spit up and drift, steam rolls off the top
+   (sprites from a small pool, additive so they glow; quieter once the plasma has drained) */
+function ventParticles(A, x, z) {
+  const tex = ventParticles.tex ??= ["bubble", "ember", "steam"].reduce((o, k) => {
+    const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+    if (k === "bubble") { gr.addColorStop(0, "rgba(255,250,200,.15)"); gr.addColorStop(.72, "rgba(255,214,90,.55)"); gr.addColorStop(.86, "rgba(255,255,230,1)"); gr.addColorStop(1, "rgba(255,200,80,0)"); }
+    else if (k === "ember") { gr.addColorStop(0, "rgba(255,255,220,1)"); gr.addColorStop(.3, "rgba(255,170,50,.9)"); gr.addColorStop(1, "rgba(255,90,20,0)"); }
+    else { gr.addColorStop(0, "rgba(255,240,220,.55)"); gr.addColorStop(.5, "rgba(255,220,190,.22)"); gr.addColorStop(1, "rgba(255,220,190,0)"); }
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    if (k === "bubble") { g.fillStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.ellipse(24, 22, 7, 4, -.6, 0, Math.PI * 2); g.fill(); }
+    o[k] = new THREE.CanvasTexture(c); return o; }, {});
+  const parts = [];
+  for (let i = 0; i < 30; i++) {
+    const kind = i < 10 ? "bubble" : i < 22 ? "ember" : "steam";
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex[kind], transparent: true, depthWrite: false, blending: kind === "steam" ? THREE.NormalBlending : THREE.AdditiveBlending }));
+    sp.visible = false; A.root.add(sp); parts.push({ sp, kind, t: 0, life: 0, vx: 0, vy: 0, vz: 0, s: 0 });
+  }
+  const spawn = q => { const a = Math.random() * Math.PI * 2, r = Math.random() * .38 * TILE;
+    q.x = x + Math.cos(a) * r; q.z = z + Math.sin(a) * r; q.t = 0;
+    if (q.kind === "bubble") { q.y = .2 * TILE; q.life = .5 + Math.random() * .7; q.vx = q.vz = 0; q.vy = .05; q.s = (.07 + Math.random() * .12) * TILE; }
+    else if (q.kind === "ember") { q.y = .22 * TILE; q.life = .9 + Math.random() * 1.2; q.vx = (Math.random() - .5) * .5; q.vz = (Math.random() - .5) * .5; q.vy = 1 + Math.random() * 1.6; q.s = (.03 + Math.random() * .04) * TILE; }
+    else { q.y = .3 * TILE; q.life = 2 + Math.random() * 1.5; q.vx = (Math.random() - .5) * .15; q.vz = (Math.random() - .5) * .15; q.vy = .45 + Math.random() * .3; q.s = (.35 + Math.random() * .3) * TILE; }
+    q.sp.visible = true; };
+  parts.forEach(q => { spawn(q); q.t = Math.random() * q.life; });
+  return { parts, update(dt, quiet) {
+    for (const q of parts) {
+      q.t += dt;
+      if (q.t >= q.life) { if (quiet && Math.random() < .85) { q.sp.visible = false; q.t = q.life - .05 - Math.random() * .2; continue; } spawn(q); }
+      const u = q.t / q.life;
+      if (q.kind === "bubble") { q.sp.scale.setScalar(q.s * (.3 + u * .9) * (u > .9 ? 1.4 : 1)); q.sp.material.opacity = u > .9 ? (1 - u) * 10 : 1; }
+      else if (q.kind === "ember") { q.vy -= dt * .9; q.sp.scale.setScalar(q.s * (1 - u * .6)); q.sp.material.opacity = 1 - u * u; }
+      else { q.sp.scale.setScalar(q.s * (1 + u * 1.6)); q.sp.material.opacity = Math.sin(u * Math.PI) * .6; }
+      q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.sp.position.set(q.x, q.y, q.z);
+    } } };
+}
 function plasmaTexture() {
   if (plasmaTex) return plasmaTex;
   const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
