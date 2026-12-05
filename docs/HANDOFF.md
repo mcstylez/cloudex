@@ -131,6 +131,16 @@ party at the infected cabin, unlocks research, and has a god mode.
 - **Molotov** (`CB.molotov.fire`): `Gun.lob` animates the throw; `Gun.fire` and `Expedition.shoot` call `Fire.lob`.
   `Fire` handles the flying bottle, then the patch (radius, seconds, dps), then the burning (`e.burn`, a flame sprite
   per enemy, kills credited to defenders through `e.burnBy`). Fire only updates in the scene being shown.
+- **Town ground** (`Town.floor`): no single big picture. Roads, pavements and building floors are one quad a cell,
+  and each different look (lane markings, kerb sides, plank offset, blood) is drawn once into a small atlas and
+  shared. It's drawn with `texturedMat`, so `DAY_TINT` lights it. Grass, dirt, fences and barricades sit on the
+  settlement's grass plane. `A.tint` lists the unlit materials (fences, wire, the highway strip, signs) that
+  `Town.update` darkens with `DAY_TINT`.
+- **Chasing** (`Raid.wild`): an infected that sees you, hears you (within 3.5 tiles) or is shot stays alert for 10
+  to 12 seconds, so it keeps chasing round corners. In a dungeon every chaser (except a leashed guard) moves with
+  `Biolab.rush` on the shared flow map, not its own A* path. Targets: the nearest squad member, weighted toward
+  the one you're playing. Followers: `Biolab.goal` fans the squad out wide to both sides while `Biolab.fighting()`,
+  and shooters drift to their place in the spread and step away from anyone right next to them.
 - **Model loot:** a loot entry with `model` (and `size`) has no chest: the model itself stands there and shrinks
   away when taken (`c.gone`), and its tiles unblock. `model: "statue"` is `makeStatue()`: the plinth plus a
   `Character` (`JESUS`) scaled up, arms open, with a halo. Take-home pieces are `HS.objects` with
