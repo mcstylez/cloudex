@@ -3075,6 +3075,7 @@ const Clock = {
     if (s.phase === 0) { Merchant.ensure(s); s.day++; Wildlife.spawn(); const lines = [...nightLines]; Food.morning(lines); Merchant.newDay(lines); for (const l of lines) Settlement.get().log.push({ day: s.day, text: l }); out = { day: s.day, lines, title: "Morning of day " + s.day }; }
     if (nightLines.length && s.phase !== 0) { if (out) out.lines.push(...nightLines); else out = { day: s.day, lines: nightLines, title: Clock.label() }; }
     { const xl = []; Expedition.advance(xl); if (xl.length) { if (out) out.lines.push(...xl); else out = { day: s.day, lines: xl, title: Clock.label() }; } }   // parties on the road
+    if (s.phase === 0) for (const r of Work.settlers()) Hunt.start(r);
     for (const C of Social.convos.slice()) Social.finish(C);
     for (const st of Work.st().sites) { const P = Work.P(st); if (P.skips && !st.done && ++st.progress >= P.skips) { st.done = true; const t = st.name + " is ready.";
       Settlement.get().log.push({ day: s.day, text: t }); if (out) out.lines.push(t); else out = { day: s.day, lines: [t], title: Clock.label() }; } }
@@ -3353,6 +3354,75 @@ function showReport(rep) {
 // each settler's settlement record (r.job, r.bill, r.tree).
 // ======================================================================
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const Hunt = {
+  out(r) { return r?.hunt?.phase === "leaving" || r?.hunt?.phase === "away"; },
+  traveling(r) { return Hunt.out(r) || r?.hunt?.phase === "returning"; },
+  start(r) {
+    if (Clock.phaseId() !== "morning" || r.job !== "hunt" || r.uid === Game.state.player ||
+        r.injury > 0 || Expedition.away(r.uid) || r.hunt?.day === Clock.day() || Hunt.traveling(r)) return;
+    r.hunt = { day: Clock.day(), phase: "leaving" };
+  },
+  meat(r, base) {
+    const H = WK.hunting;
+    return clamp(base + H.combat * Work.stat(r.uid, "combat") + H.drive * Work.stat(r.uid, "drive"), 1, H.max_meat);
+  },
+  finish(r, lines) {
+    const n = Game.npcs.find(npc => npc.uid === r.uid);
+    r.hunt.phase = r.hunt.phase === "away" || n?.z < .55 * TILE ? "returning" : "done";
+    r.where = "outside";
+    r.activity = "Back from hunting";
+    if (r.injury > 0) { lines.push(Work.name(r) + " came back from the hunt injured and empty-handed."); return; }
+    const meat = Hunt.meat(r, rnd(...WK.hunting.base));
+    Work.add("raw_meat", meat);
+    lines.push(Work.name(r) + " returned from hunting with " + meat + " raw meat.");
+  },
+  status(r) {
+    if (r.hunt?.phase === "leaving") return { place: "On the way to the gate", act: "Leaving to hunt" };
+    if (r.hunt?.phase === "away") return { place: "Out in the forest", act: "Hunting" };
+    if (r.hunt?.phase === "returning") return { place: "At the gate", act: "Returning from the hunt" };
+    if (r.job === "hunt" && !r.injury && !Expedition.away(r.uid)) {
+      return { place: "Out in the settlement", act: r.hunt?.day === Clock.day() ? "Back from hunting" : "Waiting for morning to hunt" };
+    }
+    return null;
+  },
+  drive(r, n, dt) {
+    n.gateHunt = false;
+    if (!Hunt.traveling(r)) return false;
+    if (n.convo) Social.finish(n.convo);
+    Props.show(n, null);
+    const phase = r.hunt.phase, gateX = (GATE.x + 1.5) * TILE, inside = .85 * TILE, outside = -1.35 * TILE;
+    n.work = null;
+    if (phase === "away") {
+      n.ch.root.visible = false;
+      n.target = null;
+      return true;
+    }
+    const returning = phase === "returning";
+    if (n.huntPhase !== phase) {
+      n.huntPhase = phase;
+      n.huntCrossing = false;
+      n.path = null;
+      if (returning) { n.x = gateX; n.z = outside; n.dir = 0; }
+    }
+    const dest = returning ? inside : outside;
+    if (Math.hypot(n.x - gateX, n.z - dest) < .12) {
+      r.hunt.phase = returning ? "done" : "away";
+      n.ch.root.visible = returning;
+      n.target = null;
+      if (returning) Hunt.start(r);
+      return true;
+    }
+    if (!returning && !n.huntCrossing && Math.hypot(n.x - gateX, n.z - inside) > .2) {
+      animateNPC(n, dt, PathNav.go(outNav(), n, gateX, inside, 2.3, dt));
+    } else {
+      n.huntCrossing = true;
+      n.gateHunt = true;
+      n.target = { x: gateX, z: dest };
+      animateNPC(n, dt, Gate.open && npcWalk(n, dt, 2.3, true));
+    }
+    return true;
+  },
+};
 const Work = {
   ensure(s) {
     if (!s.work) { s.work = { felled: [], sites: [], made: 0 };
@@ -3371,7 +3441,7 @@ const Work = {
   name(r) { return (library()[r.uid] || { data: {} }).data.name || "Someone"; },
   job(id) { return WK.jobs.find(j => j.id === id) || WK.jobs[0]; },
   jobName(r) { if (!r) return ""; const j = Work.job(r.job || "none"); return j.name + (r.job === "cook" ? " (" + WK.bills[r.bill || "meat"].name.toLowerCase() + ")" : ""); },
-  assign(uid, job) { const r = Settlement.find(uid); if (!r) return; r.job = job; r.tree = null; if (job === "cook" && !r.bill) r.bill = "meat"; },
+  assign(uid, job) { const r = Settlement.find(uid); if (!r) return; r.job = job; r.tree = null; if (job === "cook" && !r.bill) r.bill = "meat"; if (job === "hunt") Hunt.start(r); },
   stock(id) { return Game.state.storage.settlement[id] || 0; },
   add(id, n) { const st = Game.state.storage.settlement; st[id] = (st[id] || 0) + n; if (st[id] <= 0) delete st[id]; },
   // ---- places
@@ -3443,7 +3513,7 @@ const Work = {
   },
   // ---- the day's results (sleeping through midday into the night)
   endOfDay() {
-    const W = Work.st(), sv = Work.settlers(), lines = [], day = Clock.day(), nm = Work.name, list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+    const W = Work.st(), settlers = Work.settlers(), sv = settlers.filter(r => !Hunt.out(r)), lines = [], day = Clock.day(), nm = Work.name, list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
     const felled = new Set(W.felled);
     for (const r of sv.filter(q => q.job === "lumber" && !(q.injury > 0))) {
       if ((r.felledToday || []).length) { const k = r.felledToday.length, sum = r.felledToday.reduce((a2, b2) => a2 + b2, 0); lines.push(nm(r) + (k > 1 ? " felled " + k + " trees" : " felled a tree") + ": +" + sum + " timber."); r.felledToday = []; continue; }
@@ -3493,6 +3563,7 @@ const Work = {
       if (!Research.tables().length) lines.push(who + " studied at home, but research needs a " + Research.place() + ".");
       else if (!Research.st().current) lines.push(who + " had no research project. Pick one in the FingerRaised app.");
       else { const pts = Math.round(rs.reduce((a2, q) => a2 + Work.mult(q) * Work.luck(q), 0) * 100) / 100, n = Research.node(Research.st().current); lines.push(who + " researched " + n.name.toLowerCase() + ": -" + pts + " RP, " + Math.max(0, Math.round((n.cost - (Research.st().pts[n.id] || 0) - pts) * 100) / 100) + " left."); Research.add(pts, lines); } }
+    for (const r of settlers) if (Hunt.out(r)) Hunt.finish(r, lines);
     Social.endOfDay(lines); Health.heal(lines);
     if (!lines.length) return null;
     const S = Settlement.get(); for (const l of lines) S.log.push({ day, text: l });
@@ -3545,6 +3616,7 @@ const Work = {
   // drives one settler NPC; returns true when their job handled them this frame
   drive(n, dt) {
     const r = Settlement.find(n.uid); n.ch.root.visible = true; if (!r) return false;
+    if (Hunt.drive(r, n, dt)) return true;
     if (!Social.awake(r)) { if (n.convo) Social.finish(n.convo); n.ch.root.visible = false; n.work = null; n.target = null; Props.show(n, null); if (n.bubble) n.bubble.visible = false; const h = r.home || "cabin";
       r.activity = h === "none" ? "Asleep under the stars" : r.bed ? "Asleep in bed" : "Asleep on the floor (no free bed)"; r.where = h === "cabin" ? "inside" : "home"; return true; }
     if ((r.injury || 0) > 0) {   // injured: on a cot in the hospital tent, or resting at home out of sight
@@ -3820,7 +3892,7 @@ const Social = {
     const fx = { delta: 0, romance: [] }, A = Settlement.find(a);
     // a back-and-forth: [["a", line], ["b", line], ...]; "a" is whoever starts this topic
     const exch = (who, list, mood, sub) => { for (const [sp, txt] of list) { const w = sp === "a" ? who : 1 - who; say(w, sub ? txt.replace("{j}", sub.j).replace("{f}", sub.f) : txt); L[L.length - 1].mood = mood || "talk"; } };
-    const JOBV = { lumber: "chopping", farm: "farming", build: "building", research: "studying", cook: "cooking" };
+    const JOBV = { lumber: "chopping", farm: "farming", hunt: "hunting", build: "building", research: "studying", cook: "cooking" };
     const topic = (who) => {
       const s = who ? b : a, l = who ? a : b, sr = Settlement.find(s), att = Social.attracted(s, l) && Social.attracted(l, s);
       // romance first, deeper the further along they are
@@ -3896,7 +3968,10 @@ const Social = {
     n.bubble.material.map = bubbleTex(mood); n.bubble.visible = true; const hp = new THREE.Vector3(); n.ch.rig.Head.getWorldPosition(hp); n.bubble.position.set(hp.x, hp.y + .55, hp.z);
   },
   update(dt) {
-    const out = Game.npcs.filter(n => n.uid && !n.walkIn && n.ch.root.visible && Settlement.find(n.uid) && Social.awake(Settlement.find(n.uid)));
+    const out = Game.npcs.filter(n => {
+      const r = n.uid && Settlement.find(n.uid);
+      return r && !Hunt.traveling(r) && !n.walkIn && n.ch.root.visible && Social.awake(r);
+    });
     for (const n of out) {
       if (n.convo) continue; if (n.talkT == null) n.talkT = rnd(4, SOC.talk_every[1]);
       if ((n.talkT -= dt) > 0) continue; n.talkT = rnd(SOC.talk_every[0], SOC.talk_every[1]);
@@ -3908,23 +3983,23 @@ const Social = {
       Social.start(n, m);
     }
     // the heart over settlers who want you to pass on a message
-    for (const n of Game.npcs) { const r = n.uid && Settlement.find(n.uid), hungry = r && r.want && !r.ask && n.ch.root.visible && !n.convo;   // a bubble with the food they'd like
+    for (const n of Game.npcs) { const r = n.uid && Settlement.find(n.uid), hungry = r && !Hunt.traveling(r) && r.want && !r.ask && n.ch.root.visible && !n.convo;   // a bubble with the food they'd like
       if (hungry && !n.food) { n.food = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false })); n.food.scale.setScalar(.34); n.food.renderOrder = 5; Game.scenes.outside.scene.add(n.food); }
       if (n.food) { n.food.visible = !!hungry; if (hungry) { n.food.material.map = Food.tex(r.want.food); const hp = new THREE.Vector3(); n.ch.rig.Head.getWorldPosition(hp); n.food.position.set(hp.x, hp.y + .55 + Math.sin(Game.t * 3) * .05, hp.z); } } }
-    for (const n of Game.npcs) { const r = n.uid && Settlement.find(n.uid), want = r && r.ask && n.ch.root.visible && !n.convo;
+    for (const n of Game.npcs) { const r = n.uid && Settlement.find(n.uid), want = r && !Hunt.traveling(r) && r.ask && n.ch.root.visible && !n.convo;
       if (want && !n.heart) { n.heart = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTex("ask"), transparent: true, depthTest: false })); n.heart.scale.setScalar(.34); n.heart.renderOrder = 5; Game.scenes.outside.scene.add(n.heart); }
       if (n.heart) { n.heart.visible = !!want; if (want) { const hp = new THREE.Vector3(); n.ch.rig.Head.getWorldPosition(hp); n.heart.position.set(hp.x, hp.y + .55 + Math.sin(Game.t * 3) * .05, hp.z); } } }
     // HUD: LISTEN near a conversation, TALK near someone with a request or a message waiting for them
     const P = Game.player, free = Game.where === "outside" && !Game.busy && !Game.build.on && !Game.sit && $("phone").hidden && $("gtalk").hidden;
     const near = free && Social.convos.find(C => C.i >= 0 && Math.hypot(P.x - C.x, P.z - C.z) < 2.6 * TILE);
     $("gListen").hidden = !near || Social.listening === near; Social.nearConvo = near;
-    const tn = free && Game.npcs.find(n => n.uid && n.ch.root.visible && !n.convo && Math.hypot(P.x - n.x, P.z - n.z) < 1.5 * TILE && (Settlement.find(n.uid).ask || Settlement.find(n.uid).want || Social.messageFor(n.uid)));
+    const tn = free && Game.npcs.find(n => n.uid && !Hunt.traveling(Settlement.find(n.uid)) && n.ch.root.visible && !n.convo && Math.hypot(P.x - n.x, P.z - n.z) < 1.5 * TILE && (Settlement.find(n.uid).ask || Settlement.find(n.uid).want || Social.messageFor(n.uid)));
     $("gTalkBtn").hidden = !tn || !$("gconvo").hidden; Social.talkTo = tn;
     if (Social.listening && Social.listening.i >= 0 && Math.hypot(P.x - Social.listening.x, P.z - Social.listening.z) > 5 * TILE) { $("gconvo").hidden = true; Social.listening = null; }
   },
   messageFor(uid) { const me = Settlement.find(Game.state.player); return me && me.missions.active.find(m => m.kind === "love" && m.to === uid); },
   // each new part of the day: crushes may ask you to pass on a message
-  newPhase() { for (const r of Work.settlers()) { if (r.ask || !Social.awake(r)) continue; const c = Social.crush(r.uid); if (!c || Social.isPartner(r.uid, c) || Social.messageFor(c)) continue; if (Math.random() < SOC.ask_chance) r.ask = { to: c, msg: pick(SL.message), line: pick(SL.ask) }; } },
+  newPhase() { for (const r of Work.settlers()) { if (r.ask || Hunt.traveling(r) || !Social.awake(r)) continue; const c = Social.crush(r.uid); if (!c || Social.isPartner(r.uid, c) || Social.messageFor(c)) continue; if (Math.random() < SOC.ask_chance) r.ask = { to: c, msg: pick(SL.message), line: pick(SL.ask) }; } },
   // end of each day: housemates bond; some crushes leave a note on their own
   endOfDay(lines) {
     const sv = Work.settlers();
@@ -3972,6 +4047,7 @@ const JOB_SVG = {
   none: '<circle cx="12" cy="12" r="7" fill="none" stroke="#7a8a9a" stroke-width="2"/><path d="M8 16L16 8" stroke="#7a8a9a" stroke-width="2"/>',
   lumber: '<path d="M6 21L16.5 7.5" stroke="#7a4a1c" stroke-width="2.6" stroke-linecap="round"/><path d="M13.2 4.2c2.6-1.8 6.2-1.2 7.6 1.4l-3.4 4.2c-1.2-1.6-3-2.4-4.8-2.2z" fill="#e8eef2" stroke="#4a5a6a" stroke-width="1.2"/>',
   farm: '<path d="M12 21v-9" stroke="#2a8a2a" stroke-width="2.2" stroke-linecap="round"/><path d="M12 13c-5 0-7-3-7-6 4 0 7 2 7 6zM12 11c0-4 3-7 7-7 0 4-3 7-7 7z" fill="#5ad05a" stroke="#2a8a2a" stroke-width="1.1"/><path d="M5 21h14" stroke="#8a5a32" stroke-width="2.4" stroke-linecap="round"/>',
+  hunt: '<path d="M11 19c-3-1-5-4-4-8 2-2 8-2 10 0 1 4-1 7-4 8z" fill="#d49e66" stroke="#725337" stroke-width="1.3"/><path d="M8 11C4 9 3 6 4 3m3 6C8 6 7 4 6 3m10 8c4-2 5-5 4-8m-3 6c-1-3 0-5 1-6" fill="none" stroke="#725337" stroke-width="1.4" stroke-linecap="round"/><circle cx="10" cy="13" r=".8" fill="#4b3526"/><circle cx="14" cy="13" r=".8" fill="#4b3526"/><ellipse cx="12" cy="18" rx="1.7" ry="1.2" fill="#4b3526"/>',
   build: '<path d="M13.5 3.5h3l4 4-2.2 2.2-2.4-2.4-1.3 1.3 1.6 1.6-9.5 9.5a1.6 1.6 0 0 1-2.3-2.3l9.5-9.5-1.6-1.6z" fill="#e8eef2" stroke="#4a5a6a" stroke-width="1.2" stroke-linejoin="round"/>',
   research: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1z" fill="#fffbe8" stroke="#6a2a8a" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 6v13" stroke="#6a2a8a" stroke-width="1.2"/>',
   mine: '<path d="M4 9c4-5 12-5 16 0" fill="none" stroke="#6a7078" stroke-width="2.6" stroke-linecap="round"/><path d="M12 6l-4 15" stroke="#8a5a30" stroke-width="2.4" stroke-linecap="round"/>',
@@ -3980,7 +4056,7 @@ const JOB_SVG = {
 };
 function worldTap(e) {
   if (Game.busy || Merchant.talking() || !$("phone").hidden || !$("gmenu").hidden || !$("greport").hidden || Mini.cur) return;
-  const r = $("gameView").getBoundingClientRect(), list = Game.where === "expedition" ? Expedition.up() : Game.where === "outside" ? Game.npcs.filter(n => n.uid && n.ch.root.visible && !n.convo) : [];
+  const r = $("gameView").getBoundingClientRect(), list = Game.where === "expedition" ? Expedition.up() : Game.where === "outside" ? Game.npcs.filter(n => n.uid && n.ch.root.visible && !n.convo && !Hunt.traveling(Settlement.find(n.uid))) : [];
   let best = null, bd = 1e9; const v = new THREE.Vector3();
   for (const n of list) { for (const k of ["Chest", "Head"]) { n.ch.rig[k].getWorldPosition(v); v.project(Game.camera); if (v.z > 1) continue;
     const d = Math.hypot((v.x + 1) / 2 * r.width + r.left - e.clientX, (1 - v.y) / 2 * r.height + r.top - e.clientY); if (d < bd) { bd = d; best = n; } } }
@@ -4008,7 +4084,8 @@ function openNpcMenu(n) {
   const jobs = el("div", "njobs");
   for (const j of WK.jobs) { const locked = j.research && !Research.has(j.research), b = el("button", "njob" + ((r.job || "none") === j.id ? " on" : "") + (locked ? " locked" : "")); b.type = "button"; b.title = j.name + (locked ? " (needs research)" : ""); b.setAttribute("aria-label", j.name);
     b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26">' + (JOB_SVG[j.id] || JOB_SVG.none) + "</svg>"; b.append(el("span", null, j.name));
-    b.onclick = () => { if (locked) { toast("Needs research: " + Research.node(j.research).name); return; } Work.assign(r.uid, j.id); Work.refreshWorld(); toast(Work.name(r) + ": " + j.name); for (const x of jobs.children) x.classList.toggle("on", x === b); n.hold = Game.t + 4; };
+    b.onclick = () => { if (locked) { toast("Needs research: " + Research.node(j.research).name); return; } Work.assign(r.uid, j.id); Work.refreshWorld(); toast(Work.name(r) + ": " + j.name); for (const x of jobs.children) x.classList.toggle("on", x === b); n.hold = Game.t + 4;
+      if (Hunt.out(r)) { box.hidden = true; n.hold = 0; } };
     jobs.append(b); }
   box.append(jobs);
 }
@@ -4483,7 +4560,7 @@ const Raid = {
     const steal = CB.steal * (Gate.st().down ? 2 : 1);   // a broken gate lets them all in
     for (const k of Food.foods()) { const n = Math.floor(Work.stock(k) * steal); if (n > 0) { Work.add(k, -n); lost += n * RES[k].nutrition; } }
     lines.push("The infected got in during the night and ate " + lost + " nutrition worth of food."); R.active = false; delete R.roster; Raid.clear();
-    const sv = Work.settlers(); if (sv.length) Health.injure(pick(sv), 3, "attacked by the infected in the night", lines);
+    const sv = Work.settlers().filter(r => !Hunt.out(r)); if (sv.length) Health.injure(pick(sv), 3, "attacked by the infected in the night", lines);
   },
   // on loading a save mid-raid, they're back
   restore() {
@@ -4696,7 +4773,7 @@ const Indoor = {
   },
   update(dt) {
     const want = {};
-    for (const r of Work.settlers()) { if ((r.home || "cabin") !== "cabin") continue;
+    for (const r of Work.settlers()) { if (Hunt.traveling(r) || (r.home || "cabin") !== "cabin") continue;
       if (!Social.awake(r)) { const bed = Game.state.placed.inside.find(o => o.id === "bed" && o.oid === r.bed); if (bed) want[r.uid] = { mode: "sleep", bed }; }
       else if (r.job === "research" && !Clock.isNight()) want[r.uid] = { mode: "research" }; }
     for (const uid of Object.keys(Indoor.npcs)) if (!want[uid]) { const n = Indoor.npcs[uid]; n.ch.root.parent && n.ch.root.parent.remove(n.ch.root); delete Indoor.npcs[uid]; }
@@ -4765,7 +4842,9 @@ function updateNPCs(dt) {
   Game.leavers = Game.leavers.filter(n => { const m = npcWalk(n, dt, 1.6, true); animateNPC(n, dt, m); if (!m) { n.ch.root.parent && n.ch.root.parent.remove(n.ch.root); return false; } return true; });
   // the gate swings, the ! bobs over it while someone waits
   const GS = Gate.st();
-  { const P = Game.player, nearG = Game.where === "outside" && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE && Math.abs(P.z) < 2.6 * TILE; Gate.open = GS.down || ((nearG || (Gate.until || 0) > performance.now()) && !Raid.alive().some(e => e.pound)); }
+  { const P = Game.player, nearG = Game.where === "outside" && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE && Math.abs(P.z) < 2.6 * TILE;
+    const hunter = Game.npcs.some(n => n.gateHunt);
+    Gate.open = GS.down || ((nearG || hunter || (Gate.until || 0) > performance.now()) && !Raid.alive().some(e => e.pound)); }
   const G = Game.scenes.outside.gate; if (G) {
     if (GS.down) { G.fall = Math.min(1, (G.fall || 0) + dt * 1.4); const u = G.fall * G.fall;   // torn off: the leaves topple flat into the settlement
       G.l.rotation.set(u * Math.PI / 2 * .97, .25 * u, 0); G.r.rotation.set(u * Math.PI / 2 * .97, -.4 * u, 0); G.l.position.z = G.r.position.z = 0; }
@@ -5383,6 +5462,7 @@ const Expedition = {
     const L = Expedition.loc(locId), S = Expedition.locSt(locId);
     if (!members.length) return "Pick who goes";
     if (members.includes(Game.state.player)) return "You stay at the settlement";
+    if (members.some(u => Hunt.traveling(Settlement.find(u)))) return "Someone is out hunting";
     if (EX.gun_needed && !members.some(Expedition.hasGun)) return "Someone needs a shotgun or rifle";
     if (members.some(u => Expedition.away(u))) return "Someone is already away";
     if (members.some(u => (Settlement.find(u) || {}).injury > 0)) return "Someone is injured";
@@ -6199,7 +6279,7 @@ const Settlement = {
       if (Game.build.on) act = "Building";
       return { place, act };
     }
-    return { place: r.where === "inside" ? "In the cabin" : r.where === "home" ? "At home" : "Out in the settlement", act: r.activity || "Getting on with things" };
+    return Hunt.status(r) || { place: r.where === "inside" ? "In the cabin" : r.where === "home" ? "At home" : "Out in the settlement", act: r.activity || "Getting on with things" };
   },
 };
 window.Settlement = Settlement;
@@ -6303,6 +6383,10 @@ function drawWork(pane) {
   for (const r of sv) {
     const row = el("div", "iwork"), im = el("img"); im.src = characterPortrait(r.uid); im.alt = "";
     const info = el("div", "iwinfo"); info.append(el("b", null, Work.name(r)), el("span", null, (r.injury > 0 ? "Injured \u00B7 " : "") + Food.state(r) + (r.want ? " \u00B7 wants " + foodName(r.want.food, r.want.qty) : "")), el("span", null, Settlement.status(r).act));
+    if (r.job === "hunt" || Hunt.out(r)) {
+      const range = WK.hunting.base.map(base => Hunt.meat(r, base));
+      info.append(el("span", null, (range[0] === range[1] ? range[0] : range.join("–")) + " raw meat per hunt · Combat + Drive"));
+    }
     const sels = el("div", "iwsel"), js = el("select"); js.setAttribute("aria-label", "Job for " + Work.name(r));
     for (const j of WK.jobs) { const locked = j.research && !Research.has(j.research), o = el("option", null, j.name + (locked ? " (research)" : "")); o.value = j.id; o.disabled = locked && r.job !== j.id; if ((r.job || "none") === j.id) o.selected = true; js.append(o); }
     js.onchange = () => { Work.assign(r.uid, js.value); Work.refreshWorld(); drawPhone(); }; sels.append(js);

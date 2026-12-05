@@ -596,6 +596,7 @@ WORK = {
         {"id": "none", "name": "No job", "desc": "Wanders about the settlement."},
         {"id": "lumber", "name": "Lumber", "desc": "Fells one tree inside the fence each day for 25-75 timber."},
         {"id": "farm", "name": "Farming", "desc": "Sows, waters and harvests the field, one step a day."},
+        {"id": "hunt", "name": "Hunting", "desc": "Leaves in the morning and brings back raw meat at night. Combat and Drive improve the haul."},
         {"id": "build", "name": "Building", "desc": "Puts up buildings such as new log cabins, using timber."},
         {"id": "research", "name": "Research", "desc": "Works on the project picked in the FingerRaised app, at a crafting table."},
         {"id": "mine", "name": "Mining", "desc": "Chips away at rocks for stone. Needs Extraction research.", "research": "extraction"},
@@ -603,6 +604,7 @@ WORK = {
         {"id": "cook", "name": "Cooking", "desc": "Cooks meals at the campfire from the assigned bill. Meals feed more than raw food."},
     ],
     "timber": [25, 75],
+    "hunting": {"base": [2, 4], "combat": 1, "drive": 1, "max_meat": 12},
     # where old saves (from before fields were built) get their field
     "legacy_farm": {"x": 21, "z": 41},
     # crops: the more nutritious, the longer they take (days = 2 + nutrition): sow, water every day between, harvest.
