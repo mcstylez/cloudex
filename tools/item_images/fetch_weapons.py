@@ -10,10 +10,12 @@ Q = {"shotgun": ["double barrel shotgun", "side by side shotgun", "shotgun"],
      "revolver": ["smith wesson revolver", "revolver pistol", "revolver"],
      "six_shooter": ["colt single action army", "colt peacemaker", "colt revolver 1873"],
      "golden_revolver": ["engraved revolver gold", "gold inlaid revolver", "presentation revolver"],
-     # Ashby's souvenirs (any Openverse source, not only Wikimedia)
+     # the quarantine camp's steel and molotov, and Ashby's souvenirs (any Openverse source, not only Wikimedia)
+     "steel": ["steel ingots", "steel bars", "steel billet", "iron ingot"],
+     "molotov": ["molotov cocktail", "petrol bomb", "bottle with rag"],
      "bowling_pin": ["bowling pin", "bowling pins white background", "skittle"],
      "jesus_statue": ["jesus statue", "statue of christ", "sacred heart statue"]}
-ANY = {"bowling_pin", "jesus_statue"}
+ANY = {"bowling_pin", "jesus_statue", "steel", "molotov"}
 meta = json.load(open(f"{OUT}/meta.json")) if os.path.exists(f"{OUT}/meta.json") else {}
 UA = {"User-Agent": "game-asset-fetch/1.0 (personal game project)"}
 def get(url, tries=3):

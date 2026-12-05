@@ -3397,6 +3397,205 @@ def town_steeple():
     return M
 
 
+
+# ---- Camp Kessler: the overrun quarantine camp on Highway 9
+OLIVE, OLIVE_D, CANVAS = "#5a6a3e", "#3e4a2a", "#7a7a58"
+
+def camp_truck():
+    """An army cargo truck: a blunt cab, a canvas tilt over the bed, big knobbly tyres, dust on everything."""
+    M = Model(); Wd, L = 1.7, 3.8
+    def paint(c, n):
+        if n.z > .6 and vnoise(c.x * 3, c.y * 3) > .55: return "#8a8a64"
+        return OLIVE if vnoise(c.x * 5 + 1, c.y * 5) > .25 else OLIVE_D
+    rbox(M, (0, 0, .55), (Wd * .9, L, .16), "#2a2c26", b=.03)                                     # the chassis
+    rbox(M, (0, L / 2 - .55, 1.0), (Wd, 1.0, .9), OLIVE, b=.1, segs=3, cuts=3, colorfn=paint)     # the cab
+    rbox(M, (0, L / 2 - .02, .78), (Wd * .96, .12, .5), OLIVE_D, b=.05)                            # the bonnet front
+    rbox(M, (0, L / 2 - .07, 1.25), (Wd * .8, .05, .34), "#4a6a7e", b=.02)                          # windscreen
+    for sx in (-1, 1):
+        rbox(M, (sx * Wd * .5, L / 2 - .5, 1.25), (.04, .5, .3), "#4a6a7e", b=.01)
+        rbox(M, (sx * .6, L / 2 + .02, .82), (.2, .04, .14), "#f4ecc0", b=.03)
+    rbox(M, (0, -.55, .78), (Wd, 2.6, .3), OLIVE_D, b=.04, cuts=3, colorfn=paint)                  # the bed
+    # the canvas tilt: hoops under a cloth roof
+    def tilt(c, n): return CANVAS if vnoise(c.x * 4, c.y * 4) > .3 else "#6a6a4c"
+    rbox(M, (0, -.55, 1.45), (Wd * .98, 2.5, 1.05), CANVAS, b=.28, segs=4, cuts=4, colorfn=tilt)
+    for sx in (-1, 1):
+        for sy in (L / 2 - .9, -.2, -1.5):
+            z = .42
+            cyl(M, (sx * .7, sy, z), (sx * .92, sy, z), .42, "#1a1a1c", 22, bev=.08)
+            cyl(M, (sx * .9, sy, z), (sx * .93, sy, z), .2, "#4a4c44", 14, bev=.02)
+    rbox(M, (0, L / 2 - .45, 1.5), (.5, .3, .03), "#e8e4d4", b=.005)                               # a star on the cab roof
+    return M
+
+def camp_tent():
+    """A white quarantine tent with a red cross: canvas walls, a ridged roof, the door flap tied back."""
+    M = Model(); W2, L2, H = 2.8, 1.8, 1.0
+    def cloth(c, n): return "#f2f0e8" if vnoise(c.x * 4, c.y * 4 + c.z * 3) > .3 else "#e0ddd0"
+    rbox(M, (0, 0, H / 2), (W2, L2, H), "#f2f0e8", b=.06, cuts=4, colorfn=cloth)
+    rise = .62
+    for sx in (-1, 1):   # the two roof slopes, ridge running front to back
+        ang = math.degrees(math.atan2(rise, W2 / 2))
+        rbox(M, (sx * W2 / 4, 0, H + rise / 2), (math.hypot(W2 / 2, rise) + .12, L2 + .16, .05), "#e8e6da", b=.02, rot=(0, sx * ang, 0), cuts=3, colorfn=cloth)
+    for sy in (-1, 1):   # the gable ends
+        y = sy * L2 / 2
+        prism(M, [(-W2 / 2, H), (W2 / 2, H), (0, H + rise)], y - .02, y + .02, "#f2f0e8")
+    for sy in (-1, 1):   # red crosses on the sides
+        rbox(M, (0, sy * (L2 / 2 + .02), .6), (.36, .03, .1), "#d8202a", b=.005)
+        rbox(M, (0, sy * (L2 / 2 + .02), .6), (.1, .03, .36), "#d8202a", b=.005)
+    rbox(M, (W2 / 2 + .02, 0, .45), (.03, .5, .9), "#2a2a26", b=.005)                                # the door, dark inside
+    rbox(M, (W2 / 2 + .06, .3, .45), (.05, .16, .9), "#e0ddd0", b=.02, rot=(0, 0, 18))               # the flap tied back
+    for x in (-W2 / 2 - .4, W2 / 2 + .4):
+        for y in (-L2 / 2 - .3, L2 / 2 + .3):
+            cyl(M, (x, y, 0), (x, y, .12), .025, "#8a7a5a", 6)
+    return M
+
+def camp_booth():
+    M = Model()
+    rbox(M, (0, 0, .05), (.9, .9, .1), "#8a8a84", b=.02)
+    rbox(M, (0, 0, .5), (.86, .86, .8), "#e8e4d4", b=.04, cuts=2)
+    for sx, sy, w, d in ((0, .44, .7, .04), (0, -.44, .7, .04), (.44, 0, .04, .7), (-.44, 0, .04, .7)):
+        rbox(M, (sx, sy, 1.15), (w, d, .5), "#4a6a7e", b=.01)
+    rbox(M, (0, 0, 1.45), (1.0, 1.0, .1), OLIVE, b=.03)
+    rbox(M, (0, .45, .62), (.7, .03, .12), "#e8a020", b=.005)
+    return M
+
+def camp_tower():
+    """A wooden watchtower: four legs, braces, a sandbagged platform under a tin roof, a searchlight."""
+    M = Model(); h = 2.6; wood = "#8a6a44"
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cyl(M, (sx * .85, sy * .85, 0), (sx * .7, sy * .7, h + .9), .07, wood, 8)
+    for z in (.8, 1.7):
+        for a, b in (((-.82, -.82), (.82, .82)), ((-.82, .82), (.82, -.82))):
+            cyl(M, (a[0], a[1], z), (b[0], b[1], z + .7), .035, "#7a5a38", 6)
+    rbox(M, (0, 0, h), (1.8, 1.8, .1), wood, b=.02, cuts=4, colorfn=grain(wood, "#6a4a2a", "#9a7a50"))
+    r = _rng(3)
+    for sx, sy, w, d in ((0, .82, 1.7, .3), (0, -.82, 1.7, .3), (.82, 0, .3, 1.4), (-.82, 0, .3, 1.4)):
+        rbox(M, (sx, sy, h + .25), (w, d, .4), "#b8a878", b=.1, segs=3, cuts=3, colorfn=lambda c, n: "#b8a878" if vnoise(c.x * 6, c.y * 6 + c.z * 4) > .4 else "#a89a6c")
+    rbox(M, (0, 0, h + 1.0), (2.0, 2.0, .06), "#9aa0a4", b=.02, rot=(6, 0, 0))
+    cyl(M, (.5, .6, h + .5), (.62, .78, h + .7), .14, "#3a3e42", 14, bev=.02)
+    cyl(M, (.62, .78, h + .7), (.64, .81, h + .73), .12, "#fff4c0", 14, glow=True)
+    for i in range(7):   # the ladder
+        rbox(M, (-.95, 0, .3 + i * .36), (.05, .5, .04), wood, b=.01)
+    for sy in (-.25, .25):
+        cyl(M, (-.95, sy, 0), (-.95, sy, h), .03, wood, 6)
+    return M
+
+def camp_flood():
+    M = Model()
+    cyl(M, (0, 0, 0), (0, 0, 3.2), .06, "#6a6e72", 8)
+    rbox(M, (0, 0, 3.2), (.9, .08, .08), "#5a5e62", b=.01)
+    for sx in (-.32, .32):
+        rbox(M, (sx, .05, 3.12), (.3, .18, .22), "#3a3e42", b=.03, rot=(-25, 0, 0))
+        rbox(M, (sx, .15, 3.08), (.24, .02, .16), "#fff6d0", b=.01, rot=(-25, 0, 0))
+    rbox(M, (0, 0, .1), (.3, .3, .2), "#8a8a84", b=.02)
+    return M
+
+def camp_drums():
+    M = Model(); r = _rng(9)
+    for i, (x, y) in enumerate(((-.17, -.15), (.18, -.12), (0, .18))):
+        col = ("#a8302a", OLIVE, "#2a4a6a")[i]
+        cyl(M, (x, y, 0), (x, y, .62), .17, col, 18, bev=.02)
+        for z in (.2, .42):
+            cyl(M, (x, y, z), (x, y, z + .025), .175, _shade(col, .7), 18)
+        cyl(M, (x + .07, y, .62), (x + .07, y, .64), .03, "#8a8a84", 8)
+    return M
+
+def camp_crate():
+    M = Model()
+    rbox(M, (0, 0, .28), (.8, .7, .56), OLIVE, b=.03, cuts=3, colorfn=lambda c, n: OLIVE if vnoise(c.x * 6, c.y * 6 + c.z * 5) > .3 else OLIVE_D)
+    for z in (.1, .46):
+        rbox(M, (0, 0, z), (.82, .72, .05), OLIVE_D, b=.01)
+    rbox(M, (0, -.36, .3), (.44, .02, .1), "#e8e4d4", b=.003)
+    return M
+
+def camp_bunk():
+    M = Model(); steel = "#7a8088"
+    for sx in (-.38, .38):
+        for sy in (-.85, .85):
+            cyl(M, (sx, sy, 0), (sx, sy, 1.55), .025, steel, 8)
+    for z in (.35, 1.15):
+        rbox(M, (0, 0, z), (.8, 1.75, .06), steel, b=.01)
+        rbox(M, (0, 0, z + .08), (.72, 1.66, .1), "#e8e4d8", b=.04)
+        rbox(M, (0, -.15, z + .15), (.74, 1.2, .05), OLIVE, b=.02)
+        rbox(M, (0, .68, z + .17), (.5, .22, .08), "#f4f2ea", b=.04)
+    return M
+
+def _rifle(M, x, y, z0, lean):
+    """a little tactical rifle standing on its butt"""
+    rot = (lean, 0, 0)
+    rbox(M, (x, y, z0 + .12), (.07, .05, .26), "#2a2e32", b=.01, rot=rot)
+    rbox(M, (x, y, z0 + .42), (.08, .07, .36), "#384953", b=.015, rot=rot)
+    cyl(M, (x, y, z0 + .6), (x, y + math.sin(math.radians(lean)) * -.4, z0 + 1.0), .016, "#2d353c", 8)
+    rbox(M, (x, y - .05, z0 + .38), (.05, .1, .08), "#242f36", b=.01, rot=rot)
+
+def camp_rifle_rack():
+    M = Model(); wood = "#8a6a44"
+    rbox(M, (0, 0, .04), (1.7, .5, .08), wood, b=.01)
+    for sx in (-.8, .8):
+        rbox(M, (sx, .15, .55), (.06, .06, 1.1), wood, b=.01)
+    rbox(M, (0, .15, .95), (1.66, .06, .08), wood, b=.01)
+    for i, x in enumerate((-.45, 0, .45)):
+        _rifle(M, x, 0, .08, 8)
+        rbox(M, (x, .12, .95), (.12, .04, .1), "#5a4a3a", b=.005)
+    return M
+
+def molotov():
+    """a bottle of fuel with a rag stuffed in the neck (held in the hand: long axis down -y like the guns)"""
+    M = Model()
+    lathe(M, (0, 0, -.42), [(.0001, 0), (.085, 0), (.09, .04), (.09, .26), (.05, .34), (.03, .38), (.03, .44), (.0001, .44)], "#7a9a4a", 18)
+    lathe(M, (0, 0, -.42), [(.0001, .01), (.08, .01), (.08, .17), (.0001, .17)], "#d8a030", 14)     # fuel inside
+    cyl(M, (0, 0, .0), (.02, .03, .16), .03, "#e8e0cc", 8, r2=.02)                                  # the rag
+    flame(M, (.025, .035, .2), .05, .14, n=5)
+    return M
+
+def camp_molotov_crate():
+    M = Model(); r = _rng(4)
+    rbox(M, (0, 0, .2), (.8, .6, .4), "#9a7a50", b=.02, cuts=6, colorfn=grain("#9a7a50", "#7a5a38", "#aa8a5e"))
+    for i in range(6):
+        x, y = -.24 + (i % 3) * .24, -.12 + (i // 3) * .24
+        lathe(M, (x, y, .3), [(.0001, 0), (.07, 0), (.07, .2), (.04, .27), (.025, .32), (.0001, .32)], r.choice(("#7a9a4a", "#5a7a3a", "#8a6a3a")), 12)
+        cyl(M, (x, y, .6), (x + .02, y, .7), .025, "#e8e0cc", 6, r2=.015)
+    cyl(M, (.55, .1, 0), (.55, .1, .62), .17, "#a8302a", 16, bev=.02)                                 # a fuel drum beside it
+    return M
+
+def camp_crate_steel():
+    M = Model(); r = _rng(5)
+    rbox(M, (0, 0, .22), (.9, .7, .44), OLIVE, b=.02, cuts=3)
+    rbox(M, (0, 0, .42), (.82, .62, .04), "#2a2c26", b=.01)
+    for k in range(4):
+        for i in range(4 - k % 2):
+            rbox(M, (-.27 + i * .18 + (k % 2) * .09, 0, .48 + k * .07), (.16, .58, .065), r.choice(("#9aa4ae", "#b8c2cc", "#848e98")), b=.01)
+    return M
+
+def camp_crate_stone():
+    M = Model(); r = _rng(6)
+    rbox(M, (0, 0, .22), (.9, .7, .44), "#9a7a50", b=.02, cuts=6, colorfn=grain("#9a7a50", "#7a5a38", "#aa8a5e"))
+    for i in range(9):
+        x, y = -.25 + (i % 3) * .25, -.18 + (i // 3) * .18
+        rbox(M, (x + r.uniform(-.02, .02), y, .5 + r.uniform(0, .05)), (.22, .16, .14), r.choice(("#a8a49c", "#9a968e", "#b4b0a8")), b=.03, rot=(0, 0, r.uniform(-8, 8)))
+    return M
+
+def camp_fence_post():
+    """a chain fence post: a steel pole with an outward arm carrying three strands of barbed wire"""
+    M = Model()
+    cyl(M, (0, 0, 0), (0, 0, 2.2), .045, "#8a9096", 8)
+    cyl(M, (0, 0, 2.15), (0, -.35, 2.5), .025, "#8a9096", 6)
+    cyl(M, (0, 0, -.02), (0, 0, .06), .09, "#9a9890", 10)
+    return M
+
+def camp_door_locked():
+    """a steel door, a chain looped through the handles and a padlock: the barracks"""
+    M = Model()
+    rbox(M, (0, 0, .82), (.94, .08, 1.62), "#6a7452", b=.02, cuts=2)
+    for z in (.4, 1.25):
+        rbox(M, (0, -.05, z), (.8, .02, .5), "#5a6446", b=.01)
+    for i in range(9):
+        a = i / 8
+        cyl(M, (-.3 + a * .6, -.08, .95 + math.sin(a * math.pi) * -.18), (-.3 + (a + .12) * .6, -.08, .95 + math.sin((a + .12) * math.pi) * -.18), .022, "#a8acb0", 6)
+    rbox(M, (0, -.1, .7), (.13, .05, .15), "#c8a030", b=.02)
+    cyl(M, (0, -.1, .78), (0, -.1, .84), .04, "#a8acb0", 8)
+    return M
+
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "rug": rug,
@@ -3423,7 +3622,10 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "town_altar": town_altar, "town_shelf": town_shelf, "town_counter": lambda: town_counter(2), "town_counter3": lambda: town_counter(3), "town_booth": town_booth,
          "town_sofa": town_sofa, "town_bed": town_bed, "town_table": town_table, "town_timber_stack": town_timber_stack,
          **{"town_crate_" + k: lambda k=k: town_crate(k) for k in ("potato", "carrot", "corn", "meat", "cloth")}, "town_bread_rack": town_bread_rack,
-         "town_stew_pot": town_stew_pot, "bowling_pin": bowling_pin, "statue_plinth": statue_plinth, "town_steeple": town_steeple}
+         "town_stew_pot": town_stew_pot, "bowling_pin": bowling_pin, "statue_plinth": statue_plinth, "town_steeple": town_steeple,
+         "camp_truck": camp_truck, "camp_tent": camp_tent, "camp_booth": camp_booth, "camp_tower": camp_tower, "camp_flood": camp_flood, "camp_drums": camp_drums,
+         "camp_crate": camp_crate, "camp_bunk": camp_bunk, "camp_rifle_rack": camp_rifle_rack, "molotov": molotov, "camp_molotov_crate": camp_molotov_crate,
+         "camp_crate_steel": camp_crate_steel, "camp_crate_stone": camp_crate_stone, "camp_fence_post": camp_fence_post, "camp_door_locked": camp_door_locked}
 
 if __name__ == "__main__":
     import sys

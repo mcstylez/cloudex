@@ -16,6 +16,7 @@ import json, math, pathlib, random
 from valley_biolab import BIOLAB
 from fleshheart_cave import CAVE
 from ashby_town import ASHBY
+from quarantine_camp import CAMP
 
 root = pathlib.Path(__file__).resolve().parent.parent
 R = random.Random(7)
@@ -589,15 +590,17 @@ RESOURCES = {
     "pumpkin":     {"plural": "Pumpkins", "name": "Pumpkin", "tab": "food", "nutrition": 6, "parts": res_parts("pumpkin")},
     "stew":        {"name": "Vegetable stew", "tab": "food", "nutrition": 18, "meal": True, "parts": res_parts("stew")},
     "stone":       {"name": "Stone", "tab": "materials", "nutrition": 0, "parts": [ell([0, .12, 0], [.2, .13, .17], "#9a968e"), ell([.12, .08, .1], [.12, .08, .1], "#8a867e"), ell([-.1, .2, -.04], [.1, .07, .08], "#aaa69e")]},
+    "steel":       {"name": "Steel", "tab": "materials", "nutrition": 0, "parts": [box([0, .04 + k * .07, 0], [.5 - k * .04, .07, .12 + (k % 2) * .16], ["#9aa4ae", "#b8c2cc", "#848e98"][k % 3]) for k in range(4)]},
     "cloth":       {"name": "Cloth", "tab": "materials", "nutrition": 0, "parts": [box([0, .05, 0], [.5, .1, .34], "#e8e0cc"), box([0, .15, 0], [.46, .1, .3], "#d8cfb8"), box([0, .25, 0], [.42, .1, .28], "#f0e8d6")]},
     "bread":       {"name": "Bread", "tab": "food", "nutrition": 10, "meal": True, "parts": res_parts("bread")},
     "cooked_meat": {"name": "Cooked meat", "tab": "food", "nutrition": 12, "meal": True, "parts": res_parts("cooked_meat")},
     "gold":        {"name": "Gold", "tab": "materials", "nutrition": 0, "parts": [ell([x, .03 + k * .045, z], [.13, .025, .13], ["#f2b828", "#ffd24a"][k % 2]) for (x, z, n) in ((-.12, 0, 4), (.13, .05, 3), (0, -.14, 2)) for k in range(n)]},
     "shotgun":     {"name": "Shotgun", "tab": "items"},
-    "rifle":       {"name": "Tactical rifle", "tab": "items", "sell_gold": 12},
+    "rifle":       {"name": "Tactical rifle", "plural": "Tactical rifles", "tab": "items", "sell_gold": 12},
     "revolver":    {"name": "Revolver", "tab": "items", "sell_gold": 6},
     "six_shooter": {"name": "Six shooter", "tab": "items", "sell_gold": 8},
     "golden_revolver": {"name": "Golden revolver", "tab": "items", "unique": True},
+    "molotov":     {"name": "Molotov cocktail", "plural": "Molotov cocktails", "tab": "items", "sell_gold": 10},
 }
 WORK = {
     "jobs": [
@@ -929,6 +932,9 @@ COMBAT = {
                     "damage": [[4, 52], [7, 40], [99, 30]], "pellets": 1, "spread": .016},
     "golden_revolver": {"name": "Golden revolver", "range": 9, "shells": 6, "draw": .42, "holster_after": 2.8, "fire_gap": .2, "reload": 1.5,
                         "damage": [[4, 78], [7, 62], [99, 48]], "pellets": 1, "spread": .012},
+    # molotov cocktails: thrown, never run out; the fire burns everything in it for a few seconds
+    "molotov": {"name": "Molotov cocktail", "range": 8, "shells": 1, "draw": .35, "holster_after": 2.5, "fire_gap": .4, "reload": .9,
+                "damage": [[99, 0]], "pellets": 0, "spread": 0, "fire": {"radius": 1.3, "seconds": 6, "dps": 34, "flight": .55}},
     "infected": {"hp": 100, "speed": .95, "damage": 12, "attack_every": 1.3, "reach": .85, "sight": 12},
     "infected_variants": {
         "sprinter": {"hp": 65, "speed": 3.35, "damage": 9, "attack_every": .85, "scale": .93},
@@ -1005,6 +1011,11 @@ EXPEDITIONS = {
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in ASHBY["loot"]},
              scene="ashby", once=True,
              about="The road goes quiet here. Nobody has come back from it."),
+        _loc(id="quarantine_camp", name="Camp Kessler", icon="camp", x=24000, y=26800,
+             infected=sum(len(floor["enemies"]) for floor in CAMP["floors"]),
+             loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in CAMP["loot"]},
+             scene="quarantine_camp", once=True,
+             about="Floodlights on poles along the highway. The siren went quiet a long time ago."),
         _loc(id="fleshheart_cave", name="Fleshheart Cave", icon="cave", x=23600, y=14800,
              infected=sum(len(floor["enemies"]) for floor in CAVE["floors"]),
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in CAVE["loot"]},
@@ -1017,6 +1028,7 @@ EXPEDITIONS = {
     "valley_biolab": BIOLAB,
     "fleshheart_cave": CAVE,
     "ashby": ASHBY,
+    "quarantine_camp": CAMP,
 }
 
 # faith buildings: one per settlement, the kind follows your character (Christian: church, Muslim: mosque,

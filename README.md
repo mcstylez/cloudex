@@ -345,6 +345,13 @@ A small highway town on Highway 9, a point on the map (`tools/ashby_town.py`). H
 - **Take it home:** the bowling pin and the statue go to storage and can be put up anywhere outside from Build mode.
 - **On the map:** Navigation draws Highway 9 and the town itself, with its streets and buildings when you zoom in.
 
+### Camp Kessler
+An army quarantine camp beside Highway 9 that was overrun, a point on the map (`tools/quarantine_camp.py`). High chain-link fences topped with barbed wire box in eight holding pens, and the pens open onto narrow lanes. 280 infected are packed into the pens and lanes, and they wake in big numbers as you get close. Taking the rifles, or breaking the lock on the barracks, sets off the camp siren: every infected within earshot comes for the squad at once as a horde. It's a one-time trip that you lead yourself.
+- **Loot:** 3 tactical rifles in the armoury shed; a crate of Molotov cocktails; gold in the command post; and in the supply depot, 200 timber plus crates of 50 steel and 50 stone.
+- **Sgt. Cole Reyes:** an army survivor chained inside Barracks B. Break the lock and he joins your settlers with his own rifle, fights his way home with the squad, and tells you how the camp fell.
+- **Molotov cocktail:** a weapon for the weapon slot that never runs out. It's lobbed overarm and leaves a patch of fire for 6 seconds. Infected in the patch catch fire and keep burning after they leave it, and most burn to death (tanks can survive). Party members and settlers defending the settlement throw them too.
+- **Steel:** a new building material, alongside stone.
+
 ### Cattle
 The cattle are Blender models (`cow` in `tools/blender/build_models.py`): a broad, deep barrel with hips and shoulders, a short, broad head with a pink muzzle, horns, ears and eyes set into the skull, and a pink udder with teats.
 

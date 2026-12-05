@@ -3749,6 +3749,64 @@ const FX = {
   },
 };
 
+// ---- fire: a thrown molotov arcs over, smashes and leaves a patch of flame for a few seconds. Any infected in it
+// catch fire and keep burning a while after they stagger out; most burn to death. The heart can be burned too.
+const Fire = {
+  flies: [], patches: [], burning: [],
+  lob(scene, area, from, tx, tz, by, cfg) {
+    const m = meshNode("molotov", "satin"); m.scale.setScalar(.85); m.position.copy(from); scene.add(m);
+    Fire.flies.push({ m, scene, area, sx: from.x, sy: from.y, sz: from.z, tx, tz, t: 0, by, cfg });
+  },
+  flameMat() { return new THREE.SpriteMaterial({ map: fireSprite(), color: 0xff8a2a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); },
+  smash(f) {
+    const { scene, cfg } = f, R = cfg.radius * TILE, g = new THREE.Group(); g.position.set(f.tx, 0, f.tz); scene.add(g);
+    const scorch = new THREE.Mesh(new THREE.CircleGeometry(R, 28), new THREE.MeshBasicMaterial({ map: fireSprite(), color: 0x1a0e08, transparent: true, opacity: .55, depthWrite: false }));
+    scorch.rotation.x = -Math.PI / 2; scorch.position.y = .03; g.add(scorch);
+    const flames = [];
+    for (let i = 0, n = Math.round(6 + cfg.radius * 4); i < n; i++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R * .9, sp = new THREE.Sprite(Fire.flameMat());
+      sp.position.set(Math.sin(a) * r, .3 * TILE, Math.cos(a) * r); sp.material.color.setHSL(.04 + Math.random() * .07, 1, .55); g.add(sp); flames.push({ sp, k: Math.random() * 9, s: (.5 + Math.random() * .5) * TILE }); }
+    for (let i = 0; i < 6; i++) FX.spawn(scene, new THREE.Vector3(f.tx, .3, f.tz), "ember");
+    Fire.patches.push({ g, scene, area: f.area, x: f.tx, z: f.tz, R, t: 0, life: cfg.seconds, dps: cfg.dps, by: f.by, flames, tick: 0 });
+  },
+  ignite(e, p) {
+    e.burn = Math.max(e.burn || 0, 4); e.burnDps = p.dps; if (p.by) e.burnBy = p.by;
+    if (!Fire.burning.includes(e)) { e.flame = new THREE.Sprite(Fire.flameMat()); e.flame.scale.setScalar(1.1 * TILE); p.scene.add(e.flame); e.flameScene = p.scene; Fire.burning.push(e); }
+  },
+  update(dt) {
+    const here = s => s === Game.scene;
+    Fire.flies = Fire.flies.filter(f => {
+      if (!here(f.scene)) { f.scene.remove(f.m); return false; }
+      f.t += dt; const u = Math.min(1, f.t / f.cfg.flight);
+      f.m.position.set(lerp(f.sx, f.tx, u), lerp(f.sy, .1, u) + Math.sin(u * Math.PI) * 1.3 * TILE, lerp(f.sz, f.tz, u)); f.m.rotation.x -= dt * 14;
+      if (u < 1) return true;
+      f.scene.remove(f.m); Fire.smash(f); return false;
+    });
+    Fire.patches = Fire.patches.filter(p => {
+      if (!here(p.scene)) { p.scene.remove(p.g); return false; }
+      p.t += dt; const fade = Math.min(1, p.t / .25, (p.life - p.t) / .8);
+      for (const f of p.flames) { const fl = .75 + Math.sin(Game.t * 13 + f.k) * .15 + Math.sin(Game.t * 21 + f.k * 3) * .1; f.sp.scale.set(f.s * fl * fade, f.s * 1.6 * fl * fade, 1); f.sp.position.y = .35 * f.s * 1.6 * fl * fade; }
+      if ((p.tick -= dt) <= 0) { p.tick = .25; FX.spawn(p.scene, new THREE.Vector3(p.x + (Math.random() - .5) * p.R, .6, p.z + (Math.random() - .5) * p.R), Math.random() < .5 ? "smoke" : "ember");
+        const A = Game.scenes.expedition, H = A?.heartT; if (p.area === "expedition" && H && !H.dead && Math.hypot(H.x - p.x, H.z - p.z) < p.R + H.r) Biolab.hitHeart(p.dps * .25); }
+      for (const e of Raid.enemies) if (e.area === p.area && !e.dead && Math.hypot(e.x - p.x, e.z - p.z) < p.R) Fire.ignite(e, p);
+      if (p.t < p.life) return true;
+      p.scene.remove(p.g); return false;
+    });
+    Fire.burning = Fire.burning.filter(e => {
+      const gone = !Raid.enemies.includes(e) || !here(e.flameScene);
+      if (!gone && !e.dead) {
+        e.burn -= dt; e.hp -= (e.burnDps || 30) * dt;
+        if (e.hp <= 0) { e.dead = .001; e.ring.visible = false; e.burn = Math.min(e.burn, 1);
+          if (e.area === "outside" && e.burnBy) { const R = Raid.st(); R.kills ||= {}; R.kills[e.burnBy] = (R.kills[e.burnBy] || 0) + 1; } }
+        else if (Math.random() < dt * 4) FX.spawn(e.flameScene, new THREE.Vector3(e.x, 1.1, e.z), "ember");
+      } else if (!gone) e.burn -= dt;
+      const on = !gone && e.burn > 0;
+      if (on) { const fl = .8 + Math.sin(Game.t * 17 + e.x) * .2; e.flame.scale.set(1.1 * TILE * fl, 1.5 * TILE * fl, 1); e.flame.position.set(e.x, .75 * TILE + Biolab.height(e.x, e.z), e.z); return true; }
+      e.flame.parent?.remove(e.flame); e.flame = null; e.burn = 0; return false;
+    });
+  },
+};
+window.Fire = Fire;
+
 // ---- work animations (on top of the standing pose). Each one is a loop;
 // the moments of impact throw particles and shake trees.
 const Anim = {
@@ -4744,13 +4802,19 @@ const RIFLE = { ...CB.shotgun, range: 10, shells: 6, reload: 1.27, fire_gap: .26
 const AIM_Z = 0;   // right arm straight ahead when aiming, so the barrels point where you face
 const Gun = {
   state: "holstered", t: 0, shells: CB.shotgun.shells, target: null, gap: 0, recoil: 0, idle: 0, model: null,
-  profile(p = Game.player) { return { rifle: RIFLE, revolver: CB.revolver, six_shooter: CB.six_shooter, golden_revolver: CB.golden_revolver }[p?.weapon] || CB.shotgun; },
+  profile(p = Game.player) { return { rifle: RIFLE, revolver: CB.revolver, six_shooter: CB.six_shooter, golden_revolver: CB.golden_revolver, molotov: CB.molotov }[p?.weapon] || CB.shotgun; },
   six(p = Game.player) { return SIXGUNS.includes(p?.weapon); },
   make(weapon) {
     if (SIXGUNS.includes(weapon)) {
       const model = meshNode({ golden_revolver: "revolver_gold", six_shooter: "six_shooter" }[weapon] || "revolver", "satin"), tip = new THREE.Object3D();
       model.scale.setScalar(.95 / TILE); tip.position.y = -.52 * TILE;
       model.add(tip); model.userData.tip = tip; model.userData.kind = weapon;
+      return model;
+    }
+    if (weapon === "molotov") {   /* a bottle in the hand, rag up: there's always another one */
+      const model = meshNode("molotov", "satin"), tip = new THREE.Object3D();
+      model.scale.setScalar(1 / TILE); tip.position.y = .2 * TILE;
+      model.add(tip); model.userData.tip = tip; model.userData.kind = "molotov";
       return model;
     }
     if (weapon === "rifle") {
@@ -4770,6 +4834,7 @@ const Gun = {
   // where the gun sits: across the back, or in the right hand
   holster() { const P = Game.player, g = Gun.model;
     if (Gun.six(P)) { P.ch.rig.Hips.add(g); g.position.set(-.37, -.14, .03); g.rotation.set(-.12, 0, .08); return; }   /* a six-gun rides on the right hip */
+    if (P.weapon === "molotov") { P.ch.rig.Hips.add(g); g.position.set(.34, -.1, .06); g.rotation.set(Math.PI, 0, -.1); return; }   /* a bottle on the belt, rag down */
     P.ch.rig.Chest.add(g); g.position.set(.12, .32, -.3); g.rotation.set(Math.PI, 0, .55); },
   inHand() { const P = Game.player, g = Gun.model; P.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); g.rotation.set(0, 0, 0); },
   reset() { if (!Game.player) return; if (!Expedition.viewing && Game.state) Game.player.weapon = Arms.of(Game.state.player);   /* at home you carry what's in your weapon slot */
@@ -4777,7 +4842,7 @@ const Gun = {
     if (!Gun.model || Gun.owner !== Game.player || Gun.model.userData.kind !== want) { if (Gun.model && Gun.model.parent) Gun.model.parent.remove(Gun.model); Gun.model = Gun.make(want); Gun.owner = Game.player; }
     Gun.model.visible = Expedition.viewing ? !!Game.player.gun : !!Game.player.weapon; Gun.state = "holstered"; Gun.t = 0; Gun.shells = Gun.profile().shells; Gun.target = null; Gun.holster(); },
   pickTarget() { const P = Game.player; let best = null, bd = Gun.profile().range * TILE;
-    if (!Raid.here().length && Gun.hunt && !Gun.hunt.dead && Game.where === "outside" && Math.hypot(Gun.hunt.x - P.x, Gun.hunt.z - P.z) < bd) return Gun.hunt;   // the animal you picked
+    if (!Raid.here().length && Gun.hunt && !Gun.hunt.dead && Game.where === "outside" && !Gun.profile().fire && Math.hypot(Gun.hunt.x - P.x, Gun.hunt.z - P.z) < bd) return Gun.hunt;   // the animal you picked
     for (const e of Raid.here()) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd && (Game.where !== "expedition" || PathNav.clear(Game.scenes.expedition, P.x, P.z, e.x, e.z))) { bd = d; best = e; } }
     if (!best && Game.where === "expedition" && Game.scenes.expedition?.lab) best = Biolab.shootable(P, Gun.profile().range * TILE);   /* the heart: only once no infected are in reach */
     return best; },
@@ -4797,6 +4862,7 @@ const Gun = {
     };
     const face = () => { if (!Gun.target) return; P.dir = angTo(P.dir, Math.atan2(Gun.target.x - P.x, Gun.target.z - P.z), 1 - Math.exp(-dt * 14)); P.ch.root.rotation.y = P.dir; };
     if (Gun.six(P)) { Gun.sixgun(dt, S, P, r, R, face); return; }
+    if (S.fire) { Gun.lob(dt, S, P, r, R, face); return; }
     if (Gun.state === "drawing" || Gun.state === "holstering") {
       const u = Math.min(1, Gun.t / S.draw), w = Gun.state === "drawing" ? u : 1 - u;
       // reach back over the right shoulder, grab it, swing it round to the shoulder
@@ -4895,9 +4961,35 @@ const Gun = {
       if (u >= 1) { g.rotation.x = 0; Gun.shells = S.shells; Gun.state = Gun.target ? "aimed" : "holstering"; Gun.t = 0; }
     }
   },
+  // ---- the molotov: pulled off the belt, held back over the shoulder, lobbed overarm; the hand is empty a moment
+  // and then there's another bottle in it
+  lob(dt, S, P, r, R, face) {
+    const g = Gun.model, inHand = () => { if (g.parent !== r.HandR) Gun.inHand(); };
+    const pose = (k, swing) => {   /* k: how far up the arm is; swing: 1 just thrown (arm forward), easing back to the wind-up */
+      r.ShoulderR.rotation.set(R("ShoulderR").x - (2.6 - 1.5 * swing) * k, R("ShoulderR").y, R("ShoulderR").z * (1 - k) + .15 * k); r.ElbowR.rotation.x = R("ElbowR").x - (1.1 - .9 * swing) * k;
+      r.ShoulderL.rotation.set(R("ShoulderL").x - 1.25 * k, 0, R("ShoulderL").z - .2 * k); r.ElbowL.rotation.x = R("ElbowL").x - .1 * k;
+      r.Chest.rotation.y = R("Chest").y + (.35 - .7 * swing) * k; r.Chest.rotation.x = R("Chest").x + .12 * swing * k; };
+    if (Gun.state === "drawing" || Gun.state === "holstering") {
+      const u = Math.min(1, Gun.t / S.draw), w = Gun.state === "drawing" ? u : 1 - u;
+      pose(easeInOut(w), 0); if (w > .35) inHand(); else if (g.parent === r.HandR) Gun.holster();
+      g.visible = true; face(); if (u >= 1) { Gun.state = Gun.state === "drawing" ? "aimed" : "holstered"; Gun.t = 0; }
+      return;
+    }
+    if (Gun.state === "aimed" || Gun.state === "reloading") {
+      inHand(); pose(1, Gun.recoil); face(); g.visible = Gun.state === "aimed";   /* reaching for the next bottle */
+      if (Gun.state === "aimed") { const T = Gun.target; if (T) { const want = Math.atan2(T.x - P.x, T.z - P.z), off = Math.abs(Math.atan2(Math.sin(want - P.dir), Math.cos(want - P.dir)));
+          Gun.facing = off < .12 ? (Gun.facing || 0) + dt : 0;
+          if (Gun.gap <= 0 && Gun.shells > 0 && Gun.facing > .12) Gun.fire(T); }
+        if (Gun.shells <= 0 && Gun.gap <= 0) { Gun.state = "reloading"; Gun.t = 0; } }
+      else if (Gun.t >= S.reload * (Research.has("gunsmith") ? .7 : 1)) { Gun.shells = S.shells; Gun.state = Gun.target ? "aimed" : "holstering"; Gun.t = 0; }
+      return;
+    }
+    g.visible = true;
+  },
   fire(T) {
     const P = Game.player, S = Gun.profile(P), scene = Game.scene; Gun.shells--; Gun.gap = S.fire_gap; Gun.recoil = 1;
     const tip = new THREE.Vector3(); Gun.model.userData.tip.getWorldPosition(tip);
+    if (S.fire) { Fire.lob(scene, Game.where, tip, T.x, T.z, null, S.fire); return; }
     // muzzle flash and smoke
     const flash = new THREE.Mesh(FX.geo, new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true })); flash.position.copy(tip); flash.scale.setScalar(.14); scene.add(flash);
     const flare = new THREE.Mesh(new THREE.ConeGeometry(.06, .28, 8), new THREE.MeshBasicMaterial({ color: 0xffa020, transparent: true })); flare.position.copy(tip); flare.lookAt(T.x, .6, T.z); flare.rotateX(Math.PI / 2); flare.translateY(.14); scene.add(flare);
@@ -5009,7 +5101,7 @@ function updateNPCs(dt) {
 // ---- settlers with a weapon defend the settlement by themselves during a raid: they drop what they're doing,
 // line up behind the gate and shoot over it (or go after any that get in), back off if one gets too close,
 // and the infected go for them as well as you. Hurt badly, they're injured and off to the hospital tent.
-const FIRE_GAP = { rifle: .72, revolver: .6, six_shooter: .55, golden_revolver: .45 };
+const FIRE_GAP = { rifle: .72, revolver: .6, six_shooter: .55, golden_revolver: .45, molotov: 2.2 };
 const Defense = {
   list() { return Game.npcs.filter(n => n.defending && n.ch.root.visible); },
   arm(n, w) { if (n.gunModel && n.gunW === w) return; Defense.stow(n); const g = Gun.make(w); n.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); n.gunModel = g; n.gunW = w; },
@@ -5145,7 +5237,7 @@ function gameFrame(now) {
     }
   }
   if (!sitting) animatePlayer(P, dt, moving || !!(Game.opening && Game.opening.walking), running);
-  Gun.update(dt);
+  Gun.update(dt); Fire.update(dt);
   updateSitButton(); updateSleepButton(); Mini.update();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
   Visitors.tick(); updateNPCs(dt); Work.update(dt); if (!Game.opening) Raid.update(dt); Expedition.update(dt); Wildlife.update(dt); updateGateArrow(); Clock.tick();
@@ -5480,13 +5572,24 @@ const Biolab = {
       for (const e of Raid.here()) if (!e.horde) { e.horde = true; e.ang = Math.random() * Math.PI * 2; e.leash = 0; e.alert = 99; }
       return;
     }
-    if (awake < DUNGEON.MAX) A.dormant = A.dormant.filter(r => { if (awake >= DUNGEON.MAX || !near(r.x, r.z, DUNGEON.WAKE)) return true; Biolab.wakeOne(A, r); awake++; return false; });
+    const MAX = LAB.max_awake ?? DUNGEON.MAX, WAKE = LAB.wake ?? DUNGEON.WAKE;   /* a packed place wakes more of them, closer in */
+    if (awake < MAX) A.dormant = A.dormant.filter(r => { if (awake >= MAX || !near(r.x, r.z, WAKE)) return true; Biolab.wakeOne(A, r); awake++; return false; });
     for (const e of Raid.here()) {
       if (e.alert > 0 || e.kind === "beast" || near(e.x, e.z, DUNGEON.SLEEP)) continue;
       A.dormant.push({ id: e.labId, kind: e.kind, hp: e.hp, x: e.x, z: e.z, hx: e.hx, hz: e.hz, guard: e.guard, leash: e.leash });
       for (const o of [e.ch.root, e.ring]) o.parent?.remove(o);
       Raid.enemies.splice(Raid.enemies.indexOf(e), 1);
     }
+  },
+  /* a siren: the nearest sleepers within earshot wake, and everything awake comes for the squad as a horde */
+  alarm(A, cfg) {
+    if (!cfg) return;
+    const P = Game.player, d2 = r => (r.x - P.x) ** 2 + (r.z - P.z) ** 2, R2 = (cfg.radius * TILE) ** 2;
+    let awake = Raid.here().length;
+    A.dormant.sort((a, b) => d2(a) - d2(b));
+    A.dormant = A.dormant.filter(r => { if (awake >= cfg.max || d2(r) > R2) return true; Biolab.wakeOne(A, r); awake++; return false; });
+    for (const e of Raid.here()) if (!e.horde) { e.horde = true; e.ang = Math.random() * Math.PI * 2; e.leash = 0; e.alert = 99; }
+    A.siren = 6; toast(cfg.text);
   },
   /* a shared "which way to the squad" map for the horde: a breadth-first walk out from everyone standing,
      redone a few times a second, so seventy of them can rush without each planning its own path */
@@ -5583,6 +5686,10 @@ const Biolab = {
       A.barricade.visible = !lab.rescued;
       A.scientist.ch.root.visible = !lab.rescued;
     }
+    if (A.survivor) {
+      Biolab.setBlocked(A, LAB.survivor.door, !lab.freed);
+      A.survivor.ch.root.visible = !lab.freed;
+    }
     if (LAB.puzzle && A.floor === LAB.puzzle.floor) {
       const P = lab.puzzle;
       Biolab.setBlocked(A, LAB.puzzle.gate, !P.solved);
@@ -5600,6 +5707,7 @@ const Biolab = {
       if (!lab.breached && Biolab.near(p, Biolab.mid(sec.breach), 2.2)) return { kind: "lab", action: "breach", label: "TEAR THE FLESH" };
       if (lab.breached && !lab.rescued && Biolab.near(p, Biolab.mid(sec.barricade), 1.9)) return { kind: "lab", action: "rescue", label: Biolab.beast() ? "BARRICADED" : "RESCUE" };
     }
+    if (A.survivor && !lab.freed && Biolab.near(p, Biolab.mid(LAB.survivor.door), 1.8)) return { kind: "lab", action: "free", label: LAB.survivor.label };
     if (LAB.puzzle && A.floor === LAB.puzzle.floor && !lab.puzzle.solved) {
       const i = LAB.puzzle.nodes.findIndex(([nx, nz]) => Biolab.near(p, [nx, nz], 1.6));
       if (i >= 0 && !A.nodes[i].lit) return { kind: "lab", action: "node", node: i, label: "WAKE THE NODE" };
@@ -5629,6 +5737,7 @@ const Biolab = {
       toast("The flesh tears open. Something heavy shifts in the dark.");
       return;
     }
+    if (target.action === "free") { Biolab.free(x); return; }
     if (target.action === "rescue") {
       if (Biolab.beast()) { VN.say([{ uid: VALE.uid, text: pick(VALE.trapped) }]); return; }
       Biolab.rescue(x);
@@ -5656,6 +5765,7 @@ const Biolab = {
     x.carry[item] = qty; c.open = true; if (!c.lid) { c.gone = 1; Biolab.setBlocked(A, c.tiles, false); }
     FX.spawn(A.scene, new THREE.Vector3(c.root.position.x, .8, c.root.position.z), "ember");
     toast("Recovered " + qty + " " + foodName(item, qty));
+    if (target.loot.alarm) Biolab.alarm(A, LAB.alarms?.[target.loot.alarm]);
   },
   /* the secret: clear the whole place with nobody going down (ever, on any visit) and something unique comes home */
   reward(x) {
@@ -5681,23 +5791,47 @@ const Biolab = {
     Expedition.drawSquad();
     VN.say([{ uid, text: VALE.rescued }]);
   },
-  addScientist() {
+  addScientist() { Biolab.addChar(VALE, "biolab"); },
+  addChar(S, visitor) {
     const lib = library();
-    if (lib[VALE.uid]) return;
-    lib[VALE.uid] = { data: validate(JSON.parse(JSON.stringify(VALE.character))), thumb: "", visitor: "biolab" };
+    if (lib[S.uid]) return;
+    lib[S.uid] = { data: validate(JSON.parse(JSON.stringify(S.character))), thumb: "", visitor };
     store.set("cc_library", lib);
   },
-  /* her own lines at the settlement: the story in order (a few lines a chat), then what's still on her mind */
+  /* the people found in these places, whichever one is being walked: the scientist, the sergeant */
+  who(uid) { return uid ? [VALE, ...Object.values(EX).map(e => e?.survivor)].find(S => S?.uid === uid) : null; },
+  /* someone locked in: break the lock and they join, armed, and walk home with the squad. The bang sets the siren off */
+  free(x) {
+    const S = LAB.survivor, uid = S.uid, A = Game.scenes.expedition, lab = Biolab.state(), nm = S.character.name;
+    lab.freed = true;
+    Biolab.addChar(S, LAB.id);
+    if (!x.members.includes(uid)) x.members.push(uid);
+    x.hp[uid] = 100;
+    Settlement.join(uid, S.role, nm + " was found locked in a barracks at " + Expedition.loc(LAB.id).name + " and came home with the squad.");
+    const log = Settlement.get().log; if (log.at(-1)?.text.includes(" brought a ")) log.pop();
+    const rec = Settlement.find(uid);
+    if (rec) { rec.story = 0; Arms.put(uid, S.weapon || null); if (S.weapon) log.push({ day: Clock.day(), text: nm + " brought a " + RES[S.weapon].name.toLowerCase() + "." }); }
+    Biolab.refresh(A, x);
+    const n = Expedition.member(uid, Expedition.party.length, S.at, A);
+    n.dir = Math.PI;
+    Expedition.party.push(n);
+    Expedition.drawSquad();
+    FX.spawn(A.scene, new THREE.Vector3((S.door[0][0] + .5) * TILE, 1, (S.door[0][1] + .5) * TILE), "dust");
+    VN.say([{ uid, text: S.rescued }]);
+    Biolab.alarm(A, LAB.alarms?.survivor);
+  },
+  /* their own lines at the settlement: the story in order (a few lines a chat), then what's still on their mind */
   talk(r) {
-    if (r.uid !== VALE.uid) return null;
+    const S = Biolab.who(r.uid);
+    if (!S?.story) return null;
     const i = r.story ?? 0;
-    if (i < VALE.story.length) {
-      const lines = VALE.story.slice(i, i + 3);
+    if (i < S.story.length) {
+      const lines = S.story.slice(i, i + 3);
       r.story = i + lines.length;
-      if (r.story >= VALE.story.length && i < VALE.story.length) Settlement.get().log.push({ day: Clock.day(), text: VALE.character.name + " told you about another lab, north of the valley." });
+      if (r.story >= S.story.length) Settlement.get().log.push({ day: Clock.day(), text: S.told || S.character.name + " told you about another lab, north of the valley." });
       return lines;
     }
-    return [pick(VALE.idle)];
+    return [pick(S.idle)];
   },
   // ---- the hearts: shot (the infected come first), they fall, open what they seal and spill their gold
   shootable(P, range) {
@@ -5814,7 +5948,7 @@ const Biolab = {
       return "Search the stores and isolation wing · Climb the stairs north of the hall";
     }
     const inf = " · " + Math.max(0, left) + " infected";
-    if (LAB.theme === "town") { const got = LAB.loot.filter(l => Biolab.hasLoot(x, l.item)).length; return "Loot Ashby · " + got + "/" + LAB.loot.length + inf; }
+    if (LAB.theme === "town") { const got = LAB.loot.filter(l => Biolab.hasLoot(x, l.item)).length; return "Loot " + Expedition.loc(LAB.id).name + " · " + got + "/" + LAB.loot.length + inf; }
     if (f === 3) return (lab.heartDown ? (Biolab.hasLoot(x, "gold") ? "Climb out of the shaft" : "Take the gold") : "Shoot the flesh heart") + inf;
     if (f === 2) return (lab.plasma.drained ? "Plasma drained · Head down" : lab.plasma.closed.every(Boolean) ? "Plasma draining" : "Shut the valves · " + lab.plasma.closed.filter(Boolean).length + "/2") + inf;
     if (f === 1) return (lab.puzzle.solved ? "Gate open · Head down" : "Wake the nodes in the glyph's order · " + lab.puzzle.step + "/3") + inf;
@@ -5880,6 +6014,14 @@ const Biolab = {
     }
     for (const f of A.ventFx || []) f.update(dt, Biolab.state().plasma?.drained);
     if (A.town) Town.update(A, dt);
+    if (A.survivor) {
+      const S = LAB.survivor, n = A.survivor;
+      if (n.ch.root.visible) { n.dir = angTo(n.dir, Math.atan2(P.x - n.x, P.z - n.z), 1 - Math.exp(-dt * 3)); animatePlayer(n, dt, false); }
+      if (!lab.freed && !A.heard && Biolab.near(P, Biolab.mid(S.door), 5)) { A.heard = true; VN.say(S.locked.map(text => ({ uid: S.uid, text }))); }
+      A.door.rotation.x = lerp(A.door.rotation.x, lab.freed ? -Math.PI / 2 : 0, 1 - Math.exp(-dt * 9));   /* kicked flat, out into the yard */
+      A.door.position.y = (lab.freed ? .05 : 0) * TILE;
+    }
+    if (A.siren > 0) { A.siren -= dt; const k = Math.max(0, Math.sin(Game.t * 9)) * Math.min(1, A.siren) * .5; A.scene.fog.color.setRGB(.75 + k * .25, .91 - k * .5, 1 - k * .6); if (A.siren <= 0) A.scene.fog.color.set(0xbfe9ff); }
     if (LAB.plasma && A.floor === LAB.plasma.floor) Biolab.plasma(A, dt);
     if (A.scientist?.ch.root.visible) {
       const n = A.scientist, r = n.ch.rig, R = k => r[k].userData.rest, shiver = Math.sin(Game.t * 23) * .02;
@@ -6243,6 +6385,7 @@ const Expedition = {
     if (n.hp <= 0 && !n.down) { n.down = true; if (Biolab.active()) Biolab.state().downs++; if (n.gunModel) n.gunModel.visible = false; toast(Expedition.name(n.uid) + " is down!"); Expedition.drawSquad(); } },
   shoot(n, T, d, scene = Game.scene) {
     const tip = new THREE.Vector3(); n.gunModel.userData.tip.getWorldPosition(tip);
+    const S = Gun.profile(n); if (S.fire) { Fire.lob(scene, scene === Game.scenes.outside?.scene ? "outside" : "expedition", tip, T.x, T.z, n.uid, S.fire); return false; }   /* a molotov: the kill comes later, from the fire */
     const flash = new THREE.Mesh(FX.geo, new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true })); flash.position.copy(tip); flash.scale.setScalar(.12); scene.add(flash); setTimeout(() => scene.remove(flash), 70);
     FX.spawn(scene, tip.clone(), "smoke");
     for (let i = 0; i < 4; i++) { const a = Math.atan2(T.x - tip.x, T.z - tip.z) + (Math.random() - .5) * .2, end = new THREE.Vector3(tip.x + Math.sin(a) * (d + .3), .5 + Math.random() * .3, tip.z + Math.cos(a) * (d + .3));
@@ -6274,7 +6417,7 @@ window.Expedition = Expedition;
 // put one in from storage. Settlers on an expedition (or you, while leading one) can't swap.
 const SIXGUNS = ["revolver", "six_shooter", "golden_revolver"];
 const Arms = {
-  kinds: ["shotgun", "rifle", "revolver", "six_shooter", "golden_revolver"],
+  kinds: ["shotgun", "rifle", "revolver", "six_shooter", "golden_revolver", "molotov"],
   icon(id) { return gunSvg(id); },
   of(uid) { if (Game.state && uid === Game.state.player) { const a = Game.state.armed; return a === undefined ? "shotgun" : a === "none" ? null : a; } return Expedition.weapon(uid); },
   busy() { return false; },   /* anyone can be re-armed, even out on an expedition (a runner brings it) */
@@ -6453,6 +6596,13 @@ function buildBiolabFloor(x) {
     n.ch.root.position.set(n.x, -n.ch.rig.Hips.userData.restPos.y * HS.character_scale + .1, n.z);
     n.ch.root.rotation.y = -Math.PI / 2 - .4;   /* huddled in the corner, watching the door */
     n.ch.setEyes("open");
+  }
+  const SV = LAB.survivor;
+  if (SV && floor === (SV.floor ?? 0)) {   /* locked in: a chained door, and someone pacing behind it */
+    A.door = place("camp_door_locked", Biolab.mid(SV.door));
+    Biolab.addChar(SV, LAB.id);
+    const n = A.survivor = makeNPC(library()[SV.uid].data, SV.at[0] * TILE, SV.at[1] * TILE, A.scene);
+    n.dir = Math.PI; n.uid = SV.uid; animatePlayer(n, 0, false);
   }
   const PZ = LAB.puzzle;
   if (PZ && floor === PZ.floor) {
@@ -6708,7 +6858,9 @@ function makeStatue() {
   g.userData.statue = ch; return g;
 }
 const Town = {
-  SOLID: "#XT",
+  SOLID: "#XTF",
+  /* the highway through a town: its first and last lanes (x, in cells) */
+  hw() { return LAB.id === "ashby" ? [29, 34] : [50, 55]; },
   /* the ground: one canvas, 16 px a tile */
   floor(cells) {
     const W = cells[0].length, D = cells.length, px = 16, cv = document.createElement("canvas"); cv.width = W * px; cv.height = D * px;
@@ -6719,10 +6871,10 @@ const Town = {
       if (c === "=") {
         g.fillStyle = pick(["#4a4c50", "#46484c", "#4e5054"], k); g.fillRect(X, Z, px, px);
         for (let i = 0; i < 6; i++) { g.fillStyle = h(x, z, i) > .5 ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.12)"; g.fillRect(X + h(z, x, i) * 15, Z + h(x + i, z) * 15, 1, 1); }
-        const main = x >= 29 && x <= 34, side = z >= 37 && z <= 39, cross = main && side;
+        const [h0, h1] = Town.hw(), main = x >= h0 && x <= h1, side = LAB.id === "ashby" && z >= 37 && z <= 39, cross = main && side;
         if (main && !cross) {
-          g.fillStyle = "#f2c230"; if (x === 31) g.fillRect(X + px - 3, Z, 2, px); if (x === 32) g.fillRect(X + 1, Z, 2, px);   /* the double yellow */
-          g.fillStyle = "#e8e8e4"; if (x === 29) g.fillRect(X + 2, Z, 1, px); if (x === 34) g.fillRect(X + px - 3, Z, 1, px);
+          g.fillStyle = "#f2c230"; if (x === h0 + 2) g.fillRect(X + px - 3, Z, 2, px); if (x === h0 + 3) g.fillRect(X + 1, Z, 2, px);   /* the double yellow */
+          g.fillStyle = "#e8e8e4"; if (x === h0) g.fillRect(X + 2, Z, 1, px); if (x === h1) g.fillRect(X + px - 3, Z, 1, px);
         }
         if (side && !main && z === 38 && x % 3 !== 0) { g.fillStyle = "#e8e8e4"; g.fillRect(X, Z + 7, px, 2); }
         if (k > .93) { g.strokeStyle = "rgba(20,20,22,.6)"; g.lineWidth = 1; g.beginPath(); g.moveTo(X + 2, Z + h(x, z, 3) * 16); g.lineTo(X + 9, Z + 8); g.lineTo(X + 15, Z + h(x, z, 4) * 16); g.stroke(); }
@@ -6740,6 +6892,10 @@ const Town = {
       } else if (c === "c" || c === "r") {
         g.fillStyle = pick(["#d8ccb4", "#d0c4ac", "#dcd0b8"], k); g.fillRect(X, Z, px, px); g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(X, Z, px, 1); g.fillRect(X, Z, 1, px);
         if (c === "r") { g.fillStyle = "#a82030"; g.fillRect(X, Z, px, px); g.fillStyle = "#e6b52c"; if (at(x - 1, z) !== "r") g.fillRect(X + 1, Z, 1, px); if (at(x + 1, z) !== "r") g.fillRect(X + px - 2, Z, 1, px); }
+      } else if (c === "d" || c === "F") {   /* trodden dirt, under the fences too: tyre ruts and stones */
+        g.fillStyle = pick(["#a08a66", "#9a8460", "#a6906c", "#94805c"], k); g.fillRect(X, Z, px, px);
+        for (let i = 0; i < 6; i++) { g.fillStyle = h(x, z, i) > .5 ? "rgba(255,240,210,.18)" : "rgba(60,40,20,.2)"; g.fillRect(X + h(z, x, i) * 14, Z + h(x + i, z, 3) * 14, 2, 2); }
+        if (k < .08) { g.fillStyle = "rgba(90,130,60,.55)"; g.fillRect(X + 4, Z + 6, 3, 3); g.fillRect(X + 9, Z + 3, 2, 3); }   /* a tuft of weeds */
       } else {   /* grass, under barricades and walls too */
         g.fillStyle = c === "#" ? "#9a948a" : pick(["#79b85a", "#72b054", "#80c060", "#6ea850"], k); g.fillRect(X, Z, px, px);
         if (c !== "#") for (let i = 0; i < 7; i++) { g.fillStyle = h(x, z, i) > .5 ? "#8ed070" : "#5e9a46"; g.fillRect(X + h(z, x, i) * 15, Z + h(x + i, z, 2) * 14, 1, 2); }
@@ -6850,6 +7006,12 @@ const Town = {
       const bar = new THREE.Mesh(new THREE.BoxGeometry(1.3 * TILE, .05 * TILE, .05 * TILE), new THREE.MeshLambertMaterial({ color: 0x2a2a2c }));
       bar.position.set((px + s.out * .65) * TILE, (2.43 - L) * TILE, (s.a + 1.2) * TILE); upper.add(bar);
     }
+    if (b.plate) {   /* a name plate over the door on the front */
+      const s = sides.find(q => q.dir === b.front), along = b.doors.reduce((n, d) => n + (s.axis === "x" ? d[0] : d[1]), 0) / b.doors.length + .5, out = s.at + s.out * (T / 2 + .03);
+      const pl = Town.sign(b.plate[0], b.plate[1], b.plate[2], 1.7, .32, b.plate[2]), y = (H - .22 - L) * TILE;
+      if (s.axis === "x") pl.position.set(along * TILE, y, out * TILE); else pl.position.set(out * TILE, y, along * TILE);
+      pl.rotation.y = { n: Math.PI, s: 0, e: Math.PI / 2, w: -Math.PI / 2 }[s.dir]; upper.add(pl);
+    }
     if (b.kind === "church") { const st = meshNode("town_steeple", "satin"), rise = (x1 - x0 + T) / 2 * .55; st.position.set(((x0 + x1 + 1) / 2) * TILE, (H + rise * .7 - 2.3 - L) * TILE, (z1 + .1) * TILE); upper.add(st);
       const nb = Town.sign("ST MARY'S", "#2a4a7a", "#ffffff", 2.2, .45, "#e6b52c"); nb.position.set(((x0 + x1 + 1) / 2) * TILE, (2.25 - L) * TILE, (z1 + .62) * TILE); upper.add(nb); }
     A.root.add(lower, upper);
@@ -6863,10 +7025,12 @@ const Town = {
     const gt = grassTexture(); gt.repeat.set(40, 40);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshBasicMaterial({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.set(W * TILE / 2, -.02, D * TILE / 2); A.root.add(ground); A.ground = ground;
     A.scene.fog = new THREE.Fog(0xbfe9ff, 30, 75);
-    const hw = new THREE.Mesh(new THREE.PlaneGeometry(6 * TILE, 40 * TILE), new THREE.MeshBasicMaterial({ color: 0x4a4c50 })); hw.rotation.x = -Math.PI / 2; hw.position.set(32 * TILE, -.01, (D + 20) * TILE); A.root.add(hw);
-    for (let z = -12; z < D + 30; z++) for (let x = -12; x < W + 12; x++) {
+    const ashby = LAB.id === "ashby", [h0, h1] = Town.hw(), lane = x => x >= h0 - 5 && x <= h1 + 5;   /* Ashby: the highway runs on south; the camp: it runs straight through, north and south */
+    for (const [zc, len] of ashby ? [[D + 20, 40]] : [[D + 20, 40], [-20, 40]]) {
+      const hw = new THREE.Mesh(new THREE.PlaneGeometry((h1 - h0 + 1) * TILE, len * TILE), new THREE.MeshBasicMaterial({ color: 0x4a4c50 })); hw.rotation.x = -Math.PI / 2; hw.position.set((h0 + h1 + 1) / 2 * TILE, -.01, zc * TILE); A.root.add(hw); }
+    for (let z = ashby ? -12 : -30; z < D + 30; z++) for (let x = -12; x < W + 12; x++) {
       const inside = x >= 0 && z >= 0 && x < W && z < D, c = inside ? at(x, z) : null, k = hashF(x * 7 + 3, z * 11 + 1);
-      if (inside ? c !== "T" || k > .62 || (x >= 24 && x <= 39 && z > 60) : (x >= 24 && x <= 39 && z >= D) || k > .5) continue;
+      if (inside ? c !== "T" || k > .62 || (lane(x) && (!ashby || z > 60)) : (lane(x) && (!ashby || z >= D)) || k > .5) continue;
       if (inside && (z === 1 || z === 2) && x > 0 && x < W - 1) { if (k > .35) continue; }
       instance("tree" + Math.floor(hashF(z, x * 3) * 3), x + .5 + (hashF(x, z * 3) - .5) * .5, z + .5 + (hashF(z * 3, x) - .5) * .5, k * 6.28);
     }
@@ -6877,8 +7041,57 @@ const Town = {
       instance("town_barricade" + Math.floor(hashF(x * 3, z * 5) * 3), x + .5, z + .5, sz && !sx ? Math.PI / 2 : 0);
     }
     A.buildings = LAB.buildings.map(b => Town.building(A, b));
-    const ws = Town.sign("WELCOME TO ASHBY", "#2a6a3a", "#ffffff", 2.6, .78, "#f4ecd8"); ws.position.set(37.5 * TILE, 1.08 * TILE, 67.5 * TILE + .09 * TILE); ws.rotation.y = 0; A.root.add(ws);
-    const sub = Town.sign("POP. 412", "#2a6a3a", "#ffffff", 1.0, .22, "#2a6a3a"); sub.position.set(37.5 * TILE, .74 * TILE, 67.5 * TILE + .1 * TILE); A.root.add(sub);
+    Town.fences(A, cells, instance);
+    if (ashby) {
+      const ws = Town.sign("WELCOME TO ASHBY", "#2a6a3a", "#ffffff", 2.6, .78, "#f4ecd8"); ws.position.set(37.5 * TILE, 1.08 * TILE, 67.5 * TILE + .09 * TILE); ws.rotation.y = 0; A.root.add(ws);
+      const sub = Town.sign("POP. 412", "#2a6a3a", "#ffffff", 1.0, .22, "#2a6a3a"); sub.position.set(37.5 * TILE, .74 * TILE, 67.5 * TILE + .1 * TILE); A.root.add(sub);
+    } else if (LAB.gate_sign) {   /* the camp's name on the fence by the gate, facing the highway */
+      const [gx, gz] = LAB.gate_sign, ws = Town.sign(Expedition.loc(LAB.id).name.toUpperCase(), "#3a4428", "#ffffff", 2.2, .5, "#f4f0e0"); ws.position.set(gx * TILE, 1.45 * TILE, gz * TILE); ws.rotation.y = Math.PI / 2; A.root.add(ws);
+      const sub = Town.sign("QUARANTINE ZONE \u00B7 NO ENTRY", "#c8302a", "#ffffff", 2.2, .3, "#c8302a"); sub.position.set(gx * TILE, 1.0 * TILE, gz * TILE); sub.rotation.y = Math.PI / 2; A.root.add(sub);
+    }
+  },
+  /* high chain-link fences on the 'F' cells: a mesh you can see through, posts with barbed wire leaning out, a rail on top.
+     A cell joins its neighbour along a line when both are part of a run of three or more that way (so a double
+     fence stays two fences, not a ladder) */
+  fences(A, cells, instance) {
+    const W = cells[0].length, D = cells.length, F = (x, z) => cells[z]?.[x] === "F", Hf = 2.2;
+    const run = (x, z, dx, dz) => { let n = 1; for (let i = 1; F(x + dx * i, z + dz * i); i++) n++; for (let i = 1; F(x - dx * i, z - dz * i); i++) n++; return n; };
+    const links = [], wire = [], rail = new LabGeo(), steel = CV("#9aa2a8"), cx = W / 2, cz = D / 2;
+    const linked = (x, z, dx, dz) => F(x, z) && F(x + dx, z + dz) && run(x, z, dx, dz) >= 3;
+    for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+      if (!F(x, z)) continue;
+      const hx = linked(x, z, 1, 0), vz = linked(x, z, 0, 1);
+      if (hx) links.push([x + .5, z + .5, x + 1.5, z + .5]);
+      if (vz) links.push([x + .5, z + .5, x + .5, z + 1.5]);
+      const any = hx || vz || linked(x - 1, z, 1, 0) || linked(x, z - 1, 0, 1), horiz = hx || linked(x - 1, z, 1, 0);
+      const end = !(hx && linked(x - 1, z, 1, 0)) && !(vz && linked(x, z - 1, 0, 1));
+      if (any && (end || (x + z) % 2 === 0)) instance("camp_fence_post", x + .5, z + .5, horiz ? (z + .5 > cz ? Math.PI : 0) : (x + .5 < cx ? Math.PI / 2 : -Math.PI / 2));
+    }
+    if (!links.length) return;
+    /* the mesh: one quad a link, the diamond pattern repeating four times a cell */
+    const pos = [], uv = [], idx = [];
+    for (const [x0, z0, x1, z1] of links) {
+      const k = pos.length / 3, L = Math.hypot(x1 - x0, z1 - z0) * 4;
+      pos.push(x0 * TILE, 0, z0 * TILE, x1 * TILE, 0, z1 * TILE, x1 * TILE, Hf * TILE, z1 * TILE, x0 * TILE, Hf * TILE, z0 * TILE);
+      uv.push(0, 0, L, 0, L, Hf * 4, 0, Hf * 4); idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
+      rail.box(Math.min(x0, x1) - .03, Math.max(x0, x1) + .03, Hf - .05, Hf, Math.min(z0, z1) - .03, Math.max(z0, z1) + .03, steel);
+      const out = z0 === z1 ? [0, 0, z0 > cz ? 1 : -1] : [x0 < cx ? -1 : 1, 0, 0];   /* barbed wire: three strands on the leaning arms */
+      for (let s = 0; s < 3; s++) { const o = .1 + s * .11, y = Hf + .06 + s * .1;
+        for (let i = 0; i < 4; i++) { const a = i / 4, b = (i + 1) / 4, j = (i % 2 ? .03 : -.03);
+          wire.push(lerp(x0, x1, a) + out[0] * o, y + j, lerp(z0, z1, a) + out[2] * o, lerp(x0, x1, b) + out[0] * o, y - j, lerp(z0, z1, b) + out[2] * o); } }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: Town.chainTex(), alphaTest: .45, side: THREE.DoubleSide, color: 0xd8dde2 }));
+    mesh.frustumCulled = false; A.root.add(mesh, rail.mesh("satin"));
+    const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.Float32BufferAttribute(wire.map(v => v * TILE), 3));
+    A.root.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x6a7076 })));
+  },
+  chainTex() {
+    if (Town.chain) return Town.chain;
+    const c = document.createElement("canvas"); c.width = c.height = 32; const g = c.getContext("2d");
+    g.strokeStyle = "#b8c0c6"; g.lineWidth = 2.2; g.beginPath(); g.moveTo(0, 16); g.lineTo(16, 0); g.lineTo(32, 16); g.lineTo(16, 32); g.closePath(); g.stroke();
+    g.strokeStyle = "#ffffff"; g.lineWidth = .8; g.beginPath(); g.moveTo(1, 15); g.lineTo(16, 1); g.stroke();   /* a glint on the wire */
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return (Town.chain = t);
   },
   /* a building's top lifts away while you're in it or just north of it (it would hide you from the camera) */
   update(A, dt) {
@@ -6948,6 +7161,7 @@ const NAV_ICON = {
   logs: '<g stroke="#5a3418" stroke-width=".9"><rect x="-7" y="1" width="14" height="4.4" rx="2.2" fill="#c8945a"/><rect x="-5.5" y="-3.6" width="11" height="4.4" rx="2.2" fill="#d8a46a"/><rect x="-7" y="-8.2" width="0" height="0"/></g><circle cx="5" cy="3.2" r="1.8" fill="#f2d2a0" stroke="#8a5a32" stroke-width=".7"/><circle cx="3.5" cy="-1.4" r="1.8" fill="#f2d2a0" stroke="#8a5a32" stroke-width=".7"/><path d="M-4 -5l3-3 1.4 1.4-3 3z" fill="#9aa4ae" stroke="#4a5058" stroke-width=".6"/>',
   lodge: '<path d="M-7 1l7-6 7 6v6h-14z" fill="#a8743e" stroke="#5a3418" stroke-width="1"/><path d="M-8 1.5l8-7 8 7" fill="none" stroke="#3a5a2a" stroke-width="1.8" stroke-linecap="round"/><rect x="-4.5" y="2.5" width="3" height="2.6" fill="#ffe08a" stroke="#5a3418" stroke-width=".5"/><path d="M1.5 7V3h3v4" fill="#3a2414"/><path d="M-3 -6.5l-1.4-2.4M-3 -6.5l1.4-2.4M3 -6.5l1.4-2.4M3 -6.5l-1.4-2.4" stroke="#8a5a32" stroke-width=".9" stroke-linecap="round"/>',
   town: '<path d="M-9 7V0h5v7z" fill="#f2c8a0" stroke="#8a4a2a" stroke-width=".8"/><path d="M4 7V-1h5v8z" fill="#7ac8d8" stroke="#2a6a7a" stroke-width=".8"/><path d="M-4 7V-3l4-5 4 5V7z" fill="#efe6d4" stroke="#6a4a3e" stroke-width=".9"/><path d="M0-8v-3M-1.4-10h2.8" stroke="#e6a91c" stroke-width="1.1" stroke-linecap="round"/><path d="M-1.3 7V3.4a1.3 1.3 0 0 1 2.6 0V7" fill="#6a4a3e"/><path d="M-8-1.5h4M5-2.5h3" stroke="#d8303a" stroke-width="1.4"/>',
+  camp: '<path d="M-9 7V-4M9 7V-4M-2 7V-4" stroke="#7a828a" stroke-width="1.3" stroke-linecap="round"/><path d="M-9-4H9" stroke="#7a828a" stroke-width=".9"/><path d="M-9 1l5-5M-9 7l11-11M-5 7l11-11M-1 7l10-10M3 7l6-6M-9-4l11 11M-5-4l11 11M-1-4l10 10M3-4l6 6" stroke="#aab4bc" stroke-width=".5"/><path d="M-9-5.5l1.2 1L-6.6-5.5l1.2 1-1.2 1M0-5.5l1.2 1L2.4-5.5l1.2 1" stroke="#5a6066" stroke-width=".6" fill="none"/><path d="M-6 7L0-1.5 6 7z" fill="#6a7a42" stroke="#3a4428" stroke-width=".9" stroke-linejoin="round"/><path d="M0-1.5L-1.6 7h3.2z" fill="#2a3018"/><circle cx="5.6" cy="-7" r="3" fill="#fff" stroke="#c8302a" stroke-width=".7"/><path d="M5.6-8.8v3.6M3.8-7h3.6" stroke="#e0302a" stroke-width="1.3"/>',
   hut: '<path d="M-7 7V0l7-6 7 6v7z" fill="#b8b4ac" stroke="#5a5650" stroke-width="1"/><path d="M-8 .5l8-7 8 7" fill="none" stroke="#c8503a" stroke-width="1.8" stroke-linecap="round"/><path d="M-1.6 7V2.6h3.2V7" fill="#5a3418"/><path d="M-5 3h2M3 3h2M-5 5h2M3 5h2" stroke="#8a867e" stroke-width=".7"/><path d="M-8-2l3-5 2 2.6" fill="#fff" stroke="#c8d8e4" stroke-width=".5"/>',
 };
 const RIFLE_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1 5h4V3h13v1h5v2h-9l-1 4h-3l1-4H8l-2 3H4l1-3H1z" fill="#465c5c" stroke="#fff" stroke-width=".65"/><path d="M10 2.5h5m-5 2h6" stroke="#8cb7b8" stroke-width="1.1"/></svg>';
@@ -6958,13 +7172,14 @@ const SIX_SHOOTER_SVG = REVOLVER_SVG.replace("#4a5560", "#b8c2cc").replace("#6d7
 function gunSvg(id, size = 26) {
   if (DATA.item_images[id]) return '<img class="pxgun" src="' + DATA.item_images[id] + '" width="' + size + '" height="' + size + '" alt="">';
   return gunDrawing(id); }
-function gunDrawing(id) { return { rifle: RIFLE_SVG, revolver: REVOLVER_SVG, six_shooter: SIX_SHOOTER_SVG, golden_revolver: GOLDEN_REVOLVER_SVG }[id] || SHOTGUN_SVG; }
+const MOLOTOV_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M4 5.5h10l2-1.2h3.5v3.4H16L14 6.5z" transform="rotate(-20 12 6)" fill="#7a9a4a" stroke="#fff" stroke-width=".6"/><path d="M19.5 1.5c1.6 1 2 2.6.8 3.8-.4-1-1.2-1.4-1.8-1.2.6-.8.8-1.6 1-2.6z" fill="#ff8a1a" stroke="#ffd65a" stroke-width=".4"/></svg>';
+function gunDrawing(id) { return { molotov: MOLOTOV_SVG, rifle: RIFLE_SVG, revolver: REVOLVER_SVG, six_shooter: SIX_SHOOTER_SVG, golden_revolver: GOLDEN_REVOLVER_SVG }[id] || SHOTGUN_SVG; }
 const NAV_REDIR = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 14V9a4 4 0 0 1 4-4h6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M10 2l3.5 3L10 8" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SHOTGUN_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1 4.5h15l1-1h6v2.2h-6.5l-1 1H9.5l-3.5 4H3.2l2.4-4H1z" fill="#3a3e46" stroke="#fff" stroke-width=".6"/><path d="M6 6.7l-2.8 4" stroke="#8a5a32" stroke-width="2.2" stroke-linecap="round"/></svg>';
 let navGlobeN = 0;   /* each icon has its own gradient: one inside a hidden pin wouldn't paint for the others */
 const navGlobe = (icon, size) => { const id = "ngl" + (++navGlobeN); return '<svg viewBox="-12 -12 24 24" width="' + size + '" height="' + size + '"><defs><radialGradient id="' + id + '" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#aee6fb"/><stop offset="1" stop-color="#0288d1"/></radialGradient></defs><circle r="11" fill="url(#' + id + ')"/>' + NAV_ICON[icon] + "</svg>"; };
-/* "the infected cabin", but a town by its own name ("Ashby") */
-const placeName = L => L.icon === "town" ? L.name : "the " + L.name.toLowerCase();
+/* "the infected cabin", but a town or a camp by its own name ("Ashby", "Camp Kessler") */
+const placeName = L => L.icon === "town" || L.icon === "camp" ? L.name : "the " + L.name.toLowerCase();
 const fmtKm = m => m < 1000 ? Math.round(m / 10) * 10 + " m" : (m / 1000).toFixed(m < 10000 ? 1 : 0) + " km";
 const fmtElev = m => Math.round(m).toLocaleString("en-GB") + " m";
 
@@ -7467,7 +7682,7 @@ const VN = {
   q: null, i: 0, o: {},
   on() { const b = $("gtalk"); return !b.hidden && b.classList.contains("vn"); },
   data(L) { if (L.data) return L.data; const lib = L.uid && library()[L.uid]; if (lib) return lib.data;
-    if (L.uid && typeof VALE !== "undefined" && VALE && L.uid === VALE.uid) return VALE.character; return null; },
+    return (typeof Biolab !== "undefined" && Biolab.who(L.uid)?.character) || null; },
   face(L) { if (L.uid && library()[L.uid]) return characterPortrait(L.uid); const d = VN.data(L); return d ? portraitOf("vn_" + (L.uid || d.uid || d.name), d) : ""; },
   nameOf(L) { if (L.who) return L.who; const r = L.uid && Settlement.find(L.uid); if (r) return Work.name(r); return VN.data(L)?.name || ""; },
   say(lines, o = {}) {

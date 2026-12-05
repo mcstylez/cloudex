@@ -117,6 +117,20 @@ party at the infected cabin, unlocks research, and has a god mode.
   (thin walls on the middle of the edge cells, windows, signs, awnings, roofs, the church steeple). Each building
   has an `upper` group (top of the walls and the roof) that `Town.update` folds away while the player is inside or
   just south of it, so you can see in.
+- **Camp Kessler** (`tools/quarantine_camp.py`, also the town theme with `LAB.town = "camp"`): `Town.hw()` gives the
+  highway lanes per place; `d` cells are dirt; `F` cells are chain-link fences (`Town.fences`: a quad for each link
+  between cells that are part of a run of 3 or more, so double fences don't turn into ladders, plus instanced
+  `camp_fence_post`, a rail and barbed-wire line segments). A building's `plate` is a sign over its door.
+  `LAB.wake` and `LAB.max_awake` override `DUNGEON.WAKE` and `DUNGEON.MAX`. `LAB.alarms` plus `Biolab.alarm` wake
+  the nearest sleepers within a radius (up to a maximum number awake) and turn everything awake into a horde (which
+  uses `Biolab.rush` and `LAB.horde`; `horde.floor` is -1, so the bottom-floor horde never triggers). The alarms
+  fire when loot with `alarm` is taken and when the survivor is freed.
+  `LAB.survivor` is someone locked in (`camp_door_locked` model, the door cells blocked until `lab.freed`):
+  `Biolab.free` makes them join, armed (`Arms.put`), as a party member. `Biolab.who(uid)` finds any place's
+  survivor (or `VALE`) for `VN.data` and for `Biolab.talk` (story lines, then `told`, then idle lines).
+- **Molotov** (`CB.molotov.fire`): `Gun.lob` animates the throw; `Gun.fire` and `Expedition.shoot` call `Fire.lob`.
+  `Fire` handles the flying bottle, then the patch (radius, seconds, dps), then the burning (`e.burn`, a flame sprite
+  per enemy, kills credited to defenders through `e.burnBy`). Fire only updates in the scene being shown.
 - **Model loot:** a loot entry with `model` (and `size`) has no chest: the model itself stands there and shrinks
   away when taken (`c.gone`), and its tiles unblock. `model: "statue"` is `makeStatue()`: the plinth plus a
   `Character` (`JESUS`) scaled up, arms open, with a halo. Take-home pieces are `HS.objects` with
