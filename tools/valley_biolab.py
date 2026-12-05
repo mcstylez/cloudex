@@ -100,7 +100,12 @@ BIOLAB = {
                                           "bottom": {"id": "bottom_trousers", "color": "#e4e0dc"}}},
                # behind the barricade, before you get her out
                "trapped": ["Is it gone? Please tell me it's gone.", "Don't open it! It's still out there... it listens at the door."],
-               "rescued": "You... you're real. I'd stopped believing anyone would come. Get me out of here, please.",
+               "rescued": "You... you're real. I'd stopped believing anyone would come.",
+               "ask": "There was a cave. Under Mount Ashby. I'll tell you everything, I swear. Can I come with you?",
+               # turned down: she pays for the door and shoots her own way out
+               "parting": {"gold": 5, "weapon": "revolver",
+                           "lines": ["Right. Of course. Here, five gold, it's all I kept. Thank you for the door.",
+                                     "I put the cave on your map. Under Mount Ashby. Don't go in light."]},
                # what she tells you at the settlement, one a chat, in order
                "story": [
                    "There were nine of us when the valley went quiet. We sealed the doors and told each other we'd find a cure before the food ran out.",

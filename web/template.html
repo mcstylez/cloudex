@@ -340,13 +340,44 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
 .block { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); } .block svg { width: 22px !important; height: 22px !important; }
 .binfo { flex: 1 1 200px; font-size: 12px; font-weight: 600; color: #0b5a8e; }
 .rshead { padding: 8px 10px; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; } .rshead b { font-size: 15px; } .rshead span { font-size: 12px; color: #5a6a7a; } .rshead .ibar { grid-column: 1 / -1; }
-.rtree { position: relative; margin-top: 10px; display: flex; flex-direction: column; gap: 22px; } .rlines { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
-.rlines path { fill: none; stroke: #a8b8c8; stroke-width: 2.5; } .rlines path.on { stroke: #34c759; }
-.rrow { position: relative; display: flex; gap: 6px; justify-content: center; } .rnode { position: relative; z-index: 1; flex: 1 1 0; max-width: 140px; min-width: 0; padding: 6px 5px; border-radius: 12px; border: 1px solid #fff; cursor: pointer; text-align: center;
-  display: flex; flex-direction: column; align-items: center; gap: 2px; background: linear-gradient(#fff, #e6f2fa); box-shadow: 0 2px 6px rgba(0,60,120,.25); font-family: var(--font); }
-.rnode .rcost { font-weight: 800; color: #8a3ac8; } .rnode b { font-size: 11px; color: #0b3a5e; line-height: 1.1; } .rnode span { font-size: 9px; color: #5a6a7a; line-height: 1.15; } .ricon { width: 30px; height: 30px; } .rnode .ibar { width: 100%; height: 5px; }
-.rnode.done { background: linear-gradient(#f0fff2, #c8f0cf); } .rnode.cur { box-shadow: 0 0 0 3px #c86ae0, 0 2px 6px rgba(0,60,120,.25); } .rnode.locked { opacity: .55; }
-.rnode .imstate { position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; } .rlock { position: absolute; right: 3px; top: 3px; }
+/* research: a sideways-scrolling tech tree on a sky-blue board, glossy nodes, lines lit green once a step is done */
+.rscroll { margin-top: 10px; overflow-x: auto; overflow-y: hidden; border-radius: 14px; border: 1px solid #fff; -webkit-overflow-scrolling: touch;
+  background: linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,0) 40%), linear-gradient(160deg, #aee6fb, #5ab8ff); box-shadow: inset 0 1px 4px rgba(0,60,120,.25); }
+.rcanvas { position: relative; } .rlines { position: absolute; left: 0; top: 0; pointer-events: none; }
+.rlines path { fill: none; stroke: rgba(255,255,255,.75); stroke-width: 3; } .rlines path.on { stroke: #34c759; } .rlines path.sel { stroke-width: 4.5; stroke-dasharray: none; filter: drop-shadow(0 0 2px #fff); }
+.rnode { position: absolute; z-index: 1; display: flex; align-items: center; gap: 5px; padding: 4px 6px; border-radius: 12px; border: 1px solid #fff; cursor: pointer; text-align: left; overflow: hidden;
+  background: linear-gradient(rgba(255,255,255,.95), rgba(255,255,255,.6) 50%, rgba(214,238,252,.9) 51%, #e8f6ff); box-shadow: 0 3px 8px rgba(0,60,120,.3); font-family: var(--font); }
+.rnode .rfill { position: absolute; left: 0; bottom: 0; height: 5px; background: linear-gradient(#e2b4ff, #9a4ad8); }
+.rnode .ricon { flex: 0 0 auto; } .rtxt { display: flex; flex-direction: column; min-width: 0; } .rnode b { font-size: 11px; color: #0b3a5e; line-height: 1.1; }
+.rnode .rcost { font-size: 10px; font-weight: 800; color: #8a3ac8; } .ricon { width: 28px; height: 28px; }
+.rnode.done { background: linear-gradient(rgba(255,255,255,.9), rgba(220,255,226,.8) 50%, #a8eab4 51%, #6ad47e); } .rnode.done .rcost { color: #1a8a2a; }
+.rnode.open { box-shadow: 0 0 0 2px #0288d1, 0 3px 8px rgba(0,60,120,.3); }
+.rnode.cur { box-shadow: 0 0 0 3px #c86ae0, 0 3px 8px rgba(0,60,120,.3); } .rnode.locked { background: linear-gradient(rgba(255,255,255,.7), rgba(230,236,242,.6)); } .rnode.locked .ricon, .rnode.locked b { opacity: .5; }
+.rnode.sel { outline: 3px solid #fff; outline-offset: 1px; transform: scale(1.04); }
+.rnode .imstate, .rnode .rlock, .rnode .rnow { position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; } .rnow { color: #9a4ad8; font-size: 12px; } .rlock svg { width: 14px; height: 14px; }
+.rhero { position: relative; overflow: hidden; border-radius: 18px; border: 1px solid #fff; padding: 12px; color: #fff;
+  background: radial-gradient(circle at 85% 20%, rgba(255,255,255,.45) 0 14px, transparent 15px), radial-gradient(circle at 70% 75%, rgba(255,255,255,.25) 0 9px, transparent 10px),
+    linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.08) 50%, transparent 51%), linear-gradient(160deg, #5ab8ff, #0288d1 70%, #0b6aa8); box-shadow: 0 4px 12px rgba(0,60,120,.35); }
+.rhero.done { background: radial-gradient(circle at 85% 20%, rgba(255,255,255,.45) 0 14px, transparent 15px), linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.08) 50%, transparent 51%), linear-gradient(160deg, #8ee8a4, #34c759 70%, #1c9a44); }
+.rhero.locked { background: radial-gradient(circle at 85% 20%, rgba(255,255,255,.4) 0 14px, transparent 15px), linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.08) 50%, transparent 51%), linear-gradient(160deg, #a8b8c8, #6a7e92); }
+.rhero.cur { background: radial-gradient(circle at 85% 20%, rgba(255,255,255,.45) 0 14px, transparent 15px), linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.08) 50%, transparent 51%), linear-gradient(160deg, #e2b4ff, #9a4ad8 70%, #7a2ab8); }
+.rdhead { display: flex; align-items: center; gap: 12px; } .rring { position: relative; flex: 0 0 auto; width: 72px; height: 72px; } .rringsvg { position: absolute; inset: 0; }
+.rr0 { fill: none; stroke: rgba(255,255,255,.3); stroke-width: 6; } .rr1 { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(255,255,255,.8)); }
+.rring .rdicon { position: absolute; left: 11px; top: 11px; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; border: 1px solid #fff;
+  background: linear-gradient(rgba(255,255,255,.95), rgba(255,255,255,.55) 50%, rgba(222,240,252,.9) 51%, #fff); box-shadow: 0 2px 6px rgba(0,40,90,.35); } .rring .rdicon svg { width: 34px; height: 34px; }
+.rring .imstate, .rring .rlock { position: absolute; right: -2px; bottom: -2px; top: auto; width: 24px; height: 24px; } .rring .rlock { display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.rdtext { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; text-shadow: 0 1px 2px rgba(0,40,90,.45); } .rdtext b { font-size: 17px; } .rdtext span { font-size: 12px; opacity: .95; }
+.rdtext .rpts { align-self: flex-start; margin-top: 2px; padding: 1px 8px; border-radius: 10px; font-weight: 800; background: rgba(255,255,255,.25); border: 1px solid rgba(255,255,255,.6); text-shadow: none; }
+.rdreq { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .rdchip { position: relative; display: flex; align-items: center; gap: 4px; padding: 3px 24px 3px 4px; border-radius: 14px; border: 1px solid #fff; cursor: pointer;
+  font: 700 11px var(--font); color: #0b3a5e; background: linear-gradient(rgba(255,255,255,.95), rgba(230,244,252,.85)); box-shadow: 0 1px 3px rgba(0,40,90,.3); } .rdchip .ricon { width: 20px; height: 20px; }
+.rdchip .imstate, .rdchip .rlock { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; } .rdchip.ok { background: linear-gradient(#f0fff2, #c8f0cf); }
+.rgo { display: block; width: 100%; margin-top: 10px; } .rnowbar { text-align: center; padding: 7px; border-radius: 14px; font-weight: 800; background: rgba(255,255,255,.25); border: 1px solid rgba(255,255,255,.7); }
+.rpills { display: flex; gap: 6px; margin: 8px 0 0; } .rpill { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 5px; border-radius: 14px; border: 1px solid #fff;
+  background: linear-gradient(rgba(255,255,255,.95), rgba(255,255,255,.6) 50%, rgba(214,238,252,.9) 51%, #eaf6ff); box-shadow: 0 2px 5px rgba(0,60,120,.2); font: 800 12px var(--font); color: #0b5a8e; }
+.rpill.no { color: #c8322e; } .rpill svg { width: 18px; height: 18px; flex: 0 0 auto; } .rpill .imstate { position: static; }
+.rtier { position: absolute; top: 6px; transform: translateX(-50%); padding: 1px 10px; border-radius: 10px; font: 800 11px var(--font); color: #0b5a8e; background: rgba(255,255,255,.7); border: 1px solid #fff; z-index: 1; }
+.rbub { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 12%, rgba(255,255,255,.25) 30%, rgba(255,255,255,.08) 62%, rgba(255,255,255,.5) 70%, transparent 72%); }
+.rnode .ricon { width: 30px; height: 30px; padding: 2px; border-radius: 9px; background: linear-gradient(#fff, #e2f2fc); box-shadow: inset 0 -1px 2px rgba(0,60,120,.2); }
 .cvline { font-size: 14px; } .cvwho { color: #0b5a8e; } .cvname { font-weight: 800; padding: 0 2px; border-radius: 4px; }
 .cvname.good { color: #fff; background: #2a7ae0; } .cvname.bad { color: #fff; background: #d83a3a; }
 .olove { display: flex; flex-wrap: wrap; gap: 6px; } .olove .ofriend b { display: block; font-size: 10px; color: #8a3a5a; }
@@ -3525,9 +3556,11 @@ const Work = {
     }
     for (const r of sv.filter(q => q.job === "mine" && !(q.injury > 0))) {
       if (!Research.has("extraction")) { lines.push(nm(r) + " doesn't know how to mine yet (needs Extraction research)."); continue; }
-      if (r.rock == null || Rocks.left(r.rock) <= 0) Rocks.pick(r); if (r.rock == null) { lines.push(nm(r) + " found no rocks left to mine."); continue; }
+      const pit = Pit.all().length > 0;
+      if (!pit && (r.rock == null || Rocks.left(r.rock) <= 0 || !Rocks.usable().includes(r.rock))) Rocks.pick(r); if (!pit && r.rock == null) { lines.push(nm(r) + " found no rocks left to mine."); continue; }
       const lk = Work.luck(r); if (!lk) { lines.push(nm(r) + " hit their thumb and gave up for the day."); continue; }
-      const got = Rocks.chip(r.rock, Math.max(1, Math.round(Work.mult(r) * 1.5 * lk))); lines.push(nm(r) + " chipped away at a rock: +" + got * 3 + " stone" + (Rocks.left(r.rock) <= 0 ? " (it's gone)" : "") + ".");
+      if (pit) { lines.push(nm(r) + " worked the mining pit: " + Pit.dig(Work.mult(r) * lk) + "."); }
+      else { const ore = Rocks.ore(r.rock), txt = Rocks.chip(r.rock, Math.max(1, Math.round(Work.mult(r) * 1.5 * lk))); lines.push(nm(r) + " chipped away at " + (ore ? "an ore vein" : "a rock") + ": " + txt + (Rocks.left(r.rock) <= 0 ? " (it's gone)" : "") + "."); }
       if (Math.random() < .06) Health.injure(r, 2, "a rock fell on them while mining", lines); }
     const rs = sv.filter(q => q.job === "research");
     if (rs.length) { const who = list(rs.map(nm));
@@ -3542,7 +3575,9 @@ const Work = {
   // ---- what a settler should be doing right now (null = nothing: they wander)
   task(r, n) {
     const job = r.job || "none", W = Work.st(), idx = Math.max(0, Work.settlers().filter(q => q.job === job).indexOf(r));
-    if (job === "mine") { if (!Research.has("extraction")) return { idle: "Needs Extraction research" }; if (r.rock == null || Rocks.left(r.rock) <= 0) Rocks.pick(r); if (r.rock == null) return { idle: "No rocks left to mine" };
+    if (job === "mine") { if (!Research.has("extraction")) return { idle: "Needs Extraction research" };
+      const pits = Pit.all(); if (pits.length) { const st = pits[idx % pits.length], sp = Pit.spot(st, Math.floor(idx / pits.length)); return { x: sp.x, z: sp.z, face: sp.face, anim: "mine", label: "Working the mining pit" }; }
+      if (r.rock == null || Rocks.left(r.rock) <= 0 || !Rocks.usable().includes(r.rock)) Rocks.pick(r); if (r.rock == null) return { idle: "No rocks left to mine" };
       const rp = Rocks.pos(r.rock), cx = (CAB.x + 1.5) * TILE, cz = (CAB.z + 2.5) * TILE, a = Math.atan2(cx - rp.x, cz - rp.z), D = .85 * TILE;
       return { x: rp.x + Math.sin(a) * D, z: rp.z + Math.cos(a) * D, face: a + Math.PI, anim: "mine", label: "Mining a rock", rock: r.rock }; }
     if (job === "doctor") { if (!Research.has("healthcare")) return { idle: "Needs Basic healthcare research" }; const tents = Health.tents(); if (!tents.length) return { idle: "No hospital tent" };
@@ -4298,7 +4333,8 @@ const Mini = {
     { const a = Wildlife.near(1.6); if (a && a.dead) return { kind: "butcher", label: "BUTCHER", animal: a }; }
     { const a = Wildlife.near(CB.shotgun.range - .5); if (a && !a.dead && !Raid.here().length && Gun.hunt !== a && Arms.of(Game.state.player)) return { kind: "hunt", label: "SHOOT", animal: a }; }
     for (let i = 0; i < HS.inner_trees; i++) { if (felled.has(i) || Work.falling[i]) continue; const t = Work.treePos(i); if (near(t.x, t.z, 1.25)) return { kind: "chop", label: "CHOP", tree: i }; }
-    if (Research.has("extraction")) for (const i of Rocks.alive()) { const r = Rocks.pos(i); if (near(r.x, r.z, 1.3)) return { kind: "mine", label: "MINE", rock: i }; }
+    if (Research.has("extraction")) { for (const st of Pit.all()) { const c = Pit.mid(st); if (near(c.x, c.z, 2.3)) return { kind: "mine", label: "DIG", pit: st }; }
+      for (const i of Rocks.usable()) { const r = Rocks.pos(i); if (near(r.x, r.z, 1.3)) return { kind: "mine", label: "MINE", rock: i }; } }
     return null;
   },
   update() { const t = Mini.cur ? null : Mini.target(); Mini.near = t; const b = $("gWork"); b.hidden = !t; if (t) b.textContent = t.label; },
@@ -4329,7 +4365,7 @@ const Mini = {
     if (t.kind === "chop") { const tp = Work.treePos(t.tree), a = Math.atan2(P.x - tp.x, P.z - tp.z), D = Math.max(.62 * HS.trees[t.tree][3], .8) * TILE; return { x: tp.x + Math.sin(a) * D, z: tp.z + Math.cos(a) * D, face: a + Math.PI, anim: "chop", tree: t.tree }; }
     if (t.kind === "farm") { const F = t.field.farm, st = Work.steps(F.crop)[Math.min(F.stage, Work.steps(F.crop).length - 1)][0]; return { x: P.x, z: P.z, face: P.dir, anim: st, field: t.field }; }
     if (t.kind === "build") return { x: P.x, z: P.z, face: Math.atan2(t.cx - P.x, t.cz - P.z), anim: "hammer", site: t.site };
-    if (t.kind === "mine") { const rp = Rocks.pos(t.rock), a = Math.atan2(P.x - rp.x, P.z - rp.z); return { x: rp.x + Math.sin(a) * .85 * TILE, z: rp.z + Math.cos(a) * .85 * TILE, face: a + Math.PI, anim: "mine", rock: t.rock }; }
+    if (t.kind === "mine") { const rp = t.pit ? Pit.mid(t.pit) : Rocks.pos(t.rock), D = t.pit ? 1.75 : .85, a = Math.atan2(P.x - rp.x, P.z - rp.z); return { x: rp.x + Math.sin(a) * D * TILE, z: rp.z + Math.cos(a) * D * TILE, face: a + Math.PI, anim: "mine", rock: t.rock }; }
     if (t.kind === "tend") { const w = Health.patients().filter(q => q.uid !== Game.state.player).sort((a, b) => b.injury - a.injury)[0], c = w && Health.cot(w); t.patient = w;
       return c ? { x: c.x + .5 * TILE, z: c.z + .3 * TILE, face: -Math.PI / 2, anim: "tend" } : { x: (t.tent.x + 1.5) * TILE, z: (t.tent.z + 2.6) * TILE, face: Math.PI, anim: "tend" }; }
     if (t.kind === "research") return { x: (t.table.x + Work.P(t.table).size[0] / 2) * TILE, z: (t.table.z + Work.P(t.table).size[1] + .45) * TILE, face: Math.PI, anim: "tinker", table: t.table };
@@ -4403,7 +4439,7 @@ const Mini = {
     if (t.kind === "repair") { const add = Math.round(M.score * 7); if (add > 0) { Game.state.repairPhase = day + "/" + ph; Work.add("timber", -CB.gate.repair_cost); const was = Gate.st().down, up = Gate.repair(add);
       msg = up ? "The gate is back up!" : was ? "Rebuilding: " + Math.round(Gate.st().hp / CB.gate.rebuild_at * 100) + "%" : "Gate repaired +" + add; Settlement.get().log.push({ day, text: "You " + (up ? "put the gate back up" : "repaired the gate") + "." }); }
       else msg = "Missed every beat. Try again"; }
-    if (t.kind === "mine") { if (M.hits > 0) { Game.state.minePhase = day + "/" + ph; const got = Rocks.chip(t.rock, M.hits); Work.refreshWorld(); msg = "+" + got * 3 + " stone" + (Rocks.left(t.rock) <= 0 ? ". The rock's gone!" : ""); } else msg = "You barely scratched it. Try again"; }
+    if (t.kind === "mine") { if (M.hits > 0) { Game.state.minePhase = day + "/" + ph; if (t.pit) msg = Pit.dig(M.hits / 2); else { const txt = Rocks.chip(t.rock, M.hits); Work.refreshWorld(); msg = txt + (Rocks.left(t.rock) <= 0 ? ". The rock's gone!" : ""); } } else msg = "You barely scratched it. Try again"; }
     if (t.kind === "tend") { const w = t.patient; if (w && M.hits >= 2) { Game.state.tendPhase = day + "/" + ph; w.injury = Math.max(0, Math.round((w.injury - M.hits * .5) * 100) / 100); w.tendedDay = day; msg = Work.name(w) + (w.injury <= 0 ? " is back on their feet!" : " feels better (injury " + Math.ceil(w.injury) + ")"); } else msg = "Not quite. Try again"; }
     if (t.kind === "research") { const pts = Math.round(M.score / 3 * .5 * 100) / 100; if (pts > 0) { Game.state.researchPhase = day + "/" + ph; const n2 = Research.node(Research.st().current); Research.add(pts); msg = n2.name + ": -" + pts + " RP" + (Research.has(n2.id) ? ". Done!" : ", " + Research.left(n2.id) + " left"); } else msg = "Nothing came of it. Try again"; }
     if (t.kind === "cook") { const B = WK.bills[t.bill], n = Math.min(M.hits, ...Object.entries(B.uses).map(([k, q]) => Math.floor(Work.stock(k) / q)));
@@ -4454,16 +4490,40 @@ const Rocks = {
   full(i) { return HS.rocks[i][2] * 3; },
   left(i) { const v = Rocks.st()[i]; return v == null ? Rocks.full(i) : v; },
   alive() { return HS.rocks.map((_, i) => i).filter(i => Rocks.left(i) > 0); },
+  ore(i) { return HS.rocks[i][3] === 1; },
+  /* turn a boulder silver: its colours to grey, brightened and cooled a touch (geometry copied once per shape) */
+  silver(g) { const C = Rocks.silverC ??= new Map();
+    for (const m of g.children) { let geo = C.get(m.geometry); if (!geo) { geo = m.geometry.clone(); const col = geo.getAttribute("color");
+        if (col) for (let k = 0; k < col.count; k++) { const l = Math.min(1, (col.getX(k) * .3 + col.getY(k) * .59 + col.getZ(k) * .11) * 1.1 + .06); col.setXYZ(k, l * .86, l * .93, l * 1.06); }
+        C.set(m.geometry, geo); } m.geometry = geo; } },
+  /* what can be mined now: ore veins only once you know Steelmaking */
+  usable() { return Rocks.alive().filter(i => !Rocks.ore(i) || Research.has("smelting")); },
   pos(i) { const r = HS.rocks[i]; return { x: (r[0] + .5) * TILE, z: (r[1] + .5) * TILE }; },
-  chip(i, n) { const left = Math.max(0, Rocks.left(i) - n), got = Rocks.left(i) - left; Rocks.st()[i] = left; Work.add("stone", got * 3); return got; },
+  /* n chips off rock i: an ore vein gives a steel a chip, a rock 3 stone (+50% after Stonecutting). Says what came off */
+  chip(i, n) { const left = Math.max(0, Rocks.left(i) - n), got = Rocks.left(i) - left; Rocks.st()[i] = left;
+    if (Rocks.ore(i)) { Work.add("steel", got); return "+" + got + " steel"; }
+    const st = Math.round(got * 3 * (Research.has("masonry") ? 1.5 : 1)); Work.add("stone", st); return "+" + st + " stone"; },
   pick(r) { const claimed = new Set(Work.settlers().filter(q => q !== r && q.job === "mine" && q.rock != null).map(q => q.rock)), cx = (CAB.x + 1.5) * TILE, cz = (CAB.z + CAB.d + 4) * TILE;
-    let best = null, bd = 1e9; for (const i of Rocks.alive()) { if (claimed.has(i)) continue; const p2 = Rocks.pos(i), d = Math.hypot(p2.x - cx, p2.z - cz); if (d < bd) { bd = d; best = i; } } r.rock = best; return best; },
+    let best = null, bd = 1e9; for (const i of Rocks.usable()) { if (claimed.has(i)) continue; const p2 = Rocks.pos(i), d = Math.hypot(p2.x - cx, p2.z - cz); if (d < bd) { bd = d; best = i; } } r.rock = best; return best; },
   render(group) { for (const i of Rocks.alive()) { const r = HS.rocks[i], k = Math.cbrt(Rocks.left(i) / Rocks.full(i)), s2 = (.28 + .1 * r[2]) * k, x = r[0] + .5, z = r[1] + .5;
     const g = hasMesh("rock0") ? meshNode("rock" + (i % 3), "matte") : buildParts([{ t: "ell", c: [0, s2 * .55, 0], r: [s2, s2 * .75, s2 * .85], col: "#8e8a82" }]);   // a Blender boulder (3 shapes)
     if (hasMesh("rock0")) g.scale.setScalar(s2 * 1.2);
+    if (Rocks.ore(i) && hasMesh("rock0")) Rocks.silver(g);   /* an ore vein: the same boulder in silver stone */
     g.position.set(x * TILE, 0, z * TILE); g.rotation.y = i * 1.7; group.add(g); } },
 };
-window.Rocks = Rocks;
+// A mining pit (Deep mining research, built like any project): never runs out. Miners stand round the rim and work it each day
+// for stone, and now and then steel. You can dig there too (DIG).
+const Pit = {
+  all() { return Work.st().sites.filter(st => st.kind === "mining_pit" && st.done); },
+  mid(st) { return { x: (st.x + 1.5) * TILE, z: (st.z + 1.5) * TILE }; },
+  /* k-th miner's place on the rim, facing in */
+  spot(st, k) { const c = Pit.mid(st), a = .6 + k * 1.9; return { x: c.x + Math.sin(a) * 1.75 * TILE, z: c.z + Math.cos(a) * 1.75 * TILE, face: a + Math.PI }; },
+  /* a day's (or a dig's) work, scaled by how hard they worked: stone, and a chance of steel */
+  dig(k) { const D = WK.projects.mining_pit, st = Math.max(1, Math.round(rnd(D.stone[0], D.stone[1]) * k * (Research.has("masonry") ? 1.5 : 1)));
+    Work.add("stone", st); let sl = 0; if (Math.random() < D.steel_chance * Math.min(1.5, k)) { sl = rnd(D.steel[0], D.steel[1]); Work.add("steel", sl); }
+    return "+" + st + " stone" + (sl ? ", +" + sl + " steel" : ""); },
+};
+window.Rocks = Rocks; window.Pit = Pit;
 
 // ======================================================================
 // Injuries and the hospital tent (after Basic healthcare research). The
@@ -5293,6 +5353,7 @@ function gameFrame(now) {
   const sitting = runSit(dt) || runSleep(dt) || Mini.run(dt) || Paths.run(dt); if (sitting) moving = false;
   // run with Shift, or by pushing the stick right to its edge
   const running = moving && (Game.keys.shift || Math.hypot(Game.joy.x, Game.joy.y) > .92);
+  if (running) P.ranAt = Game.t;   /* the squad reads this: when you run, they run with you */
   if (moving) {
     const sp = (running ? 5.6 : 3.0) * dt * Paths.speed() * Biolab.slow(P.x, P.z), nx = P.x + mx * sp, nz = P.z + mz * sp, blocked = areaBlocked(Game.where);
     // doors: walking into the cabin's door (outside) or out of the doorway (inside)
@@ -5753,7 +5814,7 @@ const Biolab = {
       if (!A.breachFalls) A.breach.visible = !lab.breached;
       Biolab.setBlocked(A, LAB.secret.barricade, !lab.rescued);
       A.barricade.visible = !lab.rescued;
-      A.scientist.ch.root.visible = !lab.rescued;
+      A.scientist.ch.root.visible = !lab.rescued || !!A.leaving;
     }
     if (A.survivor) {
       Biolab.setBlocked(A, LAB.survivor.door, !lab.freed);
@@ -5809,7 +5870,7 @@ const Biolab = {
     if (target.action === "free") { Biolab.free(x); return; }
     if (target.action === "rescue") {
       if (Biolab.beast()) { VN.say([{ uid: VALE.uid, text: pick(VALE.trapped) }]); return; }
-      Biolab.rescue(x);
+      Biolab.found(x);
       return;
     }
     if (target.action === "node") {
@@ -5843,9 +5904,42 @@ const Biolab = {
     uniq[R.item] = true; x.carry[R.item] = R.qty;
     return "Not one of them went down. In the heart's gold they found a " + RES[R.item].name.toLowerCase() + ".";
   },
-  /* the scientist: always the same person. She joins the settlement now and walks home with the squad */
+  /* the scientist: always the same person. Finding her is what matters (her story points to the cave, which shows up on the map
+     from then on); taking her home is up to you. Turned down, she pays you for the door and shoots her own way out */
+  found(x) {
+    const nm = VALE.character.name.replace(/^Dr\. /, "");
+    VN.say([{ uid: VALE.uid, text: VALE.rescued }, { uid: VALE.uid, text: VALE.ask }], { choices: [
+      { t: "Come with us", cls: "gold", f: () => Biolab.rescue(x) },
+      { t: "Make your own way", f: () => Biolab.part(x) }] });
+  },
+  part(x) {
+    const A = Game.scenes.expedition, n = A.scientist, r = n.ch.rig, lab = Biolab.state();
+    lab.rescued = true; lab.parted = true; Expedition.unveil();
+    x.carry.gold = (x.carry.gold || 0) + VALE.parting.gold;
+    n.uid = VALE.uid; n.weapon = VALE.parting.weapon; n.gun = true; n.cool = .4; n.dir = -Math.PI / 2; n.walk = 0; n.t = 0;
+    for (const k of ["Hips", "Spine", "Chest", "Head"]) r[k].rotation.copy(r[k].userData.rest);
+    const g = Gun.make(n.weapon); r.HandR.add(g); g.position.set(0, -.02, .02); n.gunModel = g;
+    A.leaving = { n, t: 0 }; Biolab.refresh(A, x);
+    toast("+" + VALE.parting.gold + " gold");
+    VN.say(VALE.parting.lines.map(text => ({ uid: VALE.uid, text })));
+  },
+  /* walking out on her own: the gun on anything in the way, then down the stairs and gone */
+  leave(A, dt) {
+    const L = A.leaving, n = L.n; L.t += dt;
+    const s = LAB.stairs.find(q => q.top === A.floor) || LAB.stairs[0], gx = ((s.x[0] + s.x[1]) / 2 + .5) * TILE, gz = ((s.z[0] + s.z[1]) / 2 + .5) * TILE;
+    if (Math.hypot(gx - n.x, gz - n.z) < 2 * TILE || L.t > 60) { n.ch.root.visible = false; n.gunModel.parent?.remove(n.gunModel); A.leaving = null; return; }
+    let foe = null, fd = Gun.profile(n).range * TILE;
+    for (const e of Raid.here()) { const d = Math.hypot(e.x - n.x, e.z - n.z); if (!e.dead && d < fd && PathNav.clear(A, n.x, n.z, e.x, e.z)) { fd = d; foe = e; } }
+    let moving = false;
+    if (foe) { n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1 - Math.exp(-dt * 10)); n.cool -= dt;
+      if (fd > 1.5 * TILE) { moving = PathNav.go(A, n, gx, gz, 2.6, dt); if (moving) n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1); }   /* shooting as she goes */
+      animatePlayer(n, dt, moving, false); const r = n.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45;
+      if (n.cool <= 0) { n.cool = (FIRE_GAP[n.weapon] || 1.4) * .7; Expedition.shoot(n, foe, fd, A.scene); } }
+    else { moving = PathNav.go(A, n, gx, gz, 4.4, dt); animatePlayer(n, dt, moving, true); }
+  },
+  /* she joins the settlement now and walks home with the squad */
   rescue(x) {
-    Biolab.state().rescued = true;
+    Biolab.state().rescued = true; Expedition.unveil();
     Biolab.recruit(x, VALE, "Scientist", "was found barricaded in the Valley Biolab", VALE.scientist, -Math.PI / 2, 80, "biolab");
   },
   /* someone found in one of these places joins: into the library and the settlement, armed with what they had
@@ -6019,7 +6113,7 @@ const Biolab = {
   goalText(x) {
     const A = Game.scenes.expedition, lab = Biolab.state(), f = A.floor, left = Raid.here().length + (A.dormant?.length || 0);
     if (LAB.id === "valley_biolab") {
-      if (f === 2) return lab.rescued ? "Survivor found · Bring her home" : lab.breached ? (Biolab.beast() ? "Something guards the far office" : "Someone barricaded the far office") : "Search the top floor · Something is behind the flesh ward";
+      if (f === 2) return lab.rescued ? (lab.parted ? "Survivor found · She made her own way" : "Survivor found · Bring her home") : lab.breached ? (Biolab.beast() ? "Something guards the far office" : "Someone barricaded the far office") : "Find the survivor · Something is behind the flesh ward";
       if (Biolab.hasLoot(x, "rifle")) return "Rifle recovered · Extract through receiving";
       if (f === 1) return lab.heartDown ? "Armory unlocked · Recover the rifle" : "Shoot the tumor heart · " + Raid.here().filter(e => e.guard).length + " guards";
       return "Search the stores and isolation wing · Climb the stairs north of the hall";
@@ -6100,7 +6194,8 @@ const Biolab = {
     }
     if (A.siren > 0) { A.siren -= dt; const k = Math.max(0, Math.sin(Game.t * 9)) * Math.min(1, A.siren) * .5; A.scene.fog.color.setRGB(.75 + k * .25, .91 - k * .5, 1 - k * .6); if (A.siren <= 0) A.scene.fog.color.set(DAY_LOOK[Clock.phaseId()].sky); }
     if (LAB.plasma && A.floor === LAB.plasma.floor) Biolab.plasma(A, dt);
-    if (A.scientist?.ch.root.visible) {
+    if (A.leaving) Biolab.leave(A, dt);
+    else if (A.scientist?.ch.root.visible) {
       const n = A.scientist, r = n.ch.rig, R = k => r[k].userData.rest, shiver = Math.sin(Game.t * 23) * .02;
       sitPose(n, 1);
       r.Chest.rotation.set(R("Chest").x + .42 + shiver, R("Chest").y, R("Chest").z);
@@ -6197,6 +6292,9 @@ const PathNav = {
 const Expedition = {
   st() { const s = Game.state; if (!s.exped) s.exped = { list: [], locs: {}, made: 0 }; return s.exped; },
   loc(id) { return EX.locations.find(l => l.id === id); },
+  /* some places only go on the map once someone has told you about them (the cave: once Dr. Vale is found) */
+  seen(id) { const L = Expedition.loc(id), u = L?.unveil; return !u || !!Expedition.locSt(u.loc).lab?.[u.flag] || Expedition.locSt(id).visits > 0; },
+  unveil() { for (const L of EX.locations) if (L.unveil && Expedition.seen(L.id) && !Game.state["shown_" + L.id]) { Game.state["shown_" + L.id] = true; toast("New on the map: " + L.name); } },
   locSt(id) { const L = Expedition.st().locs; if (!L[id]) L[id] = { infected: Expedition.loc(id).infected, looted: false, visits: 0 }; return L[id]; },
   abs() { return (Clock.day() - 1) * PHASES.length + ((Game.state && Game.state.phase) || 0); },
   now() { return Expedition.abs() + Clock.frac(); },
@@ -6471,12 +6569,13 @@ const Expedition = {
         else if (lab) {   // shooting as they go: drift out to their place in the spread, never right on top of someone else
           let [gx, gz] = Expedition.goal(n); const crowd = Expedition.party.find(m => m !== n && !m.down && Math.hypot(m.x - n.x, m.z - n.z) < .8 * TILE);
           if (crowd && Math.hypot(gx - n.x, gz - n.z) < .5 * TILE) { const sp = PathNav.away(A, n, crowd.x, crowd.z, 1); if (sp) [gx, gz] = sp; }
-          if (Math.hypot(gx - n.x, gz - n.z) > (crowd ? .3 : 1) * TILE) moving = PathNav.go(A, n, gx, gz, 2.4, dt); }
+          const gd = Math.hypot(gx - n.x, gz - n.z); if (gd > (crowd ? .3 : 1) * TILE) { running = gd > 2 * TILE; moving = PathNav.go(A, n, gx, gz, running ? 4.6 : 2.4, dt); } }
         if (moving) n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1);   // keep the gun on them
-        animatePlayer(n, dt, moving, false); const r = n.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55);
+        animatePlayer(n, dt, moving, running); const r = n.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55);
         if (n.cool <= 0) { n.cool = (FIRE_GAP[n.weapon] || 1.4) + Math.random() * .6; Expedition.shoot(n, foe, fd); } continue; }
       if (foe && !n.gun && fd < 2.6 * TILE) { const sp = PathNav.away(A, n, foe.x, foe.z, 2.5); if (sp) { moving = PathNav.go(A, n, sp[0], sp[1], 3.6, dt); running = true; } }   // unarmed: get away
-      if (!moving && !running) { const [gx, gz] = Expedition.goal(n), far = Math.hypot(gx - n.x, gz - n.z) > 2.5 * TILE; running = far; moving = PathNav.go(A, n, gx, gz, far ? 5.2 : 2.8, dt); }   // run to keep up
+      if (!moving && !running) { const [gx, gz] = Expedition.goal(n), d = Math.hypot(gx - n.x, gz - n.z), lead = Game.t - (Game.player.ranAt ?? -9) < .6;
+        const far = d > 1.6 * TILE || (lead && d > .7 * TILE); running = far; moving = PathNav.go(A, n, gx, gz, far ? (lead ? 5.8 : 5.2) : 2.8, dt); }   // run to keep up, and whenever you run
       animatePlayer(n, dt, moving, running);
       if (!lab && !S.looted && Math.hypot(n.x - XW.chest[0] * TILE, n.z - XW.chest[1] * TILE) < 1.3 * TILE) Expedition.take(n);
     }
@@ -7493,7 +7592,7 @@ const NavMap = {
       c.globalAlpha = a; c.strokeStyle = "#7a5230"; c.lineWidth = Math.max(1.2, p * .5); c.strokeRect(sx, sy, bw * p, bd * p);
       const CB = HS.outside.cabin; c.fillStyle = "#a86a3a"; c.fillRect(sx + CB.x * HS.tile * p, sy + CB.z * HS.tile * p, CB.w * HS.tile * p, CB.d * HS.tile * p);
       c.fillStyle = "rgba(255,255,255,.25)"; c.fillRect(sx + CB.x * HS.tile * p, sy + CB.z * HS.tile * p, CB.w * HS.tile * p / 2, CB.d * HS.tile * p);
-      for (const L of EX.locations) { if (L.icon === "berries") continue; const [lx, ly] = N.toScreen(L.x, L.y), s = (L.icon === "tent" ? 4 : L.icon === "logs" ? 9 : 7) * p;
+      for (const L of EX.locations) { if (L.icon === "berries" || !Expedition.seen(L.id)) continue; const [lx, ly] = N.toScreen(L.x, L.y), s = (L.icon === "tent" ? 4 : L.icon === "logs" ? 9 : 7) * p;
         c.fillStyle = { tent: "#e8902a", logs: "#b88a5a", tower: "#9a6a3a", quarry: "#9a968e", hut: "#a8a49c", lodge: "#8a5a32", cabin: "#8a5a32" }[L.icon]; c.fillRect(lx - s / 2 + 18 * p, ly - s / 2 - 10 * p, s, s * .8); }
       c.globalAlpha = 1; }
     // scale bar: a round length about 70 px long
@@ -7543,6 +7642,7 @@ const NavMap = {
   place() { const N = NavMap, z = N.v.z, S = Expedition.st();
     for (const d of N.layer.children) { if (!d._w) continue; const [sx, sy] = N.toScreen(d._w[0], d._w[1]); let show = sx > -80 && sx < N.W + 80 && sy > -40 && sy < N.H + 60;
       if (d.classList.contains("nmarea")) show = show && z >= +d.dataset.min && z <= +d.dataset.max;
+      if (d.dataset.loc && !Expedition.seen(d.dataset.loc)) show = false;
       if (d.classList.contains("nmpeak")) show = show && z >= .9;
       if (d.classList.contains("nmpin")) d.classList.toggle("lab", z >= 2.6 || d.dataset.loc === Phone.navSel || !!d.dataset.base);
       d.style.display = show ? "" : "none"; if (show) d.style.transform = "translate(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px)"; }
@@ -7552,7 +7652,7 @@ const NavMap = {
       if (!d) { d = el("div", "nmparty"); d.dataset.party = x.id; d.innerHTML = '<i></i><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="5.4" r="2.6" fill="#fff"/><path d="M3.4 13.4a4.6 4 0 0 1 9.2 0z" fill="#fff"/></svg><b>' + x.members.length + "</b>"; N.parties.append(d); }
       const [px, py] = N.partyPos(x), [sx, sy] = N.toScreen(px, py); d.classList.toggle("there", x.leg === "there"); d.classList.toggle("back", x.leg === "back"); d.style.transform = "translate(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px)"; }
     for (const d of [...N.parties.children]) if (!have.has(d.dataset.party)) d.remove();
-    for (const c of N.chips.children) c.classList.toggle("on", c.dataset.loc === Phone.navSel); },
+    for (const c of N.chips.children) { c.classList.toggle("on", c.dataset.loc === Phone.navSel); c.hidden = !Expedition.seen(c.dataset.loc); } },
 };
 window.NavMap = NavMap; window.Terrain = Terrain;
 // keep the progress bars in the sheet moving while the app is open
@@ -8032,32 +8132,60 @@ const RES_ICON = {
   leaf: '<path d="M5 19C5 9 12 4 20 4c0 9-6 15-15 15z" fill="#6ac04a" stroke="#2a7a2a" stroke-width="1.2"/><path d="M5 19L15 9" stroke="#2a7a2a" stroke-width="1.2"/><path d="M15 15h4M17 13v4" stroke="#e04a4a" stroke-width="1.6"/>',
   pick: '<path d="M6 21L15 8" stroke="#a87040" stroke-width="2.4" stroke-linecap="round"/><path d="M5 9c4-5 11-6 16-2-4-1-8 0-11 3z" fill="#9aa0a8" stroke="#4a5058"/>',
   cross: '<rect x="3" y="3" width="18" height="18" rx="4" fill="#fff" stroke="#c8322e" stroke-width="1.4"/><path d="M12 6v12M6 12h12" stroke="#d8322e" stroke-width="4" stroke-linecap="round"/>',
+  anvil: '<path d="M3 7h13c0 3 2 4 5 4v2h-5l-2 3h-3l-2-3H6C4 13 3 10 3 7z" fill="#8a949e" stroke="#3a4048" stroke-width="1.1"/><rect x="8" y="16" width="6" height="2.5" fill="#5a6068"/><rect x="5" y="18.5" width="12" height="2.5" rx="1" fill="#3a4048"/><path d="M5 5l2-2M10 4.5l.5-2.5M14 5l2-2" stroke="#ff9a2a" stroke-width="1.4" stroke-linecap="round"/>',
+  pit: '<ellipse cx="12" cy="15" rx="9" ry="5" fill="#5a3a22"/><ellipse cx="12" cy="15.5" rx="6.5" ry="3.2" fill="#1a100a"/><path d="M5 18L12 3l7 15" stroke="#a87040" stroke-width="1.6" fill="none"/><path d="M12 3v9" stroke="#e8dcc0"/><rect x="10.5" y="11" width="3" height="2.5" fill="#9aa0a8"/><circle cx="19" cy="18" r="2" fill="#9a968e"/><circle cx="20.5" cy="16.5" r="1.1" fill="#c8d2dc"/>',
   shell: '<rect x="8" y="3" width="8" height="13" rx="2" fill="#e0303a" stroke="#8a1018"/><rect x="7" y="15" width="10" height="5" rx="1" fill="#d8b04a" stroke="#8a6a10"/>',
 };
+/* a tech tree, read left to right: a project's column is how many steps it is from the root, lines run from what it
+   needs into it. Tap a project to see it up top; Research starts it. The tree scrolls sideways and remembers where it was */
 function drawResearch(pane) {
   const R = Research.st(), cur = R.current && Research.node(R.current), tables = Research.tables().length, who = Work.settlers().filter(r => r.job === "research").length;
-  const top = el("div", "igroup"), hd = el("div", "rshead");
-  hd.append(el("b", null, cur ? cur.name : "Pick a project"), el("span", null, cur ? Research.left(cur.id) + " RP left" : "tap one below"));
-  const bar = el("div", "ibar"), fill = el("i"); fill.style.width = cur ? Math.min(100, (R.pts[cur.id] || 0) / cur.cost * 100) + "%" : "0%"; bar.append(fill); hd.append(bar); top.append(hd);
-  if (!tables) top.append(el("div", "irow iempty", "Research happens at your " + Research.place() + " (1000 timber, Community in the build menu)."));
-  else top.append(el("div", "irow iempty", (who ? who + (who === 1 ? " settler researches" : " settlers research") : "Nobody has the Research job") + " · you can help at the table"));
+  const state = id => Research.has(id) ? "done" : R.current === id ? "cur" : Research.open(id) ? "open" : "locked";
+  if (!Research.node(Phone.resSel)) Phone.resSel = R.current || (RT.find(n => Research.open(n.id)) || RT[0]).id;
+  const sel = Research.node(Phone.resSel), ss = state(sel.id), pct = id => Math.min(100, (R.pts[id] || 0) / Research.node(id).cost * 100);
+  // up top, a glossy hero card: the picked project in a progress ring, what it unlocks, what it needs (ticks and locks) and the button
+  const P = pct(sel.id), C = 2 * Math.PI * 31, top = el("div", "rhero " + ss);
+  const ring = el("div", "rring"); ring.innerHTML = `<svg viewBox="0 0 72 72" class="rringsvg"><circle cx="36" cy="36" r="31" class="rr0"/><circle cx="36" cy="36" r="31" class="rr1" stroke-dasharray="${C * (ss === "done" ? 1 : P / 100)} ${C}" transform="rotate(-90 36 36)"/></svg>`
+    + '<span class="rdicon ' + ss + '"><svg viewBox="0 0 24 24">' + RES_ICON[sel.icon] + '</svg></span>' + (ss === "done" ? STATE_SVG.ok : ss === "locked" ? '<span class="rlock">' + TOOL_SVG.lock + '</span>' : "");
+  const tx = el("div", "rdtext"); tx.append(el("b", null, sel.name), el("span", null, sel.unlocks));
+  tx.append(el("span", "rpts", ss === "done" ? "✓" : Math.round((R.pts[sel.id] || 0) * 100) / 100 + " / " + sel.cost + " RP"));
+  const hd = el("div", "rdhead"); hd.append(ring, tx); top.append(hd);
+  if (sel.req.length) { const rq = el("div", "rdreq"); for (const q of sel.req) { const c = el("button", "rdchip " + (Research.has(q) ? "ok" : "no")); c.type = "button"; c.title = Research.node(q).name;
+    c.innerHTML = '<svg viewBox="0 0 24 24" class="ricon">' + RES_ICON[Research.node(q).icon] + '</svg>' + (Research.has(q) ? STATE_SVG.ok : '<span class="rlock">' + TOOL_SVG.lock + '</span>');
+    c.append(el("span", null, Research.node(q).name)); c.onclick = () => { Phone.resSel = q; Phone.resScroll = null; drawPhone(); }; rq.append(c); } top.append(rq); }
+  if (ss === "open") top.append(btn("gold rgo", "▶ Research", "Research " + sel.name, () => { Research.pick(sel.id); drawPhone(); }));
+  else if (ss === "cur") top.append(el("div", "rgo rnowbar", "▶ Researching"));
   pane.append(top);
-  // the tree: rows by depth, lines from each project to the ones it opens up
-  const depth = id => { const n = Research.node(id); return n.req.length ? 1 + Math.max(...n.req.map(depth)) : 0; };
-  const rows = []; for (const n of RT) (rows[depth(n.id)] = rows[depth(n.id)] || []).push(n);
-  const tree = el("div", "rtree"), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "rlines"); tree.append(svg); const cards = {};
-  for (const row of rows) { const r = el("div", "rrow"); for (const n of row) {
-    const state = Research.has(n.id) ? "done" : R.current === n.id ? "cur" : Research.open(n.id) ? "open" : "locked", c = el("button", "rnode " + state); c.type = "button"; c.title = n.unlocks;
-    c.innerHTML = '<svg viewBox="0 0 24 24" class="ricon">' + RES_ICON[n.icon] + '</svg>' + (state === "done" ? STATE_SVG.ok : state === "locked" ? '<span class="rlock">' + TOOL_SVG.lock + '</span>' : "");
-    c.append(el("b", null, n.name), el("span", null, n.unlocks), el("span", "rcost", state === "done" ? "done" : Research.left(n.id) + " RP"));
-    if (state !== "done") { const b2 = el("div", "ibar"), f2 = el("i"); f2.style.width = Math.min(100, (R.pts[n.id] || 0) / n.cost * 100) + "%"; b2.append(f2); c.append(b2); }
-    c.onclick = () => { if (state === "open" || state === "cur") { Research.pick(n.id); drawPhone(); } else if (state === "locked") toast("Needs " + n.req.filter(q => !Research.has(q)).map(q => Research.node(q).name).join(" and ") + " first"); };
-    cards[n.id] = c; r.append(c); } tree.append(r); }
-  pane.append(tree);
-  requestAnimationFrame(() => { const box = tree.getBoundingClientRect(); svg.setAttribute("width", box.width); svg.setAttribute("height", box.height); let d = "";
-    for (const n of RT) for (const q of n.req) { const a = cards[q].getBoundingClientRect(), b = cards[n.id].getBoundingClientRect();
-      d += `<path d="M${a.left + a.width / 2 - box.left},${a.bottom - box.top} C${a.left + a.width / 2 - box.left},${(a.bottom + b.top) / 2 - box.top} ${b.left + b.width / 2 - box.left},${(a.bottom + b.top) / 2 - box.top} ${b.left + b.width / 2 - box.left},${b.top - box.top}" class="${Research.has(q) ? "on" : ""}"/>`; }
-    svg.innerHTML = d; });
+  // status pills: where research happens, who's on it, how much of the tree is done
+  const pills = el("div", "rpills"), pill = (svg, txt, ok, title) => { const d = el("span", "rpill " + (ok ? "ok" : "no")); d.title = title; d.innerHTML = svg; d.append(el("b", null, txt)); pills.append(d); };
+  pill(ICON_SVG.house.replace(/width="\d+" height="\d+"/, 'width="18" height="18"'), tables ? "✓" : "✗", tables, tables ? "Researching at the " + Research.place() : "Needs a " + Research.place() + " (1000 timber, Community)");
+  pill('<svg viewBox="0 0 16 16" width="18" height="18"><circle cx="8" cy="5.2" r="2.8" fill="#0288d1"/><path d="M2.6 14.4a5.4 4.6 0 0 1 10.8 0z" fill="#0288d1"/></svg>', "×" + who, who > 0, who + " on the Research job");
+  pill(STATE_SVG.ok, R.done.filter(id => Research.node(id)).length + "/" + RT.length, true, "Projects done");
+  pane.append(pills);
+  // the tree: columns by depth; in each column, projects sit near the ones they come from
+  const depth = {}, D = id => depth[id] ??= (Research.node(id).req.length ? 1 + Math.max(...Research.node(id).req.map(D)) : 0);
+  const cols = []; for (const n of RT) (cols[D(n.id)] ??= []).push(n);
+  const row = {}; cols.forEach((c, ci) => { if (ci) c.sort((a2, b2) => avg(a2) - avg(b2)); c.forEach((n, i) => row[n.id] = i); });
+  function avg(n) { return n.req.reduce((t, q) => t + row[q], 0) / n.req.length; }
+  const W = 128, H = 58, GX = 46, GY = 14, PAD = 30, tall = Math.max(...cols.map(c => c.length));
+  const pos = {}; cols.forEach((c, ci) => { const off = (tall - c.length) * (H + GY) / 2; c.forEach((n, i) => pos[n.id] = { x: PAD + ci * (W + GX), y: PAD + off + i * (H + GY) }); });
+  const box = el("div", "rscroll"), cv = el("div", "rcanvas"), wd = PAD * 2 + cols.length * (W + GX) - GX, ht = PAD * 2 + tall * (H + GY) - GY;
+  cv.style.width = wd + "px"; cv.style.height = ht + "px";
+  let d = ""; for (const n of RT) for (const q of n.req) { const a2 = pos[q], b2 = pos[n.id], x1 = a2.x + W, y1 = a2.y + H / 2, x2 = b2.x, y2 = b2.y + H / 2, mx = (x1 + x2) / 2;
+    d += `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" class="${Research.has(q) ? "on" : ""}${n.id === sel.id || q === sel.id ? " sel" : ""}"/>`; }
+  cv.insertAdjacentHTML("beforeend", `<svg class="rlines" width="${wd}" height="${ht}">${d}</svg>`);
+  cols.forEach((c, ci) => { const t = el("span", "rtier", ["I", "II", "III", "IV", "V", "VI"][ci] || ci + 1); t.style.left = (PAD + ci * (W + GX) + W / 2) + "px"; cv.append(t); });
+  for (const [bx, by, br] of [[.08, .2, 26], [.3, .85, 16], [.55, .1, 20], [.72, .7, 30], [.92, .3, 14], [.45, .5, 10]]) { const bb = el("i", "rbub"); bb.style.cssText = `left:${bx * wd}px;top:${by * ht}px;width:${br * 2}px;height:${br * 2}px`; cv.append(bb); }
+  for (const n of RT) { const st = state(n.id), c = el("button", "rnode " + st + (n.id === sel.id ? " sel" : "")); c.type = "button"; c.title = n.name + ": " + n.unlocks;
+    c.style.left = pos[n.id].x + "px"; c.style.top = pos[n.id].y + "px"; c.style.width = W + "px"; c.style.height = H + "px";
+    if (st !== "done") { const f = el("i", "rfill"); f.style.width = pct(n.id) + "%"; c.append(f); }
+    c.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" class="ricon">' + RES_ICON[n.icon] + '</svg>' + (st === "done" ? STATE_SVG.ok : st === "locked" ? '<span class="rlock">' + TOOL_SVG.lock + '</span>' : st === "cur" ? '<span class="rnow">▶</span>' : ""));
+    const t = el("span", "rtxt"); t.append(el("b", null, n.name)); if (st !== "done") t.append(el("span", "rcost", n.cost + " RP")); c.append(t);
+    c.onclick = () => { Phone.resSel = n.id; Phone.resScroll = box.scrollLeft; drawPhone(); };
+    cv.append(c); }
+  box.append(cv); pane.append(box);
+  box.onscroll = () => { Phone.resScroll = box.scrollLeft; };
+  requestAnimationFrame(() => { box.scrollLeft = Phone.resScroll ?? Math.max(0, pos[sel.id].x - 40); });
 }
 // ---- Oral: the settlement social page (mid-2000s glossy web style)
 function drawOral(scr) {

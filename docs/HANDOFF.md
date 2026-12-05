@@ -87,7 +87,9 @@ party at the infected cabin, unlocks research, and has a god mode.
   lumber job fells a tree as soon as it's chopped (`Work.fell`, falling animation, then a stump).
 - **Social**: settler conversations, relationships, romance; tap a settler to talk or give a job.
 - **Food / Health / Research / Faith / Visitors / Settlement**: hunger and starving, injuries and
-  the hospital tent, the FingerRaised research tree, faith buildings by trait, people at the gate.
+  the hospital tent, the FingerRaised research tree (`drawResearch`: columns by depth, absolute-positioned nodes, svg lines; `Phone.resSel` / `resScroll`), faith buildings by trait, people at the gate.
+- **Rocks / Pit**: `HS.rocks` rows are `[x, z, size, ore]`; `Rocks.usable()` hides ore veins until `smelting`; `Rocks.chip` returns the "+N stone/steel" text; ore boulders get silver vertex colours (`Rocks.silver`). `Pit` handles built `mining_pit` sites (miners' spots, `Pit.dig`).
+- **Hidden places**: a location with `unveil: {loc, flag}` stays off the map until `locSt(loc).lab[flag]` (or a visit): `Expedition.seen(id)`, `Expedition.unveil()` toasts it. Dr. Vale: `Biolab.found` asks; `rescue` recruits, `part` pays and `leave` walks her out shooting (`A.leaving`).
 - **Raid / Gate / Gun**: infected raids at the north gate; the gate has health (pounded by
   infected, rots if untended, REPAIR it); the shotgun auto-aims at infected, or at an animal you
   pick (SHOOT button or tap it).

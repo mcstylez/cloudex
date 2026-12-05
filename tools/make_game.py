@@ -264,6 +264,19 @@ def crafting_table():
           rod([1.3, .56, .3], [1.6, .58, .55], .02, "#a87040"), box([1.62, .6, .58], [.08, .06, .16], "#5a6068"), box([1.2, .56, .7], [.5, .02, .25], "#f0ead8"),
           rod([1.0, .57, .72], [1.15, .57, .66], .01, "#2a2a2a"), box([.3, .8, .9], [.5, .5, .04], "#a87040")]
     return p
+def mining_pit():
+    """A square pit with a timber collar, a ladder going down, a little headframe with a bucket on a rope, and a heap of spoil. 3 x 3."""
+    p = [box([1.5, .012, 1.5], [2.2, .02, 2.2], "#2a1e16"), box([1.5, .016, 1.5], [1.7, .02, 1.7], "#120c08")]
+    for c, s in (([1.5, .07, .34], [2.5, .14, .2]), ([1.5, .07, 2.66], [2.5, .14, .2]), ([.34, .07, 1.5], [.2, .14, 2.5]), ([2.66, .07, 1.5], [.2, .14, 2.5])):
+        p.append(box(c, s, "#8a5a32"))
+    p += [rod([.55, .0, .55], [1.5, 1.6, 1.5], .05, "#7a4a24"), rod([2.45, .0, .55], [1.5, 1.6, 1.5], .05, "#7a4a24"), rod([1.5, .0, 2.45], [1.5, 1.6, 1.5], .05, "#7a4a24"),
+          rod([1.5, 1.6, 1.5], [1.5, .55, 1.5], .012, "#d8c8a0"), rod([1.5, .55, 1.5], [1.5, .42, 1.5], .11, "#6a6a70"), ell([1.5, 1.62, 1.5], [.1, .06, .1], "#5a5a60"),
+          rod([.6, .0, 1.2], [.6, .5, 1.2], .025, "#a87040"), rod([.6, .0, 1.55], [.6, .5, 1.55], .025, "#a87040")]
+    for k in range(4):
+        p.append(rod([.6, .1 + k * .12, 1.2], [.6, .1 + k * .12, 1.55], .015, "#c08a54"))
+    for x, z, r, col in ((2.75, 2.7, .26, "#8e8a82"), (2.55, 2.85, .18, "#a8a49c"), (2.85, 2.45, .16, "#7e7a74"), (2.7, 2.9, .08, "#b8c2cc")):
+        p.append(ell([x, r * .5, z], [r, r * .55, r], col))
+    return p
 def farm_plot():
     return [box([.5, .03, .5], [.96, .06, .96], "#6e4a2c"), box([.5, .075, .28], [.86, .05, .16], "#5e3e24"), box([.5, .075, .72], [.86, .05, .16], "#5e3e24")]
 # misc buildings: made by you with a quick minigame (no builders), then placed like furniture
@@ -509,7 +522,7 @@ start = {
     "storage": {"house": {}, "settlement": {}},
 }
 
-rocks = []                               # [x, z, size 1-3]; size x 3 chips to mine away
+rocks = []                               # [x, z, size 1-3, ore 0/1]; size x 3 chips to mine away
 for i in range(400):
     if len(rocks) >= 24: break
     x, z = R.randrange(2, GRID_W - 2), R.randrange(3, GRID_D - 2)
@@ -517,6 +530,7 @@ for i in range(400):
         continue
     if 18 <= x <= 32 and 26 <= z <= 46: continue
     rocks.append([x, z, R.choice([1, 1, 2, 2, 3])])
+for i, r in enumerate(rocks): r.append(1 if i % 4 == 3 else 0)   # every fourth is an ore vein: steel, once you know Steelmaking
 
 flowers = []
 taken = {(int(t[0]), int(t[1])) for t in trees[:inner]} | {(r[0], r[1]) for r in rocks}
@@ -609,7 +623,7 @@ WORK = {
         {"id": "farm", "name": "Farming", "desc": "Sows, waters and harvests the field, one step a day."},
         {"id": "build", "name": "Building", "desc": "Puts up buildings such as new log cabins, using timber."},
         {"id": "research", "name": "Research", "desc": "Works on the project picked in the FingerRaised app, at a crafting table."},
-        {"id": "mine", "name": "Mining", "desc": "Chips away at rocks for stone. Needs Extraction research.", "research": "extraction"},
+        {"id": "mine", "name": "Mining", "desc": "Chips away at rocks for stone (ore veins give steel, after Steelmaking), or works a mining pit. Needs Extraction research.", "research": "extraction"},
         {"id": "doctor", "name": "Doctor", "desc": "Tends the injured in a hospital tent. Needs Basic healthcare research.", "research": "healthcare"},
         {"id": "cook", "name": "Cooking", "desc": "Cooks meals at the campfire from the assigned bill. Meals feed more than raw food."},
     ],
@@ -631,17 +645,21 @@ WORK = {
     "build_cats": [["homes", "Homes"], ["farming", "Farming"], ["crafting", "Crafting"], ["health", "Health"], ["misc", "Misc"], ["terraform", "Terraform"], ["storage", "Storage"]],
     # terraforming: dig a path (a shovel, no builders); tap a path again to grass it back over
     "paths": {"dirt": {"name": "Dirt path", "color": "#9a7448"}, "stone": {"name": "Stone path", "color": "#a8a49c", "research": "masonry", "cost": {"stone": 1}}, "speed": 1.25},
+    # the research tree, drawn left to right like a tech tree: a project's column is how many steps it is from the root.
+    # Ids are kept from old saves; "req" is every project that has to be done first.
     "research": [
         {"id": "rudimentary", "name": "Rudimentary crafting", "cost": 1, "req": [], "unlocks": "Park benches, planters and signposts", "icon": "hand"},
-        {"id": "extraction", "name": "Extraction", "cost": 3, "req": ["rudimentary"], "unlocks": "The Mining job: chip rocks into stone", "icon": "pick"},
-        {"id": "healthcare", "name": "Basic healthcare", "cost": 4, "req": ["extraction"], "unlocks": "Hospital tents and the Doctor job", "icon": "cross"},
         {"id": "woodworking", "name": "Woodworking", "cost": 2, "req": ["rudimentary"], "unlocks": "Scarecrows; building +20%", "icon": "saw"},
         {"id": "lighting", "name": "Lighting", "cost": 2, "req": ["rudimentary"], "unlocks": "Lampposts", "icon": "bulb"},
+        {"id": "extraction", "name": "Extraction", "cost": 3, "req": ["rudimentary"], "unlocks": "The Mining job: chip rocks into stone", "icon": "pick"},
         {"id": "farming", "name": "Better tools", "cost": 2, "req": ["rudimentary"], "unlocks": "Harvests +25%", "icon": "hoe"},
-        {"id": "masonry", "name": "Masonry", "cost": 3, "req": ["woodworking"], "unlocks": "Stone paths", "icon": "brick"},
+        {"id": "healthcare", "name": "Basic healthcare", "cost": 4, "req": ["rudimentary"], "unlocks": "Hospital tents and the Doctor job", "icon": "cross"},
+        {"id": "masonry", "name": "Stonecutting", "cost": 3, "req": ["woodworking", "extraction"], "unlocks": "Stone paths; +50% stone from rocks", "icon": "brick"},
+        {"id": "smelting", "name": "Steelmaking", "cost": 4, "req": ["extraction", "lighting"], "unlocks": "Mine steel from ore veins", "icon": "anvil"},
         {"id": "cooking", "name": "Kitchen craft", "cost": 3, "req": ["farming"], "unlocks": "Cooking +25%", "icon": "pot"},
-        {"id": "medicine", "name": "Herbal medicine", "cost": 4, "req": ["cooking"], "unlocks": "Faster healing; a day longer without food", "icon": "leaf"},
-        {"id": "gunsmith", "name": "Gunsmithing", "cost": 4, "req": ["masonry", "lighting"], "unlocks": "Faster reloads, harder hits", "icon": "shell"},
+        {"id": "medicine", "name": "Herbal medicine", "cost": 4, "req": ["cooking", "healthcare"], "unlocks": "Faster healing; a day longer without food", "icon": "leaf"},
+        {"id": "deep_mining", "name": "Deep mining", "cost": 5, "req": ["masonry", "smelting"], "unlocks": "Mining pits: stone every day, steel now and then", "icon": "pit"},
+        {"id": "gunsmith", "name": "Gunsmithing", "cost": 4, "req": ["smelting"], "unlocks": "Faster reloads, harder hits", "icon": "shell"},
     ],
     "creation_per_builder_day": 10,   # creation points a builder takes off a project each day (x how hard they work)
     "step_names": {"sow": "Sowing", "water": "Watering", "harvest": "Harvesting"},
@@ -662,6 +680,9 @@ WORK = {
         # (faith buildings are added below: where research happens)
     # where the injured are brought back and tended by a doctor (or you); needs Basic healthcare
         "hospital_tent": {"name": "Hospital tent", "cost": {"timber": 200, "cloth": 50}, "cp": 25, "days": 3, "beds": 0, "size": [3, 3], "cat": "health", "research": "healthcare", "cots": 3},
+        # a pit dug down to the seams: miners work it every day for stone (and now and then steel); never runs out
+        "mining_pit": {"name": "Mining pit", "cost": {"timber": 80, "stone": 40, "steel": 6}, "cp": 24, "days": 2, "beds": 0, "size": [3, 3], "cat": "crafting", "research": "deep_mining",
+                       "stone": [6, 12], "steel_chance": .35, "steel": [1, 3]},
         "farm_field": {"name": "Farm field", "cost": {"timber": 10}, "cp": 10, "days": 1, "beds": 0, "size": [6, 4], "field": True, "hidden": True},   # old saves only
     },
     # what a settlement starts with (also given once to saves from before work existed)
@@ -911,6 +932,7 @@ BLUEPRINTS = {
     "farm_plot": {"name": "Farm plot", "tab": "buildings", "size": [1, 1], "where": "outside", "project": True, "floor_like": True, "parts": farm_plot()},
     "crafting_table": {"name": "Crafting table", "tab": "buildings", "size": [2, 1], "where": "outside", "project": True, "parts": crafting_table()},
     "cooking_station": {"name": "Cooking station", "tab": "buildings", "size": [2, 1], "where": "outside", "project": True, "parts": cooking_station()},
+    "mining_pit": {"name": "Mining pit", "tab": "buildings", "size": [3, 3], "where": "outside", "project": True, "parts": mining_pit()},
     "log_cabin": {"name": "Log cabin", "tab": "buildings", "size": [3, 5], "where": "outside", "project": True, "model": "cabin_outside", "parts": []},
     "farm_field": {"name": "Farm field", "tab": "buildings", "size": [6, 4], "where": "outside", "project": True, "floor_like": True, "parts": field_parts(6, 4)},
 }
@@ -990,9 +1012,9 @@ EXPEDITIONS = {
              about="An old cabin deep in the woods. The fences are broken and the infected wander round it. Something glints inside."),
         _loc(id="berry_glade", name="Berry glade", icon="berries", x=17000, y=22200, infected=0, loot={"lettuce": [3, 6], "carrot": [2, 5], "pumpkin": [0, 2]},
              about="A sunny glade full of wild greens, close to home."),
-        _loc(id="ranger_tower", name="Ranger tower", icon="tower", x=25500, y=14100, infected=2, loot={"cloth": [5, 10], "timber": [15, 30], "raw_meat": [2, 5]},
+        _loc(id="ranger_tower", name="Ranger tower", icon="tower", x=25500, y=14100, infected=2, loot={"cloth": [5, 10], "timber": [15, 30], "raw_meat": [2, 5], "steel": [0, 2]},
              about="A fire lookout on the shoulder of Mount Ashby. The rangers left in a hurry."),
-        _loc(id="old_quarry", name="Old quarry", icon="quarry", x=8400, y=1900, infected=4, loot={"stone": [40, 70], "gold": [0, 6]},
+        _loc(id="old_quarry", name="Old quarry", icon="quarry", x=8400, y=1900, infected=4, loot={"stone": [40, 70], "steel": [0, 4], "gold": [0, 6]},
              about="A flooded quarry under Greyhorn, three days' walk north. Good stone, and they say there's still gold in the rock."),
         _loc(id="old_campsite", name="Old campsite", icon="tent", x=18600, y=18300, infected=0, loot={"potato": [2, 5], "corn": [1, 4], "cloth": [1, 3]},
              about="Tents left standing under the pines. Somebody packed food and never came back for it."),
@@ -1000,7 +1022,7 @@ EXPEDITIONS = {
              about="Stacks of felled larch by a mill shed in the Larchwood. Too heavy to carry it all."),
         _loc(id="hunting_lodge", name="Hunting lodge", icon="lodge", x=20100, y=26900, infected=3, loot={"raw_meat": [4, 9], "cloth": [3, 6], "gold": [0, 4]},
              about="A timber lodge in the Deepwood with a smokehouse out the back."),
-        _loc(id="mountain_hut", name="Mountain hut", icon="hut", x=15000, y=7600, infected=2, loot={"cloth": [4, 8], "bread": [2, 5], "stone": [10, 25]},
+        _loc(id="mountain_hut", name="Mountain hut", icon="hut", x=15000, y=7600, infected=2, loot={"cloth": [4, 8], "bread": [2, 5], "stone": [10, 25], "steel": [0, 2]},
              about="A stone refuge below Kestrel Peak, stocked for climbers who never came."),
         _loc(id="valley_biolab", name="Valley Biolab", icon="biolab", x=13100, y=10900,
              infected=sum(len(floor["enemies"]) for floor in BIOLAB["floors"]),
@@ -1020,7 +1042,7 @@ EXPEDITIONS = {
         _loc(id="fleshheart_cave", name="Fleshheart Cave", icon="cave", x=23600, y=14800,
              infected=sum(len(floor["enemies"]) for floor in CAVE["floors"]),
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in CAVE["loot"]},
-             scene="fleshheart_cave", once=True,
+             scene="fleshheart_cave", once=True, unveil={"loc": "valley_biolab", "flag": "rescued"},   # on the map once Dr. Vale is found
              about="A cave mouth under Mount Ashby, warm air breathing out of it. The rock around it has gone soft."),
     ],
     # the infected cabin, walked in person: 32 x 30 tiles, entered (and left) from the trail at the bottom
@@ -1062,13 +1084,13 @@ out = {
     "merchant": {
         # Units per lot. Every storable item has a sell rate, with one gold paid per lot.
         "sell_lots": {
-            "timber": 50, "stone": 20, "cloth": 8, "wheat": 12, "potato": 8,
+            "timber": 50, "stone": 20, "steel": 4, "cloth": 8, "wheat": 12, "potato": 8,
             "carrot": 8, "raw_meat": 6, "lettuce": 12, "corn": 6, "pumpkin": 4,
             "stew": 2, "bread": 3, "cooked_meat": 3,
         },
         # Item, units per lot, price in gold.
         "stock": [
-            ["timber", 50, 2], ["stone", 20, 2], ["cloth", 8, 2],
+            ["timber", 50, 2], ["stone", 20, 2], ["steel", 5, 4], ["cloth", 8, 2],
             ["potato", 8, 2], ["wheat", 12, 2], ["bread", 3, 2],
             ["cooked_meat", 3, 2], ["stew", 2, 3],
             ["lantern", 1, 2], ["chair", 1, 2], ["bed", 1, 4], ["shotgun", 1, 8], ["revolver", 1, 10],
@@ -1087,7 +1109,7 @@ out = {
     "inner_trees": inner,
     "wild": WILD,
     "flowers": flowers,
-    "rocks": rocks,      # [x, z, variant 0-3, quarter turns]
+    "rocks": rocks,      # [x, z, size 1-3, ore vein 0/1]
     "start": start,
     "autosave_defaults": {"enabled": True, "minutes": 5},
     "wallpapers": [["meadow", "Meadow"], ["aquarium", "Aquarium"], ["dewdrops", "Dewdrops"]],
