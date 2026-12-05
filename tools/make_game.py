@@ -948,7 +948,8 @@ COMBAT = {
     "steal": .25,                                             # food the infected eat if they're left at the gate overnight
     # the gate: infected left at it pound it (hp a second each); untended it rots a little every day and falls down at 0.
     # Builders tend it each day (for timber); you can REPAIR it (rhythm minigame). Once down it's back up at rebuild_at.
-    "gate": {"hp": 100, "pound": .5, "decay": 12, "tend": 30, "tend_cost": 5, "repair_cost": 8, "rebuild_at": 40},
+    "gate": {"hp": 100, "pound": .5, "decay": 12, "tend": 30, "tend_cost": 5, "repair_cost": 8, "rebuild_at": 40,
+             "reinforce_cost": 20, "reinforced": 2},   # steel plates bolted on: the gate holds twice as much
 }
 
 # expeditions (Navigation app): key points in the forest a party can be sent to. The map is a 32.8 km square of
@@ -1005,7 +1006,7 @@ EXPEDITIONS = {
              infected=sum(len(floor["enemies"]) for floor in BIOLAB["floors"]),
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in BIOLAB["loot"]},
              scene="valley_biolab", once=True,
-             about="A gleaming DORFic lab of glossy orange glass and white resin, gone quiet. Lead a squad up its three floors. The tumor heart seals the armory. Recover 64 gold, 100 cloth and the tactical rifle. Survivors were never found."),
+             about="Orange glass and white resin up on the valley side, every light still on. Nobody answers the intercom."),
         _loc(id="ashby", name="Ashby", icon="town", x=24400, y=19800,
              infected=sum(len(floor["enemies"]) for floor in ASHBY["floors"]),
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in ASHBY["loot"]},
@@ -1020,7 +1021,7 @@ EXPEDITIONS = {
              infected=sum(len(floor["enemies"]) for floor in CAVE["floors"]),
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in CAVE["loot"]},
              scene="fleshheart_cave", once=True,
-             about="A cave the growth has swallowed whole: four floors down, 500 infected. Nerve nodes seal the gullet, scalding plasma floods the vein, and at the bottom a flesh heart sits on 100 gold. Bring everyone back standing."),
+             about="A cave mouth under Mount Ashby, warm air breathing out of it. The rock around it has gone soft."),
     ],
     # the infected cabin, walked in person: 32 x 30 tiles, entered (and left) from the trail at the bottom
     "cabin_woods": {"w": 32, "d": 30, "entry": [16, 27.5], "cabin": [13, 7], "chest": [16, 8.6], "fence": [8, 3, 24, 17], "fence_gaps": [15, 16, 9, 21],

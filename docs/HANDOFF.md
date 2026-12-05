@@ -141,6 +141,17 @@ party at the infected cabin, unlocks research, and has a god mode.
   `Biolab.rush` on the shared flow map, not its own A* path. Targets: the nearest squad member, weighted toward
   the one you're playing. Followers: `Biolab.goal` fans the squad out wide to both sides while `Biolab.fighting()`,
   and shooters drift to their place in the spread and step away from anyone right next to them.
+- **Movement** (`PathNav`, `Crowd`, `npcGo`): `PathNav.find` is A* with a binary heap. It adds a cost to tiles
+  next to walls, and when the goal can't be reached it falls back to the nearest reachable tile.
+  `PathNav.go` tracks progress: if someone barely moves for 0.5 s, it re-plans and side-steps (`n.side`).
+  `Crowd.update` (once a frame, after everyone moves) pushes overlapping circles apart, never into a wall.
+  Weight 0 means held in place: working at a spot, lying, talking, the visitor. You have weight 0.25.
+  `npcGo` runs (`NPC_RUN`) beyond 5 tiles and walks (`NPC_WALK`) otherwise. `Defense.flee` sends unarmed
+  settlers running from infected inside the fence. During raids, infected inside the fence use `PathNav`
+  round the buildings (outside it they walk straight).
+- **Shared helpers:** `Gun.damage(S, d)` is the range-band damage for you and the squad alike.
+  `Biolab.recruit` is how a rescued person joins (the scientist and the sergeant). `Gate.max()` and
+  `Gate.reinforce()` cover the steel gate.
 - **Model loot:** a loot entry with `model` (and `size`) has no chest: the model itself stands there and shrinks
   away when taken (`c.gone`), and its tiles unblock. `model: "statue"` is `makeStatue()`: the plinth plus a
   `Character` (`JESUS`) scaled up, arms open, with a halo. Take-home pieces are `HS.objects` with

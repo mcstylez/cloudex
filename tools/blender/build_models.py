@@ -1004,6 +1004,7 @@ def gate_leaf():
     M = Model()
     for i in range(5):
         lathe(M, (.15 + i * .3, 0, 0), [(.0001, 0), (.13, 0), (.13, 2.0), (.0001, 2.15)], "#8a5a32" if i % 2 else "#7a4c28", 8)
+    rbox(M, (.75, 0, 1.0), (1.42, .14, 1.98), "#6a4224", .01)          # boards behind the planks: no gaps to see through
     for z in (.45, 1.6):
         rbox(M, (.75, .14, z), (1.5, .06, .14), "#5e3a1c", .02)
     rbox(M, (.75, .15, 1.02), (.1, .05, 1.3), "#5e3a1c", .015, rot=(0, 48, 0))
