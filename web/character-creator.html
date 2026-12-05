@@ -3374,6 +3374,7 @@ const Hunt = {
     if (r.injury > 0) { lines.push(Work.name(r) + " came back from the hunt injured and empty-handed."); return; }
     const meat = Hunt.meat(r, rnd(...WK.hunting.base));
     Work.add("raw_meat", meat);
+    r.hunt.meat = meat;
     lines.push(Work.name(r) + " returned from hunting with " + meat + " raw meat.");
   },
   status(r) {
@@ -3459,6 +3460,12 @@ const Work = {
     return clamp(m, .1, 3); },
   // lucky days double the output, fumbles waste it: returns 2, 1 or 0
   luck(r) { const f = TraitFX.get(r.uid); if (Math.random() < f.fumble) return 0; if (Math.random() < f.lucky) return 2; return 1; },
+  available(r) { return !(r.injury > 0) && !Hunt.traveling(r); },
+  buildPlan() {
+    const W = Work.st(), sites = W.sites.filter(st => !st.done && !Work.P(st).skips && !Work.P(st).craft);
+    const crew = Work.settlers().filter(r => r.job === "build" && Work.available(r));
+    return { sites, crew, target: sites.find(st => st.id === W.priority) || sites[0] };
+  },
   stations() { return Work.st().sites.filter(st => st.kind === "cooking_station" && st.done); },
   // farm plots are one tile each; plots that touch form a patch that grows one crop together
   // (they share one farm record). Work.fields() returns the patches.
@@ -3513,7 +3520,7 @@ const Work = {
   },
   // ---- the day's results (sleeping through midday into the night)
   endOfDay() {
-    const W = Work.st(), settlers = Work.settlers(), sv = settlers.filter(r => !Hunt.out(r)), lines = [], day = Clock.day(), nm = Work.name, list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+    const W = Work.st(), settlers = Work.settlers(), sv = settlers.filter(Work.available), lines = [], day = Clock.day(), nm = Work.name, list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
     const felled = new Set(W.felled);
     for (const r of sv.filter(q => q.job === "lumber" && !(q.injury > 0))) {
       if ((r.felledToday || []).length) { const k = r.felledToday.length, sum = r.felledToday.reduce((a2, b2) => a2 + b2, 0); lines.push(nm(r) + (k > 1 ? " felled " + k + " trees" : " felled a tree") + ": +" + sum + " timber."); r.felledToday = []; continue; }
@@ -3536,9 +3543,10 @@ const Work = {
       if (step === "harvest") { let n = 0; for (const _ of fd.plots) n += rnd(crop.yield[0], crop.yield[1]); n = Math.round(n * (1 + .5 * (farmers2.length - 1)) * clamp(avg, .4, 1.8) * (Research.has("farming") ? 1.25 : 1)) * lk; Work.add(F.crop, n); lines.push(who + " harvested " + fd.name.toLowerCase() + ": +" + n + " " + foodName(F.crop, n) + "."); F.stage = 0; if (F.next) { F.crop = F.next; F.next = null; } }
       else { F.stage++; lines.push(who + (step === "sow" ? " sowed " + fd.name.toLowerCase() + " with " + crop.name.toLowerCase() + "." : " watered the " + crop.name.toLowerCase() + ".")); }
       F.today = []; });
-    const builders = sv.filter(q => q.job === "build");
+    const { crew: builders, target: buildTarget } = Work.buildPlan();
     Gate.daily(lines, builders.filter(q => !(q.injury > 0)));
-    if (builders.length) { const site = W.sites.find(st => !st.done && !Work.P(st).skips && !Work.P(st).craft), who = list(builders.map(nm));
+    if (!builders.length && buildTarget) lines.push(buildTarget.name + " stalled. No available builders.");
+    if (builders.length) { const site = buildTarget, who = list(builders.map(nm));
       if (!site) lines.push(who + (builders.length > 1 ? " had" : " had") + " nothing to build. Start a project in the Work app.");
       else { const P = Work.P(site); site.cp = Math.max(0, Math.round(site.cp - builders.reduce((a2, q) => a2 + Work.mult(q) * Work.luck(q), 0) * WK.creation_per_builder_day));
         if (site.cp <= 0) { site.done = true; lines.push(who + " finished " + site.name.toLowerCase() + "!" + (P.beds ? " It has " + P.beds + " beds." : Research.tables().includes(site) ? " Research can start." : "")); Homes.refresh(); if (P.faith) Faith.done(site); }
@@ -3593,7 +3601,7 @@ const Work = {
       return { x: (pl.x + .5) * TILE, z: (pl.z + .05) * TILE, face: 0, anim: step[0], label: step[1] + " the " + WK.crops[F.crop].name.toLowerCase(), farm: true, field: fd };
     }
     if (job === "build") {
-      const site = W.sites.find(st => !st.done && !Work.P(st).skips && !Work.P(st).craft); if (!site) return { idle: "Waiting for a building project" };
+      const site = Work.buildPlan().target; if (!site) return { idle: "Waiting for a building project" };
       const [w, d] = Work.P(site).size, spots = [[-.6, 1.2, Math.PI / 2], [-.6, 3.6, Math.PI / 2], [w + .6, 1.4, -Math.PI / 2], [w + .6, 3.4, -Math.PI / 2], [.8, d + .6, Math.PI], [2.2, d + .6, Math.PI]];
       const k = Math.abs(idx * 2 + Math.floor((Game.t + idx * 3) / 9)) % spots.length, sp = spots[k];
       return { x: (site.x + sp[0]) * TILE, z: (site.z + sp[1]) * TILE, face: sp[2], anim: "hammer", label: "Building " + site.name.toLowerCase(), site };
@@ -3886,6 +3894,22 @@ const Social = {
   },
   // ---- a line is a list of pieces: plain text or a name (coloured by how the speaker feels about them)
   line(tpl, a, b, c) { const out = []; tpl.split(/(\{[abc]\})/).forEach(s => { if (s === "{a}") out.push({ n: a }); else if (s === "{b}") out.push({ n: b }); else if (s === "{c}") out.push({ n: c }); else if (s) out.push({ t: s }); }); return out; },
+  eventTopic(a, b) {
+    const day = Clock.day(), A = Settlement.find(a), B = Settlement.find(b);
+    const hunter = [A, B].find(r => r.hunt?.meat && r.hunt.day === day);
+    const builders = Work.buildPlan();
+    const event = hunter ? { key: "haul", speaker: hunter === A ? 1 : 0,
+      line: "That meat you brought back will go a long way.", reply: "Good. I was hoping there would be enough to share." }
+      : builders.target && !builders.crew.length && (!A.bed || !B.bed) ? { key: "beds", speaker: A.bed ? 1 : 0,
+        line: "I was hoping we'd have another bed by now.", reply: "We still need someone on the building crew." } : null;
+    if (!event) return null;
+    const key = [a, b].sort().join("/") + "/" + event.key;
+    if (Game.state.socialTopics?.day !== day) Game.state.socialTopics = { day, seen: {} };
+    const seen = Game.state.socialTopics.seen;
+    if (seen[key]) return null;
+    seen[key] = true;
+    return event;
+  },
   script(a, b) {
     const L = [], say = (who, tpl, c) => L.push({ who, parts: Social.line(tpl, who ? b : a, who ? a : b, c), mood: "talk" }), others = Settlement.get().residents.map(r => r.uid).filter(u => u !== a && u !== b && library()[u]);
     say(0, pick(SL.greet)); say(1, pick(SL.greet_back));
@@ -3918,7 +3942,10 @@ const Social = {
       if (roll < .9) { const mine = Social.traits(s).flatMap(t => SL.lore_by_trait[t] || []); say(who, pick(mine.length && Math.random() < .6 ? mine : SL.lore)); L[L.length - 1].mood = "lore"; say(1 - who, pick(SL.lore_reply)); return; }
       const mine = Social.traits(s).flatMap(t => SL.small_by_trait[t] || []); say(who, pick(mine.length && Math.random() < .5 ? mine : SL.small)); say(1 - who, pick(SL.small_reply));
     };
-    topic(0); topic(1); say(0, pick(SL.bye));
+    const event = Social.eventTopic(a, b);
+    if (event) { say(event.speaker, event.line); say(1 - event.speaker, event.reply); fx.delta += 1; }
+    else topic(0);
+    topic(1); say(0, pick(SL.bye));
     return { lines: L, fx };
   },
   start(na, nb) {
@@ -4079,6 +4106,40 @@ function openNpcMenu(n) {
     const line = pick(mood < -20 ? SL.bad : SL.greet).replace(/\{b\}/g, nm).replace(/\{a\}/g, Work.name(r)) + " " + pick(SL.small).replace(/\{b\}/g, nm).replace(/\{a\}/g, Work.name(r));
     if (r.chatDay !== day) { r.chatDay = day; Settlement.relate(r.uid, Game.state.player, 2); }
     box.querySelector(".tkline") && box.querySelector(".tkline").remove(); const l = el("div", "tkline", line); box.insertBefore(l, box.querySelector(".njobs")); n.hold = Game.t + 8; });
+  const me = Game.state.player, daily = () => r.socialHelpDay === Clock.day();
+  if (r.hungry > 0 || Social.rel(me, r.uid) < 10) {
+    const food = Food.foods().find(id => RES[id].meal && Work.stock(id) > 0);
+    const meal = btn("", "Share a meal", "Share a cooked meal to build goodwill", () => {
+      if (daily() || !food || Work.stock(food) < 1) return;
+      Work.add(food, -1); r.socialHelpDay = Clock.day();
+      const gain = TraitFX.get(r.uid).picky ? 2 : 4;
+      Settlement.relate(me, r.uid, gain);
+      const line = "You shared a meal with " + Work.name(r) + ".";
+      Settlement.get().log.push({ day: Clock.day(), text: line });
+      toast(line);
+      openNpcMenu(n);
+    });
+    meal.disabled = daily() || !food;
+    row.append(meal);
+  }
+  const rival = Social.enemy(r.uid);
+  if (rival && !Hunt.traveling(Settlement.find(rival)) && !Expedition.away(rival)) {
+    const hear = btn("", "Hear them out", "Ask about the tension and offer to help", () => {
+      if (daily()) return;
+      r.socialHelpDay = Clock.day();
+      const other = Settlement.find(rival);
+      const trust = Social.rel(r.uid, me) + Social.rel(rival, me);
+      const settled = trust >= 15 && Social.compat(r.uid, rival) >= -5;
+      if (settled) Settlement.relate(r.uid, rival, 4);
+      Settlement.relate(me, r.uid, 2);
+      const outcome = Work.name(r) + " talked about " + Work.name(other) + (settled ? ". The tension eased." : ". They still need some space.");
+      Settlement.get().log.push({ day: Clock.day(), text: outcome });
+      toast(outcome);
+      openNpcMenu(n);
+    });
+    hear.disabled = daily();
+    row.append(hear);
+  }
   row.append(talk, btn("", "Bye", "Close", () => { box.hidden = true; n.hold = 0; })); box.append(row);
   // jobs as icons: tap one to give it to them
   const jobs = el("div", "njobs");
@@ -6426,10 +6487,24 @@ function drawWork(pane) {
   pane.append(fg);
   // building: projects are placed with the hammer, then builders put them up
   pane.append(el("div", "igrouphd", "Building"));
-  const bg = el("div", "igroup");
+  const bg = el("div", "igroup"), plan = Work.buildPlan();
+  const gate = Gate.st(), needsBeds = Settlement.get().residents.filter(r => !r.bed).length;
+  if (gate.hp < CB.gate.hp) bg.append(el("div", "irow iempty", "Gate integrity: " + Math.ceil(gate.hp) + "%. Builders can spend " + CB.gate.tend_cost + " timber on repairs."));
+  if (needsBeds) bg.append(el("div", "irow iempty", needsBeds + " without assigned beds. Consider a cabin."));
+  if (plan.target) {
+    const daily = plan.crew.reduce((sum, r) => sum + Work.mult(r), 0) * WK.creation_per_builder_day;
+    const days = daily ? Math.ceil(plan.target.cp / daily) : 0;
+    bg.append(el("div", "irow iempty", "Next: " + plan.target.name + " · " + plan.crew.length + " available builders · " + (days ? "about " + days + (days === 1 ? " workday" : " workdays") + " at normal output" : "waiting for builders")));
+  }
   for (const st of W.sites) { if (st.kind === "farm_plot") continue; const P = Work.P(st), row = el("div", "irow"), bar = el("div", "ibar"), fill = el("i"); fill.style.width = (100 - st.cp / Work.cpTotal(st) * 100) + "%"; bar.append(fill);
     const occ = P.beds ? Settlement.get().residents.filter(r => r.home === st.id).map(r => Work.name(r)) : [];
-    row.append(el("span", "irowname", st.name), st.done ? el("span", "irowv", P.beds ? (occ.length ? occ.join(" & ") : "Empty") + " \u00B7 " + P.beds + " beds" : "Ready") : bar, st.done ? "" : el("span", "irowv", st.cp + " CP left")); bg.append(row); }
+    row.append(el("span", "irowname", st.name), st.done ? el("span", "irowv", P.beds ? (occ.length ? occ.join(" & ") : "Empty") + " \u00B7 " + P.beds + " beds" : "Ready") : bar, st.done ? "" : el("span", "irowv", st.cp + " CP left"));
+    if (plan.sites.includes(st)) {
+      const priority = btn("", st === plan.target ? "Next" : "Prioritize", "", () => { W.priority = st.id; drawPhone(); });
+      priority.disabled = st === plan.target;
+      row.append(priority);
+    }
+    bg.append(row); }
   bg.append(el("div", "irow iempty", "You have " + Work.stock("timber") + " timber. New buildings are placed with the hammer."));
   pane.append(bg);
   // supplies
