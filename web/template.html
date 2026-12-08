@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Pocket Character Creator</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -111,9 +112,35 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .gsit[hidden] { display: none !important; }
 .garrow { position: absolute; z-index: 3; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 900 24px var(--font); color: #7a2a00; background: radial-gradient(circle at 50% 30%, #fff6a0, #ffc81a 60%, #e08a00); border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.4); pointer-events: none; }
 .garrow[hidden] { display: none !important; }
+.garrow.raid { color: #fff; background: radial-gradient(circle at 50% 30%, #ff9a8a, #e0201a 60%, #8a0a06); transform: translate(-50%,-50%); }
+.gfight { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); border-color: #8a1e1a; background: linear-gradient(#ffb0a8, #ef5a50 47%, #d23a32 53%, #ef6a60); box-shadow: 0 4px 12px rgba(120,20,20,.4), inset 0 1px 0 rgba(255,255,255,.9); text-shadow: 0 1px 1px rgba(90,0,0,.55); }
+.gstat { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px; border-radius: 14px; background: linear-gradient(rgba(255,255,255,.9), rgba(220,242,255,.82)); border: 1px solid #fff; box-shadow: 0 3px 10px rgba(0,60,120,.3); font-weight: 800; color: #0b3a5e; font-size: 13px; }
+.ghp, .ggold { display: flex; align-items: center; gap: 6px; } .ghpbar { width: 92px; height: 9px; border-radius: 5px; background: #5a1a1a; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.5); }
+.ghpbar i { display: block; height: 100%; width: 100%; background: linear-gradient(#9af09a, #2db552); transition: width .15s; } #gHpTxt { min-width: 24px; }
+.gbars { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+.gbar { position: absolute; width: 54px; height: 7px; transform: translate(-50%, -50%); border-radius: 4px; background: rgba(40,10,10,.75); border: 1px solid #fff; }
+.gbar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(#9af09a, #2db552); } .gbar.foe i { background: linear-gradient(#ff9a8a, #d02a1a); }
+.gbar span { position: absolute; left: 50%; bottom: 9px; transform: translateX(-50%); white-space: nowrap; font: 800 12px var(--font); color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #800; }
+.gpop { position: absolute; transform: translate(-50%, -50%); font: 900 17px var(--font); color: #fff4b0; text-shadow: 0 2px 0 #8a2a00, 0 0 4px #000; white-space: nowrap; }
+.gpop.me { color: #ff8a8a; } .gpop.say { color: #fff; font-size: 14px; text-shadow: 0 1px 2px #000; } .gpop.ko { color: #ffd23a; font-size: 22px; } .gpop.miss { color: #c8e8ff; font-size: 13px; }
+.ghurt { position: absolute; inset: 0; pointer-events: none; z-index: 2; opacity: 0; background: radial-gradient(ellipse at center, rgba(255,0,0,0) 55%, rgba(220,0,0,.55)); }
+.ghurt.on { animation: ghurt .5s ease-out; } @keyframes ghurt { from { opacity: 1; } to { opacity: 0; } }
+/* Missionary */
+.mpurse { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 9px; background: linear-gradient(#fff6c8, #ffe27a); border: 1px solid #c89a1a; font-size: 15px; color: #5a3a00; }
+.mpurse span { margin-left: auto; font-weight: bold; color: #7a5a10; font-size: 13px; }
+.mcard { background: #fff; border: 1px solid #a0a6ae; border-radius: 9px; padding: 9px 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: #222; }
+.mcard.new { border-color: #c0392b; box-shadow: 0 0 0 2px rgba(192,57,43,.15); } .mtop { display: flex; align-items: center; gap: 6px; } .mtop b { font-size: 16px; color: #8a1a10; }
+.mnew { margin-left: auto; font-size: 10px; font-weight: bold; color: #fff; background: #d01a10; border-radius: 6px; padding: 1px 5px; }
+.mfrom { color: #6a6a6a; font-size: 11px; } .mdesc { line-height: 1.35; } .mgoal { color: #333; } .mreward { display: flex; align-items: center; gap: 5px; font-weight: bold; color: #7a5a10; }
+.mstatus { font-weight: bold; color: #c0392b; }
+.maccept, .mquit { align-self: flex-end; border-radius: 8px; padding: 6px 16px; font: bold 14px var(--font); color: #fff; cursor: pointer; border: 1px solid #1c6a2c; background: linear-gradient(#8ee09a, #3aaa4a 50%, #2a9a3a 51%, #4aba5a); }
+.mquit { border-color: #7a1a12; background: linear-gradient(#ff9a8a, #d0453a 50%, #c0302a 51%, #e05040); }
+.mnone { color: #6a6a6a; font-size: 13px; padding: 2px 10px 6px; } .mok { color: #1a8a2a !important; } .mbad { color: #c0302a !important; }
 .gtalk { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(620px, calc(100% - 24px)); z-index: 4; padding: 12px 14px; border-radius: 18px; display: flex; flex-direction: column; gap: 8px;
   background: linear-gradient(rgba(255,255,255,.94), rgba(225,245,255,.9)); border: 1px solid #fff; box-shadow: 0 10px 30px rgba(0,50,100,.35); }
 .gtalk[hidden] { display: none !important; } .tkhead b { font-size: 15px; color: #0b5a8e; } .tkline { font-size: 15px; font-weight: 600; } .tkinfo { color: #4a6a80; font-size: 12px; }
+.tkitem { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: rgba(255,255,255,.7); border: 1px solid #cfe6f4; }
+.tkitem img { width: 52px; height: 52px; } .tkitemtx { flex: 1; display: flex; flex-direction: column; } .tkitemtx b { color: #0b5a8e; } .tkitemtx span { color: #4a6a80; font-size: 12px; }
 .tkbtns { display: flex; flex-wrap: wrap; gap: 6px; } .tkbtns .btn { padding: 8px 12px; }
 #game.cine .gsit { display: none; }
 .gbtn.on { background: radial-gradient(circle at 50% 28%, rgba(255,255,255,.9) 0 22%, rgba(255,255,255,0) 48%), radial-gradient(circle at 50% 75%, #8fe6a2, #2db552 72%); border-color: #1c8a3c; }
@@ -411,13 +438,18 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
 </section>
 <section id="game" hidden aria-label="Your cabin">
   <canvas id="gameView" aria-label="Your cabin in the woods"></canvas>
-  <div class="ghud"><span class="gsp"></span>
+  <div class="ghud"><div class="gstat" id="gStat"><div class="ghp" title="Health"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z" fill="#ff4a4a" stroke="#9a1010" stroke-width="1.4"/></svg><div class="ghpbar"><i id="gHpFill"></i></div><b id="gHpTxt">100</b></div><div class="ggold" title="Gold"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="9" fill="#ffd23a" stroke="#a06a00" stroke-width="1.6"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="#e0a400" stroke-width="1.4"/></svg><b id="gGold">0</b></div></div><span class="gsp"></span>
     <button class="gbtn" id="gBuild" type="button" title="Build (hammer)" aria-label="Build"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M13.5 3.5l3 0 4 4-2.2 2.2-2.4-2.4-1.3 1.3 1.6 1.6-9.5 9.5a1.6 1.6 0 0 1-2.3-2.3l9.5-9.5-1.6-1.6z" fill="#fff" stroke="#0a5a96" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
     <button class="gbtn" id="gPhone" type="button" title="TouchAble phone" aria-label="TouchAble phone"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="#fff" stroke="#0a5a96" stroke-width="1.3"/><rect x="8.3" y="5" width="7.4" height="12" rx="1" fill="#7cc8f4"/><circle cx="12" cy="19.2" r=".9" fill="#0a5a96"/></svg></button>
     <button class="gbtn" id="gMenu" type="button" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
   <div class="joy" id="joy" aria-label="Move"><div class="joyknob" id="joyKnob"></div></div>
   <button class="gsit" id="gSit" type="button" hidden>SIT</button>
   <button class="gsit" id="gGate" type="button" hidden>GATE</button>
+  <button class="gsit" id="gTrade" type="button" hidden>TRADE</button>
+  <button class="gsit gfight" id="gFight" type="button" hidden title="Fight (F)">FIGHT</button>
+  <div class="garrow raid" id="gRaidArrow" hidden>!</div>
+  <div class="gbars" id="gbars"></div>
+  <div class="ghurt" id="ghurt"></div>
   <div class="garrow" id="gArrow" hidden>!</div>
   <div class="gtalk" id="gtalk" hidden></div>
   <div class="buildbar" id="buildBar" hidden></div>
@@ -2423,6 +2455,7 @@ function objectNode(o, mat) {
   const outer = new THREE.Group(), inner = hasMesh(o.id) ? meshNode(o.id, "satin", mat) : buildParts(def.parts, mat, !!def.satin);
   inner.position.set(-w / 2 * TILE, 0, -h / 2 * TILE); outer.add(inner);
   if (def.fire && !mat) { const f = fireNode(def.fire); inner.add(f); outer.userData.fires = [f]; }
+  if (def.screen && !mat) { inner.add(tvScreen(def.screen)); outer.userData.tv = true; }
   outer.position.set((o.x + ew / 2) * TILE, 0, (o.z + eh / 2) * TILE); outer.rotation.y = -o.rot * Math.PI / 2;
   outer.userData.obj = o; return outer;
 }
@@ -2484,7 +2517,7 @@ function buildOutside() {
     for (let z = 0; z < D; z++) { segs.push([-.25, z + 1, Math.PI / 2]); segs.push([W + .25, z, -Math.PI / 2]); }
     for (const part of meshGeos("fence")) { const im = new THREE.InstancedMesh(part.geo, vcMat("matte"), segs.length), o = new THREE.Object3D();
       segs.forEach((sg, i) => { o.position.set(sg[0] * TILE, 0, sg[1] * TILE); o.rotation.y = sg[2]; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.frustumCulled = false; A.root.add(im); } }
-  buildGate(A);
+  buildGate(A); buildStall(A);
   return A;
 }
 function buildInside() {
@@ -2499,6 +2532,7 @@ function areaBlocked(where, ignore) {
   if (where === "outside") {
     for (let x = CAB.x; x < CAB.x + CAB.w; x++) for (let z = CAB.z; z < CAB.z + CAB.d; z++) b.add(x + "," + z);
     for (let i = 0; i < HS.inner_trees; i++) b.add(HS.trees[i][0] + "," + HS.trees[i][1]);
+    for (let x = STALL.x; x < STALL.x + STALL.w; x++) for (const z of [STALL.z - 1, STALL.z]) b.add(x + "," + z);   // the trader's stall
   }
   for (const o of Game.state.placed[where]) { if (o === ignore || HS.objects[o.id].mount || HS.objects[o.id].floor) continue; const [w, h] = objSize(o.id, o.rot); for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) b.add(x + "," + z); }
   return b;
@@ -2604,7 +2638,9 @@ function initGameRenderer() {
   $("gameView").addEventListener("pointerdown", gameTap);
   $("gBuild").onclick = () => Game.build.on ? closeBuild() : openBuild();
   $("gSit").onclick = () => startSit();
-  $("gGate").onclick = () => openGateTalk();
+  $("gGate").onclick = () => { if (nearGate()) openGateTalk(); else if (Gate.broken() && !Raid.h) Gate.repair(); };
+  $("gFight").onclick = () => playerPunch(); $("gTrade").onclick = () => openTrade();
+  addEventListener("keydown", e => { if (!Game.on) return; const k = e.key.toLowerCase(); if (k === "f" && !e.repeat && !Game.build.ghost) playerPunch(); if (e.key === "`") { if ($("gmenu").hidden) openMenu("debug"); else $("gmenu").hidden = true; } });
   $("phoneHome").onclick = () => phoneHome();
   $("phone").addEventListener("click", e => { if (e.target.id === "phone") closePhone(); });
   addEventListener("keydown", e => { if (Game.on && e.key.toLowerCase() === "e" && !Game.build.ghost) startSit(); });
@@ -2780,6 +2816,7 @@ function spawnResidents() {
     const n = makeNPC(r.data, (CAB.x + 1.5 + (Math.random() - .5) * 8) * TILE, (CAB.z + CAB.d + 3 + Math.random() * 4) * TILE); n.uid = r.uid; Game.npcs.push(n); }
   if (Game.visitorNPC) Game.visitorNPC.ch.root.parent && Game.visitorNPC.ch.root.parent.remove(Game.visitorNPC.ch.root);
   Game.visitorNPC = null; if (Visitors.st().current) spawnVisitorNPC();
+  resetFight(); spawnTrader();
 }
 function spawnVisitorNPC() { const p = Visitors.preset(); if (!p || !Game.scenes.outside) return; const n = makeNPC(p.character, (GATE.x + 1.5) * TILE, -1.4 * TILE); n.dir = 0; n.waiting = true; Game.visitorNPC = n; }
 function npcWalk(n, dt, speed) {
@@ -2787,9 +2824,11 @@ function npcWalk(n, dt, speed) {
   if (d < .1) { n.target = null; return false; } const st = Math.min(d, speed * dt); n.x += dx / d * st; n.z += dz / d * st; n.dir = angTo(n.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * 8)); return true;
 }
 function updateNPCs(dt) {
-  const blocked = areaBlocked("outside");
+  const blocked = areaBlocked("outside"); Fight.blocked = blocked;
   for (const n of Game.npcs) {
-    let moving = false;
+    let moving = false; n.running = false; fighterOf(n);
+    if (n.down) { npcDown(n, dt); animateNPC(n, dt, false); continue; }
+    if (!n.walkIn && combatNPC(n, dt)) { animateNPC(n, dt, n.moving); continue; }
     if (n.walkIn) { moving = npcWalk(n, dt, 1.8); if (!moving) n.walkIn = false; }
     else if (n.target) { moving = npcWalk(n, dt, 1.5); }
     else if ((n.wait -= dt) <= 0) {   // wander near the campfire, avoiding things in the way
@@ -2801,11 +2840,14 @@ function updateNPCs(dt) {
   }
   if (Game.visitorNPC) animateNPC(Game.visitorNPC, dt, false);
   Game.leavers = Game.leavers.filter(n => { const m = npcWalk(n, dt, 1.6); animateNPC(n, dt, m); if (!m) { n.ch.root.parent && n.ch.root.parent.remove(n.ch.root); return false; } return true; });
-  // the gate swings, the ! bobs over it while someone waits
-  const G = Game.scenes.outside.gate; if (G) { const want = Gate.open ? 1.4 : 0; G.l.rotation.y += (want - G.l.rotation.y) * Math.min(1, dt * 4); G.r.rotation.y = -G.l.rotation.y;
+  Raid.update(dt); updateFx(dt);
+  // the gate swings (or lies smashed on the ground), the ! bobs over it while someone waits
+  const G = Game.scenes.outside.gate; if (G) { const bk = Gate.broken(), want = Gate.open && !bk ? 1.4 : 0; G.l.rotation.y += (want - G.l.rotation.y) * Math.min(1, dt * 4); G.r.rotation.y = -G.l.rotation.y;
+    const fl = bk ? Math.PI / 2 - .04 : 0; for (const [lf, k] of [[G.l, 1], [G.r, -1]]) { lf.rotation.x += (fl - lf.rotation.x) * Math.min(1, dt * (bk ? 7 : 20)); lf.rotation.z = bk ? k * .08 : 0; }
+    Gate.shake = Math.max(0, (Gate.shake || 0) - dt); const sh = Gate.shake > 0 ? Math.sin(Game.t * 90) * .05 * Gate.shake * 4 : 0; G.l.position.z = sh; G.r.position.z = -sh;
     G.bang.visible = !!Visitors.st().current; G.bang.position.y = 4.4 * TILE + Math.sin(Game.t * 3) * .25; G.bang.lookAt(Game.camera.position.x, G.bang.getWorldPosition(new THREE.Vector3()).y, Game.camera.position.z); }
 }
-function animateNPC(n, dt, moving) { const P = { ...n }; animatePlayer(n, dt, moving, false); }
+function animateNPC(n, dt, moving) { animatePlayer(n, dt, moving, !!n.running); tickFighter(n, dt); }
 const Gate = { open: false };
 function buildGate(A) {
   const g = new THREE.Group(); g.position.set(GATE.x * TILE, 0, -.25 * TILE); A.root.add(g);
@@ -2848,6 +2890,508 @@ function openGateTalk(msg) {
 // "See them": the view from outside the gate, looking at the visitor's face
 function peekVisitor() { const n = Game.visitorNPC; if (!n) return; Game.peek = true; const c = Game.camera; c.position.set(n.x, 1.25, n.z + 1.6); c.lookAt(n.x, .75, n.z); openGateTalk(Visitors.line("see", Visitors.preset())); }
 function endPeek() { Game.peek = false; Game.camInit = false; }
+// ======================================================================
+// Fighting: NPC v character and NPC v NPC. Everyone outside can fight.
+// You punch with FIGHT (or F). Residents hit back if you hit them, and
+// stand up to hostiles that get inside the fence (timid ones run away).
+// Hostiles go for whoever is nearest. Knocked-out residents get up again
+// later; if you are knocked out you wake up by the cabin door.
+// Health and punch strength come from traits (health, combat).
+// ======================================================================
+const Sfx = {
+  ctx: null,
+  get() { if (!Sfx.ctx) { try { Sfx.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } return Sfx.ctx; },
+  noise(len, vol, freq, q) {
+    const c = Sfx.get(); if (!c || vol <= 0) return; const n = Math.floor(c.sampleRate * len), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5);
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; f.type = "lowpass"; f.frequency.value = freq; f.Q.value = q || .7; g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(c.destination); s.start();
+  },
+  near(x, z) { const P = Game.player; return Game.where === "outside" ? clamp(1 - Math.hypot(P.x - x, P.z - z) / 45, .12, 1) : .12; },
+  bang(x, z) { Sfx.noise(.5, .9 * Sfx.near(x, z), 1700); },
+  thud(x, z) { Sfx.noise(.1, .6 * Sfx.near(x, z), 420); },
+  crack(x, z) { Sfx.noise(.8, 1 * Sfx.near(x, z), 700, 2); },
+};
+const Fight = { hostiles: [], fx: [], pops: [], blocked: new Set() };
+const nameOf = n => n === Game.player ? "you" : n.hostile ? n.name : ((library()[n.uid] || {}).data || {}).name || "Someone";
+// health and punch strength from traits
+function fighterOf(n) {
+  if (n.maxHp == null) { const T = Traits.totals((n.ch.data && n.ch.data.traits) || []);
+    n.maxHp = clamp(100 + (T.health || 0) * 10, 50, 160); n.hp = n.maxHp; n.dmg = Math.max(5, 12 + (T.combat || 0) * 2); n.brave = (T.combat || 0) >= 0; n.cd = 0; n.calm = 99; }
+  return n;
+}
+// outside is 50 x 70 tiles whichever area the player is in
+function walkableOut(x, z) {
+  const r = .22; if (x < r || z < r || x > OUT.w * TILE - r || z > OUT.d * TILE - r) return false;
+  for (const [dx, dz] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (Fight.blocked.has(Math.floor((x + dx) / TILE) + "," + Math.floor((z + dz) / TILE))) return false;
+  return true;
+}
+function stepToward(n, tx, tz, speed, dt, free) {
+  const dx = tx - n.x, dz = tz - n.z, d = Math.hypot(dx, dz); if (d < .06) return false;
+  const st = Math.min(d, speed * dt), nx = n.x + dx / d * st, nz = n.z + dz / d * st;
+  if (free || walkableOut(nx, nz)) { n.x = nx; n.z = nz; } else if (walkableOut(nx, n.z)) n.x = nx; else if (walkableOut(n.x, nz)) n.z = nz; else return false;
+  n.dir = angTo(n.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * 10)); return true;
+}
+const faceTo = (n, t, dt) => { n.dir = angTo(n.dir, Math.atan2(t.x - n.x, t.z - n.z), 1 - Math.exp(-dt * 12)); };
+const distTo = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+function setAct(n, text) { if (n.act === text) return; n.act = text; const r = n.uid && Settlement.find(n.uid); if (r) r.activity = text; }
+// everyone who can be hit right now (all outside)
+function fighters() {
+  const out = []; const P = Game.player;
+  if (Game.where === "outside" && !P.ko && !Game.opening) out.push(fighterOf(P));
+  for (const n of Game.npcs) if (!n.down && !n.walkIn) out.push(fighterOf(n));
+  for (const h of Fight.hostiles) if (!h.down) out.push(h);
+  return out;
+}
+function startPunch(a, target) {
+  a.punch = .32; a.cd = a === Game.player ? .45 : .85 + Math.random() * .45; a.pending = target ? { target, t: .13 } : null;
+}
+function playerPunch() {
+  const P = Game.player; if (!Game.on || Game.busy || Game.where !== "outside" || P.ko || Game.sit || Game.build.on || (P.cd || 0) > 0 || !$("phone").hidden || !$("gmenu").hidden) return;
+  fighterOf(P); let best = null, bs = 1e9;
+  for (const n of fighters()) { if (n === P) continue; const d = distTo(n, P); if (d > 1.5 * TILE) continue;
+    let a = Math.atan2(n.x - P.x, n.z - P.z) - P.dir; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+    const s = d + a * .6 - (n.hostile ? 2 : 0); if (s < bs) { bs = s; best = n; } }
+  if (best) P.dir = Math.atan2(best.x - P.x, best.z - P.z);
+  startPunch(P, best);
+}
+function hurt(t, dmg, from) {
+  if (t.down || t.ko) return; fighterOf(t); dmg = Math.max(1, Math.round(dmg)); t.hp -= dmg; t.calm = 0; pop(t, "-" + dmg, t === Game.player ? "me" : "");
+  if (from && from !== t) { const dx = t.x - from.x, dz = t.z - from.z, d = Math.hypot(dx, dz) || 1; for (let i = 0; i < 4; i++) stepToward(t, t.x + dx / d, t.z + dz / d, .5, .1, t.hostile && t.z < TILE); }
+  if (t === Game.player) { const f = $("ghurt"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on"); }
+  if (t.hp <= 0) { knockOut(t, from); return; }
+  if (!from || t === Game.player || t.hostile) { if (t.hostile && from) t.foe = from; return; }
+  // a resident who gets hit fights back (or runs if it's a hostile and they're timid)
+  if (from === Game.player) { t.angry = 8 + Math.random() * 4; t.foe = from; Settlement.relate(t.uid, Game.state.player, -6); if (Math.random() < .6) pop(t, ["Hey!", "Ow!", "What was that for?!", "Right, that's it!"][Math.floor(Math.random() * 4)], "say"); }
+  else if (from.hostile ? t.brave : true) { t.foe = from; if (!from.hostile && from.uid) Settlement.relate(t.uid, from.uid, -4); }
+}
+function knockOut(t, from) {
+  t.hp = 0; t.punch = 0; t.pending = null;
+  for (const n of fighters()) if (n.foe === t) n.foe = null;
+  if (t === Game.player) { knockOutPlayer(); return; }
+  t.down = true; t.downT = 22; t.foe = null; t.angry = 0;
+  if (t.hostile) { Raid.killed(t, from); return; }
+  setAct(t, "Knocked out"); pop(t, "K.O.", "ko");
+  if (from === Game.player) Settlement.get().log.push({ day: gameDay(), text: "You knocked out " + nameOf(t) + "." });
+}
+function knockOutPlayer() {
+  const P = Game.player; P.ko = true; Game.busy = true; closeBuild(); closePhone(); $("gtalk").hidden = true; toast("You were knocked out!"); pop(P, "K.O.", "ko");
+  for (const n of Game.npcs) { if (n.foe === P) n.foe = null; n.angry = 0; }
+  setTimeout(async () => {
+    await fade(true, 900);
+    // a whole day passes with nothing done: no visitors turn up, the others just recover
+    Game.state.playTime = (Game.state.playTime || 0) + 1200; const V = Visitors.st(); if (!V.current) V.next += 1;
+    for (const n of Game.npcs) { n.foe = null; n.angry = 0; if (n.down) n.downT = 0; if (n.maxHp) n.hp = n.maxHp; }
+    Settlement.get().log.push({ day: gameDay(), text: "You were knocked out and lost a whole day." });
+    P.hp = P.maxHp; Game.sit = null; const bed = playerBed();
+    if (bed) { setArea("inside"); const [w, h] = objSize("bed", bed.rot); P.x = (bed.x + w / 2) * TILE; P.z = (bed.z + h / 2) * TILE; P.dir = -bed.rot * Math.PI / 2; P.lieY = .5 * TILE; P.fall = 1; }
+    else { setArea("outside"); P.x = (CAB.x + CAB.door_x) * TILE; P.z = (CAB.z + CAB.d + .9) * TILE; P.dir = 0; }
+    Game.camInit = false; followCamera(0); await fade(false, 900); toast("Day " + gameDay() + ". You wake up in your bed. A whole day has gone by.");
+    await new Promise(r => setTimeout(r, 1300)); P.ko = false;
+    await new Promise(r => setTimeout(r, 550));
+    if (bed) { // step off the bed onto the nearest free tile
+      const blocked = areaBlocked("inside"), [w, h] = objSize("bed", bed.rot); let best = null, bd = 1e9;
+      for (let x = bed.x - 1; x <= bed.x + w; x++) for (let z = bed.z - 1; z <= bed.z + h; z++) { const wx = (x + .5) * TILE, wz = (z + .5) * TILE;
+        if (!walkable(wx, wz, blocked)) continue; const d = Math.hypot(wx - P.x, wz - P.z); if (d < bd) { bd = d; best = [wx, wz]; } }
+      if (best) { P.dir = Math.atan2(best[0] - P.x, best[1] - P.z); P.x = best[0]; P.z = best[1]; }
+    }
+    P.lieY = 0; P.ch.root.rotation.x = 0; Game.busy = false;
+  }, 1600);
+}
+// per-frame timers, the hit landing, poses (punch, shotgun, lying down)
+function tickFighter(n, dt) {
+  if (n.punch > 0) n.punch -= dt;
+  if (n.cd > 0) n.cd -= dt;
+  if (n.pending && (n.pending.t -= dt) <= 0) { const t = n.pending.target; n.pending = null;
+    if (t && !t.down && !t.ko && distTo(n, t) < 1.9 * TILE && !(t === Game.player && Game.where !== "outside")) { hurt(t, n.dmg * (.8 + Math.random() * .4), n); Sfx.thud(t.x, t.z); } }
+  if (n.maxHp != null && !n.hostile && !n.down && !n.ko && (n.calm = (n.calm || 0) + dt) > 6) n.hp = Math.min(n.maxHp, n.hp + 4 * dt);
+  const r = n.ch.rig, rest = k => r[k].userData.rest;
+  if (n.punch > 0) { const a = Math.sin(clamp(1 - n.punch / .32, 0, 1) * Math.PI); r.ShoulderR.rotation.set(rest("ShoulderR").x - 1.7 * a, 0, rest("ShoulderR").z + .55 * a); r.Chest.rotation.y = rest("Chest").y - .4 * a; }
+  if (n.gun) {
+    n.aimS = lerp(n.aimS || 0, n.aim ? 1 : 0, 1 - Math.exp(-dt * 8)); n.recoil = Math.max(0, (n.recoil || 0) - dt * 1.2); const a = n.aimS, k = n.recoil;
+    r.ShoulderR.rotation.set(rest("ShoulderR").x - .55 - .35 * a - k * 2, 0, rest("ShoulderR").z + .3);
+    r.ShoulderL.rotation.set(rest("ShoulderL").x - 1.05 - .35 * a - k * 2, 0, rest("ShoulderL").z - .95);
+    n.gun.rotation.x = .45 * (1 - a) - k * 1.6; n.gun.position.z = n.gun.userData.z - k * .5;
+  }
+  const want = n.down || n.ko ? 1 : 0; n.fall = clamp((n.fall || 0) + (want ? 3 : -2) * dt, 0, 1);
+  if (n.fall > 0) { const root = n.ch.root, e = easeInOut(n.fall); root.rotation.order = "YXZ"; root.rotation.x = -Math.PI / 2 * e; root.position.y = (.12 + (n.lieY || 0)) * e; if (want) n.ch.setEyes("blink"); }
+  else if (n.ch.root.rotation.x) n.ch.root.rotation.x = 0;
+}
+// what a resident does when there's trouble; true if it took over this frame
+function combatNPC(n, dt) {
+  fighterOf(n); const P = Game.player, R = Raid.h;
+  if (n.angry > 0) n.angry -= dt;
+  if (n.foeT != null && (n.foeT -= dt) <= 0) { n.foe = null; n.foeT = null; }
+  const ok = f => f && !f.down && !f.ko && (f !== P || Game.where === "outside") && (!f.hostile || Raid.inside() === f);
+  if (n.foe && !ok(n.foe)) n.foe = null;
+  if (n.foe === P && !(n.angry > 0)) n.foe = null;
+  if (!n.foe && n.angry > 0 && ok(P)) n.foe = P;
+  if (!n.foe && n.brave && Raid.inside()) n.foe = Raid.inside();
+  if (n.foe) {
+    const f = n.foe, d = distTo(n, f); n.target = null;
+    if (d > 1.1 * TILE) { n.moving = stepToward(n, f.x, f.z, f.hostile ? 3.4 : 2.8, dt); n.running = true; }
+    else { faceTo(n, f, dt); if (n.cd <= 0) startPunch(n, f); }
+    setAct(n, "Fighting " + (f === P ? "you" : nameOf(f))); return true;
+  }
+  const inside = Raid.inside();
+  if (inside && distTo(n, inside) < 16 * TILE) {   // timid residents run for it
+    const d = distTo(n, inside) || 1, tx = clamp(n.x + (n.x - inside.x) / d * 5 * TILE, TILE, (OUT.w - 1) * TILE), tz = clamp(n.z + (n.z - inside.z) / d * 5 * TILE, TILE, (OUT.d - 1) * TILE);
+    n.target = null; n.moving = stepToward(n, tx, tz, 3.6, dt); n.running = true; setAct(n, "Running away from " + inside.name); return true;
+  }
+  if (R && !R.down && R.mode === "breach" && n.brave) {   // brave residents hold the gate
+    const i = Game.npcs.filter(m => m.brave).indexOf(n), sx = (GATE.x + 1.5 + ((i % 5) - 2) * 1.1) * TILE, sz = (3 + Math.floor(i / 5)) * TILE;
+    n.target = null; n.moving = stepToward(n, sx, sz, 3.2, dt); n.running = n.moving; if (!n.moving) n.dir = angTo(n.dir, Math.PI, 1 - Math.exp(-dt * 6));
+    setAct(n, "Holding the gate"); return true;
+  }
+  if (n.act && n.act !== "") setAct(n, "");
+  return false;
+}
+function npcDown(n, dt) {
+  if ((n.downT -= dt) <= 0) { n.down = false; n.hp = Math.round(n.maxHp * .5); n.calm = 0; n.ch.setEyes("open"); setAct(n, ""); pop(n, "Ugh...", "say"); }
+}
+// ---- effects: shotgun tracers, muzzle flash, wood splinters, numbers over heads
+function addFx(obj, life, upd) { Game.scenes.outside.scene.add(obj); Fight.fx.push({ obj, t: 0, life, upd }); }
+function updateFx(dt) {
+  Fight.fx = Fight.fx.filter(f => { f.t += dt; if (f.upd) f.upd(f, dt); if (f.t < f.life) return true; f.obj.parent && f.obj.parent.remove(f.obj); f.obj.traverse(o => { if (o.geometry) o.geometry.dispose(); }); return false; });
+}
+const fxMat = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });
+function tracer(a, b) {
+  const g = new THREE.BufferGeometry().setFromPoints([a, b]), m = new THREE.LineBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .9 });
+  addFx(new THREE.Line(g, m), .14, f => { m.opacity = .9 * (1 - f.t / f.life); });
+}
+function muzzleFlash(at) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(.12, 10, 8), fxMat(0xffb43a)); m.position.copy(at);
+  addFx(m, .08, f => m.scale.setScalar(1 + f.t * 20));
+  const s = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), fxMat(0xd8d8d8, .5)); s.position.copy(at);
+  addFx(s, .7, f => { s.position.y += f.t * .02; s.scale.setScalar(1 + f.t * 4); s.material.opacity = .5 * (1 - f.t / f.life); });
+}
+function splinters(at, n = 8) {
+  for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .16), fxMat(i % 2 ? 0x8a5a2a : 0x6a4020)); m.position.copy(at);
+    const v = new THREE.Vector3((Math.random() - .5) * 3, 1 + Math.random() * 2.5, -.5 - Math.random() * 2.5);
+    addFx(m, .9, (f, dt) => { v.y -= 9 * dt; m.position.addScaledVector(v, dt); if (m.position.y < .03) { m.position.y = .03; v.set(0, 0, 0); } m.rotation.x += dt * 9; m.rotation.y += dt * 7; }); }
+}
+function pop(n, text, cls) { Fight.pops.push({ n, text, cls: cls || "", t: 0 }); }
+// HTML overlay: health bars over anyone hurt or hostile, floating numbers
+function drawCombatHud(dt) {
+  const box = $("gbars"); box.textContent = ""; if (!Game.camera) return;
+  const r = $("game").getBoundingClientRect(), v = new THREE.Vector3(), show = Game.where === "outside" && !Game.peek && !Game.opening;
+  const at = (n, y) => { v.set(n.x, y, n.z).project(Game.camera); return v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 ? [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height] : null; };
+  if (show) for (const n of fighters().concat(Game.npcs.filter(m => m.down))) {
+    if (n === Game.player || n.maxHp == null || (!n.hostile && n.hp >= n.maxHp && !n.down)) continue; const p = at(n, 1.32); if (!p) continue;
+    const b = el("div", "gbar" + (n.hostile ? " foe" : "")); b.style.left = p[0] + "px"; b.style.top = p[1] + "px";
+    const i = el("i"); i.style.width = clamp(n.hp / n.maxHp, 0, 1) * 100 + "%"; b.append(i); if (n.hostile) b.append(el("span", null, n.name)); box.append(b);
+  }
+  Fight.pops = Fight.pops.filter(q => { q.t += dt; if (q.t > 1.1) return false; if (!show) return true; const p = at(q.n, 1.45 + q.t * .5); if (!p) return true;
+    const d = el("div", "gpop " + q.cls, q.text); d.style.left = p[0] + "px"; d.style.top = p[1] + "px"; d.style.opacity = String(clamp(1.6 - q.t * 1.5, 0, 1)); box.append(d); return true; });
+  // your health and gold
+  const P = Game.player; if (P) { fighterOf(P); $("gHpFill").style.width = clamp(P.hp / P.maxHp, 0, 1) * 100 + "%"; $("gHpTxt").textContent = Math.ceil(Math.max(0, P.hp)); }
+  $("gGold").textContent = Game.state.gold || 0;
+}
+
+// ======================================================================
+// The gate can be shot to pieces (state.gate.hp, 0 = broken). Walk up to a
+// broken gate and press REPAIR once the trouble is over.
+// ======================================================================
+Object.assign(Gate, {
+  st() { if (!Game.state.gate) Game.state.gate = { hp: 100 }; return Game.state.gate; },
+  broken() { return Gate.st().hp <= 0; },
+  hit(dmg) {
+    const S = Gate.st(); if (S.hp <= 0) return; S.hp = Math.max(0, S.hp - dmg); Gate.shake = .25;
+    splinters(new THREE.Vector3((GATE.x + 1.5) * TILE, .9, 0));
+    if (S.hp <= 0) { Sfx.crack((GATE.x + 1.5) * TILE, 0); splinters(new THREE.Vector3((GATE.x + 1.5) * TILE, .6, 0), 20); toast("The gate is down!"); Settlement.get().log.push({ day: gameDay(), text: "The gate was blasted down." }); }
+  },
+  repair() { Gate.st().hp = 100; Settlement.get().log.push({ day: gameDay(), text: "The gate was repaired." }); toast("Gate repaired"); },
+});
+function nearGateSpot() { const P = Game.player; return Game.where === "outside" && Math.abs(P.x / TILE - (GATE.x + 1.5)) < 2.6 && P.z / TILE < 2.4; }
+
+// ======================================================================
+// Raiders. Raid.launch() sends Buck, a drifter with a shotgun, down the north
+// road: he walks up to the gate, shoots it down if it's shut, then comes in
+// and shoots whoever is nearest. Used by the "Don't tread on me" mission.
+// ======================================================================
+const RAIDER = { uid: "raider_buck", name: "Buck", gender: "male", traits: [], body: { height: 2, width: 2 },
+  features: { head: { color: "#d9a27a" }, hair: { color: "#3a2618" }, hat: { id: "hat_cap", color: "#4a5530" }, eyebrows: { color: "#3a2618", rot: -3, y: -1 },
+    beard: { id: "beard_full", color: "#4a2e1a" }, mustache: { id: "mustache_walrus", color: "#4a2e1a" }, markings: { id: "mark_scar_eye", color: "#9a4a3a" },
+    glasses: { id: "glasses_sun", color: "#1a1a1a" }, top: { id: "top_military", color: "#5a6438", color2: "#3a4224" }, bottom: { id: "bottom_jeans", color: "#2c3444" } } };
+function buildShotgun() {
+  const g = new THREE.Group(), metal = matte("#2a2c32"), wood = matte("#7a4422"), cyl = (r, l, m, x, y, z) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 12), m); c.rotation.x = Math.PI / 2; c.position.set(x, y, z); g.add(c); return c; };
+  const box = (sx, sy, sz, m, x, y, z, rx) => { const b = new THREE.Mesh(roundedBoxGeo(sx, sy, sz, Math.min(sx, sy, sz) * .3), m); b.position.set(x, y, z); b.rotation.x = rx || 0; g.add(b); return b; };
+  cyl(.045, 1.05, metal, 0, .05, .62);         // barrel
+  cyl(.04, .7, metal, 0, -.04, .48);           // magazine tube
+  cyl(.075, .34, wood, 0, -.04, .66);          // pump
+  box(.13, .17, .4, metal, 0, 0, .02);         // receiver
+  box(.11, .22, .56, wood, 0, -.1, -.4, -.22); // stock
+  g.userData = { muzzle: new THREE.Vector3(0, .05, 1.16), z: .3 };
+  g.position.set(-.3, -.08, .3); return g;
+}
+const Raid = {
+  h: null,
+  launch() {
+    if (Raid.h || !Game.scenes.outside) return false;
+    const n = makeNPC(RAIDER, (GATE.x + 1.5) * TILE + (Math.random() - .5) * 2, -18 * TILE);
+    Object.assign(n, { hostile: true, name: RAIDER.name, uid: RAIDER.uid, dir: 0, maxHp: 80, hp: 80, dmg: 0, cd: 1, mode: "approach", aim: 0, calm: 0 });
+    n.gun = buildShotgun(); n.ch.rig.Chest.add(n.gun); Raid.h = n; Fight.hostiles.push(n);
+    toast("A man with a shotgun is coming down the north road!"); return true;
+  },
+  remove() { const n = Raid.h; if (!n) return; n.ch.root.parent && n.ch.root.parent.remove(n.ch.root); Fight.hostiles = Fight.hostiles.filter(x => x !== n); Raid.h = null; },
+  inside() { const n = Raid.h; return n && !n.down && (n.mode === "inside" || n.mode === "enter") && n.z > .2 * TILE ? n : null; },
+  killed(n, from) {
+    n.goneT = 8; n.aim = 0; toast(n.name + " is dead.");
+    Settlement.get().log.push({ day: gameDay(), text: n.name + ", the man with the shotgun, was killed" + (from === Game.player ? " by you." : from && from.uid ? " by " + nameOf(from) + "." : ".") });
+    Missions.finish("dont_tread", true);
+  },
+  status() {
+    const n = Raid.h; if (!n) return "On his way";
+    if (n.down) return "Dead"; if (n.mode === "approach") return "Walking down the north road";
+    if (n.mode === "breach") return "Shooting at the gate (gate " + Gate.st().hp + "%)";
+    return "Inside the settlement!";
+  },
+  update(dt) {
+    const n = Raid.h; if (!n) return;
+    if (n.down) { if ((n.goneT -= dt) <= 0) Raid.remove(); else animateNPC(n, dt, false); return; }
+    const GX = (GATE.x + 1.5) * TILE, P = Game.player; let moving = false; n.aim = 0; n.running = false;
+    if (n.mode === "approach") { moving = stepToward(n, GX, -1.7 * TILE, 1.5, dt, true); if (!moving) { n.mode = Gate.broken() ? "enter" : "breach"; n.cd = .9; pop(n, "Open up!", "say"); } }
+    else if (n.mode === "breach") {
+      n.aim = 1; n.dir = angTo(n.dir, 0, 1 - Math.exp(-dt * 8));
+      if (Gate.broken()) n.mode = "enter";
+      else if (n.cd <= 0) { n.cd = 1.4; shotgunBlast(n, { x: GX, y: .85, z: -.2 * TILE }); Gate.hit(20); }
+    }
+    else if (n.mode === "enter") { moving = stepToward(n, GX, 2.4 * TILE, 1.9, dt, true); if (!moving) n.mode = "inside"; }
+    else {  // hunt the nearest: you (outside) or a resident
+      let t = n.foe && !n.foe.down && !n.foe.ko && distTo(n, n.foe) < 9 * TILE && (n.foe !== P || Game.where === "outside") ? n.foe : null;
+      if (!t) { let bd = 1e9; for (const f of fighters()) { if (f.hostile) continue; const d = distTo(n, f); if (d < bd) { bd = d; t = f; } } }
+      if (!t) moving = stepToward(n, (CAB.x + CAB.door_x) * TILE, (CAB.z + CAB.d + 3) * TILE, 1.5, dt);   // nobody about: wait outside the cabin
+      else { const d = distTo(n, t);
+        if (d > 3.6 * TILE) moving = stepToward(n, t.x, t.z, 1.8, dt);
+        else { n.aim = 1; faceTo(n, t, dt); if (n.cd <= 0) { n.cd = 1.6 + Math.random() * .6; shotgunBlast(n, t); } } }
+      if (moving && t) n.aim = distTo(n, t) < 6 * TILE ? 1 : 0;
+    }
+    animateNPC(n, dt, moving);
+  },
+};
+function shotgunBlast(n, t) {
+  n.recoil = .2; n.ch.root.updateMatrixWorld(true); const mz = n.gun.localToWorld(n.gun.userData.muzzle.clone());
+  const isF = t.hp != null, d = Math.hypot(t.x - n.x, t.z - n.z), aim = new THREE.Vector3(t.x, isF ? .55 : t.y, t.z);
+  const hit = isF && Math.random() < clamp(1.15 - d / (7 * TILE), .35, .95);
+  for (let i = 0; i < 7; i++) { const s = .08 + d * .06 + (isF && !hit ? .5 : 0);
+    tracer(mz, aim.clone().add(new THREE.Vector3((Math.random() - .5) * s * 2, (Math.random() - .5) * s, (Math.random() - .5) * s * 2))); }
+  muzzleFlash(mz); Sfx.bang(n.x, n.z);
+  if (hit) hurt(t, (16 + Math.random() * 10) * clamp(1.35 - d / (6 * TILE), .55, 1.25), n); else if (isF) pop(t, "miss", "miss");
+}
+// HUD arrow pointing at the raider while he is off screen
+function updateRaidArrow() {
+  const a = $("gRaidArrow"), n = Raid.h; if (!n || n.down || Game.where !== "outside" || Game.opening) { a.hidden = true; return; }
+  const v = new THREE.Vector3(n.x, 1, n.z).project(Game.camera);
+  if (Math.abs(v.x) < .92 && Math.abs(v.y) < .9 && v.z < 1) { a.hidden = true; return; }
+  const r = $("game").getBoundingClientRect(), s = v.z > 1 ? -1 : 1, ang = Math.atan2(-v.y * s, v.x * s), R = Math.min(r.width, r.height) * .38;
+  a.hidden = false; a.style.left = (r.width / 2 + Math.cos(ang) * R) + "px"; a.style.top = (r.height / 2 + Math.sin(ang) * R) + "px";
+}
+function resetFight() {
+  for (const h of Fight.hostiles) h.ch.root.parent && h.ch.root.parent.remove(h.ch.root);
+  for (const f of Fight.fx) f.obj.parent && f.obj.parent.remove(f.obj);
+  Fight.hostiles = []; Fight.fx = []; Fight.pops = []; Raid.h = null;
+  if (Missions.st().active.includes("dont_tread")) Raid.launch();   // a raid in progress starts again from the road
+}
+
+// ======================================================================
+// Missions: offered in the Missionary app (on the TouchAble) on their day, or
+// from the debug menu, and accepted there. state.missions keeps offered /
+// active / completed / failed ids; state.gold is the reward money.
+// ======================================================================
+const MISSIONS = {
+  dont_tread: {
+    title: "Don't tread on me", day: 3, reward: 5, from: "Word on the road",
+    desc: "A drifter called Buck has been seen on the north road with a pump-action shotgun, and he's heading straight for your settlement. He won't knock: if the gate is shut he'll blast it down, then come in shooting at whoever he sees. Stand your ground with your residents and stop him for good.",
+    goal: "Kill the man with the shotgun.",
+    start() { Raid.launch(); }, stop() { Raid.remove(); },
+  },
+};
+const Missions = {
+  st() { const s = Game.state; if (!s.missions) s.missions = { offered: [], active: [], completed: [], failed: [], unseen: [], auto: [] }; if (s.gold == null) s.gold = 0; return s.missions; },
+  offer(id) {
+    const S = Missions.st(), M = MISSIONS[id]; if (!M || S.offered.includes(id) || S.active.includes(id)) return false;
+    S.offered.push(id); S.unseen.push(id); toast("New mission in Missionary: " + M.title); if (!$("phone").hidden) drawPhone(); return true;
+  },
+  tick() { const S = Missions.st(); for (const [id, M] of Object.entries(MISSIONS)) if (M.day && gameDay() >= M.day && !S.auto.includes(id)) { S.auto.push(id); Missions.offer(id); } },
+  accept(id) {
+    const S = Missions.st(), M = MISSIONS[id]; if (!S.offered.includes(id)) return;
+    S.offered = S.offered.filter(x => x !== id); S.unseen = S.unseen.filter(x => x !== id); S.active.push(id);
+    Settlement.addMission(Game.state.player, { id, title: M.title }); Settlement.get().log.push({ day: gameDay(), text: "Mission accepted: " + M.title + "." });
+    closePhone(); M.start();
+  },
+  finish(id, ok) {
+    const S = Missions.st(), M = MISSIONS[id]; if (!S.active.includes(id)) return;
+    S.active = S.active.filter(x => x !== id); (ok ? S.completed : S.failed).push({ id, day: gameDay() });
+    Settlement.finishMission(Game.state.player, id, ok);
+    if (ok) { Game.state.gold = (Game.state.gold || 0) + M.reward; setTimeout(() => toast(M.title + ": complete!  +" + M.reward + " gold"), 1700); Settlement.get().log.push({ day: gameDay(), text: "Mission complete: " + M.title + " (+" + M.reward + " gold)." }); }
+    else Settlement.get().log.push({ day: gameDay(), text: "Mission abandoned: " + M.title + "." });
+    if (!$("phone").hidden) drawPhone();
+  },
+  abandon(id) { MISSIONS[id].stop(); Missions.finish(id, false); toast("Mission abandoned"); },
+  status(id) { return id === "dont_tread" ? Raid.status() : "In progress"; },
+};
+window.Missions = Missions; window.Raid = Raid; window.Fight = Fight;
+
+// ---- Missionary: the missions app
+function drawMissionary(scr) {
+  const S = Missions.st(), nav = el("div", "inav"), back = el("button", "iback", "Home"); back.type = "button"; back.onclick = phoneHome;
+  nav.append(back, el("span", "ititle", "Missionary"), el("span", "inavsp")); scr.append(nav);
+  const pane = el("div", "ipane"); scr.append(pane);
+  const purse = el("div", "mpurse"); purse.innerHTML = ICON_SVG.coin; purse.append(el("b", null, (Game.state.gold || 0) + " gold"), el("span", null, "Day " + gameDay())); pane.append(purse);
+  const card = (id, kind) => {
+    const M = MISSIONS[id], c = el("div", "mcard " + kind), top = el("div", "mtop");
+    top.append(el("b", null, M.title)); if (kind === "new" && S.unseen.includes(id)) top.append(el("span", "mnew", "NEW")); c.append(top);
+    c.append(el("div", "mfrom", M.from + (M.day ? "  ·  from day " + M.day : "")));
+    if (kind !== "done") { c.append(el("div", "mdesc", M.desc)); const g = el("div", "mgoal"); g.append(el("b", null, "Goal: "), M.goal); c.append(g); }
+    const rw = el("div", "mreward"); rw.innerHTML = ICON_SVG.coin; rw.append(el("span", null, "Reward: " + M.reward + " gold")); c.append(rw);
+    if (kind === "new") { const a = el("button", "maccept", "Accept"); a.type = "button"; a.onclick = () => Missions.accept(id); c.append(a); }
+    if (kind === "active") { c.append(el("div", "mstatus", Missions.status(id))); const a = el("button", "mquit", "Abandon"); a.type = "button"; a.onclick = () => Missions.abandon(id); c.append(a); }
+    return c;
+  };
+  pane.append(el("div", "igrouphd", "New missions"));
+  if (!S.offered.length) pane.append(el("div", "mnone", "No new missions. Check back in a day or two."));
+  S.offered.forEach(id => pane.append(card(id, "new")));
+  pane.append(el("div", "igrouphd", "Active"));
+  if (!S.active.length) pane.append(el("div", "mnone", "Nothing on right now.")); S.active.forEach(id => pane.append(card(id, "active")));
+  if (S.completed.length || S.failed.length) {
+    pane.append(el("div", "igrouphd", "Finished")); const g = el("div", "igroup");
+    for (const [list, label] of [[S.completed, "Done"], [S.failed, "Abandoned"]]) for (const m of list) { const r = el("div", "irow"); r.append(el("span", "irowname", MISSIONS[m.id].title), el("span", "irowv " + (label === "Done" ? "mok" : "mbad"), label + ", day " + m.day)); g.append(r); }
+    pane.append(g);
+  }
+  S.unseen = [];
+}
+
+// ---- debug menu (MENU > DEBUG, or the ` key)
+function drawDebug(body) {
+  const S = Missions.st(), info = el("div", "grow"); info.append(el("span", null, "Day " + gameDay() + "  ·  " + (Game.state.gold || 0) + " gold  ·  gate " + Gate.st().hp + "%  ·  raider: " + (Raid.h ? Raid.status() : "none")));
+  body.append(info);
+  const row = (label, text, f) => { const r = el("div", "grow"); r.append(el("span", null, label), btn("gold", text, text, () => { f(); openMenu("debug"); })); body.append(r); };
+  row("Mission: Don't tread on me (shows up in Missionary)", "TRIGGER", () => {
+    if (S.active.includes("dont_tread")) { toast("Already active"); return; }
+    if (S.offered.includes("dont_tread")) { toast("Already waiting in Missionary"); return; }
+    Missions.offer("dont_tread"); });
+  row("Skip ahead one day", "+1 DAY", () => { Game.state.playTime = (Game.state.playTime || 0) + 1200; toast("Day " + gameDay()); });
+  row("Heal everyone", "HEAL", () => { for (const n of [Game.player, ...Game.npcs]) { fighterOf(n); n.hp = n.maxHp; } toast("Everyone healed"); });
+  row("Repair the gate", "REPAIR", () => Gate.repair());
+  row("Give 10 gold", "+10", () => { Game.state.gold = (Game.state.gold || 0) + 10; });
+  row("Someone at the gate", "VISITOR", () => { if (!Visitors.arrive()) toast("Someone's already waiting (or nobody's left)"); });
+  row("Two residents start a fight (NPC v NPC)", "BRAWL", () => {
+    const ns = Game.npcs.filter(n => !n.down && !n.walkIn); if (ns.length < 2) { toast("Needs two residents outside"); return; }
+    const a = ns.splice(Math.floor(Math.random() * ns.length), 1)[0], b = ns[Math.floor(Math.random() * ns.length)];
+    fighterOf(a); fighterOf(b); a.foe = b; b.foe = a; a.foeT = b.foeT = 15; toast(nameOf(a) + " and " + nameOf(b) + " are fighting!"); });
+  row("Remove the raider", "REMOVE", () => Raid.remove());
+  row("Knock yourself out (wake up in bed a day later)", "K.O.", () => { $("gmenu").hidden = true; if (Game.where === "outside") hurt(Game.player, 9999, null); else { fighterOf(Game.player); knockOut(Game.player, null); } });
+}
+// ======================================================================
+// Flatscreen TV: an emergency broadcast on a loop - a drifting blue
+// background, a made-up civil-defence seal, a caption that changes every few
+// seconds, scanlines and now and then a glitch. One shared canvas texture is
+// redrawn ~20 times a second while a TV is in the area you're in.
+// ======================================================================
+const TV = { cv: null, tex: null, t: 0, acc: 0, glitch: 0, nextGlitch: 2,
+  lines: [["The National Guard has been", "deployed to your area."], ["Remain indoors. Lock all", "doors and windows."], ["Do not approach or shelter", "anyone showing symptoms."], ["Await further instructions.", "This is not a test."]] };
+function tvTexture() {
+  if (!TV.tex) { TV.cv = document.createElement("canvas"); TV.cv.width = 512; TV.cv.height = 280; TV.tex = new THREE.CanvasTexture(TV.cv); TV.tex.minFilter = THREE.LinearFilter; drawTV(0); }
+  return TV.tex;
+}
+function tvScreen(S) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(S.w * TILE, S.h * TILE), new THREE.MeshBasicMaterial({ map: tvTexture() }));
+  m.position.set(S.x * TILE, S.y * TILE, S.z * TILE); m.userData.tv = true; return m;
+}
+function drawSeal(c, x, y, r, t) {
+  c.save(); c.translate(x, y);
+  c.fillStyle = "#f4f0e6"; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#10162e"; c.beginPath(); c.arc(0, 0, r * .72, 0, Math.PI * 2); c.fill();
+  // lettering round the ring
+  c.fillStyle = "#10162e"; c.font = "bold " + Math.round(r * .17) + "px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle";
+  const arc = (txt, mid, rad, dirSign) => { const step = .155; [...txt].forEach((ch, i) => { const a = mid + (i - (txt.length - 1) / 2) * step * dirSign;
+    c.save(); c.rotate(a); c.translate(0, -rad * dirSign); c.fillText(ch, 0, 0); c.restore(); }); };
+  arc("EMERGENCY BROADCAST", 0, r * .86, 1); arc("CIVIL DEFENCE", 0, r * .86, -1);
+  // ring of stars
+  c.fillStyle = "#f4f0e6"; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; c.beginPath(); c.arc(Math.cos(a) * r * .64, Math.sin(a) * r * .64, r * .025, 0, Math.PI * 2); c.fill(); }
+  // shield with stripes and a star over it
+  const s = r * .36; c.beginPath(); c.moveTo(-s, -s * .7); c.lineTo(s, -s * .7); c.lineTo(s, s * .25); c.quadraticCurveTo(s, s * 1.05, 0, s * 1.3); c.quadraticCurveTo(-s, s * 1.05, -s, s * .25); c.closePath();
+  c.fillStyle = "#f4f0e6"; c.fill(); c.save(); c.clip(); c.fillStyle = "#b02a2a"; for (let i = 0; i < 6; i++) if (i % 2 === 0) c.fillRect(-s + i * s / 3, -s * .3, s / 3, s * 2); c.fillStyle = "#1a2a6a"; c.fillRect(-s, -s * .7, s * 2, s * .45); c.restore();
+  const star = (cx, cy, R) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * .45 : R; c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } c.closePath(); c.fill(); };
+  c.fillStyle = "#f4f0e6"; star(0, -s * 1.15, s * .38); c.fillStyle = "#f4f0e6"; star(0, -s * .47, s * .14);
+  c.restore();
+}
+function drawTV(dt) {
+  const c = TV.cv.getContext("2d"), W = TV.cv.width, H = TV.cv.height; TV.t += dt; const t = TV.t, h1 = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  // the background keeps moving: a drifting gradient, rolling bands and floating specks
+  const g = c.createLinearGradient(Math.sin(t * .2) * 200, 0, W + Math.cos(t * .17) * 200, H), k = Math.sin(t * .4) * .5 + .5;
+  g.addColorStop(0, `hsl(${222 + k * 10}, 70%, ${7 + k * 5}%)`); g.addColorStop(.5, `hsl(230, 65%, ${13 - k * 4}%)`); g.addColorStop(1, `hsl(${240 - k * 8}, 70%, ${8 + k * 3}%)`);
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 5; i++) { const y = ((t * 18 + i * 70) % (H + 80)) - 40; c.fillStyle = `rgba(90,130,255,${.04 + .03 * Math.sin(t + i)})`; c.fillRect(0, y, W, 16 + 8 * Math.sin(t * .8 + i)); }
+  for (let i = 0; i < 110; i++) { const x = (h1(i) * W + t * (8 + h1(i + 9) * 26)) % W, y = (h1(i + 3) * H + Math.sin(t * .6 + i) * 8 + H) % H;
+    c.fillStyle = `rgba(200,220,255,${.15 + .45 * (Math.sin(t * 2 + i) * .5 + .5)})`; c.fillRect(x, y, 2, 2); }
+  drawSeal(c, W / 2, 98, 78 + Math.sin(t * 1.3) * 1.5, t);
+  // caption
+  const L = TV.lines[Math.floor(t / 7) % TV.lines.length];
+  c.fillStyle = "rgba(0,0,0,.78)"; c.fillRect(46, 188, W - 92, 76);
+  c.font = "bold 24px 'Courier New', monospace"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#e4ffe0"; c.shadowColor = "#7aff7a"; c.shadowBlur = 6;
+  c.fillText(L[0], W / 2, 210); c.fillText(L[1], W / 2, 242); c.shadowBlur = 0;
+  // scanlines
+  c.fillStyle = "rgba(0,0,0,.2)"; for (let y = (Math.floor(t * 30) % 3); y < H; y += 3) c.fillRect(0, y, W, 1);
+  // now and then: a glitch (torn slices, a colour split, a noise block or colour bars)
+  if ((TV.nextGlitch -= dt) <= 0) { TV.glitch = .12 + Math.random() * .35; TV.kind = Math.floor(Math.random() * 4); TV.nextGlitch = 2 + Math.random() * 5; }
+  if (TV.glitch > 0) {
+    TV.glitch -= dt;
+    for (let i = 0; i < 6; i++) { const y = Math.random() * H, hh = 4 + Math.random() * 26; c.drawImage(TV.cv, 0, y, W, hh, (Math.random() - .5) * 60, y, W, hh); }
+    if (TV.kind === 1) { c.globalCompositeOperation = "lighter"; c.globalAlpha = .35; c.drawImage(TV.cv, 6, 0); c.fillStyle = "rgba(255,0,60,.12)"; c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; }
+    if (TV.kind === 2) { const bx = Math.random() * W * .7, by = Math.random() * H * .7; for (let i = 0; i < 400; i++) { const v = Math.random() * 255 | 0; c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(bx + Math.random() * 150, by + Math.random() * 80, 3, 2); } }
+    if (TV.kind === 3) { const cols = ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"], y = Math.random() * H * .8; cols.forEach((col, i) => { c.fillStyle = col; c.fillRect(i * W / 7, y, W / 7 + 1, 26 + Math.random() * 30); }); }
+  }
+  if (TV.tex) TV.tex.needsUpdate = true;
+}
+function updateTV(dt, A) { if (!TV.tex || !A.nodes.some(n => n.userData.tv)) return; if ((TV.acc += dt) < .05) return; drawTV(TV.acc); TV.acc = 0; }
+
+// ======================================================================
+// The trader: Rosa keeps a market stall outside, east of the cabin. Walk up
+// and press TRADE to buy things with gold; they go into the house storage.
+// Stock: data/game/homestead.json objects with a "price".
+// ======================================================================
+const STALL = { x: 29, z: 33, w: 2 };
+const TRADER = { uid: "trader_rosa", name: "Rosa", gender: "female", traits: [], body: { height: 0, width: 1 },
+  features: { head: { color: "#c98a5e" }, hair: { id: "hair_long", color: "#2a1a12" }, hat: { id: "hat_sunhat", color: "#d8b870" }, eyebrows: { color: "#2a1a12" },
+    mouth: { color: "#a0403a" }, cheeks: { id: "cheeks_rosy" }, top: { id: "top_cardigan", color: "#7a3a5a", color2: "#e8c070" }, bottom: { id: "bottom_skirt", color: "#3a4a6a" } } };
+const Trader = { npc: null };
+function buildStall(A) {
+  const P = [], box = (c, s, col) => P.push({ t: "box", c, s, col, b: Math.min(.04, Math.min(...s) * .3) }), rod = (a, b, r, col) => P.push({ t: "rod", a, b, r, col });
+  box([1, .42, .5], [1.9, .08, .7], "#b07a44"); box([1, .2, .82], [1.86, .38, .06], "#8a5a30"); box([1, .2, .18], [1.86, .38, .06], "#8a5a30");   // counter
+  for (const x of [.08, 1.92]) { rod([x, 0, .85], [x, 1.25, .85], .04, "#6a4222"); rod([x, 0, .15], [x, 1.45, .15], .04, "#6a4222"); }
+  for (let i = 0; i < 8; i++) box([.12 + i * .25 + .125, 1.36, .5], [.25, .04, .86], i % 2 ? "#f4ecdc" : "#c8352a");                                    // striped awning
+  box([.45, .52, .5], [.3, .16, .3], "#d8a84a"); P.push({ t: "ell", c: [.82, .5, .45], r: [.1, .08, .1], col: "#d84a2a" }); P.push({ t: "ell", c: [.95, .5, .58], r: [.08, .07, .08], col: "#e8c02a" });
+  box([1.5, .56, .5], [.42, .24, .05], "#16171b"); box([1.5, .56, .52], [.36, .19, .01], "#3a5aa8");                                                      // a little TV on display
+  const g = buildParts(P, null, true); g.position.set(STALL.x * TILE, 0, STALL.z * TILE); A.root.add(g);
+}
+function spawnTrader() {
+  if (Trader.npc) Trader.npc.ch.root.parent && Trader.npc.ch.root.parent.remove(Trader.npc.ch.root);
+  Trader.npc = makeNPC(TRADER, (STALL.x + 1) * TILE, (STALL.z - .3) * TILE); Trader.npc.dir = 0;
+}
+function nearTrader() { const P = Game.player; return Game.where === "outside" && Math.abs(P.x - (STALL.x + 1) * TILE) < 1.6 * TILE && P.z > (STALL.z + .6) * TILE && P.z < (STALL.z + 2.6) * TILE; }
+function openTrade(msg) {
+  const box = $("gtalk"); box.hidden = false; box.innerHTML = "";
+  const head = el("div", "tkhead"); head.append(el("b", null, "Rosa the trader")); box.append(head);
+  box.append(el("div", "tkline", "“" + (msg || "Got something special today. Pays to keep up with the news, these days.") + "”"));
+  const purse = el("div", "tkinfo"); purse.textContent = "You have " + (Game.state.gold || 0) + " gold"; box.append(purse);
+  for (const [id, def] of Object.entries(HS.objects).filter(([, d]) => d.price)) {
+    const r = el("div", "tkitem"), im = el("img"); im.src = objectThumb(id); im.alt = "";
+    const tx = el("div", "tkitemtx"); tx.append(el("b", null, def.name), el("span", null, def.size[0] + " x " + def.size[1] + "  ·  " + def.price + " gold"));
+    const buy = btn("gold", "BUY", "Buy " + def.name, () => {
+      if ((Game.state.gold || 0) < def.price) { openTrade("Come back when you've got " + def.price + " gold, love."); return; }
+      Game.state.gold -= def.price; const st = Game.state.storage.house; st[id] = (st[id] || 0) + 1;
+      toast(def.name + " bought! It's in your house storage."); openTrade("Pleasure doing business. Place it with your hammer.");
+    });
+    buy.disabled = (Game.state.gold || 0) < def.price; r.append(im, tx, buy); box.append(r);
+  }
+  const row = el("div", "tkbtns"); row.append(btn("", "Leave", "Leave", () => { box.hidden = true; })); box.append(row);
+}
+// knocked out: a whole day goes by (nothing gets done meanwhile) and you wake up in your bed
+function playerBed() {
+  const me = Settlement.find(Game.state.player), beds = Game.state.placed.inside.filter(o => o.id === "bed");
+  return beds.find(o => me && o.oid === me.bed) || beds[0] || null;
+}
 function gameFrame(now) {
   if (!Game.on) return;
   const dt = Math.min(.1, (now - Game.last) / 1000); Game.last = now; Game.t += dt;
@@ -2874,14 +3418,19 @@ function gameFrame(now) {
     }
   }
   if (!sitting) animatePlayer(P, dt, moving || !!(Game.opening && Game.opening.walking), running);
+  fighterOf(P); tickFighter(P, dt);
   updateSitButton();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
-  Visitors.tick(); updateNPCs(dt); updateGateArrow();
-  $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on);
+  updateTV(dt, A); if (Trader.npc) animatePlayer(Trader.npc, dt, false, false);
+  Visitors.tick(); Missions.tick(); updateNPCs(dt); updateGateArrow(); updateRaidArrow();
+  const repairable = Gate.broken() && !Raid.h && nearGateSpot();
+  $("gGate").hidden = !((nearGate() || repairable) && $("gtalk").hidden && !Game.build.on); $("gGate").textContent = nearGate() ? "GATE" : "REPAIR";
+  $("gTrade").hidden = !(nearTrader() && $("gtalk").hidden && !Game.build.on && !Game.busy);
+  $("gFight").hidden = !(Game.where === "outside" && !Game.build.on && !Game.busy && !Game.sit && $("gtalk").hidden);
   if (Game.opening) runOpening(dt); else if (!Game.peek) followCamera(dt);
   // timed autosave
   if (Game.settings.enabled && now - Game.lastAuto > Game.settings.minutes * 60000 && !Game.busy) autosave();
-  Game.renderer.render(Game.scene, Game.camera);
+  Game.renderer.render(Game.scene, Game.camera); drawCombatHud(dt);
   Game.raf = requestAnimationFrame(gameFrame);
 }
 function animatePlayer(P, dt, moving, running) {
@@ -3105,12 +3654,14 @@ function phoneHome() { if (Phone.app) { Phone.app = null; drawPhone(); } else cl
 const APPS = [
   { id: "oral", name: "Oral", icon: () => ICON_SVG.oral, bg: "linear-gradient(#ffb44a, #ff7a14)" },
   { id: "inventory", name: "Inventory", icon: () => ICON_SVG.box, bg: "linear-gradient(#8ed06a, #3a9a2a)" },
+  { id: "missionary", name: "Missionary", icon: () => ICON_SVG.scroll, bg: "linear-gradient(#ff8a6a, #c0281a)" },
   { id: "settings", name: "Settings", icon: () => ICON_SVG.gear, bg: "linear-gradient(#b8c0c8, #6a7480)" },
 ];
 function appIcon(a, small) {
   const b = el("button", "iapp" + (small ? " small" : "")); b.type = "button"; b.setAttribute("aria-label", a.name);
   const ic = el("span", "iicon"); ic.style.background = a.bg; ic.innerHTML = a.icon(); b.append(ic, el("span", "ilabel", a.name));
   if (a.id === "oral" && Settlement.get().unseen.length) { const bd = el("span", "ibadge", String(Settlement.get().unseen.length)); ic.append(bd); }
+  if (a.id === "missionary" && Missions.st().unseen.length) ic.append(el("span", "ibadge", String(Missions.st().unseen.length)));
   b.onclick = () => { Phone.app = a.id; if (a.id === "oral") Oral.active = Oral.active || "home"; drawPhone(); }; return b;
 }
 function drawPhone() {
@@ -3124,6 +3675,7 @@ function drawPhone() {
     home.append(grid, dock); scr.append(home); return;
   }
   if (Phone.app === "oral") { drawOral(scr); return; }
+  if (Phone.app === "missionary") { drawMissionary(scr); return; }
   const nav = el("div", "inav"), back = el("button", "iback", "Home"); back.type = "button"; back.onclick = phoneHome;
   nav.append(back, el("span", "ititle", Phone.app === "settings" ? "Settings" : "Inventory"), el("span", "inavsp")); scr.append(nav);
   const pane = el("div", "ipane"); scr.append(pane);
@@ -3255,6 +3807,8 @@ const ICON_SVG = {
   house: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="#f2c27a" stroke="#8a4a1c" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 11.5L12 3.5l10 8" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round"/></svg>',
   pin: '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 22s7-7.5 7-12.5A7 7 0 0 0 5 9.5C5 14.5 12 22 12 22z" fill="#e0302a" stroke="#8a1010" stroke-width="1.2"/><circle cx="12" cy="9.5" r="2.6" fill="#fff"/></svg>',
   gear: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 2.8l1.6 2.3 2.7-.6.6 2.7 2.4 1.4-1 2.5 1 2.5-2.4 1.4-.6 2.7-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.6-2.7-2.4-1.4 1-2.5-1-2.5 2.4-1.4.6-2.7 2.7.6z" fill="#b8c8d8" stroke="#4a5a6a" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.3" fill="#fff" stroke="#4a5a6a" stroke-width="1.2"/></svg>',
+  scroll: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7" fill="#fff4d0" stroke="#7a4a1c" stroke-width="1.3"/><path d="M6 4a2 2 0 0 0-2 2v1h4V6a2 2 0 0 0-2-2zM7 20a2 2 0 0 1-2-2V8h4v10a2 2 0 0 1-2 2z" fill="#f2d79a" stroke="#7a4a1c" stroke-width="1.3"/><path d="M11 9h5M11 12h5M11 15h3" stroke="#a07040" stroke-width="1.2" stroke-linecap="round"/><circle cx="16.5" cy="17" r="2.4" fill="#d0201a" stroke="#7a0a06" stroke-width="1"/></svg>',
+  coin: '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9" fill="#ffd23a" stroke="#a06a00" stroke-width="1.6"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="#e0a400" stroke-width="1.4"/></svg>',
   box: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 7l9-4 9 4v10l-9 4-9-4z" fill="#f2c27a" stroke="#7a4a1c" stroke-width="1.3"/><path d="M3 7l9 4 9-4M12 11v10" fill="none" stroke="#7a4a1c" stroke-width="1.3"/></svg>',
 };
 
@@ -3262,9 +3816,10 @@ const ICON_SVG = {
 function openMenu(tab) {
   if (Game.busy) return; closeBuild(); const m = $("gmenu"); m.hidden = false; m.innerHTML = "";
   const head = el("div", "row ghead"); head.append(el("div", "header", "MENU"), btn("", "\u2715", "Close", () => { m.hidden = true; })); m.append(head);
-  const tabs = el("div", "pseg"); for (const [k, lab] of [["settings", "SETTINGS"], ["saves", "SAVES"]]) tabs.append(btn(tab === k ? "on" : "", lab, lab, () => openMenu(k))); m.append(tabs);
+  const tabs = el("div", "pseg"); for (const [k, lab] of [["settings", "SETTINGS"], ["saves", "SAVES"], ["debug", "DEBUG"]]) tabs.append(btn(tab === k ? "on" : "", lab, lab, () => openMenu(k))); m.append(tabs);
   const body = el("div", "gbody"); m.append(body);
-  if (tab === "settings") {
+  if (tab === "debug") drawDebug(body);
+  else if (tab === "settings") {
     const S = Game.settings, save = () => { store.set(GSET_KEY, S); };
     const tog = (label, key) => { const r = el("div", "grow"); r.append(el("span", null, label)); const b = btn(S[key] ? "on" : "", S[key] ? "ON" : "OFF", label, () => { S[key] = !S[key]; save(); openMenu("settings"); }); r.append(b); body.append(r); };
     tog("Autosave", "enabled");

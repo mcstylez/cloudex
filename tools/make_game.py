@@ -204,7 +204,24 @@ def fireplace():
     p += [rod([.5, 1.06, .58], [.5, 1.18, .58], .04, "#8a5a32"), ell([1.5, 1.12, .58], [.06, .08, .06], "#4a7ac0"), box([1, 1.12, .62], [.22, .14, .04], "#e8dcc0")]
     return p
 
+def tv():
+    """2 x 1 flatscreen on a low media unit. The picture itself is drawn by the
+    game (def.screen: centre x/y/z, width, height in tiles) and animated."""
+    BLK, BLK_L = "#16171b", "#2a2c32"
+    p = [box([1, .2, .5], [1.86, .34, .62], WOOD), box([1, .385, .5], [1.92, .04, .68], WOOD_L)]          # media unit
+    for x in (.48, 1.52):
+        p += [box([x, .2, .815], [.8, .24, .01], WOOD_D), ell([x + (.3 if x < 1 else -.3), .2, .825], [.03, .03, .015], "#d8b04a")]
+    for x in (.12, 1.88):
+        for z in (.24, .76):
+            p.append(rod([x, 0, z], [x, .03, z], .04, WOOD_D))
+    p += [box([1, .42, .46], [.5, .03, .26], BLK), box([1, .52, .44], [.1, .2, .06], BLK)]              # stand + neck
+    p += [box([1, 1.0, .47], [1.72, .98, .06], BLK), box([1, 1.0, .43], [1.5, .8, .05], BLK_L)]           # bezel + back
+    p += [ell([1.78, .56, .505], [.015, .015, .01], "#3ad04a", 1)]                                          # power light
+    return p
+
 OBJECTS = {
+    "tv": {"name": "Flatscreen TV", "tab": "items", "size": [2, 1], "where": "both", "parts": tv(), "price": 5,
+           "screen": {"x": 1, "y": 1.0, "z": .503, "w": 1.62, "h": .88}},
     "bed": {"name": "Bed", "tab": "items", "size": [1, 2], "where": "both", "parts": bed()},
     "table": {"name": "Table", "tab": "items", "size": [2, 1], "where": "both", "parts": table()},
     "chair": {"name": "Chair", "tab": "items", "size": [1, 1], "where": "both", "parts": chair()},
