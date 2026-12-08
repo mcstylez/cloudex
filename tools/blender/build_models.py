@@ -3698,7 +3698,8 @@ def sash_window(M, S, axis, at, out, cu, z0, w, h, glass="#ffd98a", lintel=True,
             ell(M, P(uu + .03, .18, z0 - .045), (.05, .035, .025), "#3a8c44", 10, 6)
         tube(M, [P(cu - w / 2, .2, z0 - .05), P(cu - w / 2 - .02, .22, z0 - .14), P(cu - w / 2 + .03, .24, z0 - .22)], .012, "#4a9a3e", r_end=.006)
 
-BX0, BX1, BY0, BY1 = 1.0, 4.0, .35, 3.35         # the house body: 3 x 3 tiles on a 5 x 5 plot
+BX0, BX1, BY0, BY1 = 1.0, 4.0, .2, 3.2           # the house body: 3 x 3 tiles on a 4 x 4 plot (a side garden on the left)
+GW = 3.86                                          # the front garden wall
 EAVE, PITCH = 3.2, 40
 BYC = (BY0 + BY1) / 2
 RIDGE = EAVE + math.tan(math.radians(PITCH)) * (BY1 - BY0) / 2
@@ -3709,9 +3710,9 @@ def brick_house_outside():
     x0, x1, y0, y1 = BX0, BX1, BY0, BY1
     tn = math.tan(math.radians(PITCH))
     # ---- ground: a lawn, beds and the flagstone path
-    rbox(M, (2.5, 2.5, .012), (5.0, 5.0, .024), "#6cbf55", 0, segs=1, cuts=8, colorfn=mottle(["#62b24c", "#6cbf55", "#78c860", "#66b850"], 3.0))
-    zz = y1 + .55
-    yy = 4.95
+    rbox(M, (2.0, 2.0, .012), (4.0, 4.0, .024), "#6cbf55", 0, segs=1, cuts=8, colorfn=mottle(["#62b24c", "#6cbf55", "#78c860", "#66b850"], 3.0))
+    zz = y1 + .45
+    yy = 3.98
     while yy > zz:   # irregular flagstones up to the steps
         L = .2 + .1 * r.random()
         for half in (0, 1):
@@ -3803,10 +3804,10 @@ def brick_house_outside():
         rbox(M, (2.5 + sx * .5, y1 + .035, (PLINTH + 1.92) / 2), (.1, .07, 1.92 - PLINTH), WHITE_P, .015)
     rbox(M, (2.5, y1 + .04, 1.96), (1.16, .08, .1), WHITE_P, .015)
     # porch: stone steps, two turned columns, an entablature and a slate-topped pediment
-    rbox(M, (2.5, y1 + .28, .05), (1.24, .56, .1), "#c8c0b0", .02, segs=2)
-    rbox(M, (2.5, y1 + .17, .15), (1.12, .34, .1), "#d2cabb", .02, segs=2)
+    rbox(M, (2.5, y1 + .23, .05), (1.24, .46, .1), "#c8c0b0", .02, segs=2)
+    rbox(M, (2.5, y1 + .14, .15), (1.12, .28, .1), "#d2cabb", .02, segs=2)
     rbox(M, (2.5, y1 + .055, .2), (1.0, .11, .05), "#bcb4a4", .01, segs=1)
-    py = y1 + .48
+    py = y1 + .38
     for cx in (1.94, 3.06):
         rbox(M, (cx, py, .13), (.16, .16, .06), DRESSED[1], .012, segs=1)
         column(M, cx, py, .16, 1.98, .045, WHITE_P, cap=WHITE_P)
@@ -3862,15 +3863,15 @@ def brick_house_outside():
             rbox(M, (gx, BYC + sg * run / 2, RIDGE - tn * run / 2 - .04), (.05, ln, .16), WHITE_P, .015, rot=(-sg * PITCH, 0, 0))
         lathe(M, (gx, BYC, RIDGE + .06), [(.04, 0), (.05, .05), (.025, .12), (.035, .16), (.0001, .22)], WHITE_P, 10)
     # downpipes with hoppers, shoes at the foot, and a water butt at the back corner
-    for (dx, dy) in ((x0 + .12, y1 + .3), (x1 + .2, y0 - .25)):
+    for (dx, dy) in ((x0 + .12, y1 + .3), (x0 + .12, y0 - .3)):
         rbox(M, (dx, dy, EAVE - .32), (.12, .1, .12), "#2e3238", .02)
         cyl(M, (dx, dy, EAVE - .38), (dx, dy, .12), .03, "#2e3238", 8, bev=0)
         tube(M, [(dx, dy, .16), (dx, dy, .06), (dx, dy + (.08 if dy > 2 else -.08), .04)], .032, "#2e3238")
         for z in (.6, 1.4, 2.2):
             rbox(M, (dx, dy - (.04 if dy > 2 else -.04), z), (.08, .03, .03), "#2e3238", .006, segs=1)
-    lathe(M, (x1 + .32, y0 + .2, 0), [(.0001, 0), (.2, 0), (.22, .08), (.23, .3), (.22, .5), (.2, .56), (.0001, .56)], "#4a7a3a", 18)
+    lathe(M, (x0 - .32, y0 + .08, 0), [(.0001, 0), (.2, 0), (.22, .08), (.23, .3), (.22, .5), (.2, .56), (.0001, .56)], "#4a7a3a", 18)
     for z in (.12, .44):
-        lathe(M, (x1 + .32, y0 + .2, z), [(.225, 0), (.235, .015), (.225, .03)], "#2e3238", 18)
+        lathe(M, (x0 - .32, y0 + .08, z), [(.225, 0), (.235, .015), (.225, .03)], "#2e3238", 18)
     # ---- chimneys rising from the gable apexes: brick stacks, corbelled caps, clay pots
     for cx in (x0 + .22, x1 - .22):
         zb, zt = RIDGE - .6, RIDGE + .8
@@ -3885,58 +3886,59 @@ def brick_house_outside():
         rbox(M, (cx, BYC, RIDGE - .02), (.5, .64, .05), "#6a6e72", .01, segs=1)   # lead flashing
     # ---- the garden: a low front wall with coping, gate piers with stone balls, an open iron gate,
     # clipped hedges down the sides, a log store, a bench and a lamp by the gate
-    for (a, b) in ((.05, 2.06), (2.94, 4.95)):
-        rbox(M, ((a + b) / 2, 4.85, .2), (b - a - .02, .14, .4), "#5a3a2e", 0, segs=1)
+    for (a, b) in ((.05, 1.84), (3.16, 3.98)):
+        rbox(M, ((a + b) / 2, GW, .2), (b - a - .02, .14, .4), "#5a3a2e", 0, segs=1)
         for out in (1, -1):
-            brick_face(S, "y", 4.85 + out * .07, out, lambda z, a=a, b=b: (a, b), 0, .43, (), int(a * 17) + out, proud=.008, depth=.02)
-        rbox(M, ((a + b) / 2, 4.85, .48), (b - a + .02, .22, .07), DRESSED[0], .02)
+            brick_face(S, "y", GW + out * .07, out, lambda z, a=a, b=b: (a, b), 0, .43, (), int(a * 17) + out, proud=.008, depth=.02)
+        rbox(M, ((a + b) / 2, GW, .48), (b - a + .02, .22, .07), DRESSED[0], .02)
     for px in (1.95, 3.05):
-        rbox(M, (px, 4.85, .32), (.24, .24, .64), "#5a3a2e", 0, segs=1)
-        for (axis, at, out, lo, hi) in (("y", 4.97, 1, px - .12, px + .12), ("y", 4.73, -1, px - .12, px + .12), ("x", px + .12, 1, 4.73, 4.97), ("x", px - .12, -1, 4.73, 4.97)):
+        rbox(M, (px, GW, .32), (.24, .24, .64), "#5a3a2e", 0, segs=1)
+        for (axis, at, out, lo, hi) in (("y", GW + .12, 1, px - .12, px + .12), ("y", GW - .12, -1, px - .12, px + .12), ("x", px + .12, 1, GW - .12, GW + .12), ("x", px - .12, -1, GW - .12, GW + .12)):
             brick_face(S, axis, at, out, lambda z, lo=lo, hi=hi: (lo, hi), 0, .6, (), int(px * 31) + int(at * 5), proud=.008, depth=.02, bl=.12)
-        rbox(M, (px, 4.85, .68), (.3, .3, .08), DRESSED[0], .02)
-        ell(M, (px, 4.85, .83), (.1, .1, .1), DRESSED[2], 16, 10)
+        rbox(M, (px, GW, .68), (.3, .3, .08), DRESSED[0], .02)
+        ell(M, (px, GW, .83), (.1, .1, .1), DRESSED[2], 16, 10)
     for sgn, px in ((1, 2.07), (-1, 2.93)):   # gate leaves swung open into the garden
         ang = math.radians(sgn * -70)
         d = Vector((math.cos(ang), math.sin(ang), 0)) * sgn
-        base = Vector((px, 4.85, 0))
+        base = Vector((px, GW, 0))
         for zrail in (.1, .5):
             cyl(M, base + Vector((0, 0, zrail)), base + d * .42 + Vector((0, 0, zrail)), .012, "#24262a", 6, bev=0)
         for k in range(6):
             p = base + d * (.03 + k * .075)
             cyl(M, p + Vector((0, 0, .06)), p + Vector((0, 0, .58 + .04 * math.sin(k / 5 * math.pi))), .009, "#24262a", 6, bev=0)
             ell(M, tuple(p + Vector((0, 0, .6 + .04 * math.sin(k / 5 * math.pi)))), (.016, .016, .025), "#24262a", 6, 4)
-    for hx in (.18, 4.82):   # side hedges
+    for hx in (.14,):   # a hedge down the side garden
         els = []
         yy = .2
-        while yy < 4.7:
+        while yy < 3.7:
             els.append(('ELLIPSOID', (hx + r.uniform(-.02, .02), yy, .3), .2, (1, 1.2, 1.5)))
             yy += .22
         blobs(M, [e + (2.0,) for e in els], "#3f8f40", res=.05, colorfn=mottle(["#357a36", "#3f8f40", "#4a9a44", "#2f7034"], 6))
-    els = [('ELLIPSOID', (xx, .12, .28), .2, (1.2, 1, 1.4)) for xx in [x * .24 + .3 for x in range(19)]]
+    els = [('ELLIPSOID', (xx, .12, .28), .2, (1.2, 1, 1.4)) for xx in [x * .24 + .3 for x in range(3)]]
     blobs(M, [e + (2.0,) for e in els], "#3f8f40", res=.05, colorfn=mottle(["#357a36", "#3f8f40", "#4a9a44"], 6))
     # a lean-to log store against the left wall
     lx0, lx1 = .4, .95
-    for (py2) in (1.0, 2.6):
+    for (py2) in (.8, 2.2):
         cyl(M, (lx0, py2, 0), (lx0, py2, .95), .035, WOOD_D, 8)
-    rbox(M, ((lx0 + lx1) / 2 + .02, 1.8, 1.02), (lx1 - lx0 + .2, 1.8, .05), "#3e4856", .01, rot=(0, -14, 0))
+    rbox(M, ((lx0 + lx1) / 2 + .02, 1.5, 1.02), (lx1 - lx0 + .2, 1.6, .05), "#3e4856", .01, rot=(0, -14, 0))
     for row in range(4):
-        for i in range(8 - row):
-            yy = 1.12 + i * .19 + row * .095
+        for i in range(7 - row):
+            yy = .9 + i * .19 + row * .095
             cyl(M, (lx0 + .05, yy, .09 + row * .15), (lx1 - .02, yy, .09 + row * .15), .075, "#7a4c28" if (i + row) % 2 else "#8a5a32", 10)
             cyl(M, (lx0 + .04, yy, .09 + row * .15), (lx0 + .05, yy, .09 + row * .15), .066, "#d8b07a", 10, bev=0)
     # a garden bench and a potted bay tree each side of the steps
-    for x in (1.15, 1.95):
-        rbox(M, (x, 4.35, .14), (.05, .26, .28), "#24262a", .01)
+    for y in (2.6, 3.3):   # a bench in the side garden, facing across the lawn
+        rbox(M, (.6, y, .14), (.26, .05, .28), "#24262a", .01)
     for i in range(3):
-        rbox(M, (1.55, 4.27 + i * .075, .29), (.95, .065, .03), WOOD_L, .008)
+        rbox(M, (.52 + i * .075, 2.95, .29), (.065, .82, .03), WOOD_L, .008)
     for i in range(2):
-        rbox(M, (1.55, 4.5, .4 + i * .1), (.95, .03, .07), WOOD_L, .008)
-    for px in (1.8, 3.2):
-        lathe(M, (px, y1 + .75, 0), [(.0001, 0), (.1, 0), (.13, .22), (.14, .24), (.0001, .24)], "#b8643a", 14)
-        cyl(M, (px, y1 + .75, .2), (px, y1 + .75, .55), .015, "#6a4424", 6)
-        blobs(M, [('BALL', (px, y1 + .75, .7), .2), ('BALL', (px, y1 + .75, .82), .14)], "#2f7a3a", res=.025)
-    lamp_post(M, 3.35, 4.62, 1.2)
+        rbox(M, (.35, 2.95, .4 + i * .1), (.03, .82, .07), WOOD_L, .008)
+    for px in (1.78, 3.22):
+        lathe(M, (px, y1 + .44, 0), [(.0001, 0), (.1, 0), (.13, .22), (.14, .24), (.0001, .24)], "#b8643a", 14)
+        cyl(M, (px, y1 + .44, .2), (px, y1 + .44, .55), .015, "#6a4424", 6)
+        blobs(M, [('BALL', (px, y1 + .44, .7), .2), ('BALL', (px, y1 + .44, .82), .14)], "#2f7a3a", res=.025)
+    lamp_post(M, .75, GW - .25, 1.2)
+    blobs(M, [('ELLIPSOID', (x1 - .1, yy, .3), .2, (1, 1.2, 1.5), 2.0) for yy in (3.35, 3.55, 3.72)], "#3f8f40", res=.05)   # a clipped hedge closing the corner
     S.flush(M)
     return M
 
@@ -4207,6 +4209,228 @@ def farm_plot():
         rbox(M, (.5, y, .075), (.86, .16, .05), "#5e3e24", .02)
     return M
 
+# ================================================================ interior decor: wallpapers and floors
+# Each design is laid over a room's own walls/floor as a thin skin, so the room underneath never changes.
+# Patterns are real geometry (stripes, diamonds, bubbles, boards, tiles) cut to the walls with
+# bmesh bisect, and windows are cut out of the paper with an architrave round each opening.
+ROOMS = {   # w, d, sheet top, sheet offset from the wall line, side windows: (y centre, width, z0, z1)
+    "cabin": dict(w=5, d=7, top=2.15, off=.085, win=[(4.6, .78, 1.0, 1.6)]),
+    "brick": dict(w=7, d=7, top=2.28, off=.02, win=[(2.4, .9, 1.1, 1.95), (5.15, .9, 1.1, 1.95)]),
+}
+
+def _bm_polys(polys, up=(0, 1, 0)):
+    bm = bmesh.new()
+    for poly in polys:
+        bm.faces.new([bm.verts.new(p) for p in poly])
+    bm.normal_update()
+    upv = Vector(up)
+    for f in bm.faces:
+        if f.normal.dot(upv) < 0: f.normal_flip()
+    return bm
+
+def _cut(bm, planes):
+    """planes: [(point, normal)] - everything on the normal's side is removed."""
+    for co, no in planes:
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no, clear_outer=True)
+
+def _hole(bm, a, b, c, d):
+    for co, no in (((a, 0, 0), (1, 0, 0)), ((b, 0, 0), (1, 0, 0)), ((0, 0, c), (0, 0, 1)), ((0, 0, d), (0, 0, 1))):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no)
+    dead = [f for f in bm.faces if a < f.calc_center_median().x < b and c < f.calc_center_median().z < d]
+    bmesh.ops.delete(bm, geom=dead, context='FACES')
+
+def _rect(u0, u1, v0, v1, dz): return [(u0, dz, v0), (u1, dz, v0), (u1, dz, v1), (u0, dz, v1)]
+def _ngon(cu, cv, ru, rv, dz, n=14, a0=0): return [(cu + ru * math.cos(a0 + math.tau * k / n), dz, cv + rv * math.sin(a0 + math.tau * k / n)) for k in range(n)]
+def _box(u0, u1, v0, v1, d0, d1):   # a moulding: front, top, bottom and ends (the back is against the paper)
+    return [_rect(u0, u1, v0, v1, d1), [(u0, d0, v1), (u1, d0, v1), (u1, d1, v1), (u0, d1, v1)], [(u0, d0, v0), (u1, d0, v0), (u1, d1, v0), (u0, d1, v0)],
+            [(u0, d0, v0), (u0, d1, v0), (u0, d1, v1), (u0, d0, v1)], [(u1, d0, v0), (u1, d1, v0), (u1, d1, v1), (u1, d0, v1)]]
+
+def paper_stripe(L, H, r):
+    P = {}; add = lambda c, p: P.setdefault(c, []).append(p)
+    u, k = 0, 0
+    while u < L:
+        add("#aee6fb" if k % 2 else "#f4fbff", _rect(u, u + .2, 0, H, .001))
+        add("#5ab8ff", _rect(u + .2 - .008, u + .2 + .008, 0, H, .002))
+        u += .2; k += 1
+    T = {"#ffffff": _box(0, L, 0, .14, 0, .03) + _box(0, L, .86, .92, 0, .035) + _box(0, L, H - .1, H - .05, 0, .02) + _box(0, L, H - .05, H, 0, .04)}
+    return P, T, "#ffffff"
+
+def paper_trellis(L, H, r):
+    P = {}; add = lambda c, p: P.setdefault(c, []).append(p)
+    W, D = .36, .5
+    for i in range(-1, int(L / W) + 2):
+        for j in range(-1, int(H / D) + 2):
+            for (cu, cv, col) in ((i * W, j * D, "#f6f1df"), ((i + .5) * W, (j + .5) * D, "#b9d9a4")):
+                add(col, [(cu - W / 2, .001, cv), (cu, .001, cv - D / 2), (cu + W / 2, .001, cv), (cu, .001, cv + D / 2)])
+            cu, cv = (i + .5) * W, j * D   # little leaves where the diamonds meet
+            add("#6fae5a", [(cu - .03, .002, cv), (cu, .002, cv - .04), (cu + .03, .002, cv), (cu, .002, cv + .04)])
+    add("#9ccc88", _rect(0, L, 0, .88, .003))   # a painted dado below the rail, with boarded grooves
+    u = .15
+    while u < L:
+        add("#7fae6c", _rect(u - .006, u + .006, .14, .88, .004)); u += .3
+    T = {"#f6f1df": _box(0, L, .86, .92, 0, .035) + _box(0, L, H - .06, H, 0, .04), "#4f7f45": _box(0, L, 0, .14, 0, .03)}
+    return P, T, "#f6f1df"
+
+def paper_bubbles(L, H, r):
+    P = {}; add = lambda c, p: P.setdefault(c, []).append(p)
+    sky = ["#3fa3e8", "#53afec", "#68baf0", "#7dc5f3", "#93d0f6", "#a8daf8", "#bde4fa", "#d0ecfc", "#e2f4fd", "#f0f9fe"]
+    n = len(sky)
+    for k in range(n):   # a sky gradient, deep aqua at the floor to near white at the top
+        add(sky[k], _rect(0, L, H * k / n, H * (k + 1) / n, .001))
+    for (amp, base, col, ph, dz) in ((.07, .36, "#7ed67a", 1.3, .002), (.06, .24, "#34c759", 0.0, .0025)):   # rolling green hills
+        pts = [(L * t / 40, dz, base + amp * math.sin(L * t / 40 * 2.1 + ph) + amp * .6 * math.sin(L * t / 40 * 5.3 + ph)) for t in range(41)]
+        add(col, [(0, dz, 0)] + pts + [(L, dz, 0)])
+    for _ in range(int(L * H * 4.5)):   # glossy bubbles: a white rim, a pale body and a highlight
+        cu, cv, rr = r.uniform(0, L), r.uniform(.55, H - .12), r.uniform(.035, .14)
+        add("#ffffff", _ngon(cu, cv, rr, rr, .003, 18))
+        add("#dff3ff", _ngon(cu, cv, rr * .82, rr * .82, .0035, 18))
+        add("#ffffff", _ngon(cu - rr * .35, cv + rr * .35, rr * .28, rr * .16, .004, 10, .6))
+    T = {"#ffffff": _box(0, L, 0, .14, 0, .03) + _box(0, L, H - .06, H, 0, .04)}
+    return P, T, "#ffffff"
+
+def paper_pine(L, H, r):
+    P = {}; add = lambda c, p: P.setdefault(c, []).append(p)
+    add("#7a4c24", _rect(0, L, 0, H, .001))
+    u = 0
+    while u < L:   # knotty pine boards, tongue and groove, each its own shade, a knot here and there
+        bw = .16; col = r.choice(["#d9a35e", "#cf9852", "#e2ae6a", "#c88e4a", "#dca866"])
+        add(col, _rect(u + .006, u + bw - .006, 0, H, .004))
+        for _ in range(r.randint(0, 2)):
+            add("#8a5a2c", _ngon(u + r.uniform(.04, bw - .04), r.uniform(.2, H - .2), .018, .028, .005, 10))
+        if r.random() < .5:
+            add(_shade(col, .9), _rect(u + bw * .55, u + bw * .62, 0, H, .0045))   # a grain streak
+        u += bw
+    T = {"#9a6a3a": _box(0, L, 0, .14, 0, .03) + _box(0, L, H - .08, H, 0, .045)}
+    return P, T, "#b07a40"
+
+PAPERS = {"stripe": paper_stripe, "trellis": paper_trellis, "bubbles": paper_bubbles, "pine": paper_pine}
+
+def wallpaper(design, room):
+    """Back and side walls of a room papered in one design, windows cut out and framed."""
+    M = Model(); Rm = ROOMS[room]; w, d, H, off = Rm["w"], Rm["d"], Rm["top"], Rm["off"]
+    walls = [("back", off, w - off, Matrix.Translation((0, off, 0)), [])]
+    left = Matrix(((0, 1, 0, off), (-1, 0, 0, d), (0, 0, 1, 0), (0, 0, 0, 1)))
+    right = Matrix(((0, -1, 0, w - off), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
+    walls.append(("left", .07, d - off, left, [(d - y - wd / 2, d - y + wd / 2, z0, z1) for (y, wd, z0, z1) in Rm["win"]]))
+    walls.append(("right", off, d - .07, right, [(y - wd / 2, y + wd / 2, z0, z1) for (y, wd, z0, z1) in Rm["win"]]))
+    for k, (name, u0, u1, mat, holes) in enumerate(walls):
+        P, T, trim = PAPERS[design](u1 + .4, H, random.Random("%s%s%d" % (design, room, k)))
+        bounds = [((u0, 0, 0), (-1, 0, 0)), ((u1, 0, 0), (1, 0, 0)), ((0, 0, H), (0, 0, 1))]
+        for col, polys in P.items():
+            bm = _bm_polys(polys); _cut(bm, bounds)
+            for h in holes: _hole(bm, *h)
+            bmesh.ops.transform(bm, matrix=mat @ Matrix.Diagonal((1, 3, 1, 1)), verts=bm.verts); M.add_bm(bm, col, smooth=False)   # layers 3x further apart: no depth fighting in the game
+        for col, polys in T.items():
+            bm = _bm_polys(polys); _cut(bm, bounds)
+            for (a, b, c, e) in holes:   # mouldings stop at the window
+                _hole(bm, a - .07, b + .07, c - .07, e + .07)
+            bmesh.ops.transform(bm, matrix=mat, verts=bm.verts); M.add_bm(bm, col, smooth=False)
+        frames = []
+        for (a, b, c, e) in holes:   # an architrave round each window
+            frames += _box(a - .07, a, c - .07, e + .07, 0, .03) + _box(b, b + .07, c - .07, e + .07, 0, .03) + _box(a, b, e, e + .07, 0, .03) + _box(a, b, c - .07, c, 0, .03)
+        if frames:
+            bm = _bm_polys(frames); bmesh.ops.transform(bm, matrix=mat, verts=bm.verts); M.add_bm(bm, trim, smooth=False)
+    return M
+
+def floor_chequer(w, d, r):
+    P = {}; add = lambda c, p: P.setdefault(c, []).append(p)
+    add("#9a9a96", [(0, 0, .003), (w, 0, .003), (w, d, .003), (0, d, .003)])
+    s = .5
+    for i in range(int(w / s) + 1):
+        for j in range(int(d / s) + 1):
+            col = r.choice(["#26282c", "#30333a"]) if (i + j) % 2 else r.choice(["#f1f0ea", "#e6e5de", "#ecebe4"])
+            x, y = i * s, j * s
+            add(col, [(x + .007, y + .007, .005), (x + s - .007, y + .007, .005), (x + s - .007, y + s - .007, .005), (x + .007, y + s - .007, .005)])
+    return P
+
+def floor_parquet(w, d, r):
+    P = {}; add = lambda c, p: P.setdefault(c, []).append(p)
+    add("#5a3a1e", [(0, 0, .003), (w, 0, .003), (w, d, .003), (0, d, .003)])
+    s, n = .5, 4
+    for i in range(int(w / s) + 1):
+        for j in range(int(d / s) + 1):
+            x, y = i * s, j * s
+            for k in range(n):   # basket weave: each square's boards turn the other way to its neighbours'
+                a, b = k * s / n + .005, (k + 1) * s / n - .005
+                col = r.choice(["#c8965a", "#b9864c", "#d4a468", "#ad7a42", "#c08d52"])
+                q = [(x + .005, y + a), (x + s - .005, y + a), (x + s - .005, y + b), (x + .005, y + b)] if (i + j) % 2 else [(x + a, y + .005), (x + b, y + .005), (x + b, y + s - .005), (x + a, y + s - .005)]
+                add(col, [(px, py, .005) for px, py in q])
+    return P
+
+def floor_hex(w, d, r):
+    P = {}; add = lambda c, p: P.setdefault(c, []).append(p)
+    add("#d8cfc0", [(0, 0, .003), (w, 0, .003), (w, d, .003), (0, d, .003)])
+    a = .16; hx, hy = math.sqrt(3) * a, 1.5 * a
+    for row in range(int(d / hy) + 2):
+        for col in range(int(w / hx) + 2):
+            cx, cy = col * hx + (hx / 2 if row % 2 else 0), row * hy
+            c = r.choice(["#c4643c", "#b85a34", "#cf7046", "#a9512e", "#d27a50"])
+            add(c, [(cx + a * .92 * math.cos(math.radians(30 + 60 * k)), cy + a * .92 * math.sin(math.radians(30 + 60 * k)), .005) for k in range(6)])
+    return P
+
+def floor_carpet(w, d, r):
+    P = {}; add = lambda c, p: P.setdefault(c, []).append(p)
+    s = .25
+    for i in range(int(w / s) + 1):
+        for j in range(int(d / s) + 1):   # soft pile in three aqua tones
+            v = vnoise(i * .7, j * .7)
+            add("#4fb0e6" if v < .4 else "#58b8ec" if v < .7 else "#48a8de", [(i * s, j * s, .005), ((i + 1) * s, j * s, .005), ((i + 1) * s, (j + 1) * s, .005), (i * s, (j + 1) * s, .005)])
+    def frame(m, wd, col, z):
+        add(col, [(m, m, z), (w - m, m, z), (w - m, m + wd, z), (m, m + wd, z)]); add(col, [(m, d - m - wd, z), (w - m, d - m - wd, z), (w - m, d - m, z), (m, d - m, z)])
+        add(col, [(m, m + wd, z), (m + wd, m + wd, z), (m + wd, d - m - wd, z), (m, d - m - wd, z)]); add(col, [(w - m - wd, m + wd, z), (w - m, m + wd, z), (w - m, d - m - wd, z), (w - m - wd, d - m - wd, z)])
+    frame(.12, .22, "#f2efe4", .006); frame(.42, .05, "#0288d1", .006)
+    cx, cy = w / 2, d / 2   # a medallion in the middle
+    ring = lambda R1, R2, col: [add(col, [(cx + R1 * math.cos(t0), cy + R1 * math.sin(t0), .006), (cx + R2 * math.cos(t0), cy + R2 * math.sin(t0), .006), (cx + R2 * math.cos(t1), cy + R2 * math.sin(t1), .006), (cx + R1 * math.cos(t1), cy + R1 * math.sin(t1), .006)])
+                                for t0, t1 in [(math.tau * k / 48, math.tau * (k + 1) / 48) for k in range(48)]]
+    ring(.75, .82, "#f2efe4"); ring(.5, .54, "#0288d1")
+    add("#aee6fb", [(cx + .5 * math.cos(math.tau * k / 48), cy + .5 * math.sin(math.tau * k / 48), .0058) for k in range(48)])
+    return P
+
+FLOORS = {"chequer": floor_chequer, "parquet": floor_parquet, "hex": floor_hex, "carpet": floor_carpet}
+
+def floor_skin(design, room):
+    M = Model(); Rm = ROOMS[room]; w, d = Rm["w"], Rm["d"] + .12
+    P = FLOORS[design](w, d, random.Random(design + room))
+    for col, polys in P.items():
+        bm = _bm_polys(polys, up=(0, 0, 1))
+        _cut(bm, [((0, 0, 0), (-1, 0, 0)), ((w, 0, 0), (1, 0, 0)), ((0, 0, 0), (0, -1, 0)), ((0, d, 0), (0, 1, 0))])
+        bmesh.ops.transform(bm, matrix=Matrix.Diagonal((1, 1, 1.7, 1)), verts=bm.verts); M.add_bm(bm, col, smooth=False)
+    return M
+
+def swatch_wall(design):
+    """A roll of the wallpaper with a length unrolled across the floor (shop and storage icon)."""
+    M = Model(); P, T, trim = PAPERS[design](.7, .55, random.Random(3))
+    main = max(P, key=lambda c: len(P[c]))
+    cyl(M, (.15, .25, .13), (.85, .25, .13), .12, main, 24)
+    for x in (.15, .85):
+        cyl(M, (x - .002, .25, .13), (x + .002, .25, .13), .05, "#c8b89a", 16, bev=0)
+    mat = Matrix.Translation((.15, .32, .012)) @ Matrix.Rotation(math.radians(-90), 4, 'X')   # lay the sheet flat, running toward the front
+    for col, polys in P.items():
+        bm = _bm_polys(polys); _cut(bm, [((0, 0, 0), (-1, 0, 0)), ((.7, 0, 0), (1, 0, 0)), ((0, 0, .55), (0, 0, 1))])
+        bmesh.ops.transform(bm, matrix=mat, verts=bm.verts); bm.normal_update()
+        for f in bm.faces:
+            if f.normal.z < 0: f.normal_flip()
+        M.add_bm(bm, col, smooth=False)
+    return M
+
+def swatch_floor(design):
+    """A sample board of the floor (shop and storage icon)."""
+    M = Model()
+    rbox(M, (.5, .5, .02), (.84, .84, .04), "#6a5a4a", .01, segs=1)
+    P = FLOORS[design](1.6, 1.6, random.Random(5))
+    for col, polys in P.items():
+        bm = _bm_polys(polys, up=(0, 0, 1)); _cut(bm, [((0, 0, 0), (-1, 0, 0)), ((1.6, 0, 0), (1, 0, 0)), ((0, 0, 0), (0, -1, 0)), ((0, 1.6, 0), (0, 1, 0))])
+        bmesh.ops.transform(bm, matrix=Matrix.Translation((.1, .1, .038)) @ Matrix.Diagonal((.5, .5, 1, 1)), verts=bm.verts); M.add_bm(bm, col, smooth=False)
+    return M
+
+DECOR_BUILD = {}
+for _dz in PAPERS:
+    DECOR_BUILD["swatch_wall_" + _dz] = lambda _dz=_dz: swatch_wall(_dz)
+    for _rm in ROOMS: DECOR_BUILD["paper_%s_%s" % (_dz, _rm)] = lambda _dz=_dz, _rm=_rm: wallpaper(_dz, _rm)
+for _dz in FLOORS:
+    DECOR_BUILD["swatch_floor_" + _dz] = lambda _dz=_dz: swatch_floor(_dz)
+    for _rm in ROOMS: DECOR_BUILD["floor_%s_%s" % (_dz, _rm)] = lambda _dz=_dz, _rm=_rm: floor_skin(_dz, _rm)
+
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "rug": rug,
@@ -4239,7 +4463,7 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "camp_crate_steel": camp_crate_steel, "camp_crate_stone": camp_crate_stone, "camp_fence_post": camp_fence_post, "camp_door_locked": camp_door_locked,
          "brick_house_outside": brick_house_outside, "brick_house_inside": brick_house_inside, "brick_door": door_brick, "brick_door_in": lambda: door_brick(z0=0),
          "tv": tv, "lamppost": lamppost, "park_bench": park_bench, "planter": planter, "scarecrow": scarecrow, "signpost": signpost,
-         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot}
+         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD}
 
 if __name__ == "__main__":
     import sys

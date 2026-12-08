@@ -690,7 +690,7 @@ WORK = {
         # placed with the hammer from the Work app; builders then put them up over "days" builder-days
         "log_cabin": {"name": "Log cabin", "cost": {"timber": 100}, "cp": 20, "days": 2, "beds": 2, "size": [3, 5], "cat": "homes"},
         # level 2 housing, once you can make steel: a two-storey brick house on a 5 x 5 plot, 7 x 7 inside, up to 4 beds
-        "brick_house": {"name": "Brick house", "cost": {"steel": 25, "stone": 200}, "cp": 40, "days": 3, "beds": 4, "size": [5, 5], "cat": "homes", "research": "smelting"},
+        "brick_house": {"name": "Brick house", "cost": {"steel": 25, "stone": 200}, "cp": 40, "days": 3, "beds": 4, "size": [4, 4], "cat": "homes", "research": "smelting"},
         # one-tile farm plots, placed instantly; plots that touch form a patch growing the same crop
         "farm_plot": {"name": "Farm plot", "cost": {"timber": 5}, "cp": 0, "days": 0, "beds": 0, "size": [1, 1], "field": True, "instant": True, "cat": "farming"},
         # where research happens (FingerRaised app); built by builders
@@ -954,7 +954,7 @@ BLUEPRINTS = {
     "cooking_station": {"name": "Cooking station", "tab": "buildings", "size": [2, 1], "where": "outside", "project": True, "parts": cooking_station()},
     "mining_pit": {"name": "Mining pit", "tab": "buildings", "size": [3, 3], "where": "outside", "project": True, "parts": mining_pit()},
     "log_cabin": {"name": "Log cabin", "tab": "buildings", "size": [3, 5], "where": "outside", "project": True, "model": "cabin_outside", "parts": []},
-    "brick_house": {"name": "Brick house", "tab": "buildings", "size": [5, 5], "where": "outside", "project": True, "model": "brick_house_outside", "parts": []},
+    "brick_house": {"name": "Brick house", "tab": "buildings", "size": [4, 4], "where": "outside", "project": True, "model": "brick_house_outside", "parts": []},
     "farm_field": {"name": "Farm field", "tab": "buildings", "size": [6, 4], "where": "outside", "project": True, "floor_like": True, "parts": field_parts(6, 4)},
 }
 
@@ -1094,12 +1094,21 @@ WORK["faith_greetings"] = {
 }
 WORK["crops"]["cloth"] = {"name": "Cotton", "days": 3, "yield": [3, 5], "colors": ["#4a8a3a", "#f8f6f0"]}
 
-CABIN_ROOM = {"w": IN_W, "d": IN_D, "door_x": 2.5, "room": "cabin_inside", "door_in": "door", "door_out": "door", "beds": 2, "bg": "#241a14"}
+# Wallpapers and floor sets: bought from the merchant, applied from the Decor tab inside a home.
+# The skins themselves are Blender meshes paper_<design>_<room> and floor_<design>_<room>.
+DECOR = {}
+for d, n in (("stripe", "Aqua stripe"), ("trellis", "Sage trellis"), ("bubbles", "Sky bubbles"), ("pine", "Pine boards")):
+    DECOR["wall_" + d] = {"name": n + " wallpaper", "tab": "items", "size": [1, 1], "where": "inside", "decor": "wall", "design": d, "model": "swatch_wall_" + d, "parts": []}
+for d, n in (("chequer", "Chequer tiles"), ("parquet", "Oak parquet"), ("hex", "Terracotta hex"), ("carpet", "Aqua carpet")):
+    DECOR["floor_" + d] = {"name": n + " floor", "tab": "items", "size": [1, 1], "where": "inside", "decor": "floor", "design": d, "model": "swatch_floor_" + d, "parts": []}
+WORK["build_cats"].append(["decor", "Decor"])
+
+CABIN_ROOM = {"w": IN_W, "d": IN_D, "door_x": 2.5, "room": "cabin_inside", "door_in": "door", "door_out": "door", "beds": 2, "bg": "#241a14", "decor": "cabin", "mount_off": .06}
 HOUSES = {
     "cabin": CABIN_ROOM,
     "log_cabin": {**CABIN_ROOM, "door": [1.5, 5], "start": [o for o in start["inside"]]},
     "brick_house": {"w": 7, "d": 7, "door_x": 3.5, "room": "brick_house_inside", "door_in": "brick_door_in", "door_out": "brick_door", "beds": 4, "bg": "#2a1c18",
-                    "door": [2.5, 3.35], "walk": [[2, 3], [2, 4]],
+                    "door": [2.5, 3.2], "walk": [[2, 3]], "decor": "brick", "mount_off": .02,
                     "start": [{"id": "rug", "x": 2, "z": 3, "rot": 0}, {"id": "bed", "x": 0, "z": 0, "rot": 0}, {"id": "bed", "x": 6, "z": 0, "rot": 0},
                               {"id": "fireplace", "x": 3, "z": 0, "rot": 0}, {"id": "lantern", "x": 1, "z": 0, "rot": 0},
                               {"id": "table", "x": 0, "z": 5, "rot": 1}, {"id": "chair", "x": 1, "z": 5, "rot": 3}, {"id": "chair", "x": 1, "z": 6, "rot": 3}]},
@@ -1128,14 +1137,14 @@ out = {
             ["timber", 50, 2], ["stone", 20, 2], ["steel", 5, 4], ["cloth", 8, 2],
             ["potato", 8, 2], ["wheat", 12, 2], ["bread", 3, 2],
             ["cooked_meat", 3, 2], ["stew", 2, 3],
-            ["lantern", 1, 2], ["chair", 1, 2], ["bed", 1, 4], ["tv", 1, 5], ["shotgun", 1, 8], ["revolver", 1, 10],
+            ["lantern", 1, 2], ["chair", 1, 2], ["bed", 1, 4], ["tv", 1, 5]] + [[d, 1, 3] for d in DECOR] + [["shotgun", 1, 8], ["revolver", 1, 10],
         ],
     },
     "work": WORK,
     "time": TIME,
     "combat": COMBAT,
     "expeditions": EXPEDITIONS,
-    "objects": {**OBJECTS, **BLUEPRINTS},
+    "objects": {**OBJECTS, **BLUEPRINTS, **DECOR},
     "cabin_outside": cabin_outside(),
     "cabin_inside": cabin_inside(),
     "door": door(),

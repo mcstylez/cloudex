@@ -335,6 +335,7 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
   background: linear-gradient(#ffffff, #dff1fc); box-shadow: 0 2px 6px rgba(0,60,120,.25), inset 0 1px 0 #fff; display: grid; place-items: center; }
 .btile img { width: 50px; height: 50px; margin-top: -10px; image-rendering: auto; } .btile svg { width: 42px; height: 42px; } .btile:hover { box-shadow: 0 0 0 2px #5ab8ff, 0 2px 6px rgba(0,60,120,.25); }
 .btile.on { box-shadow: 0 0 0 3px #34c759; }
+.bsplit { flex-basis: 100%; height: 0; }
 .bseeds { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; padding: 6px; border-radius: 14px; background: rgba(174,230,251,.35); border: 1px solid #fff; }
 .bseed { position: relative; width: 50px; height: 50px; border-radius: 25px; border: 1px solid #fff; cursor: pointer; padding: 0;
   background: linear-gradient(#fff 0%, #e6f6ff 48%, #aee6fb 52%, #d8f2ff 100%); box-shadow: 0 2px 5px rgba(0,60,120,.25); }
@@ -2766,6 +2767,7 @@ function buildInside(H = HOUSES.cabin) {
   const A = makeScene(new THREE.Color(H.bg)); A.w = INS.w; A.d = INS.d;
   const room = hasMesh(H.room) ? meshNode(H.room, "matte") : buildParts(HS.cabin_inside); A.root.add(room);
   const door = new THREE.Group(); door.add(hasMesh(H.door_in) ? meshNode(H.door_in, "satin") : buildParts(HS.door)); door.position.set((INS.door_x - .45) * TILE, 0, (INS.d + .05) * TILE); A.root.add(door); A.door = door;
+  A.decor = new THREE.Group(); A.root.add(A.decor);
   return A;
 }
 // ---- homes you can walk into. "inside" is always the house you're in (Game.house): the log cabin you
@@ -2785,8 +2787,35 @@ function useHouse(id, force) {   // point the indoor scene at a house: its room,
   if (!houseSite(id)) id = "cabin";
   if (Game.house === id && Game.scenes.inside && !force) return;
   const H = HOUSES[houseKind(id)]; Game.house = id; INS.w = H.w; INS.d = H.d; INS.door_x = H.door_x; Indoor.clear();
-  Game.scenes.inside = buildInside(H); rebuildObjects("inside");
+  Game.scenes.inside = buildInside(H); Decor.render(); rebuildObjects("inside");
 }
+// ---- wallpaper and floor sets. Bought from the merchant as rolls / sample boards (HS.objects with "decor"),
+// applied from the Decor tab inside a home: one is used up, the design it replaces goes back to house storage.
+// The skins are Blender meshes laid over the room: paper_<design>_<room> and floor_<design>_<room>.
+const Decor = {
+  st(id = Game.house) { const D = Game.state.decor || (Game.state.decor = {}); return D[id] || (D[id] = {}); },
+  room() { return HOUSES[houseKind(Game.house)].decor; },
+  mesh(kind, design) { return (kind === "wall" ? "paper_" : "floor_") + design + "_" + Decor.room(); },
+  items(kind) { return Object.entries(HS.objects).filter(([, d]) => d.decor === kind); },
+  owned(id) { const S = Game.state.storage; return ((S.house || {})[id] || 0) + ((S.settlement || {})[id] || 0); },
+  render() {
+    const A = Game.scenes.inside; if (!A || !A.decor) return; A.decor.clear(); const cur = Decor.st();
+    for (const kind of ["wall", "floor"]) if (cur[kind] && hasMesh(Decor.mesh(kind, cur[kind]))) A.decor.add(meshNode(Decor.mesh(kind, cur[kind]), kind === "wall" ? "matte" : "satin"));
+  },
+  apply(kind, id) {   // id: a decor item, or null for the room's own walls / floor
+    const cur = Decor.st(), was = cur[kind], S = Game.state.storage, design = id ? HS.objects[id].design : null;
+    if (design === (was || null)) return;
+    if (id) { const from = (S.house || {})[id] > 0 ? "house" : "settlement"; if (!(S[from][id] > 0)) { toast("Buy it from the merchant"); return; } if (--S[from][id] <= 0) delete S[from][id]; }
+    if (was) { const back = kind + "_" + was; S.house[back] = (S.house[back] || 0) + 1; }
+    if (design) cur[kind] = design; else delete cur[kind];
+    Decor.render(); rebuildObjects("inside"); fillBuildBar();
+  },
+  mountOff(node, id) {   // things hung on the wall sit proud of the paper
+    if (Game.where !== "inside" || !HS.objects[id].mount || !Decor.st().wall) return node;
+    node.children[0].position.z += (HOUSES[houseKind(Game.house)].mount_off || 0) * TILE; return node;
+  },
+};
+window.Decor = Decor;
 const bedCap = () => HOUSES[houseKind(Game.house)].beds;
 function houseDoorAt(id) { const st = houseSite(id), H = st && HOUSES[st.kind];
   return H && H.door ? { x: (st.x + H.door[0]) * TILE, z: (st.z + H.door[1]) * TILE } : { x: (CAB.x + CAB.door_x) * TILE, z: (CAB.z + CAB.d) * TILE }; }
@@ -2833,7 +2862,7 @@ function placeError(o, ignore) {
 function wallRot(o) { const A = Game.scenes[Game.where], [w] = objSize(o.id, 0); return o.z === 0 ? 0 : o.x === 0 ? 3 : o.x + w === A.w ? 1 : 0; }
 function rebuildObjects(where) {
   const A = Game.scenes[where]; A.objects.clear(); A.nodes = []; A.glows = []; A.fires = [];
-  for (const o of placedIn(where)) { const n = objectNode(o); A.objects.add(n); A.nodes.push(n); if (n.userData.fires) A.fires.push(...n.userData.fires); }
+  for (const o of placedIn(where)) { const n = where === "inside" ? Decor.mountOff(objectNode(o), o.id) : objectNode(o); A.objects.add(n); A.nodes.push(n); if (n.userData.fires) A.fires.push(...n.userData.fires); }
 }
 
 // ---- state, saves and autosave
@@ -5712,7 +5741,7 @@ function closeBuild() {
   if (B.grid) { B.grid.parent && B.grid.parent.remove(B.grid); B.grid = null; }
   if (B.selBox) { B.selBox.parent && B.selBox.parent.remove(B.selBox); B.selBox = null; }
 }
-function storageList() { const out = []; for (const where of ["house", "settlement"]) for (const [id, n] of Object.entries(Game.state.storage[where])) if (n > 0 && HS.objects[id]) out.push({ id, n, where }); return out; }
+function storageList() { const out = []; for (const where of ["house", "settlement"]) for (const [id, n] of Object.entries(Game.state.storage[where])) if (n > 0 && HS.objects[id] && !HS.objects[id].decor) out.push({ id, n, where }); return out; }
 function fillBuildBar() {
   const bar = $("buildBar"), B = Game.build; bar.innerHTML = "";
   if (B.ghost) {
@@ -5729,10 +5758,10 @@ function fillBuildBar() {
     bar.append(btn("", "STORE", "Put it in storage", () => storeObj(o, Game.where === "inside" ? "house" : "settlement")), btn("", "DONE", "Deselect", () => selectObj(null)));
     return;
   }
-  const cats = WK.build_cats.filter(([k]) => Game.where === "outside" || k === "storage"); if (!cats.some(c => c[0] === B.cat)) B.cat = cats[0][0];
+  const cats = WK.build_cats.filter(([k]) => Game.where === "outside" ? k !== "decor" : k === "storage" || k === "decor"); if (!cats.some(c => c[0] === B.cat)) B.cat = cats[0][0];
   const tabs = el("div", "bcats"); for (const [k, lab] of cats) { const t = el("button", "bcat" + (B.cat === k ? " on" : ""), lab); t.type = "button"; t.onclick = () => { B.cat = k; B.tool = null; B.hover = null; fillBuildBar(); }; tabs.append(t); }
   const grid = el("div", "bgrid"), tiles = buildTiles(B.cat);
-  for (const tl of tiles) { const t = el("button", "btile" + (tl.locked ? " locked" : "") + (!tl.can ? " cant" : "") + (tl.tool && B.tool === tl.tool ? " on" : "")); t.type = "button"; t.title = tl.name; t.setAttribute("aria-label", tl.name);
+  for (const tl of tiles) { const t = el("button", "btile" + (tl.locked ? " locked" : "") + (!tl.can ? " cant" : "") + (tl.tool && B.tool === tl.tool ? " on" : "")); t.type = "button"; t.title = tl.name; t.setAttribute("aria-label", tl.name); if (tl.split) t.dataset.split = 1; if (tl.current) t.classList.add("on");
     if (tl.icon) { const im = el("img"); im.src = tl.icon; im.alt = ""; t.append(im); } else t.insertAdjacentHTML("beforeend", tl.svg);
     if (tl.costs) { const cc = el("span", "bcosts"); for (const [k, n] of Object.entries(tl.costs)) { const c = el("span", "bcost"), ti = el("img"); ti.src = resThumb(k); ti.alt = ""; c.append(ti, String(n)); cc.append(c); } t.append(cc); }
     if (tl.count) t.append(el("span", "bcount", "\u00D7" + tl.count)); if (tl.locked) t.insertAdjacentHTML("beforeend", '<span class="block">' + TOOL_SVG.lock + '</span>');
@@ -5740,6 +5769,7 @@ function fillBuildBar() {
     t.onclick = () => { B.hover = tl; if (tl.locked) { toast(tl.info); return; } if (!tl.can) { toast("Not enough materials"); return; } tl.go(); };
     grid.append(t); }
   if (!tiles.length) grid.append(el("span", "bmsg", B.cat === "storage" ? "Storage is empty." : "Nothing here yet."));
+  if (B.cat === "decor") for (const t of [...grid.children]) if (t.dataset.split) t.before(el("span", "bsplit"));
   if (B.tool === "farm") { const row = el("div", "bseeds"); B.seed = B.seed || "wheat";
     for (const [id, C] of Object.entries(WK.crops)) { const b = el("button", "bseed" + (B.seed === id ? " on" : "")), im = el("img"); b.type = "button"; b.title = C.name + " seeds"; b.setAttribute("aria-label", C.name + " seeds"); im.src = resThumb(id); im.alt = ""; b.append(im, el("span", "bsday", C.days + "d"));
       b.onclick = () => { B.seed = id; fillBuildBar(); }; row.append(b); }
@@ -5764,7 +5794,7 @@ function updateGhost() {
   g.err = placeError(g.o, null);
   if (g.node) A.scene.remove(g.node);
   const mat = new THREE.MeshBasicMaterial({ color: g.err ? 0xff5a4a : 0x5ee07a, transparent: true, opacity: .6 });
-  g.node = objectNode(g.o, mat); const [w, h] = objSize(g.o.id, g.o.rot);
+  g.node = Decor.mountOff(objectNode(g.o, mat), g.o.id); const [w, h] = objSize(g.o.id, g.o.rot);
   const pad = new THREE.Mesh(new THREE.PlaneGeometry(w * TILE, h * TILE), new THREE.MeshBasicMaterial({ color: g.err ? 0xff5a4a : 0x5ee07a, transparent: true, opacity: .35, depthWrite: false }));
   pad.rotation.x = -Math.PI / 2; pad.position.set((g.o.x + w / 2) * TILE, .03, (g.o.z + h / 2) * TILE); const grp = new THREE.Group(); grp.add(g.node, pad); g.node = grp; A.scene.add(grp);
   fillBuildBar();
@@ -5801,7 +5831,10 @@ function gameTap(e) {
     if (nx === g.x && nz === g.z) placeGhost(); else { g.x = nx; g.z = nz; updateGhost(); } } return; }   // tap the ghost again to place it
   const hits = rc.intersectObjects(A.nodes, true).filter(h => !h.object.isPoints), owner = h => { let n = h.object; while (n && !n.userData.obj) n = n.parent; return n; };
   const hit = hits.find(h => { const n = owner(h); return n && !HS.objects[n.userData.obj.id].floor; }) || hits[0];
-  if (hit) { let n = hit.object; while (n && !n.userData.obj) n = n.parent; selectObj(n || null); } else selectObj(null);
+  if (hit) { let n = hit.object; while (n && !n.userData.obj) n = n.parent; selectObj(n || null); return; }
+  if (onGround) { const tx = Math.floor(ground.x / TILE), tz = Math.floor(ground.z / TILE), on = A.nodes.filter(n => { const o = n.userData.obj, [w, h] = objSize(o.id, o.rot); return tx >= o.x && tx < o.x + w && tz >= o.z && tz < o.z + h; });
+    selectObj(on.find(n => !HS.objects[n.userData.obj.id].floor) || on[0] || null); return; }   /* things against a wall are easier to tap */
+  selectObj(null);
 }
 
 // ======================================================================
@@ -5862,6 +5895,10 @@ const TOOL_SVG = {
   stone: '<svg viewBox="0 0 40 40"><rect x="4" y="8" width="15" height="11" rx="2" fill="#b8b4ac" stroke="#7a7670"/><rect x="21" y="8" width="15" height="11" rx="2" fill="#a8a49c" stroke="#7a7670"/><rect x="4" y="21" width="10" height="11" rx="2" fill="#a8a49c" stroke="#7a7670"/><rect x="16" y="21" width="20" height="11" rx="2" fill="#b8b4ac" stroke="#7a7670"/></svg>',
   lock: '<svg viewBox="0 0 20 20" width="18" height="18"><rect x="4" y="9" width="12" height="9" rx="2" fill="#5a6470"/><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" stroke="#5a6470" stroke-width="2" fill="none"/></svg>',
 };
+const DECOR_SVG = {
+  wall: '<svg viewBox="0 0 40 40"><defs><linearGradient id="dsW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8a870"/><stop offset="1" stop-color="#9a6a3a"/></linearGradient></defs><rect x="5" y="5" width="30" height="30" rx="5" fill="url(#dsW)"/><path d="M5 14h30M5 23h30M5 32h30" stroke="#7a4c24" stroke-width="1.4"/><rect x="5" y="5" width="30" height="13" rx="5" fill="#fff" opacity=".28"/></svg>',
+  floor: '<svg viewBox="0 0 40 40"><defs><linearGradient id="dsF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c89058"/><stop offset="1" stop-color="#8a5a30"/></linearGradient></defs><path d="M4 30L14 10h12l10 20z" fill="url(#dsF)"/><path d="M11 16h18M8 22h24M6 27h28M17 10l-3 20M23 10l3 20" stroke="#6a4020" stroke-width="1.1" fill="none"/><path d="M14 10h12l2 4H12z" fill="#fff" opacity=".3"/></svg>',
+};
 function buildTiles(cat) {
   const out = [], cost = c => Object.values(c)[0] || 0;
   if (["homes", "farming", "crafting", "health", "community"].includes(cat)) for (const [id, P] of Object.entries(WK.projects)) { if (P.cat !== cat || P.hidden || (P.faith && id !== Faith.kind())) continue;
@@ -5877,6 +5914,11 @@ function buildTiles(cat) {
   if (cat === "terraform") for (const [type, P2] of Object.entries(WK.paths)) { if (type === "speed") continue; const locked = P2.research && !Research.has(P2.research);
     out.push({ id: "path_" + type, name: P2.name, svg: TOOL_SVG[type], costs: P2.cost, locked, can: !locked, info: locked ? "Needs research: " + Research.node(P2.research).name : "Tap tiles to dig; tap a path again to grass it over", tool: type,
       go: () => { Game.build.tool = Game.build.tool === type ? null : type; fillBuildBar(); } }); }
+  if (cat === "decor") for (const kind of ["wall", "floor"]) {   // the room's own finish, then the four designs: owned ones lit, the one up now ringed
+    const cur = Decor.st()[kind];
+    out.push({ id: "decor_" + kind, name: kind === "wall" ? "Original walls" : "Original floor", svg: DECOR_SVG[kind], can: true, current: !cur, split: kind === "floor", info: "The room as built", go: () => Decor.apply(kind, null) });
+    for (const [id, def] of Decor.items(kind)) { const n = Decor.owned(id), on = cur === def.design;
+      out.push({ id, name: def.name, icon: objectThumb(id), count: n, can: on || n > 0, current: on, info: on ? "Up now" : n ? "Tap to put it up" : "Sold by the merchant", go: () => Decor.apply(kind, id) }); } }
   if (cat === "storage") for (const it of storageList()) out.push({ id: it.id, name: HS.objects[it.id].name + (it.where === "house" ? " (house)" : " (settlement)"), icon: objectThumb(it.id), count: it.n, can: true, info: "From storage",
     go: () => { const P = playerTile(); startGhost({ id: it.id, x: P[0], z: P[1] - 2, rot: 0, from: it.where }, null); } });
   return out;
