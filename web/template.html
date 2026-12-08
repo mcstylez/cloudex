@@ -317,6 +317,11 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
 .tfx { font-size: 11px; font-weight: 700; color: #1a7a3a; } .otfx { font-size: 10px; font-weight: bold; color: #1a7a3a; }
 .tkwant { color: #d81e2a; font-weight: 800; white-space: nowrap; } .tkwant img { width: 22px; height: 22px; vertical-align: -6px; margin: 0 2px; }
 .iboost { display: inline-block; margin-left: 5px; vertical-align: -2px; } .iboost svg { display: block; }
+.mcard { background: #fff; border: 1px solid #a0a6ae; border-radius: 9px; padding: 9px 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: #222; }
+.mcard.new { border-color: #c0392b; box-shadow: 0 0 0 2px rgba(192,57,43,.15); } .mtop { display: flex; align-items: center; gap: 6px; } .mtop b { font-size: 16px; color: #8a1a10; }
+.mnew { margin-left: auto; font-size: 10px; font-weight: bold; color: #fff; background: #d01a10; border-radius: 6px; padding: 1px 5px; }
+.mfrom { color: #6a6a6a; font-size: 11px; } .mdesc { line-height: 1.35; } .mreward { font-weight: bold; color: #8a6200; } .mstatus { font-weight: bold; color: #c0392b; }
+.maccept { align-self: flex-end; border-radius: 8px; padding: 6px 16px; font: bold 14px var(--font); color: #fff; cursor: pointer; border: 1px solid #1c6a2c; background: linear-gradient(#8ee09a, #3aaa4a 50%, #2a9a3a 51%, #4aba5a); }
 .imcard { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-top: 1px solid #d9e6f0; background: linear-gradient(#fff, #f2f9ff); } .imcard:first-child { border-top: 0; }
 .imcard > img { width: 40px; height: 40px; border-radius: 8px; background: linear-gradient(#e8f6ff, #c8e8fa); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0,60,120,.2); flex: 0 0 auto; }
 .imtext { flex: 1; min-width: 0; } .imtext b { display: block; font-size: 14px; color: #0b3a5e; } .imtext span { display: block; font-size: 12px; color: #4a6a80; }
@@ -2684,6 +2689,7 @@ function objectNode(o, mat) {
   if (def.statue && mat) inner.traverse(m => { if (m.isMesh) m.material = mat; });
   if (!def.centered) inner.position.set(-w / 2 * TILE, 0, -h / 2 * TILE); outer.add(inner);   /* centered: modelled round its middle */
   if (def.fire && !mat) { const f = fireNode(def.fire); inner.add(f); outer.userData.fires = [f]; }
+  if (def.screen && !mat) { inner.add(tvScreen(def.screen)); outer.userData.tv = true; }
   outer.position.set((o.x + ew / 2) * TILE, 0, (o.z + eh / 2) * TILE); outer.rotation.y = -o.rot * Math.PI / 2;
   outer.userData.obj = o; return outer;
 }
@@ -2791,6 +2797,7 @@ function placeError(o, ignore) {
     return "";
   }
   const blocked = areaBlocked(Game.where, ignore), res = reservedTiles(Game.where), pt = playerTile();
+  if (def.tall) for (const p of Game.state.placed[Game.where]) if (p !== ignore && HS.objects[p.id].mount) { const [pw, ph] = objSize(p.id, p.rot); if (o.x < p.x + pw && p.x < o.x + w && o.z < p.z + ph && p.z < o.z + h) return "Something is hanging on the wall there."; }
   for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) {
     if (Game.where === "outside" && Work.onField(x, z)) return "That's the field.";
     if (blocked.has(x + "," + z)) return "Something is in the way.";
@@ -4696,13 +4703,13 @@ const Raid = {
     r.ShoulderR.rotation.set(Rr("ShoulderR").x - 1.35 + Math.sin(e.t * 2.1 + 1) * .12 - lunge * .6, 0, Rr("ShoulderR").z + .1);
     r.Head.rotation.set(Rr("Head").x + .25, Rr("Head").y + Math.sin(e.t * .8) * .3, Rr("Head").z + .35 + Math.sin(e.t * 1.3) * .1);
     r.Chest.rotation.set(Rr("Chest").x + .22 + lunge * .3 - e.stagger * .5, Rr("Chest").y, Rr("Chest").z + Math.sin(e.t * 2) * .12); },
-  win() { const R = Raid.st(), k = Object.entries(R.kills || {}).filter(([u]) => Settlement.find(u)); R.active = false; delete R.roster; delete R.kills;
+  win() { if (Raid.st().raider) { Raider.win(); return; } const R = Raid.st(), k = Object.entries(R.kills || {}).filter(([u]) => Settlement.find(u)); R.active = false; delete R.roster; delete R.kills;
     const who = k.map(([u, n]) => Expedition.name(u) + " " + n).join(", ");
     for (let i = 0; i < k.length; i++) for (let j = i + 1; j < k.length; j++) Settlement.relate(k[i][0], k[j][0], SOC.trip_bond);   /* fighting side by side */
     Settlement.get().log.push({ day: Clock.day(), text: "The settlement fought off the infected." + (who ? " Shot by settlers: " + who + "." : "") }); toast("The infected are dealt with."); },
   // left alone overnight: they get in and eat
   overnight(lines) {
-    const R = Raid.st(); if (!R.active) return; let lost = 0;
+    const R = Raid.st(); if (!R.active) return; if (R.raider) { Raider.leave(lines); return; } let lost = 0;
     const steal = CB.steal * (Gate.st().down ? 2 : 1);   // a broken gate lets them all in
     for (const k of Food.foods()) { const n = Math.floor(Work.stock(k) * steal); if (n > 0) { Work.add(k, -n); lost += n * RES[k].nutrition; } }
     lines.push("The infected got in during the night and ate " + lost + " nutrition worth of food."); R.active = false; delete R.roster; Raid.clear();
@@ -4713,6 +4720,7 @@ const Raid = {
     const R = Raid.st();
     Raid.clear();
     if (!R.active) return;
+    if (R.raider) { const b = (R.roster || []).find(x => x.kind === "raider"); Raider.launch(b?.x, b?.z, b?.hp); return; }
     if (!Array.isArray(R.roster)) {
       const day = R.day || Clock.day();
       Raid.spawn(Raid.composition(CB.raid_size[String(day)] || CB.raid_size.later[0], day));
@@ -4725,10 +4733,15 @@ const Raid = {
     }
   },
   knockout() {
-    const P = Game.player; Game.busy = true; Gun.reset(); toast("You were knocked out!");
-    fade(true, 700).then(() => { const lines = []; Raid.overnight(lines); Game.state.hp = 60; Health.injure(Settlement.find(Game.state.player), 2, "knocked down by the infected", lines);
-      const tent = Health.tents()[0]; if (tent) { setArea("outside"); P.x = (tent.x + 1.5) * TILE; P.z = (tent.z + 3.6) * TILE; P.dir = 0; } else { setArea("inside"); P.x = 2.2 * TILE; P.z = 3 * TILE; P.dir = Math.PI; } Game.camInit = false;
-      Settlement.get().log.push({ day: Clock.day(), text: "You were knocked out by the infected. " + lines.join(" ") }); return fade(false, 700); }).then(() => { Game.busy = false; showReport({ day: Clock.day(), title: Health.tents().length ? "You wake up at the hospital tent" : "You wake up in the cabin", lines: ["The infected knocked you out and dragged off some of the food.", ...[]] }); });
+    const P = Game.player, buck = !!Raid.st().raider; Game.busy = true; Gun.reset(); closePhone(); toast("You were knocked out!");
+    fade(true, 900).then(() => {
+      const lines = []; Raid.overnight(lines); Game.state.hp = CB.player_hp;
+      Health.injure(Settlement.find(Game.state.player), 2, buck ? "shot by Buck" : "knocked down by the infected", lines);
+      loseDay(lines); lines.unshift("A whole day went by while you were out cold. Nobody got any work done.");
+      Settlement.get().log.push({ day: Clock.day(), text: "You were knocked out and lost a day. " + lines.slice(1).join(" ") });
+      const inBed = wakeInBed(); return fade(false, 900).then(() => new Promise(r => setTimeout(r, 1400))).then(() => {
+        P.ch.setEyes("open"); if (inBed && Game.sleep) { Game.sleep.phase = "rise"; Game.sleep.t = 0; } else Game.busy = false;
+        showReport({ day: Clock.day(), title: "Day " + Clock.day() + ": you wake up in your bed", lines }); }); });
   },
   update(dt) {
     Raid.check(); const P = Game.player, R = Raid.st(), out = Game.where === "outside", defenders = Defense.list();
@@ -4736,7 +4749,8 @@ const Raid = {
       const stats = INFECTED[e.kind], here = (e.area || "outside") === Game.where; e.ch.root.visible = here;
       if (e.area === "expedition") { if (here) Raid.wild(e, dt); else e.ring.visible = false; continue; }
       e.ring.visible = !e.dead && out; e.ring.position.set(e.x, .03, e.z); const pulse = Gun.target === e ? 1 + Math.sin(Game.t * 10) * .12 : 1; e.ring.scale.setScalar(pulse * stats.scale);
-      if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = e.dead > 1.6 ? -(e.dead - 1.6) * .4 : 0; continue; }
+      if (e.dead) { if (e.raider) Raider.killed(e); e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = e.dead > 1.6 ? -(e.dead - 1.6) * .4 : 0; continue; }
+      if (e.raider) { Raider.update(e, dt); continue; }
       const GS = Gate.st(), gx = (GATE.x + 1.5) * TILE, eIn = e.z > 0;
       // who it goes for: you, or the nearest settler defending the settlement, on its side of the gate
       let T = null, d = Infinity; if (out && !Game.sleep && (GS.down || eIn === P.z > 0)) { T = P; d = Math.hypot(P.x - e.x, P.z - e.z); }
@@ -4787,6 +4801,208 @@ const Raid = {
   },
 };
 window.Raid = Raid;
+// ======================================================================
+// Story missions, offered in the Missionary app on their day (or from the
+// Debug app) and accepted there. state.story keeps offered / active / done /
+// failed. "Don't tread on me": Buck, a man with a shotgun, walks down the north
+// road, blasts the gate down and comes in shooting; killing him pays 5 gold.
+// He is a raid of one (Raid.st().raider), so armed settlers defend against him,
+// your gun targets him and he knocks you out like the infected do.
+// ======================================================================
+const STORY = {
+  dont_tread: {
+    title: "Don't tread on me", day: 3, reward: 5, from: "Word on the road",
+    desc: "A drifter called Buck has been seen on the north road with a shotgun, and he's heading straight for your settlement. He won't knock: he'll blast the gate down, then come in shooting at whoever he sees. Arm your settlers and stop him for good.",
+    goal: "Kill the man with the shotgun.",
+  },
+};
+const Story = {
+  st() { const s = Game.state; s.story ??= { offered: [], active: [], done: [], failed: [], unseen: [], auto: [] }; return s.story; },
+  offer(id) { const S = Story.st(), M = STORY[id]; if (!M || S.offered.includes(id) || S.active.includes(id)) return false;
+    S.offered.push(id); S.unseen.push(id); toast("New mission in Missionary: " + M.title); if (!$("phone").hidden) drawPhone(); return true; },
+  tick() { if (!Game.state) return; const S = Story.st(); for (const [id, M] of Object.entries(STORY)) if (M.day && Clock.day() >= M.day && !S.auto.includes(id)) { S.auto.push(id); Story.offer(id); } },
+  accept(id) {
+    const S = Story.st(), M = STORY[id]; if (!S.offered.includes(id)) return;
+    if (Raid.st().active) { toast("Deal with the raid that's on first"); return; }
+    S.offered = S.offered.filter(x => x !== id); S.unseen = S.unseen.filter(x => x !== id); S.active.push(id);
+    Settlement.get().log.push({ day: Clock.day(), text: "Mission accepted: " + M.title + "." }); closePhone(); Raider.launch();
+  },
+  finish(id, ok, why) {
+    const S = Story.st(), M = STORY[id]; if (!S.active.includes(id)) return;
+    S.active = S.active.filter(x => x !== id); (ok ? S.done : S.failed).push({ id, day: Clock.day(), why });
+    if (ok) Work.add("gold", M.reward);
+    const t = ok ? "Mission complete: " + M.title + " (+" + M.reward + " gold)." : "Mission failed: " + M.title + (why ? ". " + why : ".");
+    Settlement.get().log.push({ day: Clock.day(), text: t }); setTimeout(() => toast(t), 1500); if (!$("phone").hidden) drawPhone();
+  },
+};
+window.Story = Story;
+INFECTED.raider = { ...INFECTED.standard, hp: 170, speed: 1.05, sight: 16, stagger: .35, gate_damage: 0 };
+const RAIDER = { uid: "raider_buck", name: "Buck", gender: "male", traits: [], body: { height: 2, width: 2 },
+  features: { head: { color: "#d9a27a" }, hair: { color: "#3a2618" }, hat: { id: "hat_cap", color: "#4a5530" }, eyebrows: { color: "#3a2618", rot: -3, y: -1 },
+    beard: { id: "beard_full", color: "#4a2e1a" }, mustache: { id: "mustache_walrus", color: "#4a2e1a" }, markings: { id: "mark_scar_eye", color: "#9a4a3a" },
+    glasses: { id: "glasses_sun", color: "#1a1a1a" }, top: { id: "top_military", color: "#5a6438", color2: "#3a4224" }, bottom: { id: "bottom_jeans", color: "#2c3444" } } };
+const Raider = {
+  launch(x, z, hp) {
+    const R = Raid.st(); Raid.clear(); R.active = true; R.raider = true; R.day = Clock.day(); delete R.roster; delete R.kills;
+    const e = Raider.make(x ?? (GATE.x + 1.5) * TILE + (Math.random() - .5) * 2, z ?? -16 * TILE); if (hp) e.hp = hp; Raid.enemies.push(e);
+    if (x == null) toast("A man with a shotgun is coming down the north road!");
+  },
+  make(x, z) {
+    const ch = new Character(); ch.apply(validate(RAIDER)); ch.root.scale.setScalar(HS.character_scale); Game.scenes.outside.scene.add(ch.root);
+    const gun = Gun.make("shotgun"); ch.rig.HandR.add(gun); gun.position.set(0, -.02, .02);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.36, .46, 36), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; Game.scenes.outside.scene.add(ring);
+    return { area: "outside", kind: "raider", raider: true, name: RAIDER.name, ch, gun, x, z, dir: 0, t: 0, seed: Math.random() * 9, walk: 0, run: 0, hp: INFECTED.raider.hp, atk: 1.2, ring, dead: 0, stagger: 0, mode: "approach" };
+  },
+  // walk to the gate, shoot it down, come in, shoot the nearest person
+  update(e, dt) {
+    const P = Game.player, GS = Gate.st(), gx = (GATE.x + 1.5) * TILE, out = Game.where === "outside"; let moving = false, aim = false;
+    e.atk -= dt; e.recoil = Math.max(0, (e.recoil || 0) - dt * 4); e.stagger = Math.max(0, e.stagger - dt * 3);
+    const go = (tx, tz, v) => { const mx = tx - e.x, mz = tz - e.z, md = Math.hypot(mx, mz); if (md < .08 || e.stagger > 0) return false;
+      if (e.z > .6 * TILE && tz > .6 * TILE) PathNav.go(outNav(), e, tx, tz, v, dt); else { const sp = Math.min(md, v * dt); e.x += mx / md * sp; e.z += mz / md * sp; }
+      e.dir = angTo(e.dir, Math.atan2(mx, mz), 1 - Math.exp(-dt * 8)); return true; };
+    if (e.mode === "approach") { moving = go(gx, -1.6 * TILE, 1.5); if (!moving || Math.hypot(gx - e.x, -1.6 * TILE - e.z) < .6 * TILE) { moving = false; e.mode = GS.down ? "enter" : "breach"; e.atk = .8; } }
+    else if (e.mode === "breach") {
+      aim = true; e.dir = angTo(e.dir, 0, 1 - Math.exp(-dt * 8));
+      if (GS.down) e.mode = "enter";
+      else if (e.atk <= 0) { e.atk = 1.4; Raider.blast(e, { x: gx, z: -.2 * TILE }, false);
+        GS.hp = Math.max(0, GS.hp - 20); Gate.shake = .25; for (let i = 0; i < 6; i++) FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(gx + (Math.random() - .5) * 1.4, .4 + Math.random() * 1.2, -.2 * TILE), "dust");
+        if (GS.hp <= 0) Gate.fall("Buck blasted the gate down!"); }
+    }
+    else if (e.mode === "enter") { moving = go(gx, 2.4 * TILE, 2); if (!moving || e.z > 1.8 * TILE) e.mode = "hunt"; }
+    else {
+      // the nearest person outside: you, a settler defending, or anyone else out and about
+      let T = null, d = Infinity;
+      if (out && !Game.sleep && !Game.busy) { T = P; d = Math.hypot(P.x - e.x, P.z - e.z); }
+      for (const n of Game.npcs) { if (!n.uid || !n.ch.root.visible || n.lying || n.walkIn) continue; const k = Math.hypot(n.x - e.x, n.z - e.z); if (k < d) { d = k; T = n; } }
+      if (!T) moving = go((CAB.x + CAB.door_x) * TILE, (CAB.z + CAB.d + 3) * TILE, 1.4);   // nobody about: he waits outside the cabin
+      else if (d > 4.2 * TILE) { moving = go(T.x, T.z, 1.9); aim = d < 7 * TILE; }
+      else { aim = true; e.dir = angTo(e.dir, Math.atan2(T.x - e.x, T.z - e.z), 1 - Math.exp(-dt * 10));
+        if (e.atk <= 0) { e.atk = 1.7 + Math.random() * .6; const hit = Math.random() < clamp(1.15 - d / (7 * TILE), .35, .9), dmg = Math.round((14 + Math.random() * 10) * clamp(1.3 - d / (6 * TILE), .6, 1.2));
+          Raider.blast(e, T, hit);
+          if (hit) { if (T === P) Raid.hit(dmg); else Defense.hurt(T, dmg); } } }
+    }
+    e.t += dt; animatePlayer(e, dt, moving, false);
+    if (aim) { const rg = e.ch.rig; rg.ShoulderR.rotation.x = rg.ShoulderR.userData.rest.x - 1.45 - e.recoil * .5; rg.ShoulderL.rotation.set(rg.ShoulderL.userData.rest.x - 1.5 - e.recoil * .5, 0, rg.ShoulderL.userData.rest.z - .55); }
+  },
+  blast(e, T, hit) {
+    const scene = Game.scenes.outside.scene, tip = new THREE.Vector3(); e.ch.root.updateMatrixWorld(true); e.gun.userData.tip.getWorldPosition(tip); e.recoil = 1;
+    const flash = new THREE.Mesh(FX.geo, new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true })); flash.position.copy(tip); flash.scale.setScalar(.16); scene.add(flash); setTimeout(() => scene.remove(flash), 70);
+    for (let i = 0; i < 2; i++) FX.spawn(scene, tip.clone(), "smoke");
+    const d = Math.hypot(T.x - tip.x, T.z - tip.z), base = Math.atan2(T.x - tip.x, T.z - tip.z);
+    for (let i = 0; i < 6; i++) { const a = base + (Math.random() - .5) * (hit ? .12 : .45), L = d + .3, end = new THREE.Vector3(tip.x + Math.sin(a) * L, .4 + Math.random() * .5, tip.z + Math.cos(a) * L);
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip.clone(), end]), new THREE.LineBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .9 })); scene.add(line); setTimeout(() => scene.remove(line), 90); }
+  },
+  killed(e) {
+    if (e.paid) return; e.paid = true; e.gun.visible = true;
+    const R = Raid.st(), by = Object.entries(R.kills || {}).find(([u]) => Settlement.find(u));
+    Settlement.get().log.push({ day: Clock.day(), text: "Buck, the man with the shotgun, was killed" + (by ? " by " + Work.name(Settlement.find(by[0])) + "." : ".") });
+    toast("Buck is dead.");
+  },
+  // the raid of one is over once he's down
+  win() { const R = Raid.st(); R.active = false; R.next = Math.max(R.next || 0, Clock.day() + 1); delete R.raider; delete R.roster; delete R.kills; Story.finish("dont_tread", true); },
+  // left alone overnight, or after knocking you out: he helps himself to gold and leaves
+  leave(lines) {
+    const R = Raid.st(), took = Math.min(5, Work.stock("gold")); if (took) Work.add("gold", -took);
+    R.active = false; delete R.raider; delete R.roster; Raid.clear();
+    lines.push("Buck " + (took ? "took " + took + " gold and " : "") + "left the settlement.");
+    Story.finish("dont_tread", false, "Buck got away");
+  },
+  status() { const e = Raid.enemies.find(x => x.raider); if (!e) return "On his way"; if (e.dead) return "Dead";
+    return e.mode === "approach" ? "Walking down the north road" : e.mode === "breach" ? "Shooting at the gate (gate " + Math.round(Gate.st().hp) + "/" + Gate.max() + ")" : "Inside the settlement!"; },
+};
+window.Raider = Raider;
+function drawStory(pane) {
+  const S = Story.st();
+  const card = (id, kind) => { const M = STORY[id], c = el("div", "mcard " + kind), top = el("div", "mtop");
+    top.append(el("b", null, M.title)); if (kind === "new" && S.unseen.includes(id)) top.append(el("span", "mnew", "NEW")); c.append(top);
+    c.append(el("div", "mfrom", M.from + (M.day ? "  ·  from day " + M.day : "")), el("div", "mdesc", M.desc));
+    const g = el("div", "mgoal"); g.append(el("b", null, "Goal: "), M.goal); c.append(g);
+    c.append(el("div", "mreward", "Reward: " + M.reward + " gold"));
+    if (kind === "new") { const a = el("button", "maccept", "Accept"); a.type = "button"; a.onclick = () => Story.accept(id); c.append(a); }
+    else c.append(el("div", "mstatus", Raider.status()));
+    return c; };
+  if (!S.offered.length && !S.active.length) return;
+  pane.append(el("div", "igrouphd", "Missions"));
+  S.offered.forEach(id => pane.append(card(id, "new"))); S.active.forEach(id => pane.append(card(id, "active")));
+  S.unseen = [];
+}
+
+// ======================================================================
+// Knocked out: a whole day goes by with no work done (nobody worked, nothing
+// was built or grown) and you wake up in your own bed.
+// ======================================================================
+function loseDay(lines) {
+  const s = Game.state; Merchant.ensure(s); s.day++; Wildlife.spawn(); Food.morning(lines); Merchant.newDay(lines);
+  for (const C of Social.convos.slice()) Social.finish(C); Work.refreshWorld(); Clock.apply(); Social.newPhase(); Game.awakeAt = performance.now();
+}
+function wakeInBed() {
+  const P = Game.player; setArea("inside"); Game.camInit = false;
+  const me = Settlement.find(Game.state.player), spots = bedSpots(), b = spots.find(x => me && x.o.oid === me.bed) || spots[0];
+  if (!b) { P.x = 2.2 * TILE; P.z = 3 * TILE; P.dir = Math.PI; return false; }
+  const Hc = P.ch.height() * HS.character_scale, foot = b.at(.5, Math.min(1.9, .16 + Hc / TILE));
+  P.x = b.fx; P.z = b.fz; Game.sleep = { b, phase: "asleep", t: 0, lx: foot[0], lz: foot[1], ly: .44 * TILE + .03, zz: [] }; P.ch.setEyes("blink");
+  return true;
+}
+
+// ======================================================================
+// Flatscreen TV: an emergency broadcast on a loop - the Civil Defense
+// triangle on a blue screen under a layer of static, a caption that changes
+// every few seconds and now and then a glitch. One shared canvas texture,
+// redrawn ~20 times a second while a TV is in the area you're in.
+// ======================================================================
+const TV = { cv: null, tex: null, t: 0, acc: 0, glitch: 0, nextGlitch: 2,
+  lines: [["The National Guard has been", "deployed to your area."], ["Remain indoors. Lock all", "doors and windows."], ["Do not approach or shelter", "anyone showing symptoms."], ["Await further instructions.", "This is not a test."]] };
+function tvTexture() {
+  if (!TV.tex) { TV.cv = document.createElement("canvas"); TV.cv.width = 512; TV.cv.height = 280; TV.tex = new THREE.CanvasTexture(TV.cv); TV.tex.minFilter = THREE.LinearFilter; drawTV(0); }
+  return TV.tex;
+}
+function tvScreen(S) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(S.w * TILE, S.h * TILE), new THREE.MeshBasicMaterial({ map: tvTexture() }));
+  m.position.set(S.x * TILE, S.y * TILE, S.z * TILE); return m;
+}
+// the US Civil Defense emblem: a white triangle in a blue disc with a red C D, on a white ring
+function drawCD(c, x, y, r) {
+  c.save(); c.translate(x, y);
+  c.fillStyle = "#f2f2ee"; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#1c3c9c"; c.beginPath(); c.arc(0, 0, r * .9, 0, Math.PI * 2); c.fill();
+  const t = r * .82; c.fillStyle = "#f2f2ee"; c.beginPath(); c.moveTo(0, -t); c.lineTo(t * Math.sin(Math.PI * 2 / 3), -t * Math.cos(Math.PI * 2 / 3)); c.lineTo(-t * Math.sin(Math.PI * 2 / 3), -t * Math.cos(Math.PI * 2 / 3)); c.closePath(); c.fill();
+  c.fillStyle = "#d0202a"; c.font = "900 " + Math.round(r * .5) + "px Georgia, 'Times New Roman', serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("C", -r * .2, r * .14); c.fillText("D", r * .21, r * .14);
+  c.restore();
+}
+function drawTV(dt) {
+  const c = TV.cv.getContext("2d"), W = TV.cv.width, H = TV.cv.height; TV.t += dt; const t = TV.t;
+  // blue screen, gently breathing
+  const k = Math.sin(t * .5) * .5 + .5, g = c.createRadialGradient(W / 2, H * .4, 20, W / 2, H / 2, W * .7);
+  g.addColorStop(0, `hsl(224, 70%, ${26 + k * 4}%)`); g.addColorStop(1, `hsl(228, 75%, ${11 + k * 3}%)`); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // the emblem with a VHS colour fringe
+  const ly = 98 + Math.sin(t * 1.7) * 1.2;
+  c.fillStyle = "rgba(255,40,140,.35)"; c.beginPath(); c.arc(W / 2 - 4, ly, 80, 0, Math.PI * 2); c.fill();
+  drawCD(c, W / 2, ly, 78);
+  // caption
+  const L = TV.lines[Math.floor(t / 7) % TV.lines.length];
+  c.fillStyle = "rgba(0,0,0,.82)"; c.fillRect(46, 188, W - 92, 76);
+  c.font = "bold 24px 'Courier New', monospace"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#e4ffe0"; c.shadowColor = "#9aff9a"; c.shadowBlur = 5;
+  c.fillText(L[0], W / 2, 210); c.fillText(L[1], W / 2, 242); c.shadowBlur = 0;
+  // static over everything: fresh speckles every frame and a faint rolling band
+  const img = c.getImageData(0, 0, W, H), px = img.data;
+  for (let i = 0; i < px.length; i += 4) { const n = Math.random(); if (n > .93) { const v = 150 + Math.random() * 105; px[i] = px[i] * .3 + v * .7; px[i + 1] = px[i + 1] * .3 + v * .72; px[i + 2] = px[i + 2] * .3 + v * .8; }
+    else { const v = (Math.random() - .5) * 38; px[i] += v; px[i + 1] += v; px[i + 2] += v; } }
+  c.putImageData(img, 0, 0);
+  const by = ((t * 40) % (H + 60)) - 30; c.fillStyle = "rgba(255,255,255,.05)"; c.fillRect(0, by, W, 22);
+  c.fillStyle = "rgba(0,0,0,.18)"; for (let y = 0; y < H; y += 3) c.fillRect(0, y, W, 1);
+  // now and then: a glitch (torn slices, a colour split, a burst of snow or colour bars)
+  if ((TV.nextGlitch -= dt) <= 0) { TV.glitch = .12 + Math.random() * .35; TV.kind = Math.floor(Math.random() * 4); TV.nextGlitch = 2 + Math.random() * 5; }
+  if (TV.glitch > 0) {
+    TV.glitch -= dt;
+    for (let i = 0; i < 6; i++) { const y = Math.random() * H, hh = 4 + Math.random() * 26; c.drawImage(TV.cv, 0, y, W, hh, (Math.random() - .5) * 60, y, W, hh); }
+    if (TV.kind === 1) { c.globalCompositeOperation = "lighter"; c.globalAlpha = .35; c.drawImage(TV.cv, 6, 0); c.fillStyle = "rgba(255,0,60,.12)"; c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; }
+    if (TV.kind === 2) { const bx = Math.random() * W * .6, by2 = Math.random() * H * .6; for (let i = 0; i < 900; i++) { const v = Math.random() * 255 | 0; c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(bx + Math.random() * 200, by2 + Math.random() * 110, 3, 2); } }
+    if (TV.kind === 3) { const cols = ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"], y = Math.random() * H * .8; cols.forEach((col, i) => { c.fillStyle = col; c.fillRect(i * W / 7, y, W / 7 + 1, 26 + Math.random() * 30); }); }
+  }
+  if (TV.tex) TV.tex.needsUpdate = true;
+}
+function updateTV(dt, A) { if (!TV.tex || !A || !A.nodes || !A.nodes.some(n => n.userData.tv)) return; if ((TV.acc += dt) < .05) return; drawTV(TV.acc); TV.acc = 0; }
 function makeInfected(x, z, area = "outside", kind = "standard") {
   if (!Object.hasOwn(INFECTED, kind)) kind = "standard";
   if (kind === "beast") return makeBeast(x, z, area);
@@ -5370,7 +5586,7 @@ function gameFrame(now) {
   updateSitButton(); updateSleepButton(); Mini.update();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
   Visitors.tick(); updateNPCs(dt); Work.update(dt); if (!Game.opening) Raid.update(dt); Expedition.update(dt); Crowd.update(); Wildlife.update(dt); updateGateArrow(); Clock.tick();
-  Merchant.update(dt);
+  Merchant.update(dt); Story.tick(); updateTV(dt, A);
   if (!$("phone").hidden && Phone.app === "navigation" && (Game.navT = (Game.navT || 0) + dt) > .25) { Game.navT = 0; navTick(); }
   $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on && !Game.busy && $("phone").hidden && $("gmenu").hidden && $("greport").hidden);
   if (Game.opening) runOpening(dt); else if (!Game.peek) followCamera(dt);
@@ -7755,6 +7971,8 @@ function drawDebug(pane) {
       const x = { id: "x" + (++S.made), loc: L.id, members: sv.map(r => r.uid), supplies: {}, leg: "there", start: a, arrive: a, waitTill: a + 99, carry: {}, hurt: {}, hp: {} };
       S.list.push(x); spawnResidents(); Expedition.watch(x); return "Debug: leading the party at the infected cabin"; }),
     act("Reset places", () => { Expedition.st().locs = {}; return "Places restocked"; })]);
+  group("Missions", [act("Trigger: Don't tread on me", () => { const S = Story.st(); if (S.active.includes("dont_tread")) return "Already on"; if (!Story.offer("dont_tread")) return "Already waiting in Missionary"; return "Don't tread on me is in Missionary"; }),
+    act("Raider status", () => Raider.status())]);
   group("Research", [act("Unlock all research", () => { const R = Research.st(); R.done = RT.map(n => n.id); R.current = null; Work.refreshWorld(); })]);
 }
 
@@ -7977,7 +8195,7 @@ function appIcon(a, small) {
   const b = el("button", "iapp" + (small ? " small" : "")); b.type = "button"; b.setAttribute("aria-label", a.name);
   const ic = el("span", "iicon"); ic.style.background = a.bg; ic.innerHTML = a.icon(); b.append(ic, el("span", "ilabel", a.name));
   if (a.id === "oral" && Settlement.get().unseen.length) { const bd = el("span", "ibadge", String(Settlement.get().unseen.length)); ic.append(bd); }
-  if (a.id === "missionary") { const n = Mission.requests().length; if (n) ic.append(el("span", "ibadge", String(n))); }
+  if (a.id === "missionary") { const n = Mission.requests().length + Story.st().unseen.length; if (n) ic.append(el("span", "ibadge", String(n))); }
   b.onclick = () => { Phone.app = a.id; if (a.id === "oral") Oral.active = Oral.active || "home"; drawPhone(); }; return b;
 }
 function drawPhone() {
@@ -8103,6 +8321,7 @@ const STATE_SVG = { ok: '<svg viewBox="0 0 22 22" class="imstate"><circle cx="11
   heart: '<svg viewBox="0 0 22 22" class="imstate"><circle cx="11" cy="11" r="10" fill="#ff8ab0" stroke="#c03a6a"/><path d="M11 16s-5-3-5-6.2A2.6 2.6 0 0 1 11 8.4a2.6 2.6 0 0 1 5 1.4C16 13 11 16 11 16z" fill="#fff"/></svg>',
   fail: '<svg viewBox="0 0 22 22" class="imstate"><circle cx="11" cy="11" r="10" fill="#a0a8b0" stroke="#5a6470"/><path d="M7 7l8 8M15 7l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>' };
 function drawMissionary(pane) {
+  drawStory(pane);
   const me = Mission.me(), card = (uid, title, sub, state, food, actions) => { const c = el("div", "imcard"), im = el("img"); im.src = uid && library()[uid] ? characterPortrait(uid) : ""; im.alt = "";
     const tx = el("div", "imtext"); tx.append(el("b", null, title)); if (food) tx.append(el("span", "imfood", food.qty + " " + foodName(food.food, food.qty))); if (sub) tx.append(el("span", null, sub));
     c.append(im, tx); if (state) c.insertAdjacentHTML("beforeend", STATE_SVG[state]); for (const a of actions || []) c.append(a); return c; };

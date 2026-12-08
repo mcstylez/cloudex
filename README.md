@@ -363,3 +363,8 @@ An army quarantine camp beside Highway 9 that was overrun, a point on the map (`
 The cattle are Blender models (`cow` in `tools/blender/build_models.py`): a broad, deep barrel with hips and shoulders, a short, broad head with a pink muzzle, horns, ears and eyes set into the skull, and a pink udder with teats.
 
 See `docs/HANDOFF.md` for a guide to the whole project.
+
+## "Don't tread on me", the flatscreen TV and being knocked out (web)
+- **Don't tread on me** (story mission): shows up in **Missionary** on day 3 (or Debug app > Missions > Trigger) with a description, goal and reward; press **Accept**. Buck, a man with a shotgun, walks down the north road, blasts the gate down (20 damage a shot, so a steel gate takes twice as long) and comes in shooting whoever is nearest: you, settlers defending, or anyone out and about. He's a raid of one (`Raid.st().raider`), so armed settlers fight him and your gun targets him. Kill him for 5 gold. If he's still around overnight, or knocks you out, he takes up to 5 gold and leaves, and the mission fails. Code: `STORY`, `Story`, `Raider`.
+- **Knocked out** (by Buck or the infected): a whole day goes by with no work done (nothing is worked, built or grown; people still eat and Marlow still comes and goes) and you wake up in your own bed with a report of what happened (`loseDay`, `wakeInBed`).
+- **Flatscreen TV** (2 x 1, sold by Marlow for 5 gold, then placed with the hammer): plays an emergency broadcast on a loop - the Civil Defense emblem on a blue screen under live static, changing captions and the odd glitch. It's "tall", so it can't go under things hung on the wall either. Model: `tv()` in `tools/make_game.py`; screen: `def.screen`, drawn by `drawTV`.
