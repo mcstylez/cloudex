@@ -3597,6 +3597,616 @@ def camp_door_locked():
     cyl(M, (0, -.1, .78), (0, -.1, .84), .04, "#a8acb0", 8)
     return M
 
+# ================================================================ level 2 housing: the brick house
+# Built course by course like the log cabin is built log by log: every brick is
+# its own slab standing a little proud of a lime-mortar backing, so the joints
+# read as real recesses. Bricks are gathered per colour into one mesh each.
+BRICK = ["#a8452e", "#b4523a", "#9a3e2a", "#c0603f", "#8e3a28", "#b84a34", "#a65a3e", "#b0563c"]
+BRICK_BURNT = "#6e2e22"
+MORTAR = "#d6ccbc"
+DRESSED = ["#e8e0cf", "#ddd4c2", "#efe8d8"]          # dressed stone: quoins, lintels, sills, coping
+SLATE = ["#4e5866", "#5a6472", "#465060", "#626c7a", "#525c6a", "#3e4856"]
+WHITE_P, GREEN_P = "#f4f2ea", "#1e6b46"               # painted joinery, the front door
+BH, BL, MJ = .085, .26, .014                           # brick course height, brick length, mortar joint
+
+class Slabs:
+    """Axis-aligned boxes gathered by colour, written as one bmesh per colour (fast for thousands of bricks)."""
+    def __init__(self): self.by = {}
+    def add(self, c, s, col, hide=()):
+        self.by.setdefault(col, []).append((c, s, hide))
+    def flush(self, M):
+        for col, boxes in self.by.items():
+            bm = bmesh.new()
+            for (c, s, hide) in boxes:
+                hx, hy, hz = s[0] / 2, s[1] / 2, s[2] / 2
+                v = [bm.verts.new((c[0] + dx * hx, c[1] + dy * hy, c[2] + dz * hz)) for dx in (-1, 1) for dy in (-1, 1) for dz in (-1, 1)]
+                for k, f in enumerate(((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))):   # -x +x -y +y -z +z
+                    if k not in hide: bm.faces.new([v[i] for i in f])
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            M.add_bm(bm, col, smooth=False)
+        self.by = {}
+
+def _minus(segs, a, b):
+    out = []
+    for (s0, s1) in segs:
+        if b <= s0 or a >= s1: out.append((s0, s1)); continue
+        if a > s0: out.append((s0, a))
+        if b < s1: out.append((b, s1))
+    return out
+
+def brick_face(S, axis, at, out, span, z0, z1, holes=(), seed=0, proud=.012, depth=.03, bl=BL, bh=BH, cols=BRICK):
+    """Bricks in running bond on one wall face.
+    axis "y": a wall in the x-z plane at y = at; "x": a wall in the y-z plane at x = at.
+    out: +1/-1, the side the face looks to. span(z) -> (u0, u1) the wall's extent on that course
+    (a gable narrows as it rises). holes: openings [(u0, u1, z0, z1)] the courses stop at."""
+    r = random.Random(seed)
+    n = int((z1 - z0) / bh + .001)
+    base = span(z0 + .001)[0]
+    for k in range(n):
+        za, zb = z0 + k * bh, z0 + (k + 1) * bh
+        u0, u1 = span((za + zb) / 2)
+        if u1 - u0 < .05: continue
+        segs = [(u0, u1)]
+        for (h0, h1, hz0, hz1) in holes:
+            if za < hz1 - .01 and zb > hz0 + .01: segs = _minus(segs, h0, h1)
+        off = base + (bl / 2 if k % 2 else 0)
+        for (s0, s1) in segs:
+            u = s0 - ((s0 - off) % bl)
+            while u < s1 - 1e-6:
+                a, b = max(u, s0), min(u + bl, s1)
+                if b - a > .03:
+                    col = BRICK_BURNT if r.random() < .05 else cols[int(r.random() * len(cols))]
+                    pz = proud + r.uniform(-.003, .003)
+                    cu, lu = (a + b) / 2, b - a - MJ
+                    cz, lz = (za + zb) / 2, bh - MJ
+                    dpos = at + out * (pz - depth / 2)
+                    hide = (4, (2 if out > 0 else 3) if axis == "y" else (0 if out > 0 else 1))   # the back (in the mortar) and the underside never show
+                    if axis == "y": S.add((cu, dpos, cz), (lu, depth, lz), col, hide)
+                    else: S.add((dpos, cu, cz), (depth, lu, lz), col, hide)
+                u += bl
+
+def sash_window(M, S, axis, at, out, cu, z0, w, h, glass="#ffd98a", lintel=True, sill=True, bars=(1, 2), box=False):
+    """A painted sash window set into a brick reveal: dark reveal, glowing glass, frame,
+    meeting rail and glazing bars, a stone sill below and a lintel with a keystone above."""
+    def P(u, d, z): return (u, at + out * d, z) if axis == "y" else (at + out * d, u, z)
+    def Sz(su, sd, sz): return (su, sd, sz) if axis == "y" else (sd, su, sz)
+    rbox(M, P(cu, 0, z0 + h / 2), Sz(w, .006, h), "#3a2a22", 0, segs=1)                       # the reveal
+    rbox(M, P(cu, .006, z0 + h / 2), Sz(w - .06, .004, h - .06), glass, 0, segs=1, glow=True)  # glass
+    fr = .045
+    for su in (-1, 1):
+        rbox(M, P(cu + su * (w / 2 - fr / 2), 0, z0 + h / 2), Sz(fr, .05, h), WHITE_P, .01, segs=1)
+    for zz in (z0 + fr / 2, z0 + h - fr / 2):
+        rbox(M, P(cu, 0, zz), Sz(w, .05, fr), WHITE_P, .01, segs=1)
+    rbox(M, P(cu, .006, z0 + h * .5), Sz(w - .04, .055, .04), WHITE_P, .01, segs=1)                     # meeting rail
+    nv, nh = bars
+    for i in range(1, nv + 1):
+        rbox(M, P(cu - w / 2 + w * i / (nv + 1), -.004, z0 + h / 2), Sz(.014, .03, h - .06), WHITE_P, .004, segs=1)
+    for half in (0, 1):
+        for j in range(1, nh):
+            rbox(M, P(cu, -.004, z0 + h * half / 2 + h / 2 * j / nh), Sz(w - .06, .03, .014), WHITE_P, .004, segs=1)
+    if sill:
+        rbox(M, P(cu, .05, z0 - .035), Sz(w + .14, .12, .06), DRESSED[0], .015)
+    if lintel:
+        rbox(M, P(cu, .02, z0 + h + .05), Sz(w + .16, .05, .1), DRESSED[1], .012)
+        rbox(M, P(cu, .035, z0 + h + .055), Sz(.09, .05, .13), DRESSED[2], .012)               # keystone
+    if box:   # a window box of flowers
+        rbox(M, P(cu, .16, z0 - .12), Sz(w + .04, .16, .12), WOOD_D, .02, colorfn=grain(WOOD_D, "#5a3a1e", "#7e5430", "x" if axis == "y" else "y"))
+        rbox(M, P(cu, .16, z0 - .055), Sz(w - .02, .12, .02), "#4a2e1a", 0, segs=1)
+        for i, col in enumerate(["#e04a6a", "#ffffff", "#f2c94c", "#9a6ae0", "#e04a6a", "#ffffff"]):
+            uu = cu - w / 2 + .06 + i * (w - .12) / 5
+            ell(M, P(uu, .16 + (.02 if i % 2 else -.02), z0 - .02), (.045, .045, .04), col, 10, 6)
+            ell(M, P(uu + .03, .18, z0 - .045), (.05, .035, .025), "#3a8c44", 10, 6)
+        tube(M, [P(cu - w / 2, .2, z0 - .05), P(cu - w / 2 - .02, .22, z0 - .14), P(cu - w / 2 + .03, .24, z0 - .22)], .012, "#4a9a3e", r_end=.006)
+
+BX0, BX1, BY0, BY1 = 1.0, 4.0, .35, 3.35         # the house body: 3 x 3 tiles on a 5 x 5 plot
+EAVE, PITCH = 3.2, 40
+BYC = (BY0 + BY1) / 2
+RIDGE = EAVE + math.tan(math.radians(PITCH)) * (BY1 - BY0) / 2
+PLINTH = .22
+
+def brick_house_outside():
+    M = Model(); S = Slabs(); r = random.Random(41)
+    x0, x1, y0, y1 = BX0, BX1, BY0, BY1
+    tn = math.tan(math.radians(PITCH))
+    # ---- ground: a lawn, beds and the flagstone path
+    rbox(M, (2.5, 2.5, .012), (5.0, 5.0, .024), "#6cbf55", 0, segs=1, cuts=8, colorfn=mottle(["#62b24c", "#6cbf55", "#78c860", "#66b850"], 3.0))
+    zz = y1 + .55
+    yy = 4.95
+    while yy > zz:   # irregular flagstones up to the steps
+        L = .2 + .1 * r.random()
+        for half in (0, 1):
+            w = .36 if r.random() < .5 else .3
+            cx = 2.5 + (-.17 if half == 0 else .17) + r.uniform(-.02, .02)
+            rbox(M, (cx, yy - L / 2, .035), (w, L - .03, .04), r.choice(["#b8b2a6", "#c4beb2", "#a8a296", "#cfc9bc"]), .012, segs=1)
+        yy -= L
+    for bx in ((x0 + .05, 2.0), (3.0, x1 - .05)):   # flower beds along the front wall
+        rbox(M, ((bx[0] + bx[1]) / 2, y1 + .2, .04), (bx[1] - bx[0], .34, .06), "#5a3a22", .015)
+        for k in range(5):
+            u = bx[0] + .1 + k * (bx[1] - bx[0] - .2) / 4
+            shrub(M, u, y1 + .2 + r.uniform(-.04, .04), .55, r.choice(["#3a8c44", "#4a9a3e", "#2f7a3a"]))
+    # ---- the house body: a solid core, a stone plinth, brick on every face
+    rbox(M, ((x0 + x1) / 2, (y0 + y1) / 2, EAVE / 2), (x1 - x0 - .03, y1 - y0 - .03, EAVE), "#5a3a2e", .01, segs=1)
+    for (cx, cy, sx, sy) in (((x0 + x1) / 2, y1, x1 - x0 + .1, .1), ((x0 + x1) / 2, y0, x1 - x0 + .1, .1), (x0, (y0 + y1) / 2, .1, y1 - y0 + .1), (x1, (y0 + y1) / 2, .1, y1 - y0 + .1)):
+        n = int(max(sx, sy) / .3)
+        for k in range(n):   # dressed plinth blocks
+            t = (k + .5) / n
+            px = cx - sx / 2 + sx * t if sx > sy else cx
+            py = cy - sy / 2 + sy * t if sy > sx else cy
+            rbox(M, (px, py, PLINTH / 2), ((sx / n - .012) if sx > sy else .1, (sy / n - .012) if sy > sx else .1, PLINTH), r.choice(["#b8ae9c", "#a89e8c", "#c2b8a6", "#b0a694"]), .02, segs=1)
+    rbox(M, ((x0 + x1) / 2, (y0 + y1) / 2, PLINTH + .015), (x1 - x0 + .14, y1 - y0 + .14, .03), DRESSED[0], .01, segs=1)   # plinth cap
+    door = (2.05, 2.95, PLINTH, 1.9)
+    gw = [(1.22, 1.78, .7, 1.5), (3.22, 3.78, .7, 1.5)]
+    uw = [(1.25, 1.75, 2.25, 2.95), (2.25, 2.75, 2.25, 2.95), (3.25, 3.75, 2.25, 2.95)]
+    full = lambda z: (x0, x1)
+    band = (1.72, 1.82)   # a stone string course between the floors
+    def courses(axis, at, out, span, holes, seed):
+        brick_face(S, axis, at, out, span, PLINTH + .03, band[0], holes, seed)
+        brick_face(S, axis, at, out, span, band[1], EAVE, holes, seed + 1)
+    courses("y", y1, 1, full, [(h[0] - .01, h[1] + .01, h[2] - .02, h[3] + .12) for h in [door] + gw + uw], 1)
+    courses("y", y0, -1, full, [(h[0] - .01, h[1] + .01, h[2] - .02, h[3] + .12) for h in gw + [uw[0], uw[2]]], 3)
+    sw = [(1.55, 2.15, .7, 1.5), (1.6, 2.1, 2.25, 2.95)]
+    side = lambda z: (y0, y1)
+    courses("x", x0, -1, side, [(h[0] - .01, h[1] + .01, h[2] - .02, h[3] + .12) for h in sw], 5)
+    courses("x", x1, 1, side, [(h[0] - .01, h[1] + .01, h[2] - .02, h[3] + .12) for h in sw], 7)
+    # gables on the two sides: courses narrowing under the roof, a round window in each
+    gable = lambda z: (y0 + (z - EAVE) / tn + .02, y1 - (z - EAVE) / tn - .02)
+    for gx, out, sd in ((x0, -1, 9), (x1, 1, 11)):
+        bm = bmesh.new()   # gable core
+        a = [bm.verts.new((gx - out * .02, y, z)) for y, z in ((y0, EAVE), (y1, EAVE), (BYC, RIDGE - .05))]
+        b = [bm.verts.new((gx - out * .2, y, z)) for y, z in ((y0, EAVE), (y1, EAVE), (BYC, RIDGE - .05))]
+        bm.faces.new(a); bm.faces.new(list(reversed(b)))
+        for i in range(3):
+            j = (i + 1) % 3; bm.faces.new((a[i], b[i], b[j], a[j]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); M.add_bm(bm, "#5a3a2e", smooth=False)
+        brick_face(S, "x", gx, out, gable, EAVE, RIDGE - .1, [(BYC - .2, BYC + .2, EAVE + .25, EAVE + .65)], sd)
+        cyl(M, (gx + out * .0, BYC, EAVE + .45), (gx + out * .05, BYC, EAVE + .45), .2, DRESSED[0], 24, bev=.01)
+        cyl(M, (gx + out * .03, BYC, EAVE + .45), (gx + out * .06, BYC, EAVE + .45), .15, "#ffd98a", 24, bev=0, glow=True)
+        for a2 in (0, 90):
+            rbox(M, (gx + out * .065, BYC, EAVE + .45), (.02, .3 if a2 == 0 else .025, .025 if a2 == 0 else .3), WHITE_P, .004, segs=1)
+    # quoins: dressed stone blocks at every corner, long and short in turn
+    for (qx, qy, ox, oy) in ((x0, y1, -1, 1), (x1, y1, 1, 1), (x0, y0, -1, -1), (x1, y0, 1, -1)):
+        z = PLINTH + .03; k = 0
+        while z + BH * 2 < EAVE - .06:
+            hgt = BH * 2
+            la, lb = (.32, .18) if k % 2 == 0 else (.18, .32)
+            col = DRESSED[k % 3]
+            rbox(M, (qx - ox * (la / 2 - .03), qy + oy * .035, z + hgt / 2), (la, .07, hgt - .014), col, .012, segs=1)
+            rbox(M, (qx + ox * .035, qy - oy * (lb / 2 - .03), z + hgt / 2), (.07, lb, hgt - .014), col, .012, segs=1)
+            z += hgt; k += 1
+    # string course and a dentil cornice under the eaves
+    for (cx, cy, sx, sy) in (((x0 + x1) / 2, y1 + .03, x1 - x0 + .1, .08), ((x0 + x1) / 2, y0 - .03, x1 - x0 + .1, .08), (x0 - .03, (y0 + y1) / 2, .08, y1 - y0 + .1), (x1 + .03, (y0 + y1) / 2, .08, y1 - y0 + .1)):
+        rbox(M, (cx, cy, (band[0] + band[1]) / 2), (sx, sy, band[1] - band[0]), DRESSED[0], .015)
+    for yy, out in ((y1, 1), (y0, -1)):
+        rbox(M, ((x0 + x1) / 2, yy + out * .05, EAVE - .1), (x1 - x0 + .2, .1, .07), WHITE_P, .015)
+        for k in range(22):
+            rbox(M, (x0 + .07 + k * (x1 - x0 - .14) / 21, yy + out * .035, EAVE - .17), (.05, .05, .05), WHITE_P, .008, segs=1)
+    # windows
+    for (u0, u1, z0, z1) in gw:
+        sash_window(M, S, "y", y1, 1, (u0 + u1) / 2, z0, u1 - u0, z1 - z0, box=True)
+    for (u0, u1, z0, z1) in uw:
+        sash_window(M, S, "y", y1, 1, (u0 + u1) / 2, z0, u1 - u0, z1 - z0)
+    for (u0, u1, z0, z1) in gw + [uw[0], uw[2]]:
+        sash_window(M, S, "y", y0, -1, (u0 + u1) / 2, z0, u1 - u0, z1 - z0)
+    for gx, out in ((x0, -1), (x1, 1)):
+        for (u0, u1, z0, z1) in sw:
+            sash_window(M, S, "x", gx, out, (u0 + u1) / 2, z0, u1 - u0, z1 - z0)
+    # ---- the front door's surround: a fanlight, pilasters, an entablature and a pediment on columns
+    rbox(M, (2.5, y1 - .005, (PLINTH + 1.64) / 2), (.92, .01, 1.64 - PLINTH), "#000000", 0, segs=1, glow=True)   # the void (behind the door)
+    rbox(M, (2.5, y1 - .004, 1.77), (.92, .008, .26), "#3a2a22", 0, segs=1)
+    rbox(M, (2.5, y1 + .002, 1.76), (.86, .004, .2), "#ffd98a", 0, segs=1, glow=True)                          # fanlight glass
+    for k in range(7):   # sunburst bars
+        a = math.radians(15 + k * 25)
+        cyl(M, (2.5, y1 + .005, 1.66), (2.5 + math.cos(a) * .4, y1 + .005, 1.66 + math.sin(a) * .2), .01, WHITE_P, 6, bev=0)
+    rbox(M, (2.5, y1 + .01, 1.65), (.9, .05, .04), WHITE_P, .01)
+    rbox(M, (2.5, y1 + .01, 1.875), (.9, .05, .04), WHITE_P, .01)
+    for sx in (-1, 1):
+        rbox(M, (2.5 + sx * .5, y1 + .035, (PLINTH + 1.92) / 2), (.1, .07, 1.92 - PLINTH), WHITE_P, .015)
+    rbox(M, (2.5, y1 + .04, 1.96), (1.16, .08, .1), WHITE_P, .015)
+    # porch: stone steps, two turned columns, an entablature and a slate-topped pediment
+    rbox(M, (2.5, y1 + .28, .05), (1.24, .56, .1), "#c8c0b0", .02, segs=2)
+    rbox(M, (2.5, y1 + .17, .15), (1.12, .34, .1), "#d2cabb", .02, segs=2)
+    rbox(M, (2.5, y1 + .055, .2), (1.0, .11, .05), "#bcb4a4", .01, segs=1)
+    py = y1 + .48
+    for cx in (1.94, 3.06):
+        rbox(M, (cx, py, .13), (.16, .16, .06), DRESSED[1], .012, segs=1)
+        column(M, cx, py, .16, 1.98, .045, WHITE_P, cap=WHITE_P)
+    rbox(M, (2.5, (y1 + py) / 2 + .03, 2.07), (1.34, py - y1 + .14, .12), WHITE_P, .02)
+    rbox(M, (2.5, (y1 + py) / 2 + .03, 2.0), (1.24, py - y1 + .06, .03), "#e6e2d8", .008, segs=1)
+    peak = 2.46
+    for sgn in (-1, 1):   # the pediment's raking cornices and slate covering
+        ang = math.degrees(math.atan2(peak - 2.13, .7))
+        rbox(M, (2.5 + sgn * .35, (y1 + py) / 2 + .05, (2.13 + peak) / 2 + .02), (.8, py - y1 + .2, .05), "#3e4856", .012, rot=(0, sgn * ang, 0))
+        rbox(M, (2.5 + sgn * .35, py + .1, (2.13 + peak) / 2), (.8, .05, .06), WHITE_P, .012, rot=(0, sgn * ang, 0))
+    prism(M, [(1.85, 2.13), (3.15, 2.13), (2.5, peak - .02)], py + .06, y1 + .02, WHITE_P)
+    cyl(M, (2.5, py + .075, 2.27), (2.5, py + .09, 2.27), .07, "#e6b52c", 20, bev=.005)                   # a brass roundel
+    # a coach lantern beside the door, a boot scraper, a house number plaque
+    rbox(M, (3.3, y1 + .02, 1.25), (.08, .04, .12), "#24262a", .01)
+    cyl(M, (3.3, y1 + .03, 1.25), (3.3, y1 + .14, 1.25), .012, "#24262a", 6)
+    lathe(M, (3.3, y1 + .17, 1.12), [(.0001, 0), (.05, 0), (.07, .14), (.075, .16), (.0001, .16)], "#ffe7a0", 12, glow=True)
+    lathe(M, (3.3, y1 + .17, 1.28), [(.09, 0), (.05, .05), (.015, .1), (.0001, .1)], "#24262a", 12)
+    rbox(M, (1.75, y1 + .02, 1.25), (.16, .02, .12), "#e6b52c", .01)
+    rbox(M, (1.75, y1 + .032, 1.25), (.11, .01, .07), "#1e3a5a", 0, segs=1)
+    # ---- roof: a boarded deck, rows of slates (each one its own shade), a ridge and lead flashings
+    run = (y1 - y0) / 2 + .32
+    slope = run / math.cos(math.radians(PITCH))
+    for sg in (-1, 1):
+        cy = BYC + sg * (run / 2 - .02)
+        cz = RIDGE - tn * (run / 2 - .02) - .06
+        rbox(M, (2.5, cy, cz), (x1 - x0 + .54, slope, .08), "#3a3430", .02, rot=(-sg * PITCH, 0, 0))
+        ya, za = BYC + sg * run, RIDGE - tn * run
+        rows = 13
+        for rr in range(rows):
+            t0, t1 = rr / rows, (rr + 1.3) / rows
+            yA, yB = ya + (BYC - ya) * t0, ya + (BYC - ya) * t1
+            zA, zB = za + (RIDGE - za) * t0, za + (RIDGE - za) * t1
+            L = math.hypot(yB - yA, zB - zA)
+            off = .1 if rr % 2 else 0
+            xx = x0 - .27 - off
+            while xx < x1 + .27:
+                wdt = .2 + .05 * r.random(); xb = min(x1 + .27, xx + wdt); xa = max(x0 - .27, xx)
+                if xb - xa > .04:
+                    col = SLATE[int(r.random() * len(SLATE))]
+                    nrm = Vector((0, sg * math.sin(math.radians(PITCH)), math.cos(math.radians(PITCH))))
+                    c = Vector(((xa + xb) / 2, (yA + yB) / 2, (zA + zB) / 2)) + nrm * (.05 + (rr % 2) * .012)
+                    rbox(M, tuple(c), (xb - xa - .014, L, .024), col, 0, rot=(-sg * PITCH, 0, 0), segs=1)
+                xx += wdt
+        # gutters and their brackets
+        gy = BYC + sg * (run - .02)
+        cyl(M, (x0 - .3, gy, za - .04), (x1 + .3, gy, za - .04), .05, "#2e3238", 10, bev=.01)
+    for k in range(int((x1 - x0 + .5) / .22)):   # half-round ridge tiles
+        x = x0 - .25 + k * .22
+        cyl(M, (x, BYC, RIDGE + .03), (x + .22, BYC, RIDGE + .03), .075, "#7a4a3a" if k % 2 else "#844f3e", 10, bev=.01)
+    for gx, out in ((x0 - .27, -1), (x1 + .27, 1)):   # white bargeboards and finials on the gables
+        for sg in (-1, 1):
+            ln = run / math.cos(math.radians(PITCH)) + .04
+            rbox(M, (gx, BYC + sg * run / 2, RIDGE - tn * run / 2 - .04), (.05, ln, .16), WHITE_P, .015, rot=(-sg * PITCH, 0, 0))
+        lathe(M, (gx, BYC, RIDGE + .06), [(.04, 0), (.05, .05), (.025, .12), (.035, .16), (.0001, .22)], WHITE_P, 10)
+    # downpipes with hoppers, shoes at the foot, and a water butt at the back corner
+    for (dx, dy) in ((x0 + .12, y1 + .3), (x1 + .2, y0 - .25)):
+        rbox(M, (dx, dy, EAVE - .32), (.12, .1, .12), "#2e3238", .02)
+        cyl(M, (dx, dy, EAVE - .38), (dx, dy, .12), .03, "#2e3238", 8, bev=0)
+        tube(M, [(dx, dy, .16), (dx, dy, .06), (dx, dy + (.08 if dy > 2 else -.08), .04)], .032, "#2e3238")
+        for z in (.6, 1.4, 2.2):
+            rbox(M, (dx, dy - (.04 if dy > 2 else -.04), z), (.08, .03, .03), "#2e3238", .006, segs=1)
+    lathe(M, (x1 + .32, y0 + .2, 0), [(.0001, 0), (.2, 0), (.22, .08), (.23, .3), (.22, .5), (.2, .56), (.0001, .56)], "#4a7a3a", 18)
+    for z in (.12, .44):
+        lathe(M, (x1 + .32, y0 + .2, z), [(.225, 0), (.235, .015), (.225, .03)], "#2e3238", 18)
+    # ---- chimneys rising from the gable apexes: brick stacks, corbelled caps, clay pots
+    for cx in (x0 + .22, x1 - .22):
+        zb, zt = RIDGE - .6, RIDGE + .8
+        rbox(M, (cx, BYC, (zb + zt) / 2), (.42, .56, zt - zb), "#5a3a2e", .01, segs=1)
+        for (axis, at, out, lo, hi) in (("y", BYC + .28, 1, cx - .21, cx + .21), ("y", BYC - .28, -1, cx - .21, cx + .21), ("x", cx + .21, 1, BYC - .28, BYC + .28), ("x", cx - .21, -1, BYC - .28, BYC + .28)):
+            brick_face(S, axis, at, out, lambda z, lo=lo, hi=hi: (lo, hi), zb, zt - .12, (), int(cx * 13) + int(at * 7), proud=.01, depth=.026, bl=.21)
+        rbox(M, (cx, BYC, zt - .08), (.52, .66, .08), "#9a3e2a", .012)
+        rbox(M, (cx, BYC, zt), (.58, .72, .08), DRESSED[0], .015)
+        for py2 in (BYC - .14, BYC + .14):
+            lathe(M, (cx, py2, zt + .04), [(.08, 0), (.085, .02), (.065, .05), (.06, .2), (.075, .23), (.075, .26), (.0001, .26)], "#b8643a", 14)
+            cyl(M, (cx, py2, zt + .29), (cx, py2, zt + .3), .05, "#1a1410", 12, bev=0)
+        rbox(M, (cx, BYC, RIDGE - .02), (.5, .64, .05), "#6a6e72", .01, segs=1)   # lead flashing
+    # ---- the garden: a low front wall with coping, gate piers with stone balls, an open iron gate,
+    # clipped hedges down the sides, a log store, a bench and a lamp by the gate
+    for (a, b) in ((.05, 2.06), (2.94, 4.95)):
+        rbox(M, ((a + b) / 2, 4.85, .2), (b - a - .02, .14, .4), "#5a3a2e", 0, segs=1)
+        for out in (1, -1):
+            brick_face(S, "y", 4.85 + out * .07, out, lambda z, a=a, b=b: (a, b), 0, .43, (), int(a * 17) + out, proud=.008, depth=.02)
+        rbox(M, ((a + b) / 2, 4.85, .48), (b - a + .02, .22, .07), DRESSED[0], .02)
+    for px in (1.95, 3.05):
+        rbox(M, (px, 4.85, .32), (.24, .24, .64), "#5a3a2e", 0, segs=1)
+        for (axis, at, out, lo, hi) in (("y", 4.97, 1, px - .12, px + .12), ("y", 4.73, -1, px - .12, px + .12), ("x", px + .12, 1, 4.73, 4.97), ("x", px - .12, -1, 4.73, 4.97)):
+            brick_face(S, axis, at, out, lambda z, lo=lo, hi=hi: (lo, hi), 0, .6, (), int(px * 31) + int(at * 5), proud=.008, depth=.02, bl=.12)
+        rbox(M, (px, 4.85, .68), (.3, .3, .08), DRESSED[0], .02)
+        ell(M, (px, 4.85, .83), (.1, .1, .1), DRESSED[2], 16, 10)
+    for sgn, px in ((1, 2.07), (-1, 2.93)):   # gate leaves swung open into the garden
+        ang = math.radians(sgn * -70)
+        d = Vector((math.cos(ang), math.sin(ang), 0)) * sgn
+        base = Vector((px, 4.85, 0))
+        for zrail in (.1, .5):
+            cyl(M, base + Vector((0, 0, zrail)), base + d * .42 + Vector((0, 0, zrail)), .012, "#24262a", 6, bev=0)
+        for k in range(6):
+            p = base + d * (.03 + k * .075)
+            cyl(M, p + Vector((0, 0, .06)), p + Vector((0, 0, .58 + .04 * math.sin(k / 5 * math.pi))), .009, "#24262a", 6, bev=0)
+            ell(M, tuple(p + Vector((0, 0, .6 + .04 * math.sin(k / 5 * math.pi)))), (.016, .016, .025), "#24262a", 6, 4)
+    for hx in (.18, 4.82):   # side hedges
+        els = []
+        yy = .2
+        while yy < 4.7:
+            els.append(('ELLIPSOID', (hx + r.uniform(-.02, .02), yy, .3), .2, (1, 1.2, 1.5)))
+            yy += .22
+        blobs(M, [e + (2.0,) for e in els], "#3f8f40", res=.05, colorfn=mottle(["#357a36", "#3f8f40", "#4a9a44", "#2f7034"], 6))
+    els = [('ELLIPSOID', (xx, .12, .28), .2, (1.2, 1, 1.4)) for xx in [x * .24 + .3 for x in range(19)]]
+    blobs(M, [e + (2.0,) for e in els], "#3f8f40", res=.05, colorfn=mottle(["#357a36", "#3f8f40", "#4a9a44"], 6))
+    # a lean-to log store against the left wall
+    lx0, lx1 = .4, .95
+    for (py2) in (1.0, 2.6):
+        cyl(M, (lx0, py2, 0), (lx0, py2, .95), .035, WOOD_D, 8)
+    rbox(M, ((lx0 + lx1) / 2 + .02, 1.8, 1.02), (lx1 - lx0 + .2, 1.8, .05), "#3e4856", .01, rot=(0, -14, 0))
+    for row in range(4):
+        for i in range(8 - row):
+            yy = 1.12 + i * .19 + row * .095
+            cyl(M, (lx0 + .05, yy, .09 + row * .15), (lx1 - .02, yy, .09 + row * .15), .075, "#7a4c28" if (i + row) % 2 else "#8a5a32", 10)
+            cyl(M, (lx0 + .04, yy, .09 + row * .15), (lx0 + .05, yy, .09 + row * .15), .066, "#d8b07a", 10, bev=0)
+    # a garden bench and a potted bay tree each side of the steps
+    for x in (1.15, 1.95):
+        rbox(M, (x, 4.35, .14), (.05, .26, .28), "#24262a", .01)
+    for i in range(3):
+        rbox(M, (1.55, 4.27 + i * .075, .29), (.95, .065, .03), WOOD_L, .008)
+    for i in range(2):
+        rbox(M, (1.55, 4.5, .4 + i * .1), (.95, .03, .07), WOOD_L, .008)
+    for px in (1.8, 3.2):
+        lathe(M, (px, y1 + .75, 0), [(.0001, 0), (.1, 0), (.13, .22), (.14, .24), (.0001, .24)], "#b8643a", 14)
+        cyl(M, (px, y1 + .75, .2), (px, y1 + .75, .55), .015, "#6a4424", 6)
+        blobs(M, [('BALL', (px, y1 + .75, .7), .2), ('BALL', (px, y1 + .75, .82), .14)], "#2f7a3a", res=.025)
+    lamp_post(M, 3.35, 4.62, 1.2)
+    S.flush(M)
+    return M
+
+def drape(M, x, out, yc, half, ztop, zbot, col, fold_col):
+    """A pleated curtain hanging in the y-z plane: deep folds, gathered at the top, flaring to the hem."""
+    bm = bmesh.new(); nu, nv = 18, 10; grid = []
+    for j in range(nv + 1):
+        v = j / nv; z = ztop + (zbot - ztop) * v; wdt = half * (.7 + .45 * v * v)
+        grid.append([bm.verts.new((x + out * (.035 + .03 * math.sin(i / nu * math.pi * 6)) * (.6 + .4 * v), yc - wdt + 2 * wdt * i / nu, z)) for i in range(nu + 1)])
+    for j in range(nv):
+        for i in range(nu):
+            bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+    bm2 = bm.copy(); bmesh.ops.reverse_faces(bm2, faces=bm2.faces)
+    fn = lambda c, n: fold_col if math.sin(((c.y - yc) / half * .5 + .5) * math.pi * 6 * 18 / 18) < -.3 else col
+    M.add_bm(bm, col, colorfn=fn); M.add_bm(bm2, col, colorfn=fn)
+
+BIN_W, BIN_D, BIN_H = 7, 7, 2.4
+def brick_house_inside():
+    """The brick house's ground floor, 7 x 7 tiles: oak boards, a painted panelled dado
+    under exposed brick, timber wall plates and joist ends, four tall sash windows with
+    curtains, brass wall lamps, a shelf of jars and plants, and a doormat."""
+    M = Model(); S = Slabs(); r = random.Random(77)
+    w, d, h = BIN_W, BIN_D, BIN_H
+    # oak floorboards with staggered joints, every board its own shade
+    pw = .35
+    for i in range(int(w / pw)):
+        x = pw / 2 + i * pw
+        y = -.1 - r.uniform(0, 1.2)
+        while y < d + .1:
+            L = r.uniform(1.3, 2.4); ya, yb = max(-.1, y), min(d + .1, y + L)
+            if yb - ya > .1:
+                col = r.choice(["#b98a58", "#a87a4a", "#c49464", "#9e7044", "#b0804e"])
+                rbox(M, (x, (ya + yb) / 2, -.03), (pw - .012, yb - ya - .012, .06), col, .008, segs=1)
+            y += L
+    # walls: a dark core behind brick on the inner faces
+    for (c, sz) in (((w / 2, -.2, h / 2), (w + .6, .3, h)), ((-.2, d / 2, h / 2), (.3, d + .6, h)), ((w + .2, d / 2, h / 2), (.3, d + .6, h))):
+        rbox(M, c, sz, "#7a3a2a", 0, segs=1)
+        rbox(M, (c[0], c[1], h + .03), (sz[0] + .02, sz[1] + .02, .06), DRESSED[1], .015, segs=1)   # stone coping on the wall tops
+    dado = .95
+    win = [(1.95, 2.85), (4.7, 5.6)]
+    wz = (1.1, 1.95)
+    brick_face(S, "y", -.05, 1, lambda z: (-.05, w + .05), dado + .05, h - .12, (), 101)
+    for gx, out, sd in ((-.05, 1, 103), (w + .05, -1, 107)):
+        brick_face(S, "x", gx, out, lambda z: (-.05, d + .05), dado + .05, h - .12, [(a - .02, b + .02, wz[0] - .06, wz[1] + .14) for a, b in win], sd)
+    # the painted dado: tongue-and-groove boards, a moulded rail, a skirting board
+    PAINT = ["#e9e1cc", "#efe8d6", "#e3dac4"]
+    def dado_run(axis, at, out, u0, u1):
+        n = int((u1 - u0) / .14)
+        for k in range(n):
+            u = u0 + (k + .5) * (u1 - u0) / n
+            c = (u, at + out * .02, dado / 2 + .02) if axis == "y" else (at + out * .02, u, dado / 2 + .02)
+            s = ((u1 - u0) / n - .012, .03, dado - .04) if axis == "y" else (.03, (u1 - u0) / n - .012, dado - .04)
+            rbox(M, c, s, PAINT[k % 3], .006, segs=1)
+        for (zc, sz, dd, col) in ((dado + .02, .06, .06, WOOD_D), (.07, .14, .05, WOOD_D)):
+            c = ((u0 + u1) / 2, at + out * dd / 2, zc) if axis == "y" else (at + out * dd / 2, (u0 + u1) / 2, zc)
+            s = (u1 - u0, dd, sz) if axis == "y" else (dd, u1 - u0, sz)
+            rbox(M, c, s, col, .015, colorfn=grain(col, "#5a3a1e", "#7e5430", "x" if axis == "y" else "y"))
+    dado_run("y", -.05, 1, -.05, w + .05)
+    dado_run("x", -.05, 1, -.05, d + .05)
+    dado_run("x", w + .05, -1, -.05, d + .05)
+    # timber wall plates along the top, joist ends showing on the back wall, posts in the corners
+    for (c, s) in (((w / 2, .0, h - .06), (w + .1, .12, .12)), ((.0, d / 2, h - .06), (.12, d + .1, .12)), ((w, d / 2, h - .06), (.12, d + .1, .12))):
+        rbox(M, c, s, WOOD_D, .02, cuts=3, colorfn=grain(WOOD_D, "#4e3018", "#7e5430", "x" if s[0] > s[1] else "y"))
+    for k in range(10):
+        rbox(M, (.35 + k * .7, .09, h - .2), (.12, .12, .14), WOOD, .015)
+    for (cx, cy) in ((.04, .04), (w - .04, .04)):
+        rbox(M, (cx, cy, h / 2), (.14, .14, h), WOOD_D, .02, cuts=4, colorfn=grain(WOOD_D, "#4e3018", "#7e5430", "y"))
+    # tall sash windows on both side walls: sky-blue light, white frames, stone sills, curtains on a rod
+    for gx, out in ((-.05, 1), (w + .05, -1)):
+        for (a, b) in win:
+            cu = (a + b) / 2
+            sash_window(M, S, "x", gx, out, cu, wz[0], b - a, wz[1] - wz[0], glass="#a8e0ff", bars=(1, 2))
+            rz = wz[1] + .14
+            cyl(M, (gx + out * .12, a - .35, rz), (gx + out * .12, b + .35, rz), .016, "#c8a040", 10)
+            for k in (a - .35, b + .35):
+                ell(M, (gx + out * .12, k, rz), (.03, .03, .03), "#c8a040", 10, 6)
+            for sd in (-1, 1):   # curtains: gathered drapes from the rod to below the sill, tied back
+                yc = cu + sd * ((b - a) / 2 + .13)
+                drape(M, gx + out * .1, out, yc, .16, rz - .02, wz[0] - .12, "#3a7ab8", "#2f6aa0")
+                tube(M, [(gx + out * .17, yc - .1, wz[0] + .3), (gx + out * .19, yc, wz[0] + .26), (gx + out * .17, yc + .1, wz[0] + .3)], .014, "#e6b52c")
+            # a pot plant on each sill
+            lathe(M, (gx + out * .09, cu + .25, wz[0] - .005), [(.0001, 0), (.045, 0), (.06, .09), (.065, .1), (.0001, .1)], "#c87a4a", 12)
+            blobs(M, [('BALL', (gx + out * .09, cu + .25, wz[0] + .17), .08), ('BALL', (gx + out * .1, cu + .21, wz[0] + .22), .06)], "#4a9a3e", res=.015)
+    # brass wall lamps between the windows
+    for gx, out in ((-.05, 1), (w + .05, -1)):
+        yl = (win[0][1] + win[1][0]) / 2
+        rbox(M, (gx + out * .02, yl, 1.75), (.03, .1, .16), "#c8a040", .01)
+        tube(M, [(gx + out * .03, yl, 1.75), (gx + out * .12, yl, 1.78), (gx + out * .18, yl, 1.86)], .012, "#c8a040")
+        lathe(M, (gx + out * .18, yl, 1.84), [(.0001, 0), (.04, 0), (.08, .12), (.0001, .12)], "#ffe7a0", 14, glow=True)
+    # a shelf high on the left wall near the door: jars, books and a trailing plant
+    sx = .1
+    rbox(M, (sx + .1, 6.0, 1.6), (.26, 1.1, .05), WOOD_L, .015)
+    for y in (5.6, 6.4):
+        rbox(M, (sx + .02, y, 1.5), (.05, .05, .16), WOOD_D, .012)
+    for y, hh, col, lid in ((5.6, .2, "#bfe6f0", "#c0392b"), (5.78, .16, "#f0c860", "#3a6ea8")):
+        lathe(M, (sx + .12, y, 1.625), [(.0001, 0), (.05, 0), (.056, .02), (.056, hh - .02), (.04, hh), (.0001, hh)], col, 16)
+        lathe(M, (sx + .12, y, 1.625 + hh), [(.0001, 0), (.045, 0), (.05, .02), (.045, .035), (.0001, .035)], lid, 16)
+    for k, col in enumerate(("#2a6aa8", "#c0392b", "#3a8c44", "#e6b52c")):
+        rbox(M, (sx + .12, 5.98 + k * .065, 1.74), (.17, .055, .22 - k * .015), col, .01)
+    lathe(M, (sx + .12, 6.38, 1.625), [(.0001, 0), (.05, 0), (.07, .12), (.075, .13), (.0001, .13)], "#c87a4a", 16)
+    blobs(M, [('BALL', (sx + .12, 6.38, 1.82), .09), ('BALL', (sx + .14, 6.34, 1.88), .06)], "#4a9a3e", res=.015)
+    for k in range(4):
+        tube(M, [(sx + .16, 6.32 + k * .04, 1.78), (sx + .2, 6.3 + k * .05, 1.6 - k * .05), (sx + .21, 6.28 + k * .06, 1.35 - k * .08)], .01, "#3a8c44", r_end=.005)
+    # the low front wall (both faces brick) with the doorway, a stone coping, and a doormat
+    for (a, b) in ((-.1, 3.05), (3.95, w + .1)):
+        rbox(M, ((a + b) / 2, d + .05, .25), (b - a, .16, .5), "#5a3a2e", 0, segs=1)
+        for out in (1, -1):
+            brick_face(S, "y", d + .05 + out * .08, out, lambda z, a=a, b=b: (a, b), 0, .51, (), int(a * 7) + out + 200, proud=.008, depth=.02)
+        rbox(M, ((a + b) / 2, d + .05, .54), (b - a, .22, .06), DRESSED[0], .015)
+    for x in (3.0, 4.0):
+        rbox(M, (x, d + .05, .45), (.1, .18, .9), WHITE_P, .02)
+    rbox(M, (3.5, d - .45, .006), (.9, .55, .012), "#8a6a3a", .02, segs=2, cuts=6, colorfn=lambda c, n: "#7a5a2e" if (int(c.x * 30) + int(c.y * 30)) % 2 else "#9a7a44")
+    rbox(M, (3.5, d - .45, .008), (.78, .43, .012), "#a8844c", .01, segs=1)
+    S.flush(M)
+    return M
+
+def door_brick(local_w=.9, z0=PLINTH, h=1.42):
+    """The brick house's front door: glossy green, six raised and fielded panels, brass furniture."""
+    M = Model()
+    rbox(M, (local_w / 2, 0, z0 + h / 2), (local_w, .07, h), GREEN_P, .01)
+    for side in (1, -1):
+        y = side * .036
+        for (u, zc, pw, ph) in [(c, z0 + zz, .3, hh) for c in (.24, .66) for (zz, hh) in ((.24, .3), (.66, .42), (1.13, .38))]:
+            rbox(M, (u, y, zc), (pw, .02, ph), "#1a5c3c", .012)
+            rbox(M, (u, y + side * .006, zc), (pw - .1, .018, ph - .1), "#23774e", .01)
+        if side == 1:
+            ell(M, (local_w - .12, y + .03, z0 + .72), (.035, .03, .035), "#e6b52c", 14, 8)
+            rbox(M, (local_w / 2, y + .01, z0 + .95), (.2, .02, .05), "#e6b52c", .008)             # letterbox
+            tube(M, [(local_w / 2 - .06, y + .03, z0 + 1.15), (local_w / 2, y + .05, z0 + 1.08), (local_w / 2 + .06, y + .03, z0 + 1.15)], .012, "#e6b52c")   # knocker
+            ell(M, (local_w / 2, y + .02, z0 + 1.17), (.03, .015, .03), "#e6b52c", 10, 6)
+        else:
+            ell(M, (local_w - .12, y - .03, z0 + .72), (.035, .03, .035), "#e6b52c", 14, 8)
+    return M
+
+# ================================================================ older parts-built objects, now Blender models
+def tv():
+    """2 x 1 flatscreen on a low media unit. The picture itself is drawn by the game (def.screen) and animated."""
+    M = Model(); BLK, BLK_L = "#16171b", "#2a2c32"
+    rbox(M, (1, .5, .2), (1.86, .62, .34), WOOD, .03, cuts=4, colorfn=grain(WOOD, "#86592f", "#ab7a4a"))
+    rbox(M, (1, .5, .385), (1.92, .68, .04), WOOD_L, .015, colorfn=grain(WOOD_L, "#a8784a", "#d09a62"))
+    for x in (.48, 1.52):
+        rbox(M, (x, .815, .2), (.8, .02, .24), WOOD_D, .01)
+        ell(M, (x + (.3 if x < 1 else -.3), .83, .2), (.03, .02, .03), "#d8b04a", 12, 8)
+    for x in (.12, 1.88):
+        for y in (.24, .76):
+            lathe(M, (x, y, 0), [(.035, 0), (.042, .01), (.036, .03), (.0001, .03)], WOOD_D, 10)
+    rbox(M, (1, .46, .42), (.5, .26, .03), BLK, .012)
+    rbox(M, (1, .44, .52), (.1, .06, .2), BLK, .02)
+    rbox(M, (1, .47, 1.0), (1.72, .06, .98), BLK, .025, segs=3)
+    rbox(M, (1, .43, 1.0), (1.5, .05, .8), BLK_L, .03)
+    ell(M, (1.78, .505, .56), (.015, .01, .015), "#3ad04a", 8, 6, glow=True)
+    cyl(M, (1.3, .4, .43), (1.5, .3, .2), .008, BLK, 6)
+    return M
+
+def lamppost():
+    M = Model(); k = "#2e3036"
+    lathe(M, (.5, .5, 0), [(.0001, 0), (.18, 0), (.18, .05), (.12, .08), (.07, .14), (.05, .2), (.045, 1.9), (.06, 1.92), (.0001, 1.92)], k, 14)
+    tube(M, [(.5, .5, 1.88), (.6, .5, 1.98), (.72, .5, 2.02)], .028, k)
+    tube(M, [(.5, .5, 1.7), (.6, .5, 1.78), (.66, .5, 1.92)], .014, k)
+    lathe(M, (.72, .5, 1.72), [(.0001, 0), (.07, 0), (.1, .05), (.09, .25), (.0001, .25)], "#ffe7a0", 14, glow=True)
+    lathe(M, (.72, .5, 1.7), [(.0001, 0), (.1, 0), (.11, .03), (.0001, .03)], k, 14)
+    lathe(M, (.72, .5, 1.96), [(.0001, 0), (.15, 0), (.13, .04), (.05, .1), (.015, .14), (.03, .16), (.0001, .19)], k, 14)
+    return M
+
+def park_bench():
+    M = Model(); IRON = "#2e3036"
+    for x in (.18, 1.82):
+        tube(M, [(x, .25, 0), (x, .3, .25), (x, .32, .42)], .025, IRON)
+        tube(M, [(x, .78, 0), (x, .74, .3), (x, .8, .62), (x, .84, .82)], .025, IRON)
+        tube(M, [(x, .22, .42), (x, .5, .44), (x, .78, .42)], .022, IRON)
+        tube(M, [(x, .26, .45), (x, .24, .6), (x, .4, .64), (x, .6, .6)], .02, IRON)
+    for i, y in enumerate((.3, .42, .54, .66)):
+        rbox(M, (1, y, .46), (1.84, .1, .035), "#b8783a" if i % 2 else "#a86a30", .01, colorfn=grain("#b0703a", "#946030", "#c48448"))
+    for i, z in enumerate((.6, .72)):
+        rbox(M, (1, .78 + i * .03, z), (1.84, .03, .09), "#b8783a" if i % 2 else "#a86a30", .01, rot=(-12, 0, 0), colorfn=grain("#b0703a", "#946030", "#c48448"))
+    return M
+
+def planter():
+    M = Model()
+    rbox(M, (.5, .5, .16), (.8, .8, .32), "#8a5a32", .03, cuts=4, colorfn=grain("#8a5a32", "#6e4626", "#9a6a3e", "y"))
+    rbox(M, (.5, .5, .33), (.86, .86, .04), "#6e4626", .015)
+    rbox(M, (.5, .5, .33), (.7, .7, .02), "#4a2e1a", 0, segs=1)
+    for (x, y, c) in [(.3, .3, "#e04a6a"), (.6, .35, "#f2c94c"), (.4, .62, "#ffffff"), (.7, .66, "#9a6ae0"), (.5, .48, "#e04a6a")]:
+        tube(M, [(x, y, .34), (x + .01, y, .43), (x, y, .5)], .012, "#3a8c44")
+        for k in range(5):
+            a = math.tau * k / 5
+            ell(M, (x + math.cos(a) * .035, y + math.sin(a) * .035, .52), (.03, .03, .015), c, 8, 5)
+        ell(M, (x, y, .53), (.022, .022, .02), "#f2d02c", 8, 5)
+        ell(M, (x + .04, y, .4), (.04, .02, .012), "#4a9a3e", 8, 4)
+    return M
+
+def scarecrow():
+    M = Model()
+    cyl(M, (.5, .5, 0), (.5, .5, 1.6), .035, "#8a5a32", 8)
+    cyl(M, (.1, .5, 1.2), (.9, .5, 1.2), .03, "#8a5a32", 8)
+    plaid = lambda c, n: "#3e5e94" if (int(c.x * 18) + int(c.z * 18)) % 2 else "#5a7ab0"
+    rbox(M, (.5, .5, 1.02), (.36, .2, .42), "#5a7ab0", .08, segs=3, cuts=4, colorfn=plaid)              # an old flannel shirt
+    rbox(M, (.5, .5, .8), (.32, .18, .06), "#6a4a2a", .02)                                              # rope belt
+    for sx in (-1, 1):
+        tube(M, [(.5 + sx * .14, .5, 1.17), (.5 + sx * .3, .5, 1.2), (.5 + sx * .38, .5, 1.19)], .055, "#5a7ab0", r_end=.045)
+        cyl(M, (.5 + sx * .07, .5, .8), (.5 + sx * .1, .5, .62), .03, "#e8c88a", 6)
+        for k in range(3):   # straw poking out of the cuffs
+            tube(M, [(.5 + sx * .4, .5, 1.2), (.5 + sx * (.45 + k * .01), .48 + k * .02, 1.15 - k * .03)], .008, "#e8c88a")
+    rbox(M, (.5, .61, 1.12), (.1, .02, .08), "#c84a3a", .01)                                            # a patch
+    blobs(M, [('BALL', (.5, .5, 1.45), .15)], "#e8c88a", res=.015)
+    for sx in (-1, 1):
+        ell(M, (.5 + sx * .05, .62, 1.48), (.02, .01, .02), "#2a2a2a", 8, 6)
+    tube(M, [(.44, .62, 1.41), (.5, .63, 1.39), (.56, .62, 1.41)], .006, "#2a2a2a")
+    lathe(M, (.5, .5, 1.53), [(.0001, 0), (.26, 0), (.25, .02), (.13, .04), (.12, .2), (.0001, .22)], "#c8a050", 18)
+    for k in range(9):
+        a = math.tau * k / 9
+        tube(M, [(.5 + math.cos(a) * .12, .5 + math.sin(a) * .12, .88), (.5 + math.cos(a) * .15, .5 + math.sin(a) * .15, .78)], .008, "#e8c88a")
+    return M
+
+def signpost():
+    M = Model()
+    cyl(M, (.5, .5, 0), (.5, .5, 1.32), .04, "#8a5a32", 8)
+    ell(M, (.5, .5, 1.33), (.045, .045, .03), "#8a5a32", 8, 5)
+    for (cx, z, rz, w, col) in ((.62, 1.15, -4, .5, "#c8945a"), (.38, .9, 5, .46, "#b8844a")):
+        prism(M, [(cx - w / 2, z - .08), (cx + w / 2 - .06, z - .08), (cx + w / 2 + .06 if cx > .5 else cx + w / 2 - .06, z), (cx + w / 2 - .06, z + .08), (cx - w / 2, z + .08)] if cx > .5 else
+              [(cx + w / 2, z - .08), (cx - w / 2 + .06, z - .08), (cx - w / 2 - .06, z), (cx - w / 2 + .06, z + .08), (cx + w / 2, z + .08)], .48, .52, col,
+              colorfn=grain(col, _shade(col, .85), _shade(col, 1.1)))
+        for k in range(3):
+            rbox(M, (cx - .12 + k * .1, .525, z), (.06, .006, .02), "#3a2a1a", .003, segs=1)
+    return M
+
+def crafting_table():
+    M = Model()
+    rbox(M, (1, .5, .5), (1.9, .9, .08), "#b07a48", .02, cuts=4, colorfn=grain("#b07a48", "#946032", "#c48a54"))
+    rbox(M, (1, .5, .545), (1.94, .94, .02), "#c08a54", .008)
+    for x, y in ((.12, .12), (1.88, .12), (.12, .88), (1.88, .88)):
+        rbox(M, (x, y, .25), (.1, .1, .5), "#7a4a24", .015)
+    rbox(M, (1, .5, .15), (1.7, .7, .04), "#8a5a32", .01)
+    rbox(M, (.5, .4, .62), (.4, .25, .1), "#8a8a90", .02)
+    rbox(M, (.5, .4, .58), (.12, .3, .06), "#5a5a60", .01)
+    cyl(M, (1.3, .3, .56), (1.6, .55, .58), .02, "#a87040", 8)
+    rbox(M, (1.62, .58, .6), (.08, .16, .06), "#5a6068", .01)
+    rbox(M, (1.2, .7, .56), (.5, .25, .02), "#f0ead8", .004)
+    cyl(M, (1.0, .72, .57), (1.15, .66, .57), .01, "#2a2a2a", 6)
+    rbox(M, (.3, .9, .8), (.5, .04, .5), "#a87040", .01)
+    for k, (x, z) in enumerate(((.15, .95), (.3, .9), (.45, .98))):
+        cyl(M, (x, .86, z), (x, .84, z - .2), .012, "#5a5a60", 6)
+    return M
+
+def mining_pit():
+    M = Model(); r = random.Random(5)
+    rbox(M, (1.5, 1.5, .01), (2.2, 2.2, .02), "#2a1e16", 0, segs=1)
+    rbox(M, (1.5, 1.5, .016), (1.7, 1.7, .02), "#120c08", 0, segs=1)
+    for c, s in (((1.5, .34, .07), (2.5, .2, .14)), ((1.5, 2.66, .07), (2.5, .2, .14)), ((.34, 1.5, .07), (.2, 2.5, .14)), ((2.66, 1.5, .07), (.2, 2.5, .14))):
+        rbox(M, c, s, "#8a5a32", .02, cuts=4, colorfn=grain("#8a5a32", "#6e4626", "#9a6a3e", "x" if s[0] > s[1] else "y"))
+    for (a, b) in (((.55, .55, 0), (1.5, 1.5, 1.6)), ((2.45, .55, 0), (1.5, 1.5, 1.6)), ((1.5, 2.45, 0), (1.5, 1.5, 1.6))):
+        cyl(M, a, b, .05, "#7a4a24", 8)
+    cyl(M, (1.5, 1.5, 1.6), (1.5, 1.5, .55), .012, "#d8c8a0", 6, bev=0)
+    lathe(M, (1.5, 1.5, .42), [(.0001, 0), (.09, 0), (.11, .13), (.0001, .13)], "#6a6a70", 12)
+    cyl(M, (1.4, 1.5, 1.62), (1.6, 1.5, 1.62), .07, "#5a5a60", 12)
+    for y in (1.2, 1.55):
+        cyl(M, (.6, y, 0), (.6, y, .5), .025, "#a87040", 6)
+    for k in range(5):
+        cyl(M, (.6, 1.2, .1 + k * .1), (.6, 1.55, .1 + k * .1), .015, "#c08a54", 6)
+    for (x, y, rr, col) in ((2.75, 2.7, .26, "#8e8a82"), (2.55, 2.85, .18, "#a8a49c"), (2.85, 2.45, .16, "#7e7a74"), (2.7, 2.9, .08, "#b8c2cc")):
+        blobs(M, [('BALL', (x + r.uniform(-.05, .05), y + r.uniform(-.05, .05), rr * .3), rr * 1.1) for _ in range(3)], col, res=.03)
+    return M
+
+def farm_plot():
+    M = Model()
+    rbox(M, (.5, .5, .03), (.96, .96, .06), "#6e4a2c", .015)
+    for y in (.28, .72):
+        rbox(M, (.5, y, .075), (.86, .16, .05), "#5e3e24", .02)
+    return M
+
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "rug": rug,
@@ -3626,7 +4236,10 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "town_stew_pot": town_stew_pot, "bowling_pin": bowling_pin, "statue_plinth": statue_plinth, "town_steeple": town_steeple,
          "camp_truck": camp_truck, "camp_tent": camp_tent, "camp_booth": camp_booth, "camp_tower": camp_tower, "camp_flood": camp_flood, "camp_drums": camp_drums,
          "camp_crate": camp_crate, "camp_bunk": camp_bunk, "camp_rifle_rack": camp_rifle_rack, "molotov": molotov, "camp_molotov_crate": camp_molotov_crate,
-         "camp_crate_steel": camp_crate_steel, "camp_crate_stone": camp_crate_stone, "camp_fence_post": camp_fence_post, "camp_door_locked": camp_door_locked}
+         "camp_crate_steel": camp_crate_steel, "camp_crate_stone": camp_crate_stone, "camp_fence_post": camp_fence_post, "camp_door_locked": camp_door_locked,
+         "brick_house_outside": brick_house_outside, "brick_house_inside": brick_house_inside, "brick_door": door_brick, "brick_door_in": lambda: door_brick(z0=0),
+         "tv": tv, "lamppost": lamppost, "park_bench": park_bench, "planter": planter, "scarecrow": scarecrow, "signpost": signpost,
+         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot}
 
 if __name__ == "__main__":
     import sys

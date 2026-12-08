@@ -2762,12 +2762,35 @@ function buildOutside() {
   buildGate(A);
   return A;
 }
-function buildInside() {
-  const A = makeScene(0x241a14); A.w = INS.w; A.d = INS.d;
-  const room = hasMesh("cabin_inside") ? meshNode("cabin_inside", "matte") : buildParts(HS.cabin_inside); A.root.add(room);
-  const door = new THREE.Group(); door.add(hasMesh("door") ? meshNode("door", "satin") : buildParts(HS.door)); door.position.set((INS.door_x - .45) * TILE, 0, (INS.d + .05) * TILE); A.root.add(door); A.door = door;
+function buildInside(H = HOUSES.cabin) {
+  const A = makeScene(new THREE.Color(H.bg)); A.w = INS.w; A.d = INS.d;
+  const room = hasMesh(H.room) ? meshNode(H.room, "matte") : buildParts(HS.cabin_inside); A.root.add(room);
+  const door = new THREE.Group(); door.add(hasMesh(H.door_in) ? meshNode(H.door_in, "satin") : buildParts(HS.door)); door.position.set((INS.door_x - .45) * TILE, 0, (INS.d + .05) * TILE); A.root.add(door); A.door = door;
   return A;
 }
+// ---- homes you can walk into. "inside" is always the house you're in (Game.house): the log cabin you
+// started with ("cabin") or a built log cabin / brick house (its site id). Each keeps its own furniture:
+// the first cabin in state.placed.inside, the others in state.interiors[id], furnished from HOUSES[kind].start.
+const HOUSES = HS.houses;
+function houseSite(id) { return id && id !== "cabin" ? ((Game.state.work && Game.state.work.sites) || []).find(s => s.id === id && s.done && HOUSES[s.kind]) : null; }
+function houseKind(id) { const st = houseSite(id); return st ? st.kind : "cabin"; }
+function housePlaced(id) {
+  if (!houseSite(id)) return Game.state.placed.inside;
+  const I = Game.state.interiors || (Game.state.interiors = {});
+  if (!I[id]) { let n = 0; I[id] = JSON.parse(JSON.stringify(HOUSES[houseKind(id)].start || [])).map(o => o.id === "bed" ? { ...o, oid: id + "_bed" + (++n) } : o); }   /* oids match the beds residents were given before houses had insides */
+  return I[id];
+}
+const placedIn = where => where === "inside" ? housePlaced(Game.house) : Game.state.placed[where];
+function useHouse(id, force) {   // point the indoor scene at a house: its room, doorway and furniture
+  if (!houseSite(id)) id = "cabin";
+  if (Game.house === id && Game.scenes.inside && !force) return;
+  const H = HOUSES[houseKind(id)]; Game.house = id; INS.w = H.w; INS.d = H.d; INS.door_x = H.door_x; Indoor.clear();
+  Game.scenes.inside = buildInside(H); rebuildObjects("inside");
+}
+const bedCap = () => HOUSES[houseKind(Game.house)].beds;
+function houseDoorAt(id) { const st = houseSite(id), H = st && HOUSES[st.kind];
+  return H && H.door ? { x: (st.x + H.door[0]) * TILE, z: (st.z + H.door[1]) * TILE } : { x: (CAB.x + CAB.door_x) * TILE, z: (CAB.z + CAB.d) * TILE }; }
+function doorNode(id) { const A = Game.scenes.outside; return (houseSite(id) && A.houseDoors && A.houseDoors[id]) || A.door; }
 // blocked tiles (for walking) and reserved ones (no building)
 function areaBlocked(where, ignore) {
   const b = new Set(), A = Game.scenes[where];
@@ -2779,7 +2802,7 @@ function areaBlocked(where, ignore) {
     if (Game.state.work) for (const i of Rocks.alive()) b.add(HS.rocks[i][0] + "," + HS.rocks[i][1]);
     for (const st of ((Game.state.work && Game.state.work.sites) || [])) if (!Work.P(st).field) for (const k of Work.siteTiles(st)) b.add(k);
   }
-  for (const o of Game.state.placed[where]) { if (o === ignore || HS.objects[o.id].mount || HS.objects[o.id].floor) continue; const [w, h] = objSize(o.id, o.rot); for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) b.add(x + "," + z); }
+  for (const o of placedIn(where)) { if (o === ignore || HS.objects[o.id].mount || HS.objects[o.id].floor) continue; const [w, h] = objSize(o.id, o.rot); for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) b.add(x + "," + z); }
   return b;
 }
 const reservedTiles = where => where === "outside" ? [[CAB.x + Math.floor(CAB.door_x), CAB.z + CAB.d]] : [[Math.floor(INS.door_x), INS.d - 1]];
@@ -2789,15 +2812,16 @@ function placeError(o, ignore) {
   if (o.x < 0 || o.z < 0 || o.x + w > A.w || o.z + h > A.d) return "Out of bounds.";
   if (def.mount === "wall") {
     if (!(o.z === 0 || o.x === 0 || o.x + w === A.w)) return "Hang it on a wall.";
-    for (const p of Game.state.placed[Game.where]) if (p !== ignore && HS.objects[p.id].mount && p.x === o.x && p.z === o.z) return "Something is already hanging there.";
+    for (const p of placedIn(Game.where)) if (p !== ignore && HS.objects[p.id].mount && p.x === o.x && p.z === o.z) return "Something is already hanging there.";
     return "";
   }
   if (def.floor) { // rugs: anywhere in bounds, just not on top of another rug
-    for (const p of Game.state.placed[Game.where]) if (p !== ignore && HS.objects[p.id].floor) { const [pw, ph] = objSize(p.id, p.rot); if (o.x < p.x + pw && p.x < o.x + w && o.z < p.z + ph && p.z < o.z + h) return "There's already a rug there."; }
+    for (const p of placedIn(Game.where)) if (p !== ignore && HS.objects[p.id].floor) { const [pw, ph] = objSize(p.id, p.rot); if (o.x < p.x + pw && p.x < o.x + w && o.z < p.z + ph && p.z < o.z + h) return "There's already a rug there."; }
     return "";
   }
+  if (Game.where === "inside" && o.id === "bed" && placedIn("inside").filter(p => p !== ignore && p.id === "bed").length >= bedCap()) return "This house has room for " + bedCap() + " beds.";
   const blocked = areaBlocked(Game.where, ignore), res = reservedTiles(Game.where), pt = playerTile();
-  if (def.tall) for (const p of Game.state.placed[Game.where]) if (p !== ignore && HS.objects[p.id].mount) { const [pw, ph] = objSize(p.id, p.rot); if (o.x < p.x + pw && p.x < o.x + w && o.z < p.z + ph && p.z < o.z + h) return "Something is hanging on the wall there."; }
+  if (def.tall) for (const p of placedIn(Game.where)) if (p !== ignore && HS.objects[p.id].mount) { const [pw, ph] = objSize(p.id, p.rot); if (o.x < p.x + pw && p.x < o.x + w && o.z < p.z + ph && p.z < o.z + h) return "Something is hanging on the wall there."; }
   for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) {
     if (Game.where === "outside" && Work.onField(x, z)) return "That's the field.";
     if (blocked.has(x + "," + z)) return "Something is in the way.";
@@ -2809,7 +2833,7 @@ function placeError(o, ignore) {
 function wallRot(o) { const A = Game.scenes[Game.where], [w] = objSize(o.id, 0); return o.z === 0 ? 0 : o.x === 0 ? 3 : o.x + w === A.w ? 1 : 0; }
 function rebuildObjects(where) {
   const A = Game.scenes[where]; A.objects.clear(); A.nodes = []; A.glows = []; A.fires = [];
-  for (const o of Game.state.placed[where]) { const n = objectNode(o); A.objects.add(n); A.nodes.push(n); if (n.userData.fires) A.fires.push(...n.userData.fires); }
+  for (const o of placedIn(where)) { const n = objectNode(o); A.objects.add(n); A.nodes.push(n); if (n.userData.fires) A.fires.push(...n.userData.fires); }
 }
 
 // ---- state, saves and autosave
@@ -2821,7 +2845,7 @@ function newGameState(uid) {
 function gameSettings() { const d = HS.autosave_defaults, s = store.get(GSET_KEY) || {}; return Object.assign({}, d, s); }
 function snapshot() {
   const s = Game.state, p = Expedition.viewing ? Expedition.homeP : Game.player; if (p) { const st = Game.sit && Game.sit.seat; s.pos = st ? [st.fx / TILE, st.fz / TILE] : [p.x / TILE, p.z / TILE]; s.dir = p.dir; }
-  s.where = Expedition.viewing ? "outside" : Game.where; s.playTime = (s.playTime || 0) + (performance.now() - Game.playStart) / 1000; Game.playStart = performance.now();
+  s.where = Expedition.viewing ? "outside" : Game.where; s.house = Game.house || "cabin"; s.playTime = (s.playTime || 0) + (performance.now() - Game.playStart) / 1000; Game.playStart = performance.now();
   if (Biolab.active()) Expedition.record(Expedition.viewing);
   if (Raid.st().active) s.raid.roster = Raid.alive().map(({ kind, hp, x, z }) => ({ kind, hp, x, z }));
   s.savedAt = Date.now(); return JSON.parse(JSON.stringify(s));
@@ -2841,8 +2865,8 @@ function enterGame(state, opening) {
   $("app").hidden = true; $("field").hidden = true; $("select").hidden = true; Field.on = false;
   $("game").hidden = false; Game.on = true; Game.state = state; Game.settings = gameSettings(); Settlement.ensure(state); Game.npcs = Game.npcs || []; Game.leavers = Game.leavers || []; Oral.tabs = []; Oral.active = "home";
   if (!Game.renderer) initGameRenderer();
-  if (!Game.scenes.outside) { Game.scenes.outside = buildOutside(); Game.scenes.inside = buildInside(); }
-  for (const w of ["outside", "inside"]) rebuildObjects(w);
+  if (!Game.scenes.outside) Game.scenes.outside = buildOutside();
+  rebuildObjects("outside"); Game.house = null; useHouse(state.house || "cabin", true);
   // the player's character
   const e = library()[state.player], d = validate(e.data);
   if (Game.player) Game.player.ch.root.parent && Game.player.ch.root.parent.remove(Game.player.ch.root);
@@ -2951,7 +2975,7 @@ function walkable(x, z, blocked, where = Game.where) {
 // Seats come from def.seats (object footprint tiles); this turns them into world spots.
 function seatSpots(where) {
   const out = [];
-  for (const o of Game.state.placed[where] || []) {
+  for (const o of placedIn(where) || []) {
     const def = HS.objects[o.id]; if (!def.seats) continue;
     const [w, h] = def.size, [ew, eh] = objSize(o.id, o.rot), th = -o.rot * Math.PI / 2;
     def.seats.forEach((st, k) => {
@@ -3098,11 +3122,10 @@ window.Visitors = Visitors;
 // placed "bed" objects in a home's area (each has a stable oid).
 const Homes = {
   extra: [],
-  list() { return [{ id: "cabin", name: "Cabin", area: "inside" }, ...Work.homes(), ...Homes.extra]; },
+  list() { return [{ id: "cabin", name: "Cabin", kind: "cabin" }, ...Work.homes(), ...Homes.extra]; },
   add(h) { if (!Homes.extra.some(x => x.id === h.id)) Homes.extra.push(h); },
   beds(homeId) { const h = Homes.list().find(x => x.id === homeId); if (!h) return [];
-    if (h.beds) return Array.from({ length: h.beds }, (_, k) => ({ oid: h.id + "_bed" + (k + 1), label: "Bed " + (k + 1) }));   // built log cabins
-    const placed = Game.state.placed[h.area] || [];
+    const placed = h.area ? Game.state.placed[h.area] || [] : housePlaced(h.id);   // every house: the beds placed inside it
     let n = 0; return placed.filter(o => o.id === "bed").map(o => { if (!o.oid) o.oid = "b" + Math.random().toString(36).slice(2, 8); return { oid: o.oid, label: "Bed " + (++n) }; }); },
   owner(oid) { return Settlement.get().residents.find(r => r.bed === oid); },
   assign(r, homeId) { r.home = homeId; r.bed = null; if (homeId === "none") return; const free = Homes.beds(homeId).find(b => !Homes.owner(b.oid)); if (free) r.bed = free.oid; },
@@ -3364,7 +3387,7 @@ function bedSpots() {
   if (Game.where !== "inside") return [];
   const blocked = areaBlocked("inside"), [w, h] = HS.objects.bed.size;
   const taken = new Set(Object.values(Indoor.npcs).filter(n => n.mode === "sleep").map(n => Settlement.find(n.uid)).filter(Boolean).map(r => r.bed));   // someone's asleep in it
-  return Game.state.placed.inside.filter(o => o.id === "bed" && !taken.has(o.oid)).map(o => {
+  return placedIn("inside").filter(o => o.id === "bed" && !taken.has(o.oid)).map(o => {
     const [ew, eh] = objSize("bed", o.rot), th = -o.rot * Math.PI / 2;
     const at = (lx, lz) => { const x = lx - w / 2, z = lz - h / 2; return [(o.x + ew / 2 + x * Math.cos(th) + z * Math.sin(th)) * TILE, (o.z + eh / 2 - x * Math.sin(th) + z * Math.cos(th)) * TILE]; };
     let side = null; for (const [lx, lz] of [[w + .5, 1.1], [-.5, 1.1], [.5, h + .5]]) { const q = at(lx, lz); if (walkable(q[0], q[1], blocked)) { side = q; break; } }
@@ -3491,8 +3514,9 @@ const Work = {
   onField(x, z) { return ((Game.state.work && Game.state.work.sites) || []).some(st => { const [w, d] = Work.P(st).size; return Work.P(st).field && x >= st.x && x < st.x + w && z >= st.z && z < st.z + d; }); },
   treePos(i) { const t = HS.trees[i]; return { x: (t[0] + .5) * TILE, z: (t[1] + .5) * TILE }; },
   campfire() { const o = Game.state.placed.outside.find(q => q.id === "campfire"); return o && { o, x: (o.x + 1) * TILE, z: (o.z + 1) * TILE }; },
-  siteTiles(st) { const [w, d] = Work.P(st).size, out = []; for (let x = st.x; x < st.x + w; x++) for (let z = st.z; z < st.z + d; z++) out.push(x + "," + z); return out; },
-  homes() { return ((Game.state && Game.state.work && Game.state.work.sites) || []).filter(st => st.done && Work.P(st).beds).map(st => ({ id: st.id, name: st.name, beds: Work.P(st).beds })); },
+  siteTiles(st) { const [w, d] = Work.P(st).size, out = [], walk = (HOUSES[st.kind] && HOUSES[st.kind].walk) || [];
+    for (let x = st.x; x < st.x + w; x++) for (let z = st.z; z < st.z + d; z++) if (!walk.some(t => t[0] === x - st.x && t[1] === z - st.z)) out.push(x + "," + z); return out; },
+  homes() { return ((Game.state && Game.state.work && Game.state.work.sites) || []).filter(st => st.done && Work.P(st).beds).map(st => ({ id: st.id, name: st.name, kind: st.kind, st, cap: Work.P(st).beds })); },
   falling: {},
   // a tree starts to topple (away from whoever chopped it); a moment later it's a stump
   fell(i, dir) { if (Work.falling[i] || Work.st().felled.includes(i)) return; Work.falling[i] = { t: 0, d: dir }; },
@@ -3510,7 +3534,7 @@ const Work = {
   cpTotal(st) { const P = Work.P(st); return P.cp || (P.days || 1) * WK.creation_per_builder_day; },
   canAfford(kind) { return Object.entries(WK.projects[kind].cost).every(([k, n]) => Work.stock(k) >= n); },
   placeProject(o) {
-    const P = WK.projects[o.id]; if (!Work.canAfford(o.id)) { toast("Not enough timber"); return false; }
+    const P = WK.projects[o.id]; if (!Work.canAfford(o.id)) { toast("Not enough " + Object.keys(P.cost).filter(k => Work.stock(k) < P.cost[k]).map(k => RES[k] ? RES[k].name.toLowerCase() : k).join(" or ")); return false; }
     for (const [k, n] of Object.entries(P.cost)) Work.add(k, -n);
     const W = Work.st(), num = W.sites.filter(st => st.kind === o.id).length + 1;
     const st = { id: o.id + "_" + (++W.made), kind: o.id, name: P.name + " " + num, x: o.x, z: o.z, cp: P.cp || 0, done: false };
@@ -3550,7 +3574,7 @@ const Work = {
     if (builders.length) { const site = W.sites.find(st => !st.done && !Work.P(st).skips && !Work.P(st).craft), who = list(builders.map(nm));
       if (!site) lines.push(who + (builders.length > 1 ? " had" : " had") + " nothing to build. Start a project in the Work app.");
       else { const P = Work.P(site); site.cp = Math.max(0, Math.round(site.cp - builders.reduce((a2, q) => a2 + Work.mult(q) * Work.luck(q), 0) * WK.creation_per_builder_day));
-        if (site.cp <= 0) { site.done = true; lines.push(who + " finished " + site.name.toLowerCase() + "!" + (P.beds ? " It has " + P.beds + " beds." : Research.tables().includes(site) ? " Research can start." : "")); Homes.refresh(); if (P.faith) Faith.done(site); }
+        if (site.cp <= 0) { site.done = true; lines.push(who + " finished " + site.name.toLowerCase() + "!" + (P.beds ? " It has room for " + P.beds + " beds." : Research.tables().includes(site) ? " Research can start." : "")); Homes.refresh(); if (P.faith) Faith.done(site); }
         else lines.push(who + " worked on " + site.name.toLowerCase() + ": " + site.cp + " creation points left."); } }
     for (const r of sv.filter(q => q.job === "cook")) {
       const B = WK.bills[r.bill || "meat"], out = RES[B.makes];
@@ -3666,13 +3690,13 @@ const Work = {
       if (HS.objects[st.kind] && !HS.objects[st.kind].model) { const sp = hasMesh(st.kind) ? meshNode(st.kind, "matte") : buildParts(HS.objects[st.kind].parts); /* the Blender model when there is one */ g.add(sp); if (!st.done) { sp.scale.y = .3; const pile = buildParts(RES.timber.parts); pile.position.set(2.5 * TILE, 0, .5 * TILE); g.add(pile); }
         else if (st.kind === "cooking_station" && Work.settlers().some(q => q.job === "cook" && q.bill === "bread")) { const dough = buildParts([{ t: "ell", c: [.42, .5, .52], r: [.13, .055, .1], col: "#f2dcae" }]); g.add(dough); A.doughs[st.id] = dough.children[0]; }
         continue; }
-      const cab = hasMesh("cabin_outside") ? meshNode("cabin_outside", "matte") : buildParts(HS.cabin_outside);
-      if (st.done) { g.add(cab); const dr = hasMesh("door") ? meshNode("door", "satin") : buildParts(HS.door); dr.position.set((CAB.door_x - .45) * TILE, 0, (CAB.d + .02) * TILE); g.add(dr); continue; }
+      const H = HOUSES[st.kind] || HOUSES.log_cabin, mdl = (HS.objects[st.kind] && HS.objects[st.kind].model) || "cabin_outside", cab = hasMesh(mdl) ? meshNode(mdl, "matte") : buildParts(HS.cabin_outside);
+      if (st.done) { g.add(cab); const dr = new THREE.Group(); dr.add(hasMesh(H.door_out) ? meshNode(H.door_out, "satin") : buildParts(HS.door)); dr.position.set((H.door[0] - .45) * TILE, 0, (H.door[1] + .045) * TILE); g.add(dr); (A.houseDoors = A.houseDoors || {})[st.id] = dr; continue; }
       const f = 1 - st.cp / Work.cpTotal(st); cab.scale.y = Math.max(.1, f * .85 + .05); g.add(cab);
       g.add(buildParts([{ t: "box", c: [w / 2, .03, d / 2], s: [w + .3, .06, d + .3], col: "#9a948a" }]));
       for (const [x, z] of [[-.15, -.15], [w + .15, -.15], [-.15, d + .15], [w + .15, d + .15]]) g.add(buildParts([{ t: "rod", a: [x, 0, z], b: [x, 2.3, z], r: .05, col: "#c8a070" }]));
       g.add(buildParts([{ t: "rod", a: [-.15, 1.4, -.15], b: [w + .15, 1.4, -.15], r: .035, col: "#c8a070" }, { t: "rod", a: [-.15, 1.4, d + .15], b: [w + .15, 1.4, d + .15], r: .035, col: "#c8a070" }]));
-      const pile = buildParts(RES.timber.parts); pile.position.set((w + 1.1) * TILE, 0, (d - .8) * TILE); pile.scale.setScalar(1.6); g.add(pile); }
+      const main = Object.keys(P.cost).sort((a2, b2) => P.cost[b2] - P.cost[a2])[0], pile = buildParts((RES[main] && RES[main].parts) || RES.timber.parts); pile.position.set((w + 1.1) * TILE, 0, (d - .8) * TILE); pile.scale.setScalar(1.6); g.add(pile); }
     Work.buildFarm(); Paths.render(); Rocks.render(A.work);
   },
   buildFarm() {   // (SEED_LOOK: how sown seeds of each crop look in the row)
@@ -4937,7 +4961,7 @@ function loseDay(lines) {
   for (const C of Social.convos.slice()) Social.finish(C); Work.refreshWorld(); Clock.apply(); Social.newPhase(); Game.awakeAt = performance.now();
 }
 function wakeInBed() {
-  const P = Game.player; setArea("inside"); Game.camInit = false;
+  const P = Game.player, me0 = Settlement.find(Game.state.player); useHouse(me0 && me0.home); setArea("inside"); Game.camInit = false;
   const me = Settlement.find(Game.state.player), spots = bedSpots(), b = spots.find(x => me && x.o.oid === me.bed) || spots[0];
   if (!b) { P.x = 2.2 * TILE; P.z = 3 * TILE; P.dir = Math.PI; return false; }
   const Hc = P.ch.height() * HS.character_scale, foot = b.at(.5, Math.min(1.9, .16 + Hc / TILE));
@@ -5292,6 +5316,7 @@ window.Gun = Gun;
 // ---- inside the cabin: settlers researching at a chair, and settlers asleep in their beds
 const Indoor = {
   npcs: {},
+  clear() { for (const n of Object.values(Indoor.npcs)) n.ch.root.parent && n.ch.root.parent.remove(n.ch.root); Indoor.npcs = {}; },
   lieAt(n, o) {   // lie a character down in a bed object (head on the pillow)
     const [w, h] = HS.objects.bed.size, [ew, eh] = objSize("bed", o.rot), th = -o.rot * Math.PI / 2, Hc = n.ch.height() * HS.character_scale, lz = Math.min(1.9, .16 + Hc / TILE);
     const x = .5 - w / 2, z = lz - h / 2, root = n.ch.root; root.rotation.order = "YXZ";
@@ -5299,8 +5324,9 @@ const Indoor = {
   },
   update(dt) {
     const want = {};
-    for (const r of Work.settlers()) { if ((r.home || "cabin") !== "cabin") continue;
-      if (!Social.awake(r)) { const bed = Game.state.placed.inside.find(o => o.id === "bed" && o.oid === r.bed); if (bed) want[r.uid] = { mode: "sleep", bed }; }
+    const here = Game.house || "cabin", beds = housePlaced(here);   /* the residents of the house you're in (or would walk into) */
+    for (const r of Work.settlers()) { if ((r.home === "none" ? "none" : houseSite(r.home) ? r.home : "cabin") !== here) continue;
+      if (!Social.awake(r)) { const bed = beds.find(o => o.id === "bed" && o.oid === r.bed); if (bed) want[r.uid] = { mode: "sleep", bed }; }
       else if (r.job === "research" && !Clock.isNight()) want[r.uid] = { mode: "research" }; }
     for (const uid of Object.keys(Indoor.npcs)) if (!want[uid]) { const n = Indoor.npcs[uid]; n.ch.root.parent && n.ch.root.parent.remove(n.ch.root); delete Indoor.npcs[uid]; }
     const seats = seatSpots("inside").filter(s => s.kind !== "jump"); let k = 0;
@@ -5573,7 +5599,8 @@ function gameFrame(now) {
   if (moving) {
     const sp = (running ? 5.6 : 3.0) * dt * Paths.speed() * Biolab.slow(P.x, P.z), nx = P.x + mx * sp, nz = P.z + mz * sp, blocked = areaBlocked(Game.where);
     // doors: walking into the cabin's door (outside) or out of the doorway (inside)
-    if (Game.where === "outside") { const dX = (CAB.x + CAB.door_x) * TILE, front = (CAB.z + CAB.d) * TILE; if (mz < -.3 && Math.abs(P.x - dX) < .45 * TILE && nz < front + .3 && P.z > front - .1 * TILE && P.z < front + 1.2 * TILE) { useDoor("inside"); } }
+    if (Game.where === "outside") for (const h of [{ id: "cabin" }, ...Work.homes()]) { const D = houseDoorAt(h.id), dX = D.x, front = D.z;   /* the first cabin's door, then every built home's */
+      if (mz < -.3 && Math.abs(P.x - dX) < .45 * TILE && nz < front + .3 && P.z > front - .1 * TILE && P.z < front + 1.2 * TILE) { useDoor("inside", h.id); break; } }
     else if (Game.where === "inside") { const dX = INS.door_x * TILE; if (mz > .3 && Math.abs(P.x - dX) < .45 * TILE && nz > (INS.d - .25) * TILE) { useDoor("outside"); } }
     if (!Game.busy) {
       const stuck = !walkable(P.x, P.z, blocked);   // standing somewhere blocked (after a job, a seat...): you can always walk out
@@ -5631,17 +5658,17 @@ function followCamera(dt) {
 }
 
 // ---- doors
-function swingDoor(A, open, ms) { return new Promise(res => { const t0 = performance.now(), from = A.door.rotation.y, to = open ? Math.PI * .55 : 0;
-  const step = () => { const u = Math.min(1, (performance.now() - t0) / ms); A.door.rotation.y = lerp(from, to, u * u * (3 - 2 * u)); if (u < 1) requestAnimationFrame(step); else res(); }; step(); }); }
+function swingDoor(A, open, ms) { const D = A.isObject3D ? A : A.door; return new Promise(res => { const t0 = performance.now(), from = D.rotation.y, to = open ? Math.PI * .55 : 0;
+  const step = () => { const u = Math.min(1, (performance.now() - t0) / ms); D.rotation.y = lerp(from, to, u * u * (3 - 2 * u)); if (u < 1) requestAnimationFrame(step); else res(); }; step(); }); }
 const fade = (on, ms = 350) => new Promise(res => { const f = $("gfade"); f.style.transition = `opacity ${ms}ms`; f.style.opacity = on ? 1 : 0; setTimeout(res, ms); });
-async function useDoor(to) {
+async function useDoor(to, house) {
   if (Game.busy) return; Game.busy = true; closeBuild();
-  const from = Game.scenes[Game.where]; await swingDoor(from, true, 380); await fade(true);
-  from.door.rotation.y = 0; setArea(to); const P = Game.player;
+  const left = Game.house, fromDoor = Game.where === "outside" ? doorNode(house) : Game.scenes.inside.door; await swingDoor(fromDoor, true, 380); await fade(true);
+  fromDoor.rotation.y = 0; if (to === "inside") useHouse(house); setArea(to); const P = Game.player;
   if (to === "inside") { P.x = INS.door_x * TILE; P.z = (INS.d - .75) * TILE; P.dir = Math.PI; }
-  else { P.x = (CAB.x + CAB.door_x) * TILE; P.z = (CAB.z + CAB.d + .85) * TILE; P.dir = 0; }
+  else { const D = houseDoorAt(left); P.x = D.x; P.z = D.z + .85 * TILE; P.dir = 0; }
   Game.camInit = false; followCamera(0); animatePlayer(P, 0, false);
-  const A = Game.scenes[to]; A.door.rotation.y = Math.PI * .55; await fade(false); await swingDoor(A, false, 380);
+  const toDoor = to === "inside" ? Game.scenes.inside.door : doorNode(left); toDoor.rotation.y = Math.PI * .55; await fade(false); await swingDoor(toDoor, false, 380);
   Game.busy = false;
 }
 
@@ -5728,7 +5755,7 @@ function selectObj(n) {
 }
 function startGhost(o, original) {
   const B = Game.build; selectObj(null);
-  if (original) { const list = Game.state.placed[Game.where]; list.splice(list.indexOf(original), 1); rebuildObjects(Game.where); }
+  if (original) { const list = placedIn(Game.where); list.splice(list.indexOf(original), 1); rebuildObjects(Game.where); }
   B.ghost = { o, original, node: null }; if (HS.objects[o.id].mount) o.rot = wallRot(o); updateGhost();
 }
 function updateGhost() {
@@ -5753,14 +5780,14 @@ function placeGhost() {
     for (const [k, n] of Object.entries(def.craft.cost)) Work.add(k, -n); const W = Work.st(), site = { id: "craft_" + (++W.made), kind: "craft", name: def.name, obj: o, x: o.x, z: o.z, cp: def.cp, done: false };
     W.sites.push(site); Game.scenes[Game.where].scene.remove(g.node); B.ghost = null; closeBuild(); Work.refreshWorld(); Mini.open({ kind: "craft", site, obj: o }); return; }
   if (!g.original && g.o.from) { const st = Game.state.storage[g.o.from]; st[o.id] = (st[o.id] || 1) - 1; if (st[o.id] <= 0) delete st[o.id]; }
-  Game.state.placed[Game.where].push(o); Game.scenes[Game.where].scene.remove(g.node); B.ghost = null; afterBuildChange();
+  placedIn(Game.where).push(o); Game.scenes[Game.where].scene.remove(g.node); B.ghost = null; afterBuildChange();
 }
 function cancelGhost() {
   const B = Game.build, g = B.ghost; if (!g) return; Game.scenes[Game.where].scene.remove(g.node);
-  if (g.original) Game.state.placed[Game.where].push(g.original); B.ghost = null; rebuildObjects(Game.where); fillBuildBar();
+  if (g.original) placedIn(Game.where).push(g.original); B.ghost = null; rebuildObjects(Game.where); fillBuildBar();
 }
 function storeObj(o, where) {
-  const list = Game.state.placed[Game.where]; list.splice(list.indexOf(o), 1); const st = Game.state.storage[where]; st[o.id] = (st[o.id] || 0) + 1;
+  const list = placedIn(Game.where); list.splice(list.indexOf(o), 1); const st = Game.state.storage[where]; st[o.id] = (st[o.id] || 0) + 1;
   toast(HS.objects[o.id].name + " stored"); selectObj(null); afterBuildChange();
 }
 function afterBuildChange() { rebuildObjects(Game.where); fillBuildBar(); Homes.refresh(); }
@@ -8287,7 +8314,7 @@ function drawWork(pane) {
   const bg = el("div", "igroup");
   for (const st of W.sites) { if (st.kind === "farm_plot") continue; const P = Work.P(st), row = el("div", "irow"), bar = el("div", "ibar"), fill = el("i"); fill.style.width = (100 - st.cp / Work.cpTotal(st) * 100) + "%"; bar.append(fill);
     const occ = P.beds ? Settlement.get().residents.filter(r => r.home === st.id).map(r => Work.name(r)) : [];
-    row.append(el("span", "irowname", st.name), st.done ? el("span", "irowv", P.beds ? (occ.length ? occ.join(" & ") : "Empty") + " \u00B7 " + P.beds + " beds" : "Ready") : bar, st.done ? "" : el("span", "irowv", st.cp + " CP left")); bg.append(row); }
+    row.append(el("span", "irowname", st.name), st.done ? el("span", "irowv", P.beds ? (occ.length ? occ.join(" & ") : "Empty") + " \u00B7 " + Homes.beds(st.id).length + "/" + P.beds + " beds" : "Ready") : bar, st.done ? "" : el("span", "irowv", st.cp + " CP left")); bg.append(row); }
   bg.append(el("div", "irow iempty", "You have " + Work.stock("timber") + " timber. New buildings are placed with the hammer."));
   pane.append(bg);
   // supplies
