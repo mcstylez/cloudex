@@ -743,7 +743,7 @@ const DATA = /*__DATA__*/null;
 // ======================================================================
 const DB = {};
 for (const k of Object.keys(DATA)) {
-  if (["palettes", "icons", "intro", "homestead", "wallpapers", "meshes", "visitors", "social", "item_images"].includes(k)) continue;
+  if (["palettes", "icons", "intro", "homestead", "wallpapers", "meshes", "visitors", "social", "item_images", "settlers"].includes(k)) continue;
   const lib = DATA[k];
   DB[k] = { def: lib.default, items: lib.items, index: Object.fromEntries(lib.items.map(i => [i.id, i])) };
 }
@@ -1111,19 +1111,51 @@ function validate(d) {
   c.traits = Traits.sanitize(d.traits);
   return c;
 }
-function randomCharacter() {
-  const c = defaultCharacter(), pick = a => a[Math.floor(Math.random() * a.length)], F = c.features;
-  for (const s of ["head", "hair", "eyebrows", "eyes", "nose", "mouth"]) F[s].id = pick(DB[SLOTS[s]].items).id;
-  F.head.color = pick(PAL.skin); const hc = pick(PAL.hair);
-  F.hair.color = hc; F.eyebrows.color = toHex(darken(hex(hc), .25)); F.mustache.color = hc; F.beard.color = hc;
-  F.eyes.color = pick(PAL.eyes); F.hair.flip = Math.random() < .5;
-  F.eyes.asym = Math.floor(Math.random()*5) - 2; F.eyebrows.asym = Math.floor(Math.random()*7) - 3; F.mouth.rot = Math.floor(Math.random()*3) - 1;
-  if (Math.random() < .2) { F.glasses.id = pick(DB.glasses.items.slice(1)).id; F.glasses.color = pick(PAL.glasses); }
-  c.gender = Math.random() < .5 ? "male" : "female";
-  F.top.id = pick(DB.tops.items).id; F.top.color = pick(PAL.clothing); F.top.color2 = pick(PAL.clothing);
-  F.bottom.id = pick(DB.bottoms.items).id; F.bottom.color = pick(PAL.trousers); c.body.height = Math.floor(Math.random()*7) - 3; c.body.width = Math.floor(Math.random()*7) - 3;
-  return c;
-}
+// ---- random settlers. Weighted picks from data/game/settlers.json (tools/make_settlers.py): faces, hair,
+// clothes and colours by gender, gentle sliders, a share of older people, names by gender and 1-4 traits.
+const SG = DATA.settlers;
+const wpick = (w, rnd = Math.random) => { const e = Object.entries(w || {}).filter(([, v]) => v > 0); let t = e.reduce((a, [, v]) => a + v, 0) * rnd();
+  for (const [k, v] of e) { if ((t -= v) <= 0) return k; } return e.length ? e[e.length - 1][0] : null; };
+const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.15;   // roughly normal, sd about 1
+const SettlerGen = {
+  looks(gender) {
+    const c = defaultCharacter(), F = c.features, g = gender === "female" ? "female" : "male", L = SG.looks, C = SG.colours, E = SG.extras[g], ri = ([a, b]) => a + Math.floor(Math.random() * (b - a + 1));
+    c.gender = g; const elder = Math.random() < SG.elder.chance;
+    for (const s of ["head", "eyebrows", "eyes", "nose", "mouth", "top", "bottom"]) F[s].id = wpick(L[s][g]) || F[s].id;
+    const hw = { ...L.hair[g] }; if (elder) for (const [k, v] of Object.entries(SG.elder.hair_bonus)) hw[k] = (hw[k] || 0) + v;
+    F.hair.id = wpick(hw); F.hair.flip = Math.random() < .5;
+    F.head.color = wpick(C.skin); const HS2 = SG.hair_skin, hw2 = { ...(elder ? SG.elder.hair : C.hair[g]) };
+    if (HS2.dark_skin.includes(F.head.color)) for (const k of HS2.light_hair) if (hw2[k]) hw2[k] *= HS2.factor;   // blonde and red are rare on the darkest skin
+    const hc = wpick(hw2);
+    F.hair.color = hc; F.mustache.color = hc; F.beard.color = hc; F.eyebrows.color = toHex(darken(hex(hc), lum(hex(hc)) > .6 ? .45 : .25));
+    F.eyes.color = wpick(C.eyes); F.mouth.color = F.mouth.id === "mouth_lipstick" ? wpick(C.lipstick) : wpick(C.lips[g]);
+    for (const [s, ks] of Object.entries(SG.sliders[g])) for (const [k, r] of Object.entries(ks)) F[s][k] = ri(r);
+    const on = (slot, chance) => { const e = E[slot]; if (!e || Math.random() >= (chance ?? e.chance)) return false; F[slot].id = wpick(e.w); return true; };
+    on("glasses", elder ? SG.elder.glasses : undefined) && (F.glasses.color = wpick(C.glasses));
+    if (on("beard") && Math.random() < SG.avoid.beard_needs_mustache_chance && E.mustache) F.mustache.id = wpick(E.mustache.w); else on("mustache");
+    if (!SG.avoid.hat_hair.includes(F.hair.id) && on("hat")) { F.hat.color = wpick(C.hats); F.hat.color2 = "#f4f4ee"; }
+    on("cheeks"); on("mole"); on("markings"); on("tattoo");
+    if (elder && Math.random() < SG.elder.wrinkles) F.wrinkles.id = wpick(SG.elder.wrinkle_w); else on("wrinkles");
+    if (on("backpack")) { F.backpack.color = wpick(C.packs); F.backpack.color2 = "#f2d02c"; }
+    F.top.color = wpick(C.tops[g]); do { F.top.color2 = wpick(C.tops[g]); } while (F.top.color2 === F.top.color);
+    F.bottom.color = wpick(C.trousers); F.bottom.color2 = "#f4f4ee";
+    for (const k of ["height", "width", "depth"]) { const [m, sd] = SG.body[g][k]; c.body[k] = Math.round(clamp(m + gauss() * sd, -5, 5)); }
+    if (elder) c.body.height = Math.max(-5, c.body.height - 1);
+    return c;
+  },
+  name(gender, taken = new Set()) { const w = { ...SG.names[gender === "female" ? "female" : "male"] }; for (const n of taken) delete w[n]; return wpick(w) || wpick(SG.names[gender === "female" ? "female" : "male"]); },
+  traits(n) {   // 1-4 traits: a category by weight, then a trait in it; never two that clash
+    const T = SG.traits, out = ["", "", "", ""]; n = n || +wpick(T.count);
+    for (let i = 0, tries = 0; i < n && tries < 60; tries++) {
+      const cat = wpick(T.categories), w = {}; for (const t of DB.traits.items) if (t.category === cat && !T.never.includes(t.id)) w[t.id] = T.rare[t.id] ?? 1;
+      const id = wpick(w); if (id && !Traits.check(out, id, i)) out[i++] = id; }
+    return out;
+  },
+  takenNames() { const s = new Set(); for (const e of Object.values(library())) if (e.data && e.data.name) s.add(e.data.name); return s; },
+  make(gender) { const g = gender || (Math.random() < SG.gender_female ? "female" : "male"), c = SettlerGen.looks(g); c.uid = uid(); c.name = SettlerGen.name(g, SettlerGen.takenNames()); c.traits = SettlerGen.traits(); return validate(c); },
+};
+window.SettlerGen = SettlerGen;
+function randomCharacter(gender) { return SettlerGen.looks(gender || (Math.random() < SG.gender_female ? "female" : "male")); }
 
 // ======================================================================
 // Face layout (port of FaceLayout.gd)
@@ -2917,14 +2949,13 @@ function enterGame(state, opening) {
 }
 // Married: a new game starts with your spouse. They come from your field if someone
 // there suits you (attraction both ways), otherwise a new character is made for you.
-const SPOUSE_NAMES = { male: ["Sam", "Leo", "Owen", "Felix", "Ravi", "Marco", "Hugo", "Theo"], female: ["Rosa", "Ivy", "Maya", "Clara", "Nadia", "Elsie", "Hana", "Lucy"] };
 function addSpouse(state) {
   const me = library()[state.player]; if (!me || state.spouse !== undefined || !(me.data.traits || []).includes("trait_married")) return;
   const taken = new Set(Settlement.get().residents.map(r => r.uid)), pool = Pool.pool().filter(d => d.uid && d.uid !== state.player && !taken.has(d.uid));
   let sp = pool.find(d => Social.attracted(state.player, d.uid) && Social.attracted(d.uid, state.player)) || pool.find(d => Social.attracted(state.player, d.uid));
   if (!sp) {   // nobody suitable on the field: make someone
     const g = me.data.gender, tr = me.data.traits || [], gender = tr.includes("trait_gay") ? g : tr.includes("trait_bi") ? pick(["male", "female"]) : (g === "male" ? "female" : "male");
-    const c = randomCharacter(); c.gender = gender; c.uid = uid(); c.name = pick(SPOUSE_NAMES[gender]); c.traits = ["trait_married", "", "", ""];
+    const c = randomCharacter(gender); c.uid = uid(); c.name = SettlerGen.name(gender, SettlerGen.takenNames()); c.traits = ["trait_married", "", "", ""];
     const lib = library(); lib[c.uid] = { data: validate(c), thumb: "" }; store.set("cc_library", lib); sp = lib[c.uid].data;
   }
   state.spouse = sp.uid; Settlement.join(sp.uid, "Spouse", sp.name + " came along: " + (me.data.name || "your") + "'s spouse.");
@@ -3119,6 +3150,9 @@ const Visitors = {
     const ok = p => p.uid !== me && !taken.has(p.uid) && !seen.has(p.uid) && !(p.id && seen.has(p.id));
     const presets = VIS.presets.map(p => ({ ...p, uid: p.character.uid })).filter(ok);
     const field = Pool.pool().map(d => Visitors.fieldVisitor(d)).filter(ok);
+    if (id === "random" || (!id && (Math.random() < SG.visitor_chance || (!presets.length && !field.length)))) {   // a stranger made by SettlerGen
+      const g = SettlerGen.make(); S.current = { uid: g.uid, id: null, gen: g, infected: Math.random() < VIS.infected_chance, asked: false, seen: false }; S.seen.push(g.uid);
+      spawnVisitorNPC(); toast("Someone is at the gate!"); return true; }
     let list;
     if (id) list = presets.filter(p => p.id === id).concat(field.filter(p => p.uid === id));
     else list = field.length && (!presets.length || Math.random() < .7) ? field : presets;
@@ -3128,6 +3162,7 @@ const Visitors = {
     spawnVisitorNPC(); toast("Someone is at the gate!"); return true;
   },
   preset() { const c = Visitors.st().current; if (!c) return null;
+    if (c.gen && !c.faith) return { ...Visitors.fieldVisitor(c.gen), gen: true };
     if (c.gen) { const g = c.gen, lines = WK.faith_greetings[c.faith] || []; return { id: null, uid: g.uid, name: g.name, traits: g.traits.filter(Boolean), character: g, gen: true, greet: lines.join(" "),
       bio: "Came to the gate the day your " + WK.projects[Faith.kind()].name.toLowerCase() + " was finished.", carries: "A small bag and a big smile" }; }
     if (c.id) { const p = VIS.presets.find(p => p.id === c.id); return p && { ...p, uid: p.character.uid }; }
@@ -3135,7 +3170,7 @@ const Visitors = {
   tick() { const S = Visitors.st(); if (!S.current && (S.faithQueue || []).length) { Faith.tryArrive(); return; } if (!S.current && gameDay() >= S.next) { Visitors.arrive(); S.next = gameDay() + VIS.visit_every_days[0] + Math.floor(Math.random() * (VIS.visit_every_days[1] - VIS.visit_every_days[0] + 1)); } },
   accept() {
     const p = Visitors.preset(), S = Visitors.st(); if (!p) return;
-    if (p.gen) { const lib = library(); lib[p.uid] = { data: validate(p.character), thumb: "", visitor: "faith" }; store.set("cc_library", lib); Pool.setOnField(p.uid, false); }   // a settler, not one of your field characters
+    if (p.gen) { const lib = library(); lib[p.uid] = { data: validate(p.character), thumb: "", visitor: Visitors.st().current.faith ? "faith" : "random" }; store.set("cc_library", lib); Pool.setOnField(p.uid, false); }   // a settler, not one of your field characters
     if (p.id) { const lib = library(); if (!lib[p.character.uid]) { lib[p.character.uid] = { data: validate(p.character), thumb: "", visitor: p.id }; store.set("cc_library", lib); } }
     Settlement.join(p.character.uid, "Settler", p.name + " was let in at the gate.");
     const r = Settlement.find(p.character.uid); r.infected = S.current.infected; Homes.autoAssign(r);
@@ -4635,7 +4670,7 @@ const Faith = {
   // a newcomer of that faith comes to the gate (or waits until the gate is free)
   done(site) {
     const trait = WK.projects[site.kind].faith, c = randomCharacter(), others = DB.traits.items.filter(t => t.category !== "ideology" && t.category !== "sexuality" && t.id !== "trait_married").map(t => t.id);
-    c.uid = "faith_" + uid(); c.name = pick(((WK.faith_names || {})[trait] || SPOUSE_NAMES)[c.gender === "female" ? "female" : "male"]);
+    c.uid = "faith_" + uid(); c.name = (WK.faith_names || {})[trait] ? pick(WK.faith_names[trait][c.gender === "female" ? "female" : "male"]) : SettlerGen.name(c.gender, SettlerGen.takenNames());
     const tr = [trait]; while (tr.length < 3) { const t = pick(others); if (!tr.includes(t) && !tr.some(x => Traits.clash(x, t))) tr.push(t); } c.traits = tr.concat([""]);
     Visitors.st().faithQueue = (Visitors.st().faithQueue || []).concat([{ gen: validate(c), trait }]); Faith.tryArrive();
   },
@@ -8041,8 +8076,9 @@ function drawDebug(pane) {
   const advance = n => { const lines = []; for (let i = 0; i < n; i++) { const r = Clock.advance(); if (r) lines.push(...r.lines); } Game.awakeAt = performance.now() - HS.time.sleep_after_seconds * 1000; if (lines.length) { closePhone(); showReport({ day: Clock.day(), title: "Debug: time skipped", lines }); } return Clock.label(); };
   group("Stuff", [act("+500 timber", () => { Work.add("timber", 500); }), act("+100 stone", () => { Work.add("stone", 100); }), act("+50 cloth", () => { Work.add("cloth", 50); }),
     act("+20 of each food", () => { for (const k of Food.foods()) Work.add(k, 20); }), act("+20 gold", () => { Work.add("gold", 20); })]);
-  group("Settlers", [act("New settler", () => { const c = randomCharacter(); c.uid = uid(); const lib = library(); lib[c.uid] = { data: validate(c), thumb: "" }; store.set("cc_library", lib); Settlement.join(c.uid, "Settler", c.name + " turned up (debug)."); spawnResidents(); const w = Expedition.weapon(c.uid); return c.name + " joined" + (w ? " with a " + RES[w].name.toLowerCase() : ""); }),
+  group("Settlers", [act("New settler", () => { const c = SettlerGen.make(); const lib = library(); lib[c.uid] = { data: validate(c), thumb: "" }; store.set("cc_library", lib); Settlement.join(c.uid, "Settler", c.name + " turned up (debug)."); spawnResidents(); const w = Expedition.weapon(c.uid); return c.name + " joined" + (w ? " with a " + RES[w].name.toLowerCase() : ""); }),
     
+    act("Random visitor", () => { const S = Visitors.st(); if (S.current) return "Someone is already at the gate"; Visitors.arrive("random"); return "Someone is at the gate"; }),
     act("Heal everyone", () => { for (const r of Settlement.get().residents) { r.injury = 0; r.hungry = 0; } Game.state.hp = CB.player_hp; }),
     act("God mode " + (Game.god ? "off" : "on"), () => { Game.god = !Game.god; return "God mode " + (Game.god ? "on" : "off"); })]);
   group("Weapons", [...Arms.kinds.map(k => act("+1 " + RES[k].name.toLowerCase(), () => { Work.add(k, 1); return RES[k].name + " in storage: " + Work.stock(k); })),

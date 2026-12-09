@@ -41,6 +41,7 @@ ii = root / "data" / "game" / "item_images.json"
 data["item_images"] = json.loads(ii.read_text()) if ii.exists() else {}
 data["social"] = json.loads((root / "data" / "game" / "social.json").read_text())
 data["visitors"] = json.loads((root / "data" / "game" / "visitors.json").read_text())
+data["settlers"] = json.loads((root / "data" / "game" / "settlers.json").read_text())
 data["homestead"] = json.loads((root / "data" / "game" / "homestead.json").read_text())
 data["palettes"] = json.loads((root / "data" / "palettes" / "palettes.json").read_text())
 tpl = (root / "web" / "template.html").read_text()

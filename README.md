@@ -199,6 +199,14 @@ A newcomer pops up in Oral straight away with a NEW tag, a badge on the app icon
 
 ## Visitors at the gate
 Every 2-4 in-game days someone waits at the gate: usually one of your own characters from the field, otherwise one of the 10 presets in `data/game/visitors.json` (made by `tools/make_visitors.py`). Everyone visits only once per save. They wait in the north wall of the tall wooden fence. A "!" floats over the gate, and an on-screen arrow points to it when it's off screen. Walk up and press GATE: **See them** (the view from outside), **Are you infected?**, **Let them in** or **Turn away**. Their lines come from their traits. Accepted visitors join the settlement, wander about and take a free bed; Oral shows their bio, what they carry and their home, and you can move them to another home (`Homes.add({id, name, area})` registers new homes later). Web only for now; `Visitors.arrive("nell")` (a preset id or a field uid) forces an arrival.
+
+**Random settlers.** About a third of visitors (and all of them once the presets and your field characters have visited) are strangers made by `SettlerGen` from the weights in `data/game/settlers.json` (made by `tools/make_settlers.py`; edit the weights there and rebuild). Everything is a weight by gender:
+- names: 160+ first names, common ones weighted higher, never a name already in your library;
+- looks: head shape, hairstyle, brows, eyes, nose, mouth, top and bottom, each with its own weights for men and women; optional extras (glasses, beards and moustaches for men only, hats, freckles, scars, packs) with a chance and weights; mostly natural hair colours (blonde and red rare on the darkest skin), gentle sliders, eyes that read as closed kept rare, hats only on hair they fit;
+- about 15% are older (grey hair, lines, more glasses, a little shorter);
+- body height and width as a mean and spread per gender;
+- 1-4 traits (15/35/32/18%), a category by weight then a trait, never two that clash; odd traits like Cannibal are rare.
+The creator's RANDOM button, spouses, faith newcomers and the debug "New settler" use the same generator; the debug menu also has "Random visitor".
 A reference sheet of every preset visitor (full-body and head renders, colours, outfits and a ready-made sprite prompt) is in `docs/visitors/README.md` (`sheet.png` shows them all).
 
 ## Time of day

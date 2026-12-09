@@ -1,0 +1,1162 @@
+{
+ "hair_skin": {
+  "dark_skin": [
+   "#a4683f",
+   "#87522f",
+   "#6c3f22",
+   "#4e2c18"
+  ],
+  "light_hair": [
+   "#c08a48",
+   "#e3c279",
+   "#f1e1b0",
+   "#7b2a1c",
+   "#b5452a",
+   "#c47a1e"
+  ],
+  "factor": 0.12
+ },
+ "names": {
+  "male": {
+   "James": 9.0,
+   "Jack": 9.0,
+   "Oliver": 8.0,
+   "Harry": 7.0,
+   "Thomas": 7.0,
+   "William": 7.0,
+   "Daniel": 7.0,
+   "Sam": 7.0,
+   "Joe": 6.0,
+   "Ben": 6.0,
+   "Leo": 6.0,
+   "Noah": 6.0,
+   "Charlie": 6.0,
+   "George": 6.0,
+   "Alfie": 5.0,
+   "Ethan": 5.0,
+   "Lucas": 5.0,
+   "Max": 5.0,
+   "Liam": 5.0,
+   "Henry": 5.0,
+   "Adam": 5.0,
+   "Ryan": 5.0,
+   "Matt": 5.0,
+   "Owen": 4.0,
+   "Felix": 4.0,
+   "Theo": 4.0,
+   "Hugo": 4.0,
+   "Isaac": 4.0,
+   "Toby": 4.0,
+   "Finn": 4.0,
+   "Arlo": 3.0,
+   "Rory": 3.0,
+   "Callum": 3.0,
+   "Jamal": 3.0,
+   "Marcus": 3.0,
+   "Andre": 3.0,
+   "Dev": 3.0,
+   "Ravi": 3.0,
+   "Arjun": 3.0,
+   "Omar": 3.0,
+   "Yusuf": 3.0,
+   "Tariq": 2.0,
+   "Kofi": 2.0,
+   "Kwame": 2.0,
+   "Mateo": 3.0,
+   "Diego": 3.0,
+   "Marco": 3.0,
+   "Luca": 3.0,
+   "Javier": 2.0,
+   "Rafael": 2.0,
+   "Kenji": 2.0,
+   "Hiro": 2.0,
+   "Wei": 2.0,
+   "Minh": 2.0,
+   "Jin": 2.0,
+   "Mikhail": 2.0,
+   "Ivan": 2.0,
+   "Pavel": 1.0,
+   "Sven": 2.0,
+   "Lars": 1.0,
+   "Pierre": 1.0,
+   "Seamus": 2.0,
+   "Declan": 2.0,
+   "Ewan": 2.0,
+   "Fergus": 1.0,
+   "Rhys": 2.0,
+   "Dylan": 3.0,
+   "Gareth": 1.0,
+   "Frank": 2.0,
+   "Walter": 1.0,
+   "Earl": 1.0,
+   "Clive": 1.0,
+   "Barry": 1.0,
+   "Nigel": 1.0,
+   "Stanley": 1.0,
+   "Gus": 2.0,
+   "Hank": 1.0,
+   "Otis": 2.0,
+   "Abe": 1.0,
+   "Ezra": 2.0,
+   "Jude": 2.0,
+   "Silas": 2.0
+  },
+  "female": {
+   "Olivia": 9.0,
+   "Amelia": 9.0,
+   "Isla": 8.0,
+   "Ava": 8.0,
+   "Emily": 8.0,
+   "Sophie": 8.0,
+   "Grace": 7.0,
+   "Lily": 7.0,
+   "Ella": 7.0,
+   "Mia": 7.0,
+   "Chloe": 7.0,
+   "Ruby": 6.0,
+   "Evie": 6.0,
+   "Freya": 6.0,
+   "Poppy": 6.0,
+   "Daisy": 5.0,
+   "Alice": 6.0,
+   "Hannah": 5.0,
+   "Lucy": 6.0,
+   "Rosie": 5.0,
+   "Holly": 4.0,
+   "Jess": 5.0,
+   "Kate": 5.0,
+   "Megan": 4.0,
+   "Zoe": 5.0,
+   "Maya": 5.0,
+   "Ivy": 5.0,
+   "Clara": 4.0,
+   "Nadia": 4.0,
+   "Elsie": 4.0,
+   "Hana": 3.0,
+   "Iris": 4.0,
+   "Nora": 4.0,
+   "Esme": 3.0,
+   "Mabel": 3.0,
+   "Willow": 3.0,
+   "Hazel": 3.0,
+   "Luna": 4.0,
+   "Aisha": 3.0,
+   "Amara": 3.0,
+   "Zara": 3.0,
+   "Fatima": 2.0,
+   "Leila": 3.0,
+   "Yasmin": 3.0,
+   "Priya": 3.0,
+   "Anika": 2.0,
+   "Meera": 2.0,
+   "Sofia": 4.0,
+   "Lucia": 3.0,
+   "Camila": 2.0,
+   "Elena": 3.0,
+   "Ines": 2.0,
+   "Yuki": 2.0,
+   "Mei": 2.0,
+   "Sakura": 1.0,
+   "Linh": 2.0,
+   "Soo-ah": 1.0,
+   "Anya": 2.0,
+   "Katya": 2.0,
+   "Ingrid": 1.0,
+   "Astrid": 2.0,
+   "Margot": 2.0,
+   "Celine": 1.0,
+   "Niamh": 2.0,
+   "Siobhan": 1.0,
+   "Ffion": 2.0,
+   "Cerys": 2.0,
+   "Imani": 2.0,
+   "Adaeze": 1.0,
+   "Nia": 2.0,
+   "Thandi": 1.0,
+   "Peggy": 1.0,
+   "Doris": 1.0,
+   "Mavis": 1.0,
+   "Joan": 1.0,
+   "Edith": 1.0,
+   "Bea": 2.0,
+   "Dot": 1.0,
+   "Jo": 2.0,
+   "Sam": 1.0,
+   "Frankie": 1.0
+  }
+ },
+ "gender_female": 0.5,
+ "looks": {
+  "head": {
+   "male": {
+    "head_classic": 6.0,
+    "head_gentle": 5.0,
+    "head_softoval": 5.0,
+    "head_mildsquare": 7.0,
+    "head_slim": 3.0,
+    "head_broad": 5.0,
+    "head_roundchin": 4.0,
+    "head_round": 3.0,
+    "head_oval": 4.0,
+    "head_pointed": 1.0,
+    "head_square": 5.0,
+    "head_wide": 2.0,
+    "head_narrow": 2.0,
+    "head_heart": 1.0,
+    "head_pear": 1.0,
+    "head_long": 3.0,
+    "head_diamond": 2.0,
+    "head_softsq": 5.0,
+    "head_egg": 2.0,
+    "head_baby": 1.0
+   },
+   "female": {
+    "head_classic": 6.0,
+    "head_gentle": 7.0,
+    "head_softoval": 8.0,
+    "head_mildsquare": 2.0,
+    "head_slim": 5.0,
+    "head_broad": 1.0,
+    "head_roundchin": 5.0,
+    "head_round": 4.0,
+    "head_oval": 7.0,
+    "head_pointed": 2.0,
+    "head_square": 1.0,
+    "head_wide": 1.0,
+    "head_narrow": 3.0,
+    "head_heart": 7.0,
+    "head_pear": 1.0,
+    "head_long": 2.0,
+    "head_diamond": 3.0,
+    "head_softsq": 3.0,
+    "head_egg": 2.0,
+    "head_baby": 2.0
+   }
+  },
+  "hair": {
+   "male": {
+    "hair_classic": 8.0,
+    "hair_sideswept": 7.0,
+    "hair_messy": 6.0,
+    "hair_bowl": 2.0,
+    "hair_long": 0.2,
+    "hair_ponytail": 0.3,
+    "hair_medium": 3.0,
+    "hair_spiky": 4.0,
+    "hair_curly": 4.0,
+    "hair_afro": 3.0,
+    "hair_buzz": 7.0,
+    "hair_bald": 3.0,
+    "hair_bun": 0.3,
+    "hair_longside": 0.3,
+    "hair_centre": 4.0,
+    "hair_mohawk": 1.0,
+    "hair_slick": 5.0,
+    "hair_wavy": 1.0,
+    "hair_topknot": 1.0,
+    "hair_shaggy": 4.0,
+    "hair_tufted": 4.0,
+    "hair_scruffy": 5.0,
+    "hair_cropfringe": 5.0,
+    "hair_curlytop": 4.0,
+    "hair_fluffy": 3.0,
+    "hair_puffback": 2.0,
+    "hair_mullet": 2.0,
+    "hair_quiff": 5.0,
+    "hair_undercut": 5.0,
+    "hair_braids": 0.5,
+    "hair_dreads": 2.0,
+    "hair_pompadour": 3.0
+   },
+   "female": {
+    "hair_classic": 2.0,
+    "hair_sideswept": 4.0,
+    "hair_messy": 3.0,
+    "hair_bowl": 1.0,
+    "hair_long": 3.0,
+    "hair_ponytail": 8.0,
+    "hair_medium": 7.0,
+    "hair_spiky": 1.0,
+    "hair_bob": 7.0,
+    "hair_curly": 6.0,
+    "hair_afro": 4.0,
+    "hair_buzz": 1.0,
+    "hair_twintails": 2.0,
+    "hair_bun": 6.0,
+    "hair_longside": 3.0,
+    "hair_centre": 5.0,
+    "hair_slick": 1.0,
+    "hair_pixie": 5.0,
+    "hair_hime": 3.0,
+    "hair_wavy": 8.0,
+    "hair_topknot": 3.0,
+    "hair_shaggy": 3.0,
+    "hair_twinbuns": 2.0,
+    "hair_tufted": 1.0,
+    "hair_scruffy": 1.0,
+    "hair_cropfringe": 3.0,
+    "hair_curlytop": 3.0,
+    "hair_fluffy": 4.0,
+    "hair_puffback": 3.0,
+    "hair_mullet": 1.0,
+    "hair_quiff": 1.0,
+    "hair_undercut": 2.0,
+    "hair_braids": 5.0,
+    "hair_dreads": 2.0,
+    "hair_pompadour": 1.0,
+    "hair_highpony": 6.0,
+    "hair_afropuffs": 3.0
+   }
+  },
+  "eyebrows": {
+   "male": {
+    "brow_classic": 8.0,
+    "brow_thin": 1.0,
+    "brow_thick": 6.0,
+    "brow_straight": 6.0,
+    "brow_arched": 1.0,
+    "brow_angled": 5.0,
+    "brow_angry": 1.0,
+    "brow_worried": 2.0,
+    "brow_short": 4.0,
+    "brow_bushy": 4.0,
+    "brow_tapered": 2.0,
+    "brow_round": 2.0,
+    "brow_flatthin": 2.0,
+    "brow_block": 4.0,
+    "brow_dot": 0.5,
+    "brow_sharp": 3.0,
+    "brow_wavy": 1.0,
+    "brow_soft": 3.0,
+    "brow_unibrowish": 0.5,
+    "brow_raised": 2.0,
+    "brow_scruffy": 4.0,
+    "brow_lowflat": 4.0
+   },
+   "female": {
+    "brow_classic": 6.0,
+    "brow_thin": 7.0,
+    "brow_thick": 2.0,
+    "brow_straight": 3.0,
+    "brow_arched": 8.0,
+    "brow_angled": 3.0,
+    "brow_angry": 0.5,
+    "brow_worried": 2.0,
+    "brow_short": 2.0,
+    "brow_bushy": 1.0,
+    "brow_tapered": 7.0,
+    "brow_round": 5.0,
+    "brow_flatthin": 4.0,
+    "brow_block": 1.0,
+    "brow_dot": 0.5,
+    "brow_sharp": 3.0,
+    "brow_wavy": 3.0,
+    "brow_soft": 6.0,
+    "brow_raised": 4.0,
+    "brow_scruffy": 0.5,
+    "brow_lowflat": 1.0
+   }
+  },
+  "eyes": {
+   "male": {
+    "eye_mii01": 5.0,
+    "eye_mii02": 5.0,
+    "eye_mii03": 4.0,
+    "eye_mii04": 0.2,
+    "eye_mii05": 4.0,
+    "eye_mii06": 4.0,
+    "eye_mii07": 4.0,
+    "eye_mii08": 3.0,
+    "eye_mii09": 4.0,
+    "eye_mii10": 3.0,
+    "eye_round": 3.0,
+    "eye_happy": 0.3,
+    "eye_content": 0.3,
+    "eye_sleepy": 0.3,
+    "eye_tired": 0.2,
+    "eye_droopy": 1.0,
+    "eye_halfmoon": 1.0,
+    "eye_wide": 2.0,
+    "eye_smalliris": 1.0,
+    "eye_surprised": 0.1,
+    "eye_sad": 0.5,
+    "eye_dot": 0.3,
+    "eye_tinydot": 0.1,
+    "eye_line": 0.1,
+    "eye_wink": 0.1,
+    "eye_angry": 0.3,
+    "eye_glare": 0.1,
+    "eye_neutral": 6.0,
+    "eye_narrow": 4.0,
+    "eye_sharp": 3.0,
+    "eye_heavy": 0.3,
+    "eye_almond": 3.0,
+    "eye_bright": 2.0,
+    "eye_cat": 1.0,
+    "eye_bigiris": 1.0,
+    "eye_upturned": 1.0,
+    "eye_sparkle": 0.5
+   },
+   "female": {
+    "eye_mii01": 5.0,
+    "eye_mii02": 5.0,
+    "eye_mii03": 4.0,
+    "eye_mii04": 0.2,
+    "eye_mii05": 4.0,
+    "eye_mii06": 4.0,
+    "eye_mii07": 4.0,
+    "eye_mii08": 3.0,
+    "eye_mii09": 4.0,
+    "eye_mii10": 3.0,
+    "eye_round": 3.0,
+    "eye_happy": 0.3,
+    "eye_content": 0.3,
+    "eye_sleepy": 0.3,
+    "eye_tired": 0.2,
+    "eye_droopy": 1.0,
+    "eye_halfmoon": 1.0,
+    "eye_wide": 2.0,
+    "eye_smalliris": 1.0,
+    "eye_surprised": 0.1,
+    "eye_sad": 0.5,
+    "eye_dot": 0.3,
+    "eye_tinydot": 0.1,
+    "eye_line": 0.1,
+    "eye_wink": 0.1,
+    "eye_angry": 0.3,
+    "eye_glare": 0.1,
+    "eye_neutral": 3.0,
+    "eye_narrow": 1.0,
+    "eye_sharp": 2.0,
+    "eye_heavy": 0.2,
+    "eye_almond": 6.0,
+    "eye_lashes": 8.0,
+    "eye_bright": 5.0,
+    "eye_cat": 3.0,
+    "eye_bigiris": 3.0,
+    "eye_upturned": 3.0,
+    "eye_sparkle": 4.0
+   }
+  },
+  "nose": {
+   "male": {
+    "nose_curve": 5.0,
+    "nose_hook": 2.0,
+    "nose_short": 5.0,
+    "nose_point": 3.0,
+    "nose_u": 5.0,
+    "nose_long": 2.0,
+    "nose_dot": 3.0,
+    "nose_nostril": 3.0,
+    "nose_wide": 3.0,
+    "nose_angle": 4.0,
+    "nose_bridge": 3.0,
+    "nose_bulb": 1.0,
+    "nose_check": 4.0,
+    "nose_l": 4.0,
+    "nose_round": 4.0,
+    "nose_button": 4.0,
+    "nose_tiny": 2.0,
+    "nose_snub": 2.0
+   },
+   "female": {
+    "nose_curve": 5.0,
+    "nose_hook": 2.0,
+    "nose_short": 5.0,
+    "nose_point": 3.0,
+    "nose_u": 5.0,
+    "nose_long": 2.0,
+    "nose_dot": 3.0,
+    "nose_nostril": 3.0,
+    "nose_wide": 3.0,
+    "nose_angle": 4.0,
+    "nose_bridge": 3.0,
+    "nose_bulb": 1.0,
+    "nose_check": 4.0,
+    "nose_l": 4.0,
+    "nose_round": 4.0,
+    "nose_button": 7.0,
+    "nose_tiny": 6.0,
+    "nose_snub": 5.0
+   }
+  },
+  "mouth": {
+   "male": {
+    "mouth_smile": 8.0,
+    "mouth_straight": 5.0,
+    "mouth_frown": 1.0,
+    "mouth_wide": 3.0,
+    "mouth_grin": 4.0,
+    "mouth_open": 2.0,
+    "mouth_o": 1.0,
+    "mouth_smirk": 4.0,
+    "mouth_smirk2": 3.0,
+    "mouth_cat": 2.0,
+    "mouth_laugh": 2.0,
+    "mouth_teeth": 3.0,
+    "mouth_tiny": 2.0,
+    "mouth_wave": 1.0,
+    "mouth_smileends": 5.0,
+    "mouth_flat_open": 1.0,
+    "mouth_buck": 1.0,
+    "mouth_tongue": 0.5,
+    "mouth_d": 1.0,
+    "mouth_thin": 4.0,
+    "mouth_triangle": 0.5,
+    "mouth_pout": 1.0
+   },
+   "female": {
+    "mouth_smile": 8.0,
+    "mouth_straight": 5.0,
+    "mouth_frown": 1.0,
+    "mouth_wide": 3.0,
+    "mouth_grin": 4.0,
+    "mouth_open": 2.0,
+    "mouth_o": 1.0,
+    "mouth_smirk": 4.0,
+    "mouth_smirk2": 3.0,
+    "mouth_cat": 2.0,
+    "mouth_laugh": 2.0,
+    "mouth_teeth": 3.0,
+    "mouth_tiny": 2.0,
+    "mouth_wave": 1.0,
+    "mouth_smileends": 5.0,
+    "mouth_flat_open": 1.0,
+    "mouth_buck": 1.0,
+    "mouth_tongue": 0.5,
+    "mouth_d": 1.0,
+    "mouth_thin": 4.0,
+    "mouth_triangle": 0.5,
+    "mouth_pout": 3.0,
+    "mouth_lipstick": 7.0
+   }
+  },
+  "top": {
+   "male": {
+    "top_plain": 6.0,
+    "top_striped": 4.0,
+    "top_graphic": 4.0,
+    "top_polo": 4.0,
+    "top_longsleeve": 5.0,
+    "top_buttonup": 5.0,
+    "top_hawaiian": 1.0,
+    "top_football": 2.0,
+    "top_basketball": 1.0,
+    "top_tank": 2.0,
+    "top_hoodie": 5.0,
+    "top_ziphoodie": 4.0,
+    "top_sweatshirt": 4.0,
+    "top_tracksuit": 2.0,
+    "top_denim": 3.0,
+    "top_leather": 2.0,
+    "top_bomber": 3.0,
+    "top_puffer": 3.0,
+    "top_cardigan": 2.0,
+    "top_knit": 3.0,
+    "top_suit": 1.0,
+    "top_overalls": 2.0,
+    "top_military": 2.0
+   },
+   "female": {
+    "top_plain": 5.0,
+    "top_striped": 5.0,
+    "top_graphic": 3.0,
+    "top_polo": 2.0,
+    "top_longsleeve": 5.0,
+    "top_buttonup": 4.0,
+    "top_hawaiian": 1.0,
+    "top_football": 1.0,
+    "top_tank": 3.0,
+    "top_hoodie": 5.0,
+    "top_ziphoodie": 3.0,
+    "top_sweatshirt": 4.0,
+    "top_tracksuit": 1.0,
+    "top_denim": 3.0,
+    "top_leather": 2.0,
+    "top_bomber": 2.0,
+    "top_puffer": 3.0,
+    "top_cardigan": 5.0,
+    "top_knit": 4.0,
+    "top_suit": 1.0,
+    "top_casualdress": 4.0,
+    "top_summerdress": 3.0,
+    "top_gothdress": 1.0,
+    "top_overalls": 2.0,
+    "top_military": 1.0
+   }
+  },
+  "bottom": {
+   "male": {
+    "bottom_trousers": 6.0,
+    "bottom_jeans": 8.0,
+    "bottom_belted": 3.0,
+    "bottom_check": 1.0
+   },
+   "female": {
+    "bottom_trousers": 4.0,
+    "bottom_jeans": 7.0,
+    "bottom_belted": 2.0,
+    "bottom_check": 1.0,
+    "bottom_skirt": 5.0,
+    "bottom_pleated": 3.0
+   }
+  }
+ },
+ "extras": {
+  "male": {
+   "glasses": {
+    "chance": 0.16,
+    "w": {
+     "glasses_round": 4.0,
+     "glasses_square": 5.0,
+     "glasses_thick": 2.0,
+     "glasses_sun": 1.0
+    }
+   },
+   "beard": {
+    "chance": 0.34,
+    "w": {
+     "beard_full": 5.0,
+     "beard_goatee": 4.0,
+     "beard_chinstrap": 2.0,
+     "beard_stubble": 7.0,
+     "beard_soul": 1.0,
+     "beard_short": 6.0,
+     "beard_viking": 1.0,
+     "beard_mutton": 1.0,
+     "beard_anchor": 2.0,
+     "beard_circle": 3.0,
+     "beard_neck": 1.0,
+     "beard_stubblefull": 5.0,
+     "beard_gradient": 3.0
+    }
+   },
+   "mustache": {
+    "chance": 0.2,
+    "w": {
+     "mustache_classic": 6.0,
+     "mustache_thin": 3.0,
+     "mustache_walrus": 2.0,
+     "mustache_curl": 1.0,
+     "mustache_horseshoe": 2.0,
+     "mustache_handlebar": 1.0,
+     "mustache_chevron": 4.0,
+     "mustache_wispy": 2.0
+    }
+   },
+   "hat": {
+    "chance": 0.12,
+    "w": {
+     "hat_cap": 4.0,
+     "hat_baseball": 5.0,
+     "hat_beanie": 6.0,
+     "hat_bowler": 1.0,
+     "hat_sunhat": 2.0,
+     "hat_headband": 1.0,
+     "hat_hardhat": 1.0
+    }
+   },
+   "cheeks": {
+    "chance": 0.12,
+    "w": {
+     "cheeks_rosy": 4.0,
+     "cheeks_blush": 1.0,
+     "cheeks_freckles": 4.0,
+     "cheeks_both": 1.0,
+     "cheeks_lines": 1.0
+    }
+   },
+   "mole": {
+    "chance": 0.08,
+    "w": {
+     "mole_dot": 1.0
+    }
+   },
+   "wrinkles": {
+    "chance": 0.1,
+    "w": {
+     "wrinkle_forehead": 3.0,
+     "wrinkle_crowsfeet": 2.0,
+     "wrinkle_smile": 3.0,
+     "wrinkle_bags": 2.0,
+     "wrinkle_frown": 1.0,
+     "wrinkle_cheek": 1.0,
+     "wrinkle_dimples": 2.0,
+     "wrinkle_chin": 1.0
+    }
+   },
+   "markings": {
+    "chance": 0.07,
+    "w": {
+     "mark_scar_eye": 2.0,
+     "mark_scar_cheek": 3.0,
+     "mark_stitches": 1.0,
+     "mark_plaster": 2.0
+    }
+   },
+   "tattoo": {
+    "chance": 0.04,
+    "w": {
+     "tattoo_tear": 1.0,
+     "tattoo_star": 1.0,
+     "tattoo_dots": 1.0,
+     "tattoo_tribal": 1.0,
+     "tattoo_cross": 1.0
+    }
+   },
+   "backpack": {
+    "chance": 0.2,
+    "w": {
+     "pack_hiking": 4.0,
+     "pack_school": 2.0
+    }
+   }
+  },
+  "female": {
+   "glasses": {
+    "chance": 0.16,
+    "w": {
+     "glasses_round": 6.0,
+     "glasses_square": 4.0,
+     "glasses_thick": 1.0,
+     "glasses_sun": 1.0
+    }
+   },
+   "hat": {
+    "chance": 0.1,
+    "w": {
+     "hat_cap": 2.0,
+     "hat_baseball": 3.0,
+     "hat_beanie": 6.0,
+     "hat_bowler": 1.0,
+     "hat_sunhat": 4.0,
+     "hat_headband": 3.0
+    }
+   },
+   "cheeks": {
+    "chance": 0.3,
+    "w": {
+     "cheeks_rosy": 4.0,
+     "cheeks_blush": 6.0,
+     "cheeks_freckles": 5.0,
+     "cheeks_both": 2.0,
+     "cheeks_lines": 0.5
+    }
+   },
+   "mole": {
+    "chance": 0.1,
+    "w": {
+     "mole_dot": 1.0
+    }
+   },
+   "wrinkles": {
+    "chance": 0.08,
+    "w": {
+     "wrinkle_crowsfeet": 2.0,
+     "wrinkle_smile": 3.0,
+     "wrinkle_bags": 1.0,
+     "wrinkle_dimples": 4.0,
+     "wrinkle_chin": 1.0
+    }
+   },
+   "markings": {
+    "chance": 0.05,
+    "w": {
+     "mark_scar_eye": 1.0,
+     "mark_scar_cheek": 2.0,
+     "mark_plaster": 2.0,
+     "mark_bindi": 1.0
+    }
+   },
+   "tattoo": {
+    "chance": 0.03,
+    "w": {
+     "tattoo_tear": 1.0,
+     "tattoo_star": 1.0,
+     "tattoo_heart": 2.0,
+     "tattoo_dots": 1.0
+    }
+   },
+   "backpack": {
+    "chance": 0.2,
+    "w": {
+     "pack_hiking": 4.0,
+     "pack_school": 2.0
+    }
+   }
+  }
+ },
+ "colours": {
+  "skin": {
+   "#ffe6cf": 1.0,
+   "#fad7b7": 1.0,
+   "#f6c9a0": 1.0,
+   "#eab48a": 1.0,
+   "#d99a6c": 1.0,
+   "#c0825a": 1.0,
+   "#a4683f": 1.0,
+   "#87522f": 1.0,
+   "#6c3f22": 1.0,
+   "#4e2c18": 1.0,
+   "#ffd9c8": 1.0,
+   "#f2d6b4": 1.0
+  },
+  "hair": {
+   "male": {
+    "#1b1512": 8.0,
+    "#3a2416": 8.0,
+    "#5b3a20": 7.0,
+    "#7a4a22": 6.0,
+    "#8a5a2a": 5.0,
+    "#9b6030": 4.0,
+    "#c47a1e": 3.0,
+    "#c08a48": 3.0,
+    "#e3c279": 3.0,
+    "#f1e1b0": 2.0,
+    "#7b2a1c": 2.0,
+    "#b5452a": 2.0,
+    "#2b3b6b": 0.3,
+    "#3e6b3a": 0.2,
+    "#7e3c8c": 0.3,
+    "#d8648c": 0.2
+   },
+   "female": {
+    "#1b1512": 8.0,
+    "#3a2416": 8.0,
+    "#5b3a20": 7.0,
+    "#7a4a22": 6.0,
+    "#8a5a2a": 5.0,
+    "#9b6030": 4.0,
+    "#c47a1e": 3.0,
+    "#c08a48": 3.0,
+    "#e3c279": 3.0,
+    "#f1e1b0": 2.0,
+    "#7b2a1c": 2.0,
+    "#b5452a": 2.0,
+    "#2b3b6b": 0.4,
+    "#3e6b3a": 0.2,
+    "#7e3c8c": 0.5,
+    "#d8648c": 0.8
+   }
+  },
+  "eyes": {
+   "#1b1b1b": 4.0,
+   "#5a5a5a": 2.0,
+   "#6b4224": 8.0,
+   "#8a6a2a": 4.0,
+   "#4f8a3a": 3.0,
+   "#2f74d8": 4.0,
+   "#3aa0e0": 3.0,
+   "#6d4fb8": 0.3,
+   "#2f9c8c": 1.0
+  },
+  "lips": {
+   "male": {
+    "#1a1412": 8.0,
+    "#8a4a32": 2.0
+   },
+   "female": {
+    "#1a1412": 4.0,
+    "#c8462e": 2.0,
+    "#e2707a": 3.0,
+    "#a23050": 2.0,
+    "#d9763e": 1.0,
+    "#8a4a32": 2.0
+   }
+  },
+  "lipstick": {
+   "#c8462e": 3.0,
+   "#e2707a": 3.0,
+   "#a23050": 3.0,
+   "#8a4a32": 1.0
+  },
+  "tops": {
+   "male": {
+    "#f4f4ee": 4.0,
+    "#e0302a": 3.0,
+    "#f28a1c": 2.0,
+    "#f2d02c": 1.0,
+    "#8ad040": 2.0,
+    "#2a9a3a": 3.0,
+    "#3ab0e0": 4.0,
+    "#2a50c0": 4.0,
+    "#7a40c0": 1.0,
+    "#e06ab0": 0.5,
+    "#7a4a22": 3.0,
+    "#2a2a30": 4.0
+   },
+   "female": {
+    "#f4f4ee": 4.0,
+    "#e0302a": 3.0,
+    "#f28a1c": 2.0,
+    "#f2d02c": 2.0,
+    "#8ad040": 2.0,
+    "#2a9a3a": 2.0,
+    "#3ab0e0": 4.0,
+    "#2a50c0": 3.0,
+    "#7a40c0": 3.0,
+    "#e06ab0": 4.0,
+    "#7a4a22": 2.0,
+    "#2a2a30": 3.0
+   }
+  },
+  "trousers": {
+   "#2a2a30": 5.0,
+   "#3a3f5a": 4.0,
+   "#4a3626": 3.0,
+   "#5a5a5a": 2.0,
+   "#2a4a8a": 6.0,
+   "#6a5a3a": 2.0,
+   "#e8e4d8": 1.0,
+   "#3a4a2a": 2.0
+  },
+  "hats": {
+   "#e0302a": 3.0,
+   "#2a50c0": 3.0,
+   "#2a9a3a": 2.0,
+   "#f2d02c": 1.0,
+   "#f28a1c": 2.0,
+   "#7a40c0": 1.0,
+   "#e06ab0": 1.0,
+   "#2a2a30": 4.0,
+   "#f4f4ee": 2.0,
+   "#7a4a22": 3.0,
+   "#c49a2c": 2.0,
+   "#3ab0e0": 3.0
+  },
+  "glasses": {
+   "#1b1512": 6.0,
+   "#5a3a20": 3.0,
+   "#8a5a2a": 2.0,
+   "#c49a2c": 2.0,
+   "#2a50c0": 1.0,
+   "#e0302a": 0.5
+  },
+  "packs": {
+   "#e0302a": 2.0,
+   "#2a50c0": 3.0,
+   "#2a9a3a": 3.0,
+   "#f28a1c": 2.0,
+   "#5a6238": 3.0,
+   "#2a2a30": 2.0
+  }
+ },
+ "sliders": {
+  "male": {
+   "eyes": {
+    "scale": [
+     -1,
+     1
+    ],
+    "spacing": [
+     -1,
+     1
+    ],
+    "y": [
+     -1,
+     1
+    ],
+    "asym": [
+     0,
+     1
+    ]
+   },
+   "eyebrows": {
+    "y": [
+     -1,
+     1
+    ],
+    "asym": [
+     0,
+     2
+    ],
+    "rot": [
+     -1,
+     1
+    ]
+   },
+   "nose": {
+    "scale": [
+     -1,
+     1
+    ],
+    "y": [
+     -1,
+     1
+    ]
+   },
+   "mouth": {
+    "scale": [
+     -1,
+     1
+    ],
+    "y": [
+     -1,
+     1
+    ],
+    "rot": [
+     0,
+     0
+    ]
+   }
+  },
+  "female": {
+   "eyes": {
+    "scale": [
+     0,
+     2
+    ],
+    "spacing": [
+     -1,
+     1
+    ],
+    "y": [
+     -1,
+     1
+    ],
+    "asym": [
+     0,
+     1
+    ]
+   },
+   "eyebrows": {
+    "y": [
+     -1,
+     1
+    ],
+    "asym": [
+     0,
+     1
+    ],
+    "rot": [
+     -1,
+     1
+    ]
+   },
+   "nose": {
+    "scale": [
+     -2,
+     0
+    ],
+    "y": [
+     -1,
+     1
+    ]
+   },
+   "mouth": {
+    "scale": [
+     -1,
+     1
+    ],
+    "y": [
+     -1,
+     1
+    ],
+    "rot": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "body": {
+  "male": {
+   "height": [
+    1.2,
+    1.5
+   ],
+   "width": [
+    0.6,
+    1.4
+   ],
+   "depth": [
+    0.3,
+    1.0
+   ]
+  },
+  "female": {
+   "height": [
+    -0.8,
+    1.4
+   ],
+   "width": [
+    -0.9,
+    1.2
+   ],
+   "depth": [
+    -0.4,
+    1.0
+   ]
+  }
+ },
+ "elder": {
+  "chance": 0.15,
+  "hair": {
+   "#8c8a86": 5.0,
+   "#d9d6cf": 6.0,
+   "#f1e1b0": 1.0,
+   "#3a2416": 1.0
+  },
+  "wrinkles": 0.8,
+  "wrinkle_w": {
+   "wrinkle_forehead": 3.0,
+   "wrinkle_crowsfeet": 4.0,
+   "wrinkle_smile": 3.0,
+   "wrinkle_bags": 3.0,
+   "wrinkle_aged": 4.0
+  },
+  "glasses": 0.45,
+  "hair_bonus": {
+   "hair_bald": 4.0,
+   "hair_classic": 2.0,
+   "hair_bun": 3.0,
+   "hair_curly": 3.0,
+   "hair_bob": 2.0
+  }
+ },
+ "traits": {
+  "count": {
+   "1": 15,
+   "2": 35,
+   "3": 32,
+   "4": 18
+  },
+  "categories": {
+   "job": 30,
+   "sexuality": 6,
+   "body": 14,
+   "mind": 16,
+   "misc": 20,
+   "quirk": 18,
+   "ideology": 8
+  },
+  "never": [
+   "trait_married"
+  ],
+  "rare": {
+   "trait_cannibal": 0.15,
+   "trait_alien": 0.4,
+   "trait_ghosts": 0.5,
+   "trait_pirate": 0.4,
+   "trait_chaosist": 0.4,
+   "trait_accident": 0.5
+  }
+ },
+ "avoid": {
+  "hat_hair": [
+   "hair_afro",
+   "hair_afropuffs",
+   "hair_twinbuns",
+   "hair_mohawk",
+   "hair_bun",
+   "hair_topknot",
+   "hair_highpony",
+   "hair_pompadour",
+   "hair_quiff",
+   "hair_spiky",
+   "hair_twintails"
+  ],
+  "beard_needs_mustache_chance": 0.5
+ },
+ "visitor_chance": 0.35
+}
