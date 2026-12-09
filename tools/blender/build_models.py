@@ -31,7 +31,7 @@ def _shade(col, f):
     return "#%02x%02x%02x" % tuple(max(0, min(255, round(v * f))) for v in (r, g, b))
 
 SUBTLE = [0.0]   # set per model by the build loop below
-TEXTURED = {"deer_body", "cow_body", "cabin_outside", "cabin_inside", "cabin_ruin", "campfire", "rock0", "rock1", "rock2", "fence", "gate_frame", "gate_leaf", "door", "church", "mosque", "gurdwara", "community_centre", "hospital_tent", "cooking_station"}
+TEXTURED = {"deer_body", "cow_body", "cabin_outside", "cabin_inside", "cabin_inside_walls", "cabin_inside_floor", "cabin_ruin", "campfire", "rock0", "rock1", "rock2", "fence", "gate_frame", "gate_leaf", "door", "church", "mosque", "gurdwara", "community_centre", "hospital_tent", "cooking_station"}
 
 class Model:
     def __init__(self, subtle=0.0):
@@ -488,10 +488,10 @@ def chair():
         tube(M, [(.25, .77, z), (.5, .8, z), (.75, .77, z)], hh * .38, WOOD_L if z < .9 else WOOD)
     return M
 
-def deer_head():
+def deer_trophy():
+    """The mounted deer head that hangs on a wall (the wild deer's own head is deer_head)."""
     M = Model()
     br, lt = "#8a5a32", "#b88454"
-    lathe(M, (.5, 0, 0), [(.0001, 0), (1, 0), (1, .05), (.92, .085), (.0001, .085)], WOOD_D, 32) if False else None
     # shield-shaped plaque: lathed disc squashed into an oval
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, segments=36, radius1=1, radius2=.9, depth=1)
@@ -915,16 +915,23 @@ def cabin_outside():
     return M
 
 IN_W, IN_D = 5, 7
+_ROOM_CACHE = {}
+def room_part(fn, part):
+    """Rooms come in three meshes so a wallpaper or floor set can take the place of the walls or floor:
+    <room> (windows, shelves, door posts...), <room>_walls and <room>_floor."""
+    if fn not in _ROOM_CACHE: _ROOM_CACHE[fn] = fn()
+    return _ROOM_CACHE[fn][part]
+
 def cabin_inside():
-    M = Model()
+    M, MW, MF = Model(), Model(), Model()
     w, d, h, r = IN_W, IN_D, 2.2, .12
     for i in range(int(w / .5)):
-        rbox(M, (.25 + i * .5, d / 2, -.03), (.49, d, .06), "#b07a48" if i % 2 else "#a06a3c", .012, segs=2)
-    log_courses(M, (-.1, -.05), (w + .1, -.05), h, r)
-    log_courses(M, (-.05, -.1), (-.05, d + .1), h, r)
-    log_courses(M, (w + .05, -.1), (w + .05, d + .1), h, r)
-    log_courses(M, (-.1, d + .05), (2.05, d + .05), .5, r)
-    log_courses(M, (2.95, d + .05), (w + .1, d + .05), .5, r)
+        rbox(MF, (.25 + i * .5, d / 2, -.03), (.49, d, .06), "#b07a48" if i % 2 else "#a06a3c", .012, segs=2)
+    log_courses(MW, (-.1, -.05), (w + .1, -.05), h, r)
+    log_courses(MW, (-.05, -.1), (-.05, d + .1), h, r)
+    log_courses(MW, (w + .05, -.1), (w + .05, d + .1), h, r)
+    log_courses(MW, (-.1, d + .05), (2.05, d + .05), .5, r)
+    log_courses(MW, (2.95, d + .05), (w + .1, d + .05), .5, r)
     rbox(M, (2.0, d + .05, .45), (.08, .12, .9), WOOD_D, .02)
     rbox(M, (3.0, d + .05, .45), (.08, .12, .9), WOOD_D, .02)
     # side windows on the inner wall face: frame, bars, sill, curtains on a rod
@@ -954,8 +961,8 @@ def cabin_inside():
     lathe(M, (sx - .14, 3.68, 1.445), [(.0001, 0), (.05, 0), (.07, .12), (.075, .13), (.0001, .13)], "#c87a4a", 16)
     blobs(M, [('BALL', (sx - .14, 3.68, 1.66), .1), ('BALL', (sx - .1, 3.64, 1.73), .07), ('BALL', (sx - .18, 3.7, 1.7), .07)], "#4a9a3e", res=.015)
     for y in (1.4, 2.8, 4.2, 5.6):
-        rbox(M, (w / 2, y, .002), (w, .02, .004), "#7a5030", 0, segs=1)
-    return M
+        rbox(MF, (w / 2, y, .002), (w, .02, .004), "#7a5030", 0, segs=1)
+    return {"rest": M, "walls": MW, "floor": MF}
 
 # ================================================================ trees
 def tree_pine():
@@ -3960,7 +3967,7 @@ def brick_house_inside():
     """The brick house's ground floor, 7 x 7 tiles: oak boards, a painted panelled dado
     under exposed brick, timber wall plates and joist ends, four tall sash windows with
     curtains, brass wall lamps, a shelf of jars and plants, and a doormat."""
-    M = Model(); S = Slabs(); r = random.Random(77)
+    M, MW, MF = Model(), Model(), Model(); S, SW = Slabs(), Slabs(); r = random.Random(77)
     w, d, h = BIN_W, BIN_D, BIN_H
     # oak floorboards with staggered joints, every board its own shade
     pw = .35
@@ -3971,18 +3978,18 @@ def brick_house_inside():
             L = r.uniform(1.3, 2.4); ya, yb = max(-.1, y), min(d + .1, y + L)
             if yb - ya > .1:
                 col = r.choice(["#b98a58", "#a87a4a", "#c49464", "#9e7044", "#b0804e"])
-                rbox(M, (x, (ya + yb) / 2, -.03), (pw - .012, yb - ya - .012, .06), col, .008, segs=1)
+                rbox(MF, (x, (ya + yb) / 2, -.03), (pw - .012, yb - ya - .012, .06), col, .008, segs=1)
             y += L
     # walls: a dark core behind brick on the inner faces
     for (c, sz) in (((w / 2, -.2, h / 2), (w + .6, .3, h)), ((-.2, d / 2, h / 2), (.3, d + .6, h)), ((w + .2, d / 2, h / 2), (.3, d + .6, h))):
-        rbox(M, c, sz, "#7a3a2a", 0, segs=1)
-        rbox(M, (c[0], c[1], h + .03), (sz[0] + .02, sz[1] + .02, .06), DRESSED[1], .015, segs=1)   # stone coping on the wall tops
+        rbox(MW, c, sz, "#7a3a2a", 0, segs=1)
+        rbox(MW, (c[0], c[1], h + .03), (sz[0] + .02, sz[1] + .02, .06), DRESSED[1], .015, segs=1)   # stone coping on the wall tops
     dado = .95
     win = [(1.95, 2.85), (4.7, 5.6)]
     wz = (1.1, 1.95)
-    brick_face(S, "y", -.05, 1, lambda z: (-.05, w + .05), dado + .05, h - .12, (), 101)
+    brick_face(SW, "y", -.05, 1, lambda z: (-.05, w + .05), dado + .05, h - .12, (), 101)
     for gx, out, sd in ((-.05, 1, 103), (w + .05, -1, 107)):
-        brick_face(S, "x", gx, out, lambda z: (-.05, d + .05), dado + .05, h - .12, [(a - .02, b + .02, wz[0] - .06, wz[1] + .14) for a, b in win], sd)
+        brick_face(SW, "x", gx, out, lambda z: (-.05, d + .05), dado + .05, h - .12, [(a - .02, b + .02, wz[0] - .06, wz[1] + .14) for a, b in win], sd)
     # the painted dado: tongue-and-groove boards, a moulded rail, a skirting board
     PAINT = ["#e9e1cc", "#efe8d6", "#e3dac4"]
     def dado_run(axis, at, out, u0, u1):
@@ -3991,26 +3998,28 @@ def brick_house_inside():
             u = u0 + (k + .5) * (u1 - u0) / n
             c = (u, at + out * .02, dado / 2 + .02) if axis == "y" else (at + out * .02, u, dado / 2 + .02)
             s = ((u1 - u0) / n - .012, .03, dado - .04) if axis == "y" else (.03, (u1 - u0) / n - .012, dado - .04)
-            rbox(M, c, s, PAINT[k % 3], .006, segs=1)
+            rbox(MW, c, s, PAINT[k % 3], .006, segs=1)
         for (zc, sz, dd, col) in ((dado + .02, .06, .06, WOOD_D), (.07, .14, .05, WOOD_D)):
             c = ((u0 + u1) / 2, at + out * dd / 2, zc) if axis == "y" else (at + out * dd / 2, (u0 + u1) / 2, zc)
             s = (u1 - u0, dd, sz) if axis == "y" else (dd, u1 - u0, sz)
-            rbox(M, c, s, col, .015, colorfn=grain(col, "#5a3a1e", "#7e5430", "x" if axis == "y" else "y"))
+            rbox(MW, c, s, col, .015, colorfn=grain(col, "#5a3a1e", "#7e5430", "x" if axis == "y" else "y"))
     dado_run("y", -.05, 1, -.05, w + .05)
     dado_run("x", -.05, 1, -.05, d + .05)
     dado_run("x", w + .05, -1, -.05, d + .05)
     # timber wall plates along the top, joist ends showing on the back wall, posts in the corners
     for (c, s) in (((w / 2, .0, h - .06), (w + .1, .12, .12)), ((.0, d / 2, h - .06), (.12, d + .1, .12)), ((w, d / 2, h - .06), (.12, d + .1, .12))):
-        rbox(M, c, s, WOOD_D, .02, cuts=3, colorfn=grain(WOOD_D, "#4e3018", "#7e5430", "x" if s[0] > s[1] else "y"))
+        rbox(MW, c, s, WOOD_D, .02, cuts=3, colorfn=grain(WOOD_D, "#4e3018", "#7e5430", "x" if s[0] > s[1] else "y"))
     for k in range(10):
-        rbox(M, (.35 + k * .7, .09, h - .2), (.12, .12, .14), WOOD, .015)
+        rbox(MW, (.35 + k * .7, .09, h - .2), (.12, .12, .14), WOOD, .015)
     for (cx, cy) in ((.04, .04), (w - .04, .04)):
-        rbox(M, (cx, cy, h / 2), (.14, .14, h), WOOD_D, .02, cuts=4, colorfn=grain(WOOD_D, "#4e3018", "#7e5430", "y"))
+        rbox(MW, (cx, cy, h / 2), (.14, .14, h), WOOD_D, .02, cuts=4, colorfn=grain(WOOD_D, "#4e3018", "#7e5430", "y"))
     # tall sash windows on both side walls: sky-blue light, white frames, stone sills, curtains on a rod
     for gx, out in ((-.05, 1), (w + .05, -1)):
         for (a, b) in win:
             cu = (a + b) / 2
-            sash_window(M, S, "x", gx, out, cu, wz[0], b - a, wz[1] - wz[0], glass="#a8e0ff", bars=(1, 2))
+            sash_window(M, S, "x", gx, out, cu, wz[0], b - a, wz[1] - wz[0], glass="#a8e0ff", bars=(1, 2), lintel=False)
+            rbox(MW, (gx + out * .02, cu, wz[1] + .05), (.05, b - a + .16, .1), DRESSED[1], .012)          # the stone lintel belongs to the brick wall
+            rbox(MW, (gx + out * .035, cu, wz[1] + .055), (.05, .09, .13), DRESSED[2], .012)
             rz = wz[1] + .14
             cyl(M, (gx + out * .12, a - .35, rz), (gx + out * .12, b + .35, rz), .016, "#c8a040", 10)
             for k in (a - .35, b + .35):
@@ -4044,16 +4053,16 @@ def brick_house_inside():
         tube(M, [(sx + .16, 6.32 + k * .04, 1.78), (sx + .2, 6.3 + k * .05, 1.6 - k * .05), (sx + .21, 6.28 + k * .06, 1.35 - k * .08)], .01, "#3a8c44", r_end=.005)
     # the low front wall (both faces brick) with the doorway, a stone coping, and a doormat
     for (a, b) in ((-.1, 3.05), (3.95, w + .1)):
-        rbox(M, ((a + b) / 2, d + .05, .25), (b - a, .16, .5), "#5a3a2e", 0, segs=1)
+        rbox(MW, ((a + b) / 2, d + .05, .25), (b - a, .16, .5), "#5a3a2e", 0, segs=1)
         for out in (1, -1):
-            brick_face(S, "y", d + .05 + out * .08, out, lambda z, a=a, b=b: (a, b), 0, .51, (), int(a * 7) + out + 200, proud=.008, depth=.02)
-        rbox(M, ((a + b) / 2, d + .05, .54), (b - a, .22, .06), DRESSED[0], .015)
+            brick_face(SW, "y", d + .05 + out * .08, out, lambda z, a=a, b=b: (a, b), 0, .51, (), int(a * 7) + out + 200, proud=.008, depth=.02)
+        rbox(MW, ((a + b) / 2, d + .05, .54), (b - a, .22, .06), DRESSED[0], .015)
     for x in (3.0, 4.0):
         rbox(M, (x, d + .05, .45), (.1, .18, .9), WHITE_P, .02)
     rbox(M, (3.5, d - .45, .006), (.9, .55, .012), "#8a6a3a", .02, segs=2, cuts=6, colorfn=lambda c, n: "#7a5a2e" if (int(c.x * 30) + int(c.y * 30)) % 2 else "#9a7a44")
     rbox(M, (3.5, d - .45, .008), (.78, .43, .012), "#a8844c", .01, segs=1)
-    S.flush(M)
-    return M
+    S.flush(M); SW.flush(MW)
+    return {"rest": M, "walls": MW, "floor": MF}
 
 def door_brick(local_w=.9, z0=PLINTH, h=1.42):
     """The brick house's front door: glossy green, six raised and fielded panels, brass furniture."""
@@ -4213,9 +4222,10 @@ def farm_plot():
 # Each design is laid over a room's own walls/floor as a thin skin, so the room underneath never changes.
 # Patterns are real geometry (stripes, diamonds, bubbles, boards, tiles) cut to the walls with
 # bmesh bisect, and windows are cut out of the paper with an architrave round each opening.
-ROOMS = {   # w, d, sheet top, sheet offset from the wall line, side windows: (y centre, width, z0, z1)
-    "cabin": dict(w=5, d=7, top=2.15, off=.085, win=[(4.6, .78, 1.0, 1.6)]),
-    "brick": dict(w=7, d=7, top=2.28, off=.02, win=[(2.4, .9, 1.1, 1.95), (5.15, .9, 1.1, 1.95)]),
+ROOMS = {   # w, d, wall top, wall face offset from the wall line, wall thickness T, side windows: (y centre, width, z0, z1),
+            # the low front wall: centre line y, thickness t, height h, and the doorway gap in x
+    "cabin": dict(w=5, d=7, top=2.2, off=.085, T=.255, win=[(4.6, .78, 1.0, 1.6)], front=dict(y=7.05, t=.24, h=.5, gap=(2.05, 2.95))),
+    "brick": dict(w=7, d=7, top=2.4, off=.02, T=.3, win=[(2.4, .9, 1.1, 1.95), (5.15, .9, 1.1, 1.95)], front=dict(y=7.05, t=.22, h=.51, gap=(3.05, 3.95))),
 }
 
 def _bm_polys(polys, up=(0, 1, 0)):
@@ -4271,20 +4281,68 @@ def paper_trellis(L, H, r):
     T = {"#f6f1df": _box(0, L, .86, .92, 0, .035) + _box(0, L, H - .06, H, 0, .04), "#4f7f45": _box(0, L, 0, .14, 0, .03)}
     return P, T, "#f6f1df"
 
+def _mix(a, b, t):
+    ca, cb = [int(a[i:i + 2], 16) for i in (1, 3, 5)], [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(ca, cb))
+
+def _arc(cu, cv, r0, r1, dz, a0, a1, n=16, sq=1.0):
+    """A band between radii r0 and r1 from angle a0 to a1, as quads (sq squashes it vertically)."""
+    out = []
+    for k in range(n):
+        t0, t1 = a0 + (a1 - a0) * k / n, a0 + (a1 - a0) * (k + 1) / n
+        out.append([(cu + r1 * math.cos(t0), dz, cv + r1 * sq * math.sin(t0)), (cu + r0 * math.cos(t0), dz, cv + r0 * sq * math.sin(t0)),
+                    (cu + r0 * math.cos(t1), dz, cv + r0 * sq * math.sin(t1)), (cu + r1 * math.cos(t1), dz, cv + r1 * sq * math.sin(t1))])
+    return out
+
+def _crescent(cu, cv, r, dz, a0, a1, w, n=12):
+    """A glint: a band that is thickest in the middle of its arc and tapers to points."""
+    out = []
+    for k in range(n):
+        t0, t1 = a0 + (a1 - a0) * k / n, a0 + (a1 - a0) * (k + 1) / n
+        w0, w1 = w * math.sin(math.pi * k / n), w * math.sin(math.pi * (k + 1) / n)
+        out.append([(cu + r * math.cos(t0), dz, cv + r * math.sin(t0)), (cu + (r - w0) * math.cos(t0), dz, cv + (r - w0) * math.sin(t0)),
+                    (cu + (r - w1) * math.cos(t1), dz, cv + (r - w1) * math.sin(t1)), (cu + r * math.cos(t1), dz, cv + r * math.sin(t1))])
+    return out
+
 def paper_bubbles(L, H, r):
-    P = {}; add = lambda c, p: P.setdefault(c, []).append(p)
-    sky = ["#3fa3e8", "#53afec", "#68baf0", "#7dc5f3", "#93d0f6", "#a8daf8", "#bde4fa", "#d0ecfc", "#e2f4fd", "#f0f9fe"]
+    """Sky bubbles: a sky gradient over rolling green hills, with glossy soap bubbles floating up out of the
+    grass. Each bubble is see-through (its body is the sky behind it, a little paler), with a bright rim,
+    a soft inner glow, a rainbow sheen along the bottom, a big curved glint and a sparkle."""
+    P = {}; add = lambda c, p: P.setdefault(c, []).append(p); addm = lambda c, ps: P.setdefault(c, []).extend(ps)
+    key = ["#3fa3e8", "#53afec", "#68baf0", "#7dc5f3", "#93d0f6", "#a8daf8", "#bde4fa", "#d0ecfc", "#e2f4fd", "#f0f9fe"]
+    sky = [_mix(key[k // 3], key[min(9, k // 3 + 1)], (k % 3) / 3) for k in range(28)] + ["#f0f9fe"]   # fine steps: no visible banding
     n = len(sky)
     for k in range(n):   # a sky gradient, deep aqua at the floor to near white at the top
         add(sky[k], _rect(0, L, H * k / n, H * (k + 1) / n, .001))
-    for (amp, base, col, ph, dz) in ((.07, .36, "#7ed67a", 1.3, .002), (.06, .24, "#34c759", 0.0, .0025)):   # rolling green hills
+    hills = ((.07, .36, "#7ed67a", 1.3, .002), (.06, .24, "#34c759", 0.0, .0025))
+    for (amp, base, col, ph, dz) in hills:   # rolling green hills
         pts = [(L * t / 40, dz, base + amp * math.sin(L * t / 40 * 2.1 + ph) + amp * .6 * math.sin(L * t / 40 * 5.3 + ph)) for t in range(41)]
         add(col, [(0, dz, 0)] + pts + [(L, dz, 0)])
-    for _ in range(int(L * H * 4.5)):   # glossy bubbles: a white rim, a pale body and a highlight
-        cu, cv, rr = r.uniform(0, L), r.uniform(.55, H - .12), r.uniform(.035, .14)
-        add("#ffffff", _ngon(cu, cv, rr, rr, .003, 18))
-        add("#dff3ff", _ngon(cu, cv, rr * .82, rr * .82, .0035, 18))
-        add("#ffffff", _ngon(cu - rr * .35, cv + rr * .35, rr * .28, rr * .16, .004, 10, .6))
+    def behind(u, v):   # the colour behind a point: hills low down, sky above
+        for (amp, base, col, ph, _) in reversed(hills):
+            if v < base + amp * math.sin(u * 2.1 + ph) + amp * .6 * math.sin(u * 5.3 + ph): return col
+        return sky[max(0, min(n - 1, int(v / H * n)))]
+    lo = .5 if H > 1.2 else H * .3
+    placed = []
+    def fits(cu, cv, rr): return all(math.hypot(cu - a, cv - b) > rr + q + .025 for (a, b, q) in placed)
+    tries = int(L * (H - lo) * 60)
+    for i in range(tries):   # big ones first, then smaller ones fill in round them; more of them low down, as if rising from the grass
+        rr = r.uniform(.13, .22) if i < tries * .08 else r.uniform(.06, .12) if i < tries * .35 else r.uniform(.025, .055)
+        cu, cv = r.uniform(rr, L - rr), lo + (H - lo - .1 - rr) * r.random() ** 1.3 + rr * .5
+        if cv + rr > H - .08 or not fits(cu, cv, rr): continue
+        if len(placed) > L * (H - lo) * 7: break
+        placed.append((cu, cv, rr))
+        base = behind(cu, cv)
+        add(_mix(base, "#ffffff", .22), _ngon(cu, cv, rr, rr, .003, 22))                                     # the body: the sky behind, paler
+        add(_mix(base, "#ffffff", .42), _ngon(cu - rr * .18, cv + rr * .2, rr * .62, rr * .62, .0035, 18))    # a soft glow toward the light
+        add(_mix(base, "#ffffff", .58), _ngon(cu - rr * .26, cv + rr * .3, rr * .32, rr * .32, .0038, 14))
+        for (a0, a1, col) in ((math.radians(200), math.radians(250), "#ffd6f0"), (math.radians(250), math.radians(300), "#d8fff0"), (math.radians(300), math.radians(345), "#fff6c8")):
+            addm(col, _arc(cu, cv, rr * .8, rr * .93, .0042, a0, a1, 6))                                     # a rainbow sheen along the bottom
+        addm("#ffffff", _arc(cu, cv, rr * .93, rr, .0045, 0, math.tau, 22))                                  # the bright rim
+        addm(_mix(base, "#ffffff", .75), _arc(cu, cv, rr * .9, rr * .93, .0044, math.radians(20), math.radians(160), 10))
+        addm("#ffffff", _crescent(cu, cv, rr * .84, .005, math.radians(100), math.radians(175), rr * .2))   # the big curved glint, top left
+        add("#ffffff", _ngon(cu + rr * .38, cv + rr * .46, rr * .09, rr * .09, .005, 10))                   # a sparkle
+        addm("#ffffff", _crescent(cu, cv, rr * .82, .005, math.radians(-60), math.radians(-25), rr * .1, 6)) # a little bounce light, bottom right
     T = {"#ffffff": _box(0, L, 0, .14, 0, .03) + _box(0, L, H - .06, H, 0, .04)}
     return P, T, "#ffffff"
 
@@ -4306,21 +4364,26 @@ def paper_pine(L, H, r):
 PAPERS = {"stripe": paper_stripe, "trellis": paper_trellis, "bubbles": paper_bubbles, "pine": paper_pine}
 
 def wallpaper(design, room):
-    """Back and side walls of a room papered in one design, windows cut out and framed."""
-    M = Model(); Rm = ROOMS[room]; w, d, H, off = Rm["w"], Rm["d"], Rm["top"], Rm["off"]
-    walls = [("back", off, w - off, Matrix.Translation((0, off, 0)), [])]
+    """The room's walls built in one design: solid walls (the room's own walls are hidden while it's up)
+    papered on the inside, capped on top, windows cut through and framed, the low front wall too."""
+    M = Model(); S = Slabs(); Rm = ROOMS[room]; w, d, H, off, T, F = Rm["w"], Rm["d"], Rm["top"], Rm["off"], Rm["T"], Rm["front"]
+    fin, fout = F["y"] - F["t"] / 2, F["y"] + F["t"] / 2   # the front wall's inner and outer faces
+    walls = [(off, w - off, H, Matrix.Translation((0, off, 0)), [])]
     left = Matrix(((0, 1, 0, off), (-1, 0, 0, d), (0, 0, 1, 0), (0, 0, 0, 1)))
     right = Matrix(((0, -1, 0, w - off), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
-    walls.append(("left", .07, d - off, left, [(d - y - wd / 2, d - y + wd / 2, z0, z1) for (y, wd, z0, z1) in Rm["win"]]))
-    walls.append(("right", off, d - .07, right, [(y - wd / 2, y + wd / 2, z0, z1) for (y, wd, z0, z1) in Rm["win"]]))
-    for k, (name, u0, u1, mat, holes) in enumerate(walls):
-        P, T, trim = PAPERS[design](u1 + .4, H, random.Random("%s%s%d" % (design, room, k)))
-        bounds = [((u0, 0, 0), (-1, 0, 0)), ((u1, 0, 0), (1, 0, 0)), ((0, 0, H), (0, 0, 1))]
+    walls.append((d - fin, d - off, H, left, [(d - y - wd / 2, d - y + wd / 2, z0, z1) for (y, wd, z0, z1) in Rm["win"]]))
+    walls.append((off, fin, H, right, [(y - wd / 2, y + wd / 2, z0, z1) for (y, wd, z0, z1) in Rm["win"]]))
+    for (xa, xb) in ((off - T, F["gap"][0]), (F["gap"][1], w - off + T)):   # the front wall, papered on its inside face
+        walls.append((0, xb - xa, F["h"], Matrix(((-1, 0, 0, xb), (0, -1, 0, fin), (0, 0, 1, 0), (0, 0, 0, 1))), []))
+    trim = None
+    for k, (u0, u1, hh, mat, holes) in enumerate(walls):
+        P, Tr, trim = PAPERS[design](u1 + .4, hh, random.Random("%s%s%d" % (design, room, k)))
+        bounds = [((u0, 0, 0), (-1, 0, 0)), ((u1, 0, 0), (1, 0, 0)), ((0, 0, hh), (0, 0, 1))]
         for col, polys in P.items():
             bm = _bm_polys(polys); _cut(bm, bounds)
             for h in holes: _hole(bm, *h)
             bmesh.ops.transform(bm, matrix=mat @ Matrix.Diagonal((1, 3, 1, 1)), verts=bm.verts); M.add_bm(bm, col, smooth=False)   # layers 3x further apart: no depth fighting in the game
-        for col, polys in T.items():
+        for col, polys in Tr.items():
             bm = _bm_polys(polys); _cut(bm, bounds)
             for (a, b, c, e) in holes:   # mouldings stop at the window
                 _hole(bm, a - .07, b + .07, c - .07, e + .07)
@@ -4330,6 +4393,21 @@ def wallpaper(design, room):
             frames += _box(a - .07, a, c - .07, e + .07, 0, .03) + _box(b, b + .07, c - .07, e + .07, 0, .03) + _box(a, b, e, e + .07, 0, .03) + _box(a, b, c - .07, c, 0, .03)
         if frames:
             bm = _bm_polys(frames); bmesh.ops.transform(bm, matrix=mat, verts=bm.verts); M.add_bm(bm, trim, smooth=False)
+    # the walls themselves: solid, in the paper's trim colour, with a darker cap along the top
+    body, cap = _shade(trim, .96), _shade(trim, .86)
+    def slab(x0, x1, y0, y1, z0, z1, top=False):
+        S.add(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), body)
+        if top: S.add(((x0 + x1) / 2, (y0 + y1) / 2, z1 + .02), (x1 - x0 + .03, y1 - y0 + .03, .04), cap)
+    slab(off - T, w - off + T, off - T, off, 0, H, True)                       # back
+    for (x0, x1) in ((off - T, off), (w - off, w - off + T)):                  # sides, open where the windows are
+        ys = [(off, fout)]
+        for (y, wd, z0, z1) in Rm["win"]:
+            ys = _minus(ys, y - wd / 2, y + wd / 2); slab(x0, x1, y - wd / 2, y + wd / 2, 0, z0); slab(x0, x1, y - wd / 2, y + wd / 2, z1, H)
+        for (ya, yb) in ys: slab(x0, x1, ya, yb, 0, H)
+        S.add(((x0 + x1) / 2, (off + fout) / 2, H + .02), (x1 - x0 + .03, fout - off + .03, .04), cap)
+    for (xa, xb) in ((off - T, F["gap"][0]), (F["gap"][1], w - off + T)):
+        slab(xa, xb, fin, fout, 0, F["h"], True)
+    S.flush(M)
     return M
 
 def floor_chequer(w, d, r):
@@ -4431,9 +4509,10 @@ for _dz in FLOORS:
     DECOR_BUILD["swatch_floor_" + _dz] = lambda _dz=_dz: swatch_floor(_dz)
     for _rm in ROOMS: DECOR_BUILD["floor_%s_%s" % (_dz, _rm)] = lambda _dz=_dz, _rm=_rm: floor_skin(_dz, _rm)
 
-BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_head": deer_head, "radio": radio, "lantern": lantern,
+BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_trophy": deer_trophy, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
-         "cabin_outside": cabin_outside, "cabin_inside": cabin_inside, "rug": rug,
+         "cabin_outside": cabin_outside, "rug": rug,
+         **{"cabin_inside" + ("" if p == "rest" else "_" + p): (lambda p=p: room_part(cabin_inside, p)) for p in ("rest", "walls", "floor")},
          "flowers0": lambda: flowers(0), "flowers1": lambda: flowers(1), "flowers2": lambda: flowers(2), "flowers3": lambda: flowers(3), "tree0": tree_pine, "tree1": tree_round, "tree2": tree_birch,
          "church": church, "mosque": mosque, "gurdwara": gurdwara, "community_centre": community_centre, "hospital_tent": hospital_tent, "cooking_station": cooking_station,
          "rock0": lambda: rock(0), "rock1": lambda: rock(1), "rock2": lambda: rock(2), "fence_post": fence_post,
@@ -4461,7 +4540,7 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "camp_truck": camp_truck, "camp_tent": camp_tent, "camp_booth": camp_booth, "camp_tower": camp_tower, "camp_flood": camp_flood, "camp_drums": camp_drums,
          "camp_crate": camp_crate, "camp_bunk": camp_bunk, "camp_rifle_rack": camp_rifle_rack, "molotov": molotov, "camp_molotov_crate": camp_molotov_crate,
          "camp_crate_steel": camp_crate_steel, "camp_crate_stone": camp_crate_stone, "camp_fence_post": camp_fence_post, "camp_door_locked": camp_door_locked,
-         "brick_house_outside": brick_house_outside, "brick_house_inside": brick_house_inside, "brick_door": door_brick, "brick_door_in": lambda: door_brick(z0=0),
+         "brick_house_outside": brick_house_outside, **{"brick_house_inside" + ("" if p == "rest" else "_" + p): (lambda p=p: room_part(brick_house_inside, p)) for p in ("rest", "walls", "floor")}, "brick_door": door_brick, "brick_door_in": lambda: door_brick(z0=0),
          "tv": tv, "lamppost": lamppost, "park_bench": park_bench, "planter": planter, "scarecrow": scarecrow, "signpost": signpost,
          "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD}
 

@@ -2766,6 +2766,7 @@ function buildOutside() {
 function buildInside(H = HOUSES.cabin) {
   const A = makeScene(new THREE.Color(H.bg)); A.w = INS.w; A.d = INS.d;
   const room = hasMesh(H.room) ? meshNode(H.room, "matte") : buildParts(HS.cabin_inside); A.root.add(room);
+  for (const k of ["walls", "floor"]) if (hasMesh(H.room + "_" + k)) { A[k] = meshNode(H.room + "_" + k, "matte"); A.root.add(A[k]); }   /* hidden while a wallpaper or floor set is up */
   const door = new THREE.Group(); door.add(hasMesh(H.door_in) ? meshNode(H.door_in, "satin") : buildParts(HS.door)); door.position.set((INS.door_x - .45) * TILE, 0, (INS.d + .05) * TILE); A.root.add(door); A.door = door;
   A.decor = new THREE.Group(); A.root.add(A.decor);
   return A;
@@ -2800,7 +2801,8 @@ const Decor = {
   owned(id) { const S = Game.state.storage; return ((S.house || {})[id] || 0) + ((S.settlement || {})[id] || 0); },
   render() {
     const A = Game.scenes.inside; if (!A || !A.decor) return; A.decor.clear(); const cur = Decor.st();
-    for (const kind of ["wall", "floor"]) if (cur[kind] && hasMesh(Decor.mesh(kind, cur[kind]))) A.decor.add(meshNode(Decor.mesh(kind, cur[kind]), kind === "wall" ? "matte" : "satin"));
+    for (const kind of ["wall", "floor"]) { const on = cur[kind] && hasMesh(Decor.mesh(kind, cur[kind])); if (on) A.decor.add(meshNode(Decor.mesh(kind, cur[kind]), kind === "wall" ? "matte" : "satin"));
+      const own = A[kind === "wall" ? "walls" : "floor"]; if (own) own.visible = !on; }   // the design takes the place of the room's own walls / floor
   },
   apply(kind, id) {   // id: a decor item, or null for the room's own walls / floor
     const cur = Decor.st(), was = cur[kind], S = Game.state.storage, design = id ? HS.objects[id].design : null;

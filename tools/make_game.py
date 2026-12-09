@@ -230,7 +230,7 @@ OBJECTS = {
     "bed": {"name": "Bed", "tab": "items", "size": [1, 2], "where": "both", "parts": bed()},
     "table": {"name": "Table", "tab": "items", "size": [2, 1], "where": "both", "parts": table()},
     "chair": {"name": "Chair", "tab": "items", "size": [1, 1], "where": "both", "parts": chair()},
-    "deer_head": {"name": "Deer Head", "tab": "items", "size": [1, 1], "where": "inside", "mount": "wall", "parts": deer_head()},
+    "deer_head": {"name": "Deer Head", "tab": "items", "size": [1, 1], "where": "inside", "mount": "wall", "model": "deer_trophy", "parts": deer_head()},
     "radio": {"name": "Radio", "tab": "items", "size": [1, 1], "where": "both", "parts": radio()},
     "lantern": {"name": "Lantern", "tab": "items", "size": [1, 1], "where": "both", "parts": lantern(), "light": {"y": .22, "color": "#ffc870", "energy": 1.2, "range": 4.5}},
     "campfire": {"name": "Campfire", "tab": "buildings", "size": [2, 2], "where": "outside", "parts": campfire(), "light": {"y": .5, "color": "#ff9a40", "energy": 2.0, "range": 7}},
