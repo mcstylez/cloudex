@@ -51,7 +51,7 @@ Open the folder in **Godot 4.3+** and press Play. The project opens straight int
 | Gear: backpacks / weapons / pets | 5 / 5 / 4 |
 | Traits | 60 (incl. 20 quirks with interaction flags) |
 | Wrinkles / tattoos / markings | 9 / 11 / 12 (+ None) |
-| Head shapes | 20 |
+| Head shapes | 20 (soft, Mii-style: full cheeks and short round chins) |
 | Hairstyles (real 3D geometry) | 39 |
 | Eyes | 38 (10 classic Mii-style + 28) |
 | Eyebrows | 22 |
