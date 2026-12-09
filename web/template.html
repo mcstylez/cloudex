@@ -1184,7 +1184,7 @@ class HeadShape {
     const ys = [.40, .02, -.32, -.62], ws = [this.fw, this.cw, this.jw, this.chw];
     let seg = 0; if (y < ys[1]) seg = 1; if (y < ys[2]) seg = 2;
     const t = (ys[seg] - y) / (ys[seg] - ys[seg+1]);
-    const p0 = seg === 0 ? this.fw : ws[seg-1], p3 = seg === 2 ? this.jw : ws[seg+2];   // flat tangent into the chin cap: no ridge at the jaw
+    const p0 = seg === 0 ? this.fw : ws[seg-1], p3 = seg === 2 ? this.chw * .75 : ws[seg+2];
     return HeadShape.cat(p0, ws[seg], ws[seg+1], p3, t);
   }
   point(theta, t) {
@@ -1730,7 +1730,7 @@ class Character {
     const hand = cachedGeo("hand", () => MK.build([MK.ellipsoidPart([0,0,0], [.15,.15,.15], 1, 6, 4, false)]));
     this.attach("HandL", hand, skin, [0, -.02, 0]); this.attach("HandR", hand, skin, [0, -.02, 0]);
     this.attach("Head", cachedGeo("head" + head.id, () => {
-      const S = 40, R = 28, verts = []; for (let i = 0; i <= R; i++) for (let s = 0; s < S; s++) verts.push(head.point(Math.PI*2*s/S, i/R));
+      const S = 16, R = 12, verts = []; for (let i = 0; i <= R; i++) for (let s = 0; s < S; s++) verts.push(head.point(Math.PI*2*s/S, i/R));
       return MK.build([{ verts, idx: MK.grid(R + 1, S) }]);
     }), this.face);
     // hair and accessories hang off the Head joint, so they turn and bob with the character
