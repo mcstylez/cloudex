@@ -308,6 +308,24 @@ OBJECTS["signpost"] = {"cp": 2, "name": "Signpost", "tab": "misc", "size": [1, 1
 OBJECTS["log_seat"]["seats"] = [{"x": .6, "z": .5, "y": .5, "dir": 0, "kind": "jump"}, {"x": 1.4, "z": .5, "y": .5, "dir": 0, "kind": "jump"}]
 OBJECTS["chair"]["seats"] = [{"x": .5, "z": .48, "y": .46, "dir": 3.14159, "kind": "sit"}]
 
+# ---- furniture for homes: Blender models named after the id (tools/blender/build_models.py).
+# "buy": the merchant's price in gold; "craft": made from timber with the hammering minigame, from the Furniture tab inside a home
+FURNITURE = {
+    "sofa": {"name": "Sofa", "size": [2, 1], "buy": 6, "seats": [{"x": .6, "z": .56, "y": .46, "dir": 0, "kind": "sit"}, {"x": 1.4, "z": .56, "y": .46, "dir": 0, "kind": "sit"}]},
+    "armchair": {"name": "Armchair", "size": [1, 1], "buy": 4, "seats": [{"x": .5, "z": .56, "y": .46, "dir": 0, "kind": "sit"}]},
+    "house_plant": {"name": "House plant", "size": [1, 1], "buy": 2, "tall": 1},
+    "floor_lamp": {"name": "Floor lamp", "size": [1, 1], "buy": 3, "tall": 1, "light": {"y": 1.55, "color": "#ffe7a0", "energy": 1.2, "range": 5}},
+    "grandfather_clock": {"name": "Grandfather clock", "size": [1, 1], "buy": 6, "tall": 1},
+    "painting": {"name": "Landscape painting", "size": [1, 1], "buy": 3, "mount": "wall"},
+    "aquarium": {"name": "Fish tank", "size": [2, 1], "buy": 8, "light": {"y": 1.0, "color": "#7fdcff", "energy": .6, "range": 3}},
+    "coffee_table": {"name": "Coffee table", "size": [1, 1], "cp": 3, "craft": {"cost": {"timber": 8}, "research": "rudimentary"}},
+    "dresser": {"name": "Chest of drawers", "size": [1, 1], "cp": 4, "craft": {"cost": {"timber": 12}, "research": "rudimentary"}},
+    "bookshelf": {"name": "Bookcase", "size": [1, 1], "cp": 4, "tall": 1, "craft": {"cost": {"timber": 15}, "research": "woodworking"}},
+    "wardrobe": {"name": "Wardrobe", "size": [2, 1], "cp": 5, "tall": 1, "craft": {"cost": {"timber": 20}, "research": "woodworking"}},
+}
+for _id, _f in FURNITURE.items():
+    OBJECTS[_id] = {"tab": "items", "where": "inside", "furniture": True, "parts": [], **{k: v for k, v in _f.items() if k != "buy"}}
+
 # Particle fires (game space: x across, y up, z depth): position, spread radius, flame height, particle count
 OBJECTS["campfire"]["fire"] = {"x": 1, "y": .12, "z": 1, "r": .22, "h": .85, "n": 70}
 OBJECTS["fireplace"]["fire"] = {"x": 1, "y": .16, "z": .34, "r": .16, "h": .5, "n": 45}
@@ -666,8 +684,8 @@ WORK = {
     # the research tree, drawn left to right like a tech tree: a project's column is how many steps it is from the root.
     # Ids are kept from old saves; "req" is every project that has to be done first.
     "research": [
-        {"id": "rudimentary", "name": "Rudimentary crafting", "cost": 1, "req": [], "unlocks": "Park benches, planters and signposts", "icon": "hand"},
-        {"id": "woodworking", "name": "Woodworking", "cost": 2, "req": ["rudimentary"], "unlocks": "Scarecrows; building +20%", "icon": "saw"},
+        {"id": "rudimentary", "name": "Rudimentary crafting", "cost": 1, "req": [], "unlocks": "Park benches, planters and signposts; coffee tables and chests of drawers", "icon": "hand"},
+        {"id": "woodworking", "name": "Woodworking", "cost": 2, "req": ["rudimentary"], "unlocks": "Scarecrows, bookcases and wardrobes; building +20%", "icon": "saw"},
         {"id": "lighting", "name": "Lighting", "cost": 2, "req": ["rudimentary"], "unlocks": "Lampposts", "icon": "bulb"},
         {"id": "extraction", "name": "Extraction", "cost": 3, "req": ["rudimentary"], "unlocks": "The Mining job: chip rocks into stone", "icon": "pick"},
         {"id": "farming", "name": "Better tools", "cost": 2, "req": ["rudimentary"], "unlocks": "Harvests +25%", "icon": "hoe"},
@@ -1101,7 +1119,7 @@ for d, n in (("stripe", "Aqua stripe"), ("trellis", "Sage trellis"), ("bubbles",
     DECOR["wall_" + d] = {"name": n + " wallpaper", "tab": "items", "size": [1, 1], "where": "inside", "decor": "wall", "design": d, "model": "swatch_wall_" + d, "parts": []}
 for d, n in (("chequer", "Chequer tiles"), ("parquet", "Oak parquet"), ("hex", "Terracotta hex"), ("carpet", "Aqua carpet")):
     DECOR["floor_" + d] = {"name": n + " floor", "tab": "items", "size": [1, 1], "where": "inside", "decor": "floor", "design": d, "model": "swatch_floor_" + d, "parts": []}
-WORK["build_cats"].append(["decor", "Decor"])
+WORK["build_cats"] += [["furniture", "Furniture"], ["decor", "Decor"]]
 
 CABIN_ROOM = {"w": IN_W, "d": IN_D, "door_x": 2.5, "room": "cabin_inside", "door_in": "door", "door_out": "door", "beds": 2, "bg": "#241a14", "decor": "cabin", "mount_off": .06}
 HOUSES = {
@@ -1137,7 +1155,7 @@ out = {
             ["timber", 50, 2], ["stone", 20, 2], ["steel", 5, 4], ["cloth", 8, 2],
             ["potato", 8, 2], ["wheat", 12, 2], ["bread", 3, 2],
             ["cooked_meat", 3, 2], ["stew", 2, 3],
-            ["lantern", 1, 2], ["chair", 1, 2], ["bed", 1, 4], ["tv", 1, 5]] + [[d, 1, 3] for d in DECOR] + [["shotgun", 1, 8], ["revolver", 1, 10],
+            ["lantern", 1, 2], ["chair", 1, 2], ["bed", 1, 4], ["tv", 1, 5]] + [[d, 1, 3] for d in DECOR] + [[k, 1, f["buy"]] for k, f in FURNITURE.items() if "buy" in f] + [["shotgun", 1, 8], ["revolver", 1, 10],
         ],
     },
     "work": WORK,

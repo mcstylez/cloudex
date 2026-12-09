@@ -4501,6 +4501,282 @@ def swatch_floor(design):
         bmesh.ops.transform(bm, matrix=Matrix.Translation((.1, .1, .038)) @ Matrix.Diagonal((.5, .5, 1, 1)), verts=bm.verts); M.add_bm(bm, col, smooth=False)
     return M
 
+# ================================================================ furniture for homes (bought from the merchant or crafted)
+AQUA_U, AQUA_UL, AQUA_UD = "#2f9fe0", "#5ab8ff", "#1f7fc0"   # glossy aqua upholstery
+
+def pillow(M, c, w, h, t, col, rot=(0, 0, 0), puff=1.0, pinch=.08, cuts=3, edge=.55, button=None):
+    """A soft cushion, light on triangles: a subdivided box puffed in the middle, thin and sagging at the
+    edges so the corners stand out. w wide (x), h tall (z), t thick (y) before rot (degrees, x y z).
+    edge near 1 gives a scatter pillow that closes to a seam all round; button: a tufted button's colour."""
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
+    for v in bm.verts:
+        x, y, z = v.co.x * 2, v.co.y * 2, v.co.z * 2   # -1..1
+        fall = max(.04, (1 - edge * x * x) * (1 - edge * z * z)) ** puff    # fullest in the middle
+        v.co = Vector((x * w / 2 * (1 - pinch * (1 - z * z) * .6), y * t / 2 * fall, z * h / 2 * (1 - pinch * (1 - x * x) * .6)))
+    m = Matrix.Translation(Vector(c)) @ Matrix.Rotation(math.radians(rot[2]), 4, 'Z') @ Matrix.Rotation(math.radians(rot[1]), 4, 'Y') @ Matrix.Rotation(math.radians(rot[0]), 4, 'X')
+    bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
+    M.add_bm(bm, col)
+    if button:   # pulled in a little, as tufting does
+        ell(M, tuple(m @ Vector((0, t / 2 - .004, 0))), (.03, .03, .03), button, 8, 4)
+
+def _upholstered(M, w):
+    """Sofa / armchair, w tiles wide, built lean: a base, a back, rolled arms with piped fronts,
+    puffy seat and back cushions and little turned feet."""
+    for x in (.1, w - .1):
+        for y in (.2, .84):
+            lathe(M, (x, y, 0), [(.035, 0), (.045, .03), (.03, .09), (.0001, .09)], WOOD_D, 8)
+    rbox(M, (w / 2, .52, .19), (w - .08, .74, .2), AQUA_UD, .05, segs=2)                             # the base
+    rbox(M, (w / 2, .17, .52), (w - .1, .16, .66), AQUA_UD, .06, segs=2)                             # the back
+    cyl(M, (.08, .17, .85), (w - .08, .17, .85), .075, AQUA_U, 12)                                    # a rolled top to the back
+    for x in (.1, w - .1):                                                                           # rolled arms
+        rbox(M, (x, .53, .37), (.16, .7, .3), AQUA_U, .05, segs=2)
+        cyl(M, (x, .16, .56), (x, .9, .56), .095, AQUA_U, 12)
+        cyl(M, (x, .9, .56), (x, .915, .56), .075, "#ffffff", 12)                                       # white piping on the arm front
+    n = 2 if w > 1.5 else 1
+    inner = w - .38
+    for k in range(n):
+        cx = .19 + inner * (k + .5) / n
+        pillow(M, (cx, .56, .36), inner / n - .02, .62, .16, AQUA_UL, rot=(90, 0, 0), puff=.7, pinch=.05)   # seat cushion, lying flat
+        pillow(M, (cx, .31, .62), inner / n - .03, .5, .2, AQUA_UL, rot=(-12, 0, 0), pinch=.06)            # back cushion, leaning back
+
+def sofa():
+    """A 2 x 1 aqua sofa with rolled arms, puffy cushions and two plump scatter pillows tossed into the corners."""
+    M = Model(); _upholstered(M, 2.0)
+    pillow(M, (.4, .5, .68), .4, .4, .2, "#ffffff", rot=(-16, 0, 14), puff=.5, pinch=.2, cuts=4, edge=.92)
+    pillow(M, (1.6, .5, .68), .4, .4, .2, "#34c759", rot=(-16, 0, -12), puff=.5, pinch=.2, cuts=4, edge=.92)
+    return M
+
+def armchair():
+    """A 1 x 1 aqua armchair to match the sofa, with a plump white scatter pillow."""
+    M = Model(); _upholstered(M, 1.0)
+    pillow(M, (.5, .5, .68), .36, .36, .19, "#ffffff", rot=(-16, 0, 8), puff=.5, pinch=.2, cuts=4, edge=.92)
+    return M
+
+def coffee_table():
+    """A round coffee table: a turned pedestal, a lower shelf with books, a teapot and two cups on top."""
+    M = Model()
+    lathe(M, (.5, .5, 0), [(.0001, 0), (.3, 0), (.31, .02), (.28, .04), (.0001, .04)], WOOD_D, 32)
+    lathe(M, (.5, .5, .04), [(.06, 0), (.08, .04), (.05, .12), (.07, .2), (.045, .3), (.06, .36), (.0001, .36)], WOOD, 18)
+    lathe(M, (.5, .5, .2), [(.0001, 0), (.24, 0), (.25, .02), (.0001, .02)], WOOD_L, 28)              # lower shelf
+    for k, col in enumerate(("#2a6aa8", "#c0392b", "#e6b52c")):
+        rbox(M, (.5, .5, .235 + k * .03), (.2 - k * .02, .14, .028), col, .008, rot=(0, 0, 10 * k))
+    lathe(M, (.5, .5, .4), [(.0001, 0), (.4, 0), (.42, .015), (.42, .04), (.4, .05), (.0001, .05)], WOOD_L, 40)
+    for (x, y) in ((.38, .62), (.64, .4)):                                                              # cups and saucers
+        lathe(M, (x, y, .45), [(.0001, 0), (.06, 0), (.065, .008), (.0001, .008)], "#ffffff", 16)
+        lathe(M, (x, y, .455), [(.0001, 0), (.03, 0), (.042, .05), (.038, .05), (.0001, .045)], "#ffffff", 16)
+        ell(M, (x, y, .5), (.034, .034, .004), "#8a5a32", 12, 4)
+    lathe(M, (.58, .62, .45), [(.0001, 0), (.05, 0), (.08, .04), (.08, .08), (.05, .12), (.02, .13), (.0001, .13)], "#5ab8ff", 20)   # teapot
+    ell(M, (.58, .62, .585), (.02, .02, .02), "#ffffff", 10, 6)
+    tube(M, [(.65, .62, .5), (.7, .62, .54), (.72, .62, .58)], .012, "#5ab8ff", r_end=.008)
+    tube(M, [(.5, .62, .55), (.47, .62, .52), (.5, .62, .48)], .01, "#5ab8ff")
+    return M
+
+def dresser():
+    """A chest of three drawers with brass knobs; on top a framed photo, a vase of flowers and a jewellery box."""
+    M = Model()
+    for x in (.1, .9):
+        for y in (.18, .78):
+            lathe(M, (x, y, 0), [(.04, 0), (.05, .03), (.035, .08), (.0001, .08)], WOOD_D, 12)
+    rbox(M, (.5, .48, .45), (.86, .62, .74), WOOD, .03)
+    rbox(M, (.5, .48, .84), (.94, .68, .05), WOOD_L, .02)
+    for k in range(3):
+        z = .22 + k * .22
+        rbox(M, (.5, .8, z), (.78, .02, .19), WOOD_L, .015)
+        for x in (.3, .7):
+            ell(M, (x, .82, z), (.025, .02, .025), "#e6b52c", 12, 8)
+    # on top: a photo in a frame, a vase of flowers, a little box
+    rbox(M, (.26, .4, .97), (.18, .03, .22), "#e6b52c", .01, rot=(-10, 0, 0))
+    rbox(M, (.26, .415, .97), (.14, .02, .18), "#5ab8ff", .004, rot=(-10, 0, 0))
+    rbox(M, (.26, .42, .93), (.14, .02, .07), "#34c759", .004, rot=(-10, 0, 0))
+    lathe(M, (.62, .45, .865), [(.0001, 0), (.05, 0), (.07, .08), (.04, .16), (.05, .2), (.0001, .19)], "#aee6fb", 18)
+    for k, col in enumerate(("#f06a9a", "#ffd84a", "#ffffff", "#8a6ae0")):
+        a = k * 1.6
+        tube(M, [(.62, .45, 1.04), (.62 + math.cos(a) * .05, .45 + math.sin(a) * .04, 1.15), (.62 + math.cos(a) * .08, .45 + math.sin(a) * .06, 1.24)], .006, "#3a8c44")
+        ell(M, (.62 + math.cos(a) * .08, .45 + math.sin(a) * .06, 1.25), (.04, .04, .025), col, 10, 6)
+    rbox(M, (.82, .5, .9), (.12, .09, .07), "#c0392b", .02)
+    return M
+
+def bookshelf():
+    """A tall open bookcase: four shelves of books (each its own size and colour), a plant and a globe on top."""
+    M = Model(); r = random.Random(31)
+    for x in (.07, .93):                                                                             # an open carcass: sides, back
+        rbox(M, (x, .3, 1.08), (.06, .44, 2.04), WOOD_D, .015)
+    rbox(M, (.5, .1, 1.08), (.86, .04, 2.0), "#5a3a20", .01, segs=1)
+    rbox(M, (.5, .3, 2.13), (.98, .5, .06), WOOD_L, .02)
+    rbox(M, (.5, .3, .06), (.96, .48, .12), WOOD, .02)
+    rbox(M, (.5, .3, 2.06), (.86, .42, .04), WOOD, .01)
+    BOOKS = ["#2a6aa8", "#c0392b", "#3a8c44", "#e6b52c", "#0288d1", "#8a3a8a", "#f4f2ea", "#34c759", "#a85a2a", "#5ab8ff"]
+    S = Slabs()   # books as plain boxes batched by colour: hundreds of them stay light; the hidden backs and bottoms are left out
+    for k in range(4):
+        z = .14 + k * .48
+        rbox(M, (.5, .32, z), (.82, .38, .03), WOOD, .008, segs=1)
+        x = .12
+        while x < .86:
+            bw, bh = r.uniform(.035, .07), r.uniform(.26, .4)
+            if x + bw > .88: break
+            S.add((x + bw / 2, .36, z + .015 + bh / 2), (bw, .26, bh), r.choice(BOOKS), hide=(2, 4))
+            S.add((x + bw / 2, .4905, z + .015 + bh * .7), (bw * .8, .002, .02), "#e6b52c", hide=(0, 1, 2, 4, 5))   # a gilt band on the spine
+            x += bw + .006
+            if r.random() < .08: x += .1   # a gap now and then
+    S.flush(M)
+    lathe(M, (.28, .32, 2.16), [(.0001, 0), (.06, 0), (.08, .12), (.085, .13), (.0001, .13)], "#c87a4a", 16)
+    blobs(M, [('BALL', (.28, .32, 2.38), .1), ('BALL', (.33, .3, 2.43), .07), ('BALL', (.22, .34, 2.42), .07)], "#4a9a3e", res=.015)
+    lathe(M, (.72, .32, 2.16), [(.0001, 0), (.05, 0), (.02, .04), (.015, .1), (.0001, .1)], "#e6b52c", 14)
+    ell(M, (.72, .32, 2.33), (.09, .09, .09), "#5ab8ff", 20, 12)
+    ell(M, (.7, .36, 2.36), (.05, .03, .04), "#34c759", 10, 6)
+    tube(M, [(.72, .32, 2.22), (.62, .32, 2.33), (.72, .32, 2.44)], .006, "#e6b52c")
+    return M
+
+def wardrobe():
+    """A 2 x 1 wardrobe: two raised-panel doors, a moulded cornice, brass handles and bun feet."""
+    M = Model()
+    for x in (.12, 1.88):
+        for y in (.14, .72):
+            ell(M, (x, y, .05), (.06, .06, .05), WOOD_D, 12, 8)
+    rbox(M, (1, .42, 1.12), (1.9, .62, 2.1), WOOD, .03)
+    rbox(M, (1, .42, 2.2), (2.0, .7, .08), WOOD_L, .02)
+    rbox(M, (1, .42, 2.27), (1.92, .64, .06), WOOD_D, .02)
+    rbox(M, (1, .42, .12), (1.94, .66, .1), WOOD_D, .02)
+    for x in (.53, 1.47):
+        for (z, h) in ((.68, .9), (1.6, .78)):
+            rbox(M, (x, .74, z), (.78, .03, h), WOOD_L, .02)
+            rbox(M, (x, .755, z), (.58, .02, h - .2), WOOD, .03)
+    rbox(M, (1, .74, 1.15), (.03, .04, 1.98), WOOD_D, .005)
+    for x in (.9, 1.1):
+        cyl(M, (x, .76, 1.05), (x, .76, 1.35), .014, "#e6b52c", 10)
+        for z in (1.05, 1.35):
+            cyl(M, (x, .73, z), (x, .77, z), .012, "#e6b52c", 8)
+    rbox(M, (1, .45, 2.4), (.5, .4, .2), "#c8a070", .03)                                             # a hatbox on top
+    rbox(M, (1, .45, 2.45), (.52, .42, .04), "#5ab8ff", .015)
+    return M
+
+def house_plant():
+    """A big leafy plant in a glossy aqua pot."""
+    M = Model(); r = random.Random(8)
+    lathe(M, (.5, .5, 0), [(.0001, 0), (.16, 0), (.2, .06), (.24, .34), (.26, .36), (.25, .4), (.0001, .4)], "#2f9fe0", 32)
+    lathe(M, (.5, .5, .2), [(.215, 0), (.235, .12), (.0001, .12)], "#5ab8ff", 32)                    # a paler band: the glaze catching the light
+    ell(M, (.42, .62, .27), (.05, .02, .07), "#ffffff", 12, 6)
+    lathe(M, (.5, .5, .37), [(.0001, 0), (.23, 0), (.0001, .01)], "#4a3020", 24)
+    for k in range(13):   # leaves on arching stems, big and glossy
+        a = k * 2.4 + r.uniform(-.2, .2); h = r.uniform(.4, 1.0); reach = r.uniform(.12, .34)
+        tip = (.5 + math.cos(a) * reach, .5 + math.sin(a) * reach, .38 + h)
+        tube(M, [(.5, .5, .38), (.5 + math.cos(a) * reach * .3, .5 + math.sin(a) * reach * .3, .38 + h * .6), tip], .012, "#3a7a2a", r_end=.007)
+        L = r.uniform(.16, .24)
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=6, radius=1)
+        bmesh.ops.transform(bm, matrix=Matrix.Translation(tip) @ Matrix.Rotation(a - math.pi / 2, 4, 'Z') @ Matrix.Rotation(math.radians(r.uniform(-30, 10)), 4, 'X') @ Matrix.Translation((0, L * .85, 0)) @ Matrix.Diagonal((L * .5, L, .014, 1)), verts=bm.verts)
+        M.add_bm(bm, r.choice(["#3aa04a", "#34c759", "#2e8a3e"]))
+        
+    return M
+
+def floor_lamp():
+    """A brass floor lamp with a pleated cream shade that glows."""
+    M = Model(); B = "#c8a040"
+    lathe(M, (.5, .5, 0), [(.0001, 0), (.2, 0), (.21, .02), (.16, .05), (.06, .08), (.0001, .08)], B, 28)
+    cyl(M, (.5, .5, .08), (.5, .5, 1.5), .018, B, 12)
+    for z in (.5, 1.0):
+        lathe(M, (.5, .5, z), [(.0001, 0), (.03, 0), (.035, .02), (.03, .04), (.0001, .04)], B, 12)
+    lathe(M, (.5, .5, 1.42), [(.0001, 0), (.24, 0), (.15, .32), (.0001, .32)], "#fff3cf", 32, glow=True)
+    for k in range(16):   # pleats
+        a = math.tau * k / 16
+        tube(M, [(.5 + math.cos(a) * .241, .5 + math.sin(a) * .241, 1.42), (.5 + math.cos(a) * .151, .5 + math.sin(a) * .151, 1.74)], .006, "#f0dca0", res=1, segs=4, bev_res=1)
+    for z, rr in ((1.42, .245), (1.74, .155)):
+        cyl(M, (.5, .5, z - .008), (.5, .5, z + .008), rr, B, 32)
+    ell(M, (.5, .5, 1.5), (.04, .04, .06), "#ffffff", 12, 8, glow=True)
+    return M
+
+def grandfather_clock():
+    """A longcase clock: a hood with a painted face and brass hands, a glazed trunk with a swinging pendulum."""
+    M = Model()
+    rbox(M, (.5, .45, .2), (.62, .5, .4), WOOD_D, .02)                                              # plinth
+    rbox(M, (.5, .45, .95), (.46, .4, 1.1), WOOD, .02)   # trunk
+    rbox(M, (.5, .45, 1.72), (.58, .46, .5), WOOD, .03)                                              # hood
+    tube(M, [(.2, .45, 2.0), (.35, .45, 2.1), (.5, .45, 2.14), (.65, .45, 2.1), (.8, .45, 2.0)], .05, WOOD_L)   # arched top
+    for x in (.24, .76):
+        lathe(M, (x, .68, 1.48), [(.025, 0), (.03, .03), (.022, .45), (.03, .48), (.0001, .48)], WOOD_L, 12)
+        ell(M, (x, .68, 1.98), (.035, .035, .035), "#e6b52c", 10, 6)
+    cyl(M, (.5, .67, 1.74), (.5, .69, 1.74), .19, "#e6b52c", 32)
+    cyl(M, (.5, .685, 1.74), (.5, .7, 1.74), .165, "#fbf6e6", 32)
+    for k in range(12):
+        a = math.tau * k / 12
+        rbox(M, (.5 + math.cos(a) * .14, .705, 1.74 + math.sin(a) * .14), (.012, .004, .03), "#2a2020", 0, segs=1, rot=(0, -math.degrees(a) + 90, 0))
+    rbox(M, (.5, .71, 1.78), (.012, .004, .1), "#2a2020", 0, segs=1)                                 # hands at ten past ten
+    rbox(M, (.55, .712, 1.76), (.1, .004, .012), "#2a2020", 0, segs=1, rot=(0, -25, 0))
+    rbox(M, (.5, .655, .95), (.3, .01, .8), "#4e3018", .005, segs=1)                                 # the trunk door: dark inside...
+    rbox(M, (.5, .664, .95), (.26, .004, .74), "#aee6fb", 0, segs=1)                                 # ...behind pale glass
+    cyl(M, (.5, .67, 1.28), (.5, .67, .82), .008, "#e6b52c", 8)
+    cyl(M, (.5, .665, .8), (.5, .69, .8), .08, "#e6b52c", 24)
+    ell(M, (.47, .695, .83), (.025, .005, .02), "#ffffff", 8, 4)
+    for x in (.33, .67):
+        rbox(M, (x, .665, .95), (.03, .03, .8), WOOD_L, .01)
+    return M
+
+def painting():
+    """A landscape for the wall in a gilt frame: blue sky, sun, green hills, a lake (hung like the deer head)."""
+    M = Model(); z0, z1, x0, x1 = 1.15, 1.85, .08, .92
+    rbox(M, ((x0 + x1) / 2, .03, (z0 + z1) / 2), (x1 - x0, .04, z1 - z0), "#d8b04a", .015)
+    for (a, b, c, d2) in ((x0, x1, z0, z0 + .06), (x0, x1, z1 - .06, z1), (x0, x0 + .06, z0 + .061, z1 - .061), (x1 - .06, x1, z0 + .061, z1 - .061)):
+        rbox(M, ((a + b) / 2, .06, (c + d2) / 2), (b - a, .03, d2 - c), "#e6b52c", .012)
+    pz, px = (z0 + .07, z1 - .07), (x0 + .07, x1 - .07)
+    sky = ["#d0ecfc", "#bde4fa", "#a8dcff", "#93d0f6", "#7ec8ff", "#6abff8", "#5ab8ff"]   # pale at the horizon, deeper up top
+    bm = bmesh.new()
+    for k, col in enumerate(sky):
+        za, zb = pz[0] + (pz[1] - pz[0]) * k / len(sky), pz[0] + (pz[1] - pz[0]) * (k + 1) / len(sky)
+        q = bmesh.new(); q.faces.new([q.verts.new(v) for v in ((px[0], .052, za), (px[0], .052, zb), (px[1], .052, zb), (px[1], .052, za))]); q.normal_update()
+        for f in q.faces:
+            if f.normal.y < 0: f.normal_flip()
+        M.add_bm(q, col, smooth=False)
+    cyl(M, (.7, .054, 1.66), (.7, .056, 1.66), .06, "#fff2a0", 20)
+    for k, (cx, w2, h2, col) in enumerate(((.3, .32, .2, "#7ed67a"), (.7, .36, .16, "#34c759"), (.5, .4, .1, "#2e9a4a"))):   # three rolling hills, nearer ones lower and darker
+        pts = [(cx + w2 * math.cos(t), h2 * math.sin(t)) for t in [math.pi * q / 20 for q in range(21)]]
+        pts = [(min(px[1], max(px[0], x)), z) for (x, z) in pts]
+        bm = bmesh.new(); bm.faces.new([bm.verts.new((x, .056 + k * .002, pz[0] + z)) for (x, z) in pts]); bm.normal_update()
+        for f in bm.faces:
+            if f.normal.y < 0: f.normal_flip()
+        M.add_bm(bm, col, smooth=False)
+    rbox(M, (.42, .063, pz[0] + .03), (.3, .002, .04), "#0288d1", .01, segs=1)                       # a lake
+    return M
+
+def aquarium():
+    """A 2 x 1 fish tank on a wooden stand: glowing aqua water, sand, weed, rocks, fish and rising bubbles."""
+    M = Model(); r = random.Random(5)
+    rbox(M, (1, .5, .3), (1.9, .7, .6), WOOD, .03)
+    for x in (.53, 1.47):
+        rbox(M, (x, .86, .3), (.8, .02, .46), WOOD_L, .02)
+        ell(M, (x + (.3 if x < 1 else -.3), .88, .3), (.025, .02, .025), "#e6b52c", 10, 6)
+    rbox(M, (1, .5, .62), (1.96, .76, .04), WOOD_L, .015)
+    x0, x1, y0, y1, z0, z1 = .1, 1.9, .2, .8, .64, 1.36
+    rbox(M, (1, .5, (z0 + z1) / 2 - .02), (x1 - x0 - .04, y1 - y0 - .04, z1 - z0 - .08), "#3ab8f0", .01, segs=1, glow=True)    # the water
+    rbox(M, (1, .5, z0 + .05), (x1 - x0 - .04, y1 - y0 - .04, .1), "#f2dcae", .01, segs=1)             # sand
+    for x in (x0, x1):   # the black frame: corner posts, top and bottom rims
+        for y in (y0, y1):
+            rbox(M, (x, y, (z0 + z1) / 2), (.03, .03, z1 - z0), "#1a1c20", .006, segs=1)
+    for z in (z0, z1):
+        rbox(M, (1, y0, z), (x1 - x0, .03, .03), "#1a1c20", .006, segs=1); rbox(M, (1, y1, z), (x1 - x0, .03, .03), "#1a1c20", .006, segs=1)
+        rbox(M, (x0, .5, z), (.03, y1 - y0, .03), "#1a1c20", .006, segs=1); rbox(M, (x1, .5, z), (.03, y1 - y0, .03), "#1a1c20", .006, segs=1)
+    rbox(M, (1, .5, z1 + .03), (x1 - x0 + .04, y1 - y0 + .04, .04), "#1a1c20", .01)                     # lid
+    for (gx, gw) in ((.3, .025), (.36, .012)):                                                       # glints on the glass
+        rbox(M, (gx, .805, 1.06), (gw, .002, .5), "#e8f8ff", 0, segs=1, rot=(0, -20, 0))
+    yf = y1 - .005   # everything in the tank sits against the front glass, so it shows over the glowing water
+    for (x, h) in ((.3, .5), (.42, .36), (1.62, .55), (1.75, .4), (1.0, .3)):   # weed
+        tube(M, [(x, yf, z0 + .08), (x + .04, yf, z0 + h * .5), (x - .02, yf, z0 + h)], .025, "#34c759", r_end=.01)
+        tube(M, [(x + .03, yf, z0 + .08), (x + .08, yf, z0 + h * .4), (x + .06, yf, z0 + h * .75)], .018, "#2e9a4a", r_end=.008)
+    for (x, s) in ((.7, .09), (1.3, .12), (1.42, .07)):   # rocks
+        ell(M, (x, yf - .02, z0 + .1), (s * 1.3, .05, s), "#8a8680", 14, 8)
+    for (x, z, col, fin, d) in ((.65, 1.05, "#ff8a2a", "#ffffff", 1), (1.2, 1.18, "#ffd84a", "#0288d1", -1), (1.5, .92, "#ff5a8a", "#ffd84a", 1), (.9, .85, "#ff8a2a", "#ffffff", -1)):
+        ell(M, (x, yf + .01, z), (.07, .015, .045), col, 16, 8)
+        bm = bmesh.new(); v = [bm.verts.new(p) for p in ((x - d * .06, yf + .012, z), (x - d * .13, yf + .012, z + .045), (x - d * .13, yf + .012, z - .045))]
+        bm.faces.new(v); M.add_bm(bm, col, smooth=False)
+        ell(M, (x + d * .02, yf + .024, z + .002), (.016, .004, .012), fin, 8, 4)
+        ell(M, (x + d * .04, yf + .026, z + .01), (.01, .004, .01), "#141010", 8, 4)
+    for k in range(14):   # bubbles rising from a little air stone
+        x, z = 1.62 + r.uniform(-.03, .03), z0 + .15 + k * .085
+        ell(M, (x + math.sin(k) * .02, yf + .015, z), (.012 + k * .001, .004, .012 + k * .001), "#e8f8ff", 10, 4)
+    return M
+
+FURNITURE_BUILD = {"sofa": sofa, "armchair": armchair, "coffee_table": coffee_table, "dresser": dresser, "bookshelf": bookshelf, "wardrobe": wardrobe,
+                   "house_plant": house_plant, "floor_lamp": floor_lamp, "grandfather_clock": grandfather_clock, "painting": painting, "aquarium": aquarium}
+
 DECOR_BUILD = {}
 for _dz in PAPERS:
     DECOR_BUILD["swatch_wall_" + _dz] = lambda _dz=_dz: swatch_wall(_dz)
@@ -4542,7 +4818,7 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "camp_crate_steel": camp_crate_steel, "camp_crate_stone": camp_crate_stone, "camp_fence_post": camp_fence_post, "camp_door_locked": camp_door_locked,
          "brick_house_outside": brick_house_outside, **{"brick_house_inside" + ("" if p == "rest" else "_" + p): (lambda p=p: room_part(brick_house_inside, p)) for p in ("rest", "walls", "floor")}, "brick_door": door_brick, "brick_door_in": lambda: door_brick(z0=0),
          "tv": tv, "lamppost": lamppost, "park_bench": park_bench, "planter": planter, "scarecrow": scarecrow, "signpost": signpost,
-         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD}
+         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD}
 
 if __name__ == "__main__":
     import sys

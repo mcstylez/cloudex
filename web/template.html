@@ -2831,8 +2831,9 @@ function areaBlocked(where, ignore) {
     const felled = new Set((Game.state.work && Game.state.work.felled) || []);
     for (let i = 0; i < HS.inner_trees; i++) if (!felled.has(i)) b.add(HS.trees[i][0] + "," + HS.trees[i][1]);
     if (Game.state.work) for (const i of Rocks.alive()) b.add(HS.rocks[i][0] + "," + HS.rocks[i][1]);
-    for (const st of ((Game.state.work && Game.state.work.sites) || [])) if (!Work.P(st).field) for (const k of Work.siteTiles(st)) b.add(k);
+    for (const st of ((Game.state.work && Game.state.work.sites) || [])) if (!Work.P(st).field && !st.inside) for (const k of Work.siteTiles(st)) b.add(k);
   }
+  if (where === "inside") for (const st of Work.crafting()) { const [w, h] = objSize(st.obj.id, st.obj.rot); for (let x = st.obj.x; x < st.obj.x + w; x++) for (let z = st.obj.z; z < st.obj.z + h; z++) b.add(x + "," + z); }
   for (const o of placedIn(where)) { if (o === ignore || HS.objects[o.id].mount || HS.objects[o.id].floor) continue; const [w, h] = objSize(o.id, o.rot); for (let x = o.x; x < o.x + w; x++) for (let z = o.z; z < o.z + h; z++) b.add(x + "," + z); }
   return b;
 }
@@ -2864,6 +2865,7 @@ function placeError(o, ignore) {
 function wallRot(o) { const A = Game.scenes[Game.where], [w] = objSize(o.id, 0); return o.z === 0 ? 0 : o.x === 0 ? 3 : o.x + w === A.w ? 1 : 0; }
 function rebuildObjects(where) {
   const A = Game.scenes[where]; A.objects.clear(); A.nodes = []; A.glows = []; A.fires = [];
+  if (where === "inside") for (const st of Work.crafting()) A.objects.add(objectNode(st.obj, new THREE.MeshBasicMaterial({ color: 0xc8a070, transparent: true, opacity: .35 + .6 * (1 - st.cp / Work.cpTotal(st)), depthWrite: false })));
   for (const o of placedIn(where)) { const n = where === "inside" ? Decor.mountOff(objectNode(o), o.id) : objectNode(o); A.objects.add(n); A.nodes.push(n); if (n.userData.fires) A.fires.push(...n.userData.fires); }
 }
 
@@ -3511,6 +3513,7 @@ const Work = {
   jobName(r) { if (!r) return ""; const j = Work.job(r.job || "none"); return j.name + (r.job === "cook" ? " (" + WK.bills[r.bill || "meat"].name.toLowerCase() + ")" : ""); },
   assign(uid, job) { const r = Settlement.find(uid); if (!r) return; r.job = job; r.tree = null; if (job === "cook" && !r.bill) r.bill = "meat"; },
   stock(id) { return Game.state.storage.settlement[id] || 0; },
+  crafting(house = Game.house) { return ((Game.state.work && Game.state.work.sites) || []).filter(st => st.inside && st.house === house && !st.done); },   // furniture being made in this house
   add(id, n) { const st = Game.state.storage.settlement; st[id] = (st[id] || 0) + n; if (st[id] <= 0) delete st[id]; },
   // ---- places
   steps(crop) { const d = WK.crops[crop].days, k = ["sow", ...Array(Math.max(0, d - 2)).fill("water"), "harvest"]; return k.map(x => [x, WK.step_names[x]]); },
@@ -3715,7 +3718,7 @@ const Work = {
     for (const i of W.felled) { const p = Work.treePos(i), s = HS.trees[i][3]; add([{ t: "rod", a: [0, 0, 0], b: [0, .2, 0], r: .13, col: "#6a4424" }, { t: "ell", c: [0, .2, 0], r: [.12, .015, .12], col: "#e2c08a" }, { t: "ell", c: [0, .2, 0], r: [.06, .017, .06], col: "#c49a62" },
       { t: "rod", a: [.08, .02, 0], b: [.2, 0, .04], r: .035, col: "#5a3a1e" }, { t: "rod", a: [-.06, .02, .06], b: [-.16, 0, .16], r: .03, col: "#5a3a1e" }], p.x, p.z, s, i); }
     // building sites: a foundation, walls that rise as the work goes on, a timber pile and scaffold posts
-    for (const st of W.sites) { const P = Work.P(st), [w, d] = P.size, g = new THREE.Group(); if (P.field) continue; g.position.set(st.x * TILE, 0, st.z * TILE); A.work.add(g);
+    for (const st of W.sites) { const P = Work.P(st), [w, d] = P.size, g = new THREE.Group(); if (P.field || st.inside) continue; g.position.set(st.x * TILE, 0, st.z * TILE); A.work.add(g);
       if (st.kind === "craft") { const ghost = objectNode(st.obj, new THREE.MeshBasicMaterial({ color: 0xc8a070, transparent: true, opacity: .35 + .6 * (1 - st.cp / Work.cpTotal(st)), depthWrite: false })); ghost.position.sub(new THREE.Vector3(st.x * TILE, 0, st.z * TILE)); g.add(ghost);
         const pile = buildParts(RES.timber.parts); pile.position.set(-.6 * TILE, 0, .5 * TILE); pile.scale.setScalar(.7); g.add(pile); continue; }
       if (HS.objects[st.kind] && !HS.objects[st.kind].model) { const sp = hasMesh(st.kind) ? meshNode(st.kind, "matte") : buildParts(HS.objects[st.kind].parts); /* the Blender model when there is one */ g.add(sp); if (!st.done) { sp.scale.y = .3; const pile = buildParts(RES.timber.parts); pile.position.set(2.5 * TILE, 0, .5 * TILE); g.add(pile); }
@@ -4380,10 +4383,13 @@ const Mini = {
   // what's in reach
   target() {
     if (Game.where === "expedition" && !Game.busy && $("phone").hidden) return Expedition.target();
+    if (Game.where === "inside" && !Game.busy && !Game.sit && !Game.sleep && !Game.build.on && $("phone").hidden && $("gtalk").hidden) {   // finish furniture you started in here
+      const P = Game.player; for (const st of Work.crafting()) { const [w, d] = objSize(st.obj.id, st.obj.rot);
+        if (P.x > (st.obj.x - 1) * TILE && P.x < (st.obj.x + w + 1) * TILE && P.z > (st.obj.z - 1) * TILE && P.z < (st.obj.z + d + 1) * TILE) return { kind: "craft", label: "CRAFT", site: st, obj: st.obj }; } }
     if (Game.where !== "outside" || Game.busy || Game.sit || Game.sleep || Game.build.on || !$("phone").hidden || !$("gtalk").hidden) return null;
     const P = Game.player, W = Work.st(), felled = new Set(W.felled), near = (x, z, r) => Math.hypot(P.x - x, P.z - z) < r * TILE;
     for (const st of W.sites) { const PJ = Work.P(st), [w, d] = PJ.size, cx = (st.x + w / 2) * TILE, cz = (st.z + d / 2) * TILE, inside = P.x > st.x * TILE - TILE && P.x < (st.x + w) * TILE + TILE && P.z > st.z * TILE - TILE && P.z < (st.z + d) * TILE + TILE;
-      if (!inside) continue;
+      if (!inside || st.inside) continue;
       if (PJ.field && st.done) return { kind: "farm", label: "FARM", field: Work.fields().find(fd => fd.plots.includes(st)) };
       if (st.kind === "cooking_station" && st.done) return { kind: "cook", label: "COOK", station: st };
       if (st.done && Research.tables().includes(st)) return { kind: "research", label: "RESEARCH", table: st };
@@ -4494,7 +4500,7 @@ const Mini = {
       else msg = "Not quite. Mash faster!"; }
     if (t.kind === "build" || t.kind === "craft") {   // every good beat takes creation points off; at 0 it's done
       const site = t.site, P2 = Work.P(site), add = Math.round(M.score); if (add > 0) { site.cp = Math.max(0, site.cp - add); if (t.kind === "build") site.playerPhase = day + "/" + ph;
-        if (site.cp <= 0) { if (P2.craft) { Game.state.placed.outside.push({ ...site.obj }); Work.st().sites = Work.st().sites.filter(q => q !== site); rebuildObjects("outside"); msg = P2.name + " made!"; Settlement.get().log.push({ day, text: "You made a " + P2.name.toLowerCase() + "." }); }
+        if (site.cp <= 0) { if (P2.craft) { (site.inside ? housePlaced(site.house) : Game.state.placed.outside).push({ ...site.obj }); Work.st().sites = Work.st().sites.filter(q => q !== site); rebuildObjects(site.inside ? "inside" : "outside"); msg = P2.name + " made!"; Settlement.get().log.push({ day, text: "You made a " + P2.name.toLowerCase() + "." }); }
           else { site.done = true; Homes.refresh(); if (P2.faith) Faith.done(site); msg = site.name + " is finished!"; Settlement.get().log.push({ day, text: "You finished " + site.name.toLowerCase() + "." }); } }
         else msg = "-" + add + " creation points \u00B7 " + site.cp + " left"; Work.refreshWorld(); }
       else msg = "Missed every beat. Try again"; }
@@ -5760,7 +5766,7 @@ function fillBuildBar() {
     bar.append(btn("", "STORE", "Put it in storage", () => storeObj(o, Game.where === "inside" ? "house" : "settlement")), btn("", "DONE", "Deselect", () => selectObj(null)));
     return;
   }
-  const cats = WK.build_cats.filter(([k]) => Game.where === "outside" ? k !== "decor" : k === "storage" || k === "decor"); if (!cats.some(c => c[0] === B.cat)) B.cat = cats[0][0];
+  const cats = WK.build_cats.filter(([k]) => Game.where === "outside" ? k !== "decor" && k !== "furniture" : ["storage", "furniture", "decor"].includes(k)); if (!cats.some(c => c[0] === B.cat)) B.cat = cats[0][0];
   const tabs = el("div", "bcats"); for (const [k, lab] of cats) { const t = el("button", "bcat" + (B.cat === k ? " on" : ""), lab); t.type = "button"; t.onclick = () => { B.cat = k; B.tool = null; B.hover = null; fillBuildBar(); }; tabs.append(t); }
   const grid = el("div", "bgrid"), tiles = buildTiles(B.cat);
   for (const tl of tiles) { const t = el("button", "btile" + (tl.locked ? " locked" : "") + (!tl.can ? " cant" : "") + (tl.tool && B.tool === tl.tool ? " on" : "")); t.type = "button"; t.title = tl.name; t.setAttribute("aria-label", tl.name); if (tl.split) t.dataset.split = 1; if (tl.current) t.classList.add("on");
@@ -5810,7 +5816,8 @@ function placeGhost() {
     fillBuildBar(); return; }
   if (g.o.craft && !g.original) { const def = HS.objects[o.id]; if (!Object.entries(def.craft.cost).every(([k, n]) => Work.stock(k) >= n)) { toast("Not enough timber"); return; }
     for (const [k, n] of Object.entries(def.craft.cost)) Work.add(k, -n); const W = Work.st(), site = { id: "craft_" + (++W.made), kind: "craft", name: def.name, obj: o, x: o.x, z: o.z, cp: def.cp, done: false };
-    W.sites.push(site); Game.scenes[Game.where].scene.remove(g.node); B.ghost = null; closeBuild(); Work.refreshWorld(); Mini.open({ kind: "craft", site, obj: o }); return; }
+    if (Game.where === "inside") { site.inside = true; site.house = Game.house; }
+    W.sites.push(site); Game.scenes[Game.where].scene.remove(g.node); B.ghost = null; closeBuild(); Work.refreshWorld(); if (site.inside) rebuildObjects("inside"); Mini.open({ kind: "craft", site, obj: o }); return; }
   if (!g.original && g.o.from) { const st = Game.state.storage[g.o.from]; st[o.id] = (st[o.id] || 1) - 1; if (st[o.id] <= 0) delete st[o.id]; }
   placedIn(Game.where).push(o); Game.scenes[Game.where].scene.remove(g.node); B.ghost = null; afterBuildChange();
 }
@@ -5910,12 +5917,20 @@ function buildTiles(cat) {
     const plock = P.research && !Research.has(P.research);
     out.push({ id, name: P.name, icon: objectThumb(id), costs: P.cost, locked: plock, can: !plock && Work.canAfford(id), info: plock ? "Needs research: " + Research.node(P.research).name : (P.instant ? "Placed at once" : P.cp + " creation points (builders)") + (P.beds ? " · " + P.beds + " beds" : ""),
       go: () => { const T = playerTile(), [w, d] = P.size; startGhost({ id, x: T[0] - Math.floor(w / 2), z: T[1] - d - 1, rot: 0, project: true }, null); } }); }
-  if (cat === "misc") for (const [id, def] of Object.entries(HS.objects)) { if (!def.craft) continue; const locked = def.craft.research && !Research.has(def.craft.research);
+  if (cat === "misc") for (const [id, def] of Object.entries(HS.objects)) { if (!def.craft || def.furniture) continue; const locked = def.craft.research && !Research.has(def.craft.research);
     out.push({ id, name: def.name, icon: objectThumb(id), costs: def.craft.cost, locked, can: !locked && Object.entries(def.craft.cost).every(([k, n]) => Work.stock(k) >= n),
       info: locked ? "Needs research: " + Research.node(def.craft.research).name : def.cp + " creation points: you make it with a hammering minigame", go: () => { const T = playerTile(); startGhost({ id, x: T[0], z: T[1] - 2, rot: 0, craft: true }, null); } }); }
   if (cat === "terraform") for (const [type, P2] of Object.entries(WK.paths)) { if (type === "speed") continue; const locked = P2.research && !Research.has(P2.research);
     out.push({ id: "path_" + type, name: P2.name, svg: TOOL_SVG[type], costs: P2.cost, locked, can: !locked, info: locked ? "Needs research: " + Research.node(P2.research).name : "Tap tiles to dig; tap a path again to grass it over", tool: type,
       go: () => { Game.build.tool = Game.build.tool === type ? null : type; fillBuildBar(); } }); }
+  if (cat === "furniture") for (const [id, def] of Object.entries(HS.objects)) { if (!def.furniture) continue;   // made here from timber, or bought from the merchant
+    if (def.craft) { const locked = def.craft.research && !Research.has(def.craft.research);
+      out.push({ id, name: def.name, icon: objectThumb(id), costs: def.craft.cost, locked, can: !locked && Object.entries(def.craft.cost).every(([k, n]) => Work.stock(k) >= n),
+        info: locked ? "Needs research: " + Research.node(def.craft.research).name : def.cp + " creation points: you make it with a hammering minigame", go: () => { const T = playerTile(); startGhost({ id, x: T[0], z: T[1] - 2, rot: 0, craft: true }, null); } });
+      continue; }
+    const n = Decor.owned(id), S = Game.state.storage, from = (S.house || {})[id] > 0 ? "house" : "settlement";
+    out.push({ id, name: def.name, icon: objectThumb(id), count: n, can: n > 0, info: n ? "Tap to place it" : "Sold by the merchant",
+      go: () => { if (!n) { toast("Sold by the merchant"); return; } const T = playerTile(); startGhost({ id, x: T[0], z: T[1] - 2, rot: 0, from }, null); } }); }
   if (cat === "decor") for (const kind of ["wall", "floor"]) {   // the room's own finish, then the four designs: owned ones lit, the one up now ringed
     const cur = Decor.st()[kind];
     out.push({ id: "decor_" + kind, name: kind === "wall" ? "Original walls" : "Original floor", svg: DECOR_SVG[kind], can: true, current: !cur, split: kind === "floor", info: "The room as built", go: () => Decor.apply(kind, null) });
