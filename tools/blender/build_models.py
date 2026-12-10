@@ -31,7 +31,7 @@ def _shade(col, f):
     return "#%02x%02x%02x" % tuple(max(0, min(255, round(v * f))) for v in (r, g, b))
 
 SUBTLE = [0.0]   # set per model by the build loop below
-TEXTURED = {"deer_body", "cow_body", "cabin_outside", "cabin_inside", "cabin_inside_walls", "cabin_inside_floor", "cabin_ruin", "campfire", "rock0", "rock1", "rock2", "fence", "gate_frame", "gate_leaf", "door", "church", "mosque", "gurdwara", "community_centre", "hospital_tent", "cooking_station"}
+TEXTURED = {"deer_body", "cow_body", "cabin_outside", "cabin_inside", "cabin_inside_walls", "cabin_inside_floor", "cabin_ruin", "campfire", "rock0", "rock1", "rock2", "fence", "gate_frame", "gate_leaf", "door", "church", "mosque", "gurdwara", "community_centre", "hospital_tent", "cooking_station", "fence_stone", "fence_post_stone", "gate_frame_stone", "gate_leaf_stone"}
 
 class Model:
     def __init__(self, subtle=0.0):
@@ -5132,6 +5132,111 @@ def radion():
     ell(M, (.34, .14, .83), (.014, .014, .014), "#ff4040", 8, 4, glow=True)
     return M
 
+
+# ================================================================ defences: stone walls, the monolith, turrets
+STONE = ("#b4aea4", "#a29c92", "#c2bcb2", "#989288")
+def stone_block(M, c, s, k):
+    rbox(M, c, s, STONE[k % 4], b=.035)
+
+def fence_stone():
+    """One tile of stone wall (x 0..1 along the wall, like the palisade): coursed blocks and a crenellated top."""
+    M = Model(); y = -.12
+    for row in range(5):
+        z = .03 + row * .44; off = .25 if row % 2 else 0
+        xs = [0, .5 - off, 1] if off else [0, .5, 1]
+        for a, b in zip(xs, xs[1:]):
+            if b - a < .05: continue
+            stone_block(M, ((a + b) / 2, y, z + .21), (b - a - .02, .4, .42), row * 3 + int(a * 7))
+    rbox(M, (.5, y, 2.27), (1.02, .46, .1), "#8c867c", b=.02)
+    stone_block(M, (.25, y, 2.5), (.42, .4, .36), 1)
+    rbox(M, (.75, y, 2.37), (.46, .4, .12), "#a29c92", b=.03)
+    return M
+
+def fence_post_stone():
+    M = Model()
+    rbox(M, (0, 0, 1.3), (.6, .6, 2.6), "#a8a298", b=.05)
+    for z in (.5, 1.4, 2.3):
+        rbox(M, (0, 0, z), (.66, .66, .14), "#8c867c", b=.03)
+    rbox(M, (0, 0, 2.72), (.7, .7, .18), "#c2bcb2", b=.05)
+    return M
+
+def gate_frame_stone():
+    """Two stone towers either side of the 3-tile gateway and a lintel with a keystone."""
+    M = Model()
+    for x in (-.25, 3.25):
+        rbox(M, (x, 0, 1.6), (.62, .7, 3.2), "#aaa49a", b=.05)
+        for z in (.5, 1.4, 2.3):
+            rbox(M, (x, 0, z), (.68, .76, .12), "#8c867c", b=.03)
+        for dx in (-.2, .2):
+            rbox(M, (x + dx, 0, 3.35), (.2, .7, .3), "#c2bcb2", b=.04)
+    rbox(M, (1.5, 0, 2.95), (3.8, .5, .4), "#a29c92", b=.05)
+    rbox(M, (1.5, .02, 2.95), (.5, .56, .55), "#c8c2b8", b=.05)
+    rbox(M, (1.5, 0, 3.2), (3.9, .62, .1), "#8c867c", b=.03)
+    return M
+
+def gate_leaf_stone():
+    """One gate door hinged at x=0, 1.5 wide: heavy oak faced with stone slabs and iron bands."""
+    M = Model()
+    rbox(M, (.75, 0, 1.05), (1.48, .2, 2.1), "#5a3a22", b=.02)
+    for i, z in enumerate((.35, .9, 1.45)):
+        for j, x in enumerate((.38, 1.12)):
+            stone_block(M, (x, .12, z + .23), (.7, .08, .5), i * 2 + j)
+    for z in (.3, 1.05, 1.8):
+        rbox(M, (.75, .17, z), (1.5, .05, .1), "#3a3e44", b=.015)
+        for x in (.12, .75, 1.38):
+            ell(M, (x, .2, z), (.035, .02, .035), "#6a7078", 8, 5)
+    return M
+
+def monolith():
+    """A tall slab of polished dark stone on a stepped plinth, with glowing aqua runes: where the walls are upgraded."""
+    M = Model()
+    rbox(M, (0, 0, .1), (1.5, 1.5, .2), "#9a948a", b=.04)
+    rbox(M, (0, 0, .28), (1.15, 1.15, .18), "#b4aea4", b=.04)
+    rbox(M, (0, 0, 1.85), (.8, .36, 3.0), "#1c2a3a", b=.08)
+    rbox(M, (-.18, .17, 2.4), (.22, .02, 1.6), "#3a5a7a", b=.01)        # a glossy streak down the face
+    for k, z in enumerate((.9, 1.35, 1.8, 2.25, 2.7)):
+        w = .44 if k % 2 else .3
+        rbox(M, (0, .19, z), (w, .02, .05), "#5ae0ff", b=.01, glow=True)
+        rbox(M, ((-1) ** k * .13, .19, z + .18), (.05, .02, .22), "#5ae0ff", b=.01, glow=True)
+    ell(M, (0, .19, 3.1), (.1, .03, .1), "#aee6fb", 14, 8, glow=True)
+    for a in range(4):
+        x, y = (.62 if a % 2 else -.62), (.62 if a // 2 else -.62)
+        rbox(M, (x, y, .5), (.16, .16, .26), "#7a746a", b=.03)
+        ell(M, (x, y, .7), (.07, .07, .07), "#34c759", 10, 6, glow=True)
+    return M
+
+def turret_base():
+    """A sandbag ring with a steel post: the turret's head turns on top of it (at z .95)."""
+    M = Model()
+    for k in range(10):
+        a = k / 10 * math.tau
+        rbox(M, (math.cos(a) * .4, math.sin(a) * .4, .14), (.3, .2, .24), "#c8b88a" if k % 2 else "#b8a878", b=.08, rot=(0, 0, math.degrees(a) + 90))
+    for k in range(8):
+        a = (k + .5) / 8 * math.tau
+        rbox(M, (math.cos(a) * .34, math.sin(a) * .34, .36), (.3, .19, .22), "#b8a878" if k % 2 else "#c8b88a", b=.08, rot=(0, 0, math.degrees(a) + 90))
+    cyl(M, (0, 0, 0), (0, 0, .9), .07, "#4a5058", 12)
+    cyl(M, (0, 0, .82), (0, 0, .95), .16, "#6a7280", 16)
+    return M
+
+def turret_head():
+    """The turning part: a mount, a steel shield and a tactical rifle pointing +y (the front)."""
+    M = Model()
+    rbox(M, (0, 0, .06), (.3, .34, .12), "#5a626e", b=.03)
+    rbox(M, (0, .2, .28), (.62, .05, .42), "#0288d1", b=.04)           # the glossy blue shield
+    rbox(M, (0, .225, .44), (.56, .02, .1), "#aee6fb", b=.01)           # its highlight
+    rbox(M, (0, -.02, .2), (.12, .5, .12), "#2e3238", b=.03)            # the receiver
+    rbox(M, (0, -.32, .17), (.1, .22, .14), "#3a3e44", b=.03)           # the stock
+    cyl(M, (0, .2, .22), (0, .72, .22), .03, "#1e2024", 10)              # the barrel
+    cyl(M, (0, .66, .22), (0, .76, .22), .045, "#2e3238", 10)
+    rbox(M, (0, .02, .32), (.06, .2, .08), "#1e2024", b=.02)            # the scope
+    ell(M, (0, .13, .32), (.04, .01, .04), "#5ab8ff", 10, 6, glow=True)
+    rbox(M, (0, .05, .07), (.08, .1, .16), "#2e3238", b=.02)            # the magazine
+    ell(M, (.2, -.12, .14), (.04, .04, .04), "#34c759", 10, 6, glow=True)  # status light
+    return M
+
+DEF_BUILD = {"fence_stone": fence_stone, "fence_post_stone": fence_post_stone, "gate_frame_stone": gate_frame_stone, "gate_leaf_stone": gate_leaf_stone,
+             "monolith": monolith, "turret_base": turret_base, "turret_head": turret_head}
+
 MALL_BUILD = {"mall_escalator": mall_escalator, "mall_palm": mall_palm, "mall_palm_tall": mall_palm_tall, "mall_fountain": mall_fountain,
               "mall_bench": mall_bench, "mall_pillar": mall_pillar, "mall_kiosk": mall_kiosk, "mall_table": mall_table, "mall_trash": mall_trash,
               **{"mall_arcade%d" % v: (lambda v=v: mall_arcade(v)) for v in range(3)}, "mall_rack": mall_rack, "mall_tvwall": mall_tvwall,
@@ -5172,7 +5277,7 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "camp_crate_steel": camp_crate_steel, "camp_crate_stone": camp_crate_stone, "camp_fence_post": camp_fence_post, "camp_door_locked": camp_door_locked,
          "brick_house_outside": brick_house_outside, **{"brick_house_inside" + ("" if p == "rest" else "_" + p): (lambda p=p: room_part(brick_house_inside, p)) for p in ("rest", "walls", "floor")}, "brick_door": door_brick, "brick_door_in": lambda: door_brick(z0=0),
          "tv": tv, "lamppost": lamppost, "park_bench": park_bench, "planter": planter, "scarecrow": scarecrow, "signpost": signpost,
-         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD, **MALL_BUILD}
+         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD, **MALL_BUILD, **DEF_BUILD}
 
 if __name__ == "__main__":
     import sys

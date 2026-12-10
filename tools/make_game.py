@@ -682,7 +682,7 @@ WORK = {
     ]},
     # not food: cotton grown for cloth, three days a crop (added below)
     # build menu categories, in order (terraforming and storage are added by the game)
-    "build_cats": [["homes", "Homes"], ["farming", "Farming"], ["crafting", "Crafting"], ["health", "Health"], ["misc", "Misc"], ["terraform", "Terraform"], ["storage", "Storage"]],
+    "build_cats": [["homes", "Homes"], ["farming", "Farming"], ["crafting", "Crafting"], ["health", "Health"], ["defence", "Defence"], ["misc", "Misc"], ["terraform", "Terraform"], ["storage", "Storage"]],
     # terraforming: dig a path (a shovel, no builders); tap a path again to grass it back over
     "paths": {"dirt": {"name": "Dirt path", "color": "#9a7448"}, "stone": {"name": "Stone path", "color": "#a8a49c", "research": "masonry", "cost": {"stone": 1}}, "speed": 1.25},
     # the research tree, drawn left to right like a tech tree: a project's column is how many steps it is from the root.
@@ -726,6 +726,8 @@ WORK = {
         "mining_pit": {"name": "Mining pit", "cost": {"timber": 80, "stone": 40, "steel": 6}, "cp": 24, "days": 2, "beds": 0, "size": [3, 3], "cat": "crafting", "research": "deep_mining",
                        "stone": [6, 12], "steel_chance": .35, "steel": [1, 3]},
         "farm_field": {"name": "Farm field", "cost": {"timber": 10}, "cp": 10, "days": 1, "beds": 0, "size": [6, 4], "field": True, "hidden": True},   # old saves only
+        # a tactical rifle on a swivel behind sandbags: shoots any enemy in range (inaccurately; it can hit your own people)
+        "turret": {"name": "Turret", "cost": {"rifle": 1, "steel": 25}, "cp": 8, "days": 1, "beds": 0, "size": [1, 1], "cat": "defence"},
     },
     # what a settlement starts with (also given once to saves from before work existed)
     # 300 nutrition of mixed food: 30 days for one person
@@ -975,6 +977,7 @@ BLUEPRINTS = {
     "crafting_table": {"name": "Crafting table", "tab": "buildings", "size": [2, 1], "where": "outside", "project": True, "parts": crafting_table()},
     "cooking_station": {"name": "Cooking station", "tab": "buildings", "size": [2, 1], "where": "outside", "project": True, "parts": cooking_station()},
     "mining_pit": {"name": "Mining pit", "tab": "buildings", "size": [3, 3], "where": "outside", "project": True, "parts": mining_pit()},
+    "turret": {"name": "Turret", "tab": "buildings", "size": [1, 1], "where": "outside", "project": True, "centered": True, "model": "turret_base", "parts": []},
     "log_cabin": {"name": "Log cabin", "tab": "buildings", "size": [3, 5], "where": "outside", "project": True, "model": "cabin_outside", "parts": []},
     "brick_house": {"name": "Brick house", "tab": "buildings", "size": [4, 4], "where": "outside", "project": True, "model": "brick_house_outside", "parts": []},
     "farm_field": {"name": "Farm field", "tab": "buildings", "size": [6, 4], "where": "outside", "project": True, "floor_like": True, "parts": field_parts(6, 4)},
@@ -1014,9 +1017,67 @@ COMBAT = {
     # the gate: infected left at it pound it (hp a second each); untended it rots a little every day and falls down at 0.
     # Builders tend it each day (for timber); you can REPAIR it (rhythm minigame). Once down it's back up at rebuild_at.
     "gate": {"hp": 100, "pound": .5, "decay": 12, "tend": 30, "tend_cost": 5, "repair_cost": 8, "rebuild_at": 40,
-             "reinforce_cost": 20, "reinforced": 2},   # steel plates bolted on: the gate holds twice as much
+             "reinforce_cost": 20, "reinforced": 2,   # steel plates bolted on: the gate holds twice as much
+             "stone": 3, "stone_decay": 0},           # stone walls and a stone gate (the monolith): three times as strong, and stone doesn't rot
+    # the monolith outside the gate: upgrade the palisade and the gate to stone (tiles: just north-west of the gate)
+    "monolith": {"x": 18, "z": -3.2, "cost": {"stone": 250, "steel": 50}},
+    # a higher combat stat hits harder: x(1 + per_combat * combat), never below min
+    "combat_damage": {"per_combat": .08, "min": .6},
+    # turrets (built from a tactical rifle and steel): they shoot whatever enemy is nearest, but they're poor shots, and a
+    # missed round flies on and can hit whoever is behind the target (you and your settlers too)
+    "turret": {"range": 9, "fire_gap": 1.1, "turn": 4.5, "hit": .42, "spread": .2, "damage": [[4, 30], [99, 22]], "friendly_damage": 10},
+    # human raids: from human_from_day, some raids are a gang of armed raiders instead of the infected. Their size comes from
+    # how rich the settlement is (one more per wealth_step, up to max) and they carry gold that you keep if they die
+    "human_raid": {"from_day": 4, "chance": .35, "base": 2, "wealth_step": 40, "max": 9, "hp": 90, "gold": [1, 4], "steal_gold": .3,
+                   "weapons": [["shotgun", 5], ["revolver", 4], ["rifle", 2]],
+                   "shot": {"shotgun": {"every": [1.7, 2.3], "range": 4.2, "damage": [12, 20]}, "revolver": {"every": [1.1, 1.6], "range": 6, "damage": [8, 13]},
+                            "rifle": {"every": [1.3, 1.8], "range": 8, "damage": [11, 17]}}},
 }
 
+
+# Group Activity missions (Missionary): every few days a group of survivors sets up camp somewhere on the map. The
+# description is put together from these: "<group> <did>. They came to your attention when <noticed>." Smaller groups
+# camp closer to home. Their key loot is gold or weapons (the golden revolver very, very rarely).
+GROUPS = {
+    "every": 3, "first_day": 3, "lasts": 6,
+    "size": [3, 14], "dist": [1600, 520, 0.35],   # metres from home: base + per member, +/- that share of it at random
+    "names_a": ["The Rusty", "The Howling", "The Hollow", "The Grim", "The Lucky", "The Barefoot", "The Velvet", "The Crooked", "The Iron",
+                "The Midnight", "The Sunday", "The Polite", "The Laughing", "The Feral", "The Tin Can"],
+    "names_b": ["Wolves", "Saints", "Crows", "Drifters", "Brotherhood", "Collective", "Raiders", "Pilgrims", "Gang", "Boys", "Choir",
+                "Militia", "Cartel", "Book Club", "Family"],
+    "leaders": ["Big Dale", "Mother Ruth", "Sly Petey", "Captain Jo", "Old Hank", "Twitch", "Doc Malone", "Sister Clem", "Razor Ray", "Granny Vee"],
+    "did": [
+        "raided a farmhouse near the old quarry and left nobody standing",
+        "ambushed a supply convoy on Highway 9",
+        "burned down a ranger station to keep warm for one night",
+        "took over a hunting lodge and hung its owners' boots over the door",
+        "robbed three travellers at a river crossing",
+        "dug up a cemetery looking for wedding rings",
+        "chased off a group of settlers and took their wagons",
+        "held a two-day talent show for an audience of tied-up hostages",
+        "stole every garden gnome from a closed-down garden centre",
+        "crowned a raccoon their king and swear it gives orders",
+        "traded a working truck for forty jars of pickles",
+        "challenged a herd of the infected to a dance-off (and say they won)",
+        "painted every road sign for a mile pink, for reasons they won't share",
+        "built a throne out of shopping trolleys and take turns sitting on it",
+        "robbed a petrol station and only took the scratch cards",
+    ],
+    "noticed": [
+        "a scout spotted their campfire smoke from the ridge",
+        "one of their scouts was seen watching your gate through binoculars",
+        "a wounded trader limped in and named them",
+        "their radio chatter bled onto your frequency",
+        "they nailed a warning to a tree on the north road",
+        "your settlers found their tyre tracks a mile from the fence",
+        "they started singing sea shanties loud enough to hear from the gate",
+        "a carrier pigeon landed on your fence with their shopping list",
+        "someone found one of their business cards on the trail (yes, they have business cards)",
+        "they left a rubber duck on your doorstep with a note saying \"soon\"",
+    ],
+    "weapons": [["shotgun", 5], ["revolver", 5], ["six_shooter", 3], ["rifle", 2], ["molotov", 3]],
+    "weapon_chance": .45, "gold_per_member": [2, 4], "golden_revolver": .001,
+}
 # expeditions (Navigation app): key points in the forest a party can be sent to. The map is a 32.8 km square of
 # forest with a few mountains, in metres (x east, y south). A party walks straight there; phases (travel time each way,
 # in parts of the day: 3 a day) come from the distance, about 2.3 km a part of the day.
@@ -1174,6 +1235,7 @@ out = {
     "work": WORK,
     "time": TIME,
     "combat": COMBAT,
+    "groups": GROUPS,
     "expeditions": EXPEDITIONS,
     "objects": {**OBJECTS, **BLUEPRINTS, **DECOR},
     "cabin_outside": cabin_outside(),

@@ -321,6 +321,9 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
 .mcard.new { border-color: #c0392b; box-shadow: 0 0 0 2px rgba(192,57,43,.15); } .mtop { display: flex; align-items: center; gap: 6px; } .mtop b { font-size: 16px; color: #8a1a10; }
 .mnew { margin-left: auto; font-size: 10px; font-weight: bold; color: #fff; background: #d01a10; border-radius: 6px; padding: 1px 5px; }
 .mfrom { color: #6a6a6a; font-size: 11px; } .mdesc { line-height: 1.35; } .mreward { font-weight: bold; color: #8a6200; } .mstatus { font-weight: bold; color: #c0392b; }
+.gfacts { display: flex; gap: 10px; font-weight: bold; color: #0b5a8e; } .gfacts span { display: inline-flex; align-items: center; gap: 3px; }
+.gloot { display: flex; gap: 6px; flex-wrap: wrap; } .gloot .nfact.gold { background: linear-gradient(#fff6c8, #ffd24a); border-color: #c89a10; }
+.mcard.group .mtop b { color: #0b5a8e; } .mcard.group .mstatus { color: #0288d1; }
 .maccept { align-self: flex-end; border-radius: 8px; padding: 6px 16px; font: bold 14px var(--font); color: #fff; cursor: pointer; border: 1px solid #1c6a2c; background: linear-gradient(#8ee09a, #3aaa4a 50%, #2a9a3a 51%, #4aba5a); }
 .imcard { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-top: 1px solid #d9e6f0; background: linear-gradient(#fff, #f2f9ff); } .imcard:first-child { border-top: 0; }
 .imcard > img { width: 40px; height: 40px; border-radius: 8px; background: linear-gradient(#e8f6ff, #c8e8fa); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0,60,120,.2); flex: 0 0 auto; }
@@ -330,6 +333,7 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
   background: linear-gradient(#8fd6ff, #2a9ae8 50%, #0a82d8 51%, #3aa8f0); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 2px 4px rgba(0,60,120,.3); text-shadow: 0 -1px 0 #0a5a9a; }
 .imbtn.green { border-color: #1c8a3c; background: linear-gradient(#aef3be, #55d675 50%, #2db552 51%, #5bd97b); text-shadow: 0 -1px 0 #1a7a3a; }
 .bcats { display: flex; gap: 4px; flex-wrap: wrap; width: 100%; } .bcat { height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid #8fcbeb; font: 700 13px var(--font); color: #0b5a8e; cursor: pointer; background: linear-gradient(#fff, #e2f2fc); }
+.wmono { display: inline-flex; align-items: center; gap: 2px; margin-right: 8px; } .wmono img { width: 22px; height: 22px; } .wmono b { font-size: 12px; margin-right: 5px; padding: 0 5px; border-radius: 8px; background: #fff; text-shadow: none; } .wmono b.ok { color: #1c8a3c; } .wmono b.no { color: #d0302a; }
 .bcat.on { color: #fff; border-color: #0a72b8; background: linear-gradient(#8fd6ff, #2a9ae8 50%, #0a82d8 51%, #3aa8f0); text-shadow: 0 -1px 0 #0a5a9a; }
 .bgrid { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; } .btile { position: relative; width: 70px; height: 70px; padding: 4px; border-radius: 12px; border: 1px solid #fff; cursor: pointer;
   background: linear-gradient(#ffffff, #dff1fc); box-shadow: 0 2px 6px rgba(0,60,120,.25), inset 0 1px 0 #fff; display: grid; place-items: center; }
@@ -2723,6 +2727,7 @@ function objectNode(o, mat) {
   if (!def.centered) inner.position.set(-w / 2 * TILE, 0, -h / 2 * TILE); outer.add(inner);   /* centered: modelled round its middle */
   if (def.fire && !mat) { const f = fireNode(def.fire); inner.add(f); outer.userData.fires = [f]; }
   if (def.screen && !mat) { inner.add(tvScreen(def.screen)); outer.userData.tv = true; }
+  if (o.id === "turret" && hasMesh("turret_head")) { const h = meshNode("turret_head", "satin", mat); h.position.y = .95 * TILE; inner.add(h); }
   outer.position.set((o.x + ew / 2) * TILE, 0, (o.z + eh / 2) * TILE); outer.rotation.y = -o.rot * Math.PI / 2;
   outer.userData.obj = o; return outer;
 }
@@ -2785,16 +2790,24 @@ function buildOutside() {
     for (const part of meshGeos("flowers" + v)) { const im = new THREE.InstancedMesh(part.geo, vcMat("matte"), list.length), o = new THREE.Object3D();
       list.forEach((f, i) => { o.position.set(f[0] * TILE + (f[3] === 1 || f[3] === 2 ? TILE : 0), 0, f[1] * TILE + (f[3] >= 2 ? TILE : 0)); o.rotation.y = -f[3] * Math.PI / 2; o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
       im.frustumCulled = false; A.root.add(im); } }
-  // high wooden palisade round the 50 x 70 area, with the gate in the north wall
-  if (hasMesh("fence")) { const segs = [], W = OUT.w, D = OUT.d;
-    for (let x = 0; x < W; x++) { if (x < GATE.x || x >= GATE.x + GATE.w) segs.push([x, -.25, 0]); segs.push([x + 1, D + .25, Math.PI]); }
-    for (let z = 0; z < D; z++) { segs.push([-.25, z + 1, Math.PI / 2]); segs.push([W + .25, z, -Math.PI / 2]); }
-    for (const part of meshGeos("fence")) { const im = new THREE.InstancedMesh(part.geo, vcMat("matte"), segs.length), o = new THREE.Object3D();
-      segs.forEach((sg, i) => { o.position.set(sg[0] * TILE, 0, sg[1] * TILE); o.rotation.y = sg[2]; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.frustumCulled = false; A.root.add(im); }
-    if (hasMesh("fence_post")) for (const [x, z] of [[-.25, -.25], [W + .25, -.25], [-.25, D + .25], [W + .25, D + .25]]) { const n = meshNode("fence_post", "matte"); n.position.set(x * TILE, 0, z * TILE); A.root.add(n); } }   // stout posts close the corners
-  buildGate(A);
+  buildFence(A);
+  buildGate(A); buildMonolith(A);
   return A;
 }
+// the wall round the 50 x 70 area, with the gate in the north wall: a wooden palisade, or stone once the monolith
+// has been used. Instanced, rebuilt when the walls are upgraded.
+function buildFence(A) {
+  if (A.fence) A.fence.parent.remove(A.fence); const F = A.fence = new THREE.Group(); A.root.add(F);
+  const stone = Walls.stone(), seg = stone && hasMesh("fence_stone") ? "fence_stone" : "fence", post = stone && hasMesh("fence_post_stone") ? "fence_post_stone" : "fence_post";
+  if (!hasMesh(seg)) return; const segs = [], W = OUT.w, D = OUT.d;
+  for (let x = 0; x < W; x++) { if (x < GATE.x || x >= GATE.x + GATE.w) segs.push([x, -.25, 0]); segs.push([x + 1, D + .25, Math.PI]); }
+  for (let z = 0; z < D; z++) { segs.push([-.25, z + 1, Math.PI / 2]); segs.push([W + .25, z, -Math.PI / 2]); }
+  for (const part of meshGeos(seg)) { const im = new THREE.InstancedMesh(part.geo, vcMat("matte"), segs.length), o = new THREE.Object3D();
+    segs.forEach((sg, i) => { o.position.set(sg[0] * TILE, 0, sg[1] * TILE); o.rotation.y = sg[2]; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.frustumCulled = false; F.add(im); }
+  if (hasMesh(post)) for (const [x, z] of [[-.25, -.25], [W + .25, -.25], [-.25, D + .25], [W + .25, D + .25]]) { const n = meshNode(post, "matte"); n.position.set(x * TILE, 0, z * TILE); F.add(n); }   // stout posts close the corners
+}
+// the monolith just outside the gate: walk up to it to turn the walls and the gate to stone
+function buildMonolith(A) { if (!hasMesh("monolith")) return; const n = meshNode("monolith", "satin"); n.position.set(CB.monolith.x * TILE, 0, CB.monolith.z * TILE); A.root.add(n); A.monolith = n; }
 function buildInside(H = HOUSES.cabin) {
   const A = makeScene(new THREE.Color(H.bg)); A.w = INS.w; A.d = INS.d;
   const room = hasMesh(H.room) ? meshNode(H.room, "matte") : buildParts(HS.cabin_inside); A.root.add(room);
@@ -2912,7 +2925,7 @@ function snapshot() {
   const s = Game.state, p = Expedition.viewing ? Expedition.homeP : Game.player; if (p) { const st = Game.sit && Game.sit.seat; s.pos = st ? [st.fx / TILE, st.fz / TILE] : [p.x / TILE, p.z / TILE]; s.dir = p.dir; }
   s.where = Expedition.viewing ? "outside" : Game.where; s.house = Game.house || "cabin"; s.playTime = (s.playTime || 0) + (performance.now() - Game.playStart) / 1000; Game.playStart = performance.now();
   if (Biolab.active()) Expedition.record(Expedition.viewing);
-  if (Raid.st().active) s.raid.roster = Raid.alive().map(({ kind, hp, x, z }) => ({ kind, hp, x, z }));
+  if (Raid.st().active) s.raid.roster = Raid.alive().map(({ kind, hp, x, z, look, weapon, mode }) => ({ kind, hp, x, z, look, weapon, mode }));
   s.savedAt = Date.now(); return JSON.parse(JSON.stringify(s));
 }
 function saveGame(key, quiet) { const ok = store.set(key, snapshot()); if (!quiet || !ok) toast(ok ? (key === GAUTO_KEY ? "Autosaved" : "Saved") : "Couldn't save: storage is full"); return ok; }
@@ -2942,7 +2955,7 @@ function enterGame(state, opening) {
   closeBuild(); $("phone").hidden = true; $("gmenu").hidden = true; $("gtalk").hidden = true; Game.peek = false;
   Clock.ensure(state); Work.ensure(state); Raid.st(); Game.awakeAt = performance.now(); Clock.apply(); Work.refreshWorld(); Game.sleep = null; $("greport").hidden = true;
   Game.playStart = performance.now(); Homes.refresh(); { const me = Settlement.find(state.player); if (me && me.bed === undefined) Homes.autoAssign(me); } spawnResidents();
-  Gun.reset(); Raid.restore(); Wildlife.spawn(); addSpouse(state); Paths.queue = []; Paths.cur = null; Paths.render(); Paths.marks(); Research.st(); Merchant.restore();
+  Gun.reset(); Walls.render(); Groups.sync(); Raid.restore(); Wildlife.spawn(); addSpouse(state); Paths.queue = []; Paths.cur = null; Paths.render(); Paths.marks(); Research.st(); Merchant.restore();
   Game.playStart = performance.now(); Game.lastAuto = performance.now(); Game.fit();
   if (opening) playOpening(); else { Game.busy = false; toast("Welcome back, " + (d.name || "friend") + "!"); }
   cancelAnimationFrame(Game.raf); Game.last = performance.now(); Game.raf = requestAnimationFrame(gameFrame);
@@ -3029,6 +3042,7 @@ function walkable(x, z, blocked, where = Game.where) {
     const band = .7 * TILE;
     if (x > -band && z > -band && x < A.w * TILE + band && z < A.d * TILE + band)   // the palisade: only through the open gate
       return z < r && z > -band && x >= (GATE.x + .25) * TILE && x <= (GATE.x + GATE.w - .25) * TILE && (Gate.open || Gate.st().down);
+    if (Math.hypot(x - CB.monolith.x * TILE, z - CB.monolith.z * TILE) < .85 * TILE) return false;   // the monolith
     return Wild.inBorder(x, z) && !Wild.treeAt(x, z);   // the forest, round the trees, as far as the invisible border
   }
   if (x < r || z < r || x > A.w * TILE - r || z > A.d * TILE - r) return false;
@@ -3753,7 +3767,9 @@ const Work = {
     for (const i of W.felled) { const p = Work.treePos(i), s = HS.trees[i][3]; add([{ t: "rod", a: [0, 0, 0], b: [0, .2, 0], r: .13, col: "#6a4424" }, { t: "ell", c: [0, .2, 0], r: [.12, .015, .12], col: "#e2c08a" }, { t: "ell", c: [0, .2, 0], r: [.06, .017, .06], col: "#c49a62" },
       { t: "rod", a: [.08, .02, 0], b: [.2, 0, .04], r: .035, col: "#5a3a1e" }, { t: "rod", a: [-.06, .02, .06], b: [-.16, 0, .16], r: .03, col: "#5a3a1e" }], p.x, p.z, s, i); }
     // building sites: a foundation, walls that rise as the work goes on, a timber pile and scaffold posts
+    Turret.list = [];
     for (const st of W.sites) { const P = Work.P(st), [w, d] = P.size, g = new THREE.Group(); if (P.field || st.inside) continue; g.position.set(st.x * TILE, 0, st.z * TILE); A.work.add(g);
+      if (st.kind === "turret") { Turret.place(st, g); continue; }
       if (st.kind === "craft") { const ghost = objectNode(st.obj, new THREE.MeshBasicMaterial({ color: 0xc8a070, transparent: true, opacity: .35 + .6 * (1 - st.cp / Work.cpTotal(st)), depthWrite: false })); ghost.position.sub(new THREE.Vector3(st.x * TILE, 0, st.z * TILE)); g.add(ghost);
         const pile = buildParts(RES.timber.parts); pile.position.set(-.6 * TILE, 0, .5 * TILE); pile.scale.setScalar(.7); g.add(pile); continue; }
       if (HS.objects[st.kind] && !HS.objects[st.kind].model) { const sp = hasMesh(st.kind) ? meshNode(st.kind, "matte") : buildParts(HS.objects[st.kind].parts); /* the Blender model when there is one */ g.add(sp); if (!st.done) { sp.scale.y = .3; const pile = buildParts(RES.timber.parts); pile.position.set(2.5 * TILE, 0, .5 * TILE); g.add(pile); }
@@ -4431,7 +4447,8 @@ const Mini = {
       if (st.kind === "hospital_tent" && st.done) return { kind: "tend", label: "TEND", tent: st };
       if (PJ.craft) return { kind: "craft", label: "CRAFT", site: st, obj: st.obj };
       if (!st.done && !PJ.skips) return { kind: "build", label: "BUILD", site: st, cx, cz }; }
-    { const GS = Gate.st(); if (!GS.steel && Work.stock("steel") >= CB.gate.reinforce_cost && P.z > 0 && P.z < 2.4 * TILE && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE) return { kind: "reinforce", label: "REINFORCE" };
+    { const GS = Gate.st(); if (Math.hypot(P.x - CB.monolith.x * TILE, P.z - CB.monolith.z * TILE) < 1.9 * TILE && !Walls.stone()) return { kind: "monolith", label: "STONE WALLS" };
+      if (!GS.steel && !Walls.stone() && Work.stock("steel") >= CB.gate.reinforce_cost && P.z > 0 && P.z < 2.4 * TILE && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE) return { kind: "reinforce", label: "REINFORCE" };
       if ((GS.hp < Gate.max() || GS.down) && P.z > 0 && P.z < 2.4 * TILE && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE) return { kind: "repair", label: "REPAIR" }; }
     { const a = Wildlife.near(1.6); if (a && a.dead) return { kind: "butcher", label: "BUTCHER", animal: a }; }
     { const a = Wildlife.near(CB.shotgun.range - .5); if (a && !a.dead && !Raid.here().length && Gun.hunt !== a && Arms.of(Game.state.player)) return { kind: "hunt", label: "SHOOT", animal: a }; }
@@ -4440,7 +4457,8 @@ const Mini = {
       for (const i of Rocks.usable()) { const r = Rocks.pos(i); if (near(r.x, r.z, 1.3)) return { kind: "mine", label: "MINE", rock: i }; } }
     return null;
   },
-  update() { const t = Mini.cur ? null : Mini.target(); Mini.near = t; const b = $("gWork"); b.hidden = !t; if (t) b.textContent = t.label; },
+  update() { const t = Mini.cur ? null : Mini.target(); Mini.near = t; const b = $("gWork"); b.hidden = !t; if (!t) return;
+    const html = t.kind === "monolith" ? Walls.label() : null, key = html || t.label; if (b.dataset.k !== key) { b.dataset.k = key; if (html) b.innerHTML = html; else b.textContent = t.label; } },
   start() {
     const t = Mini.near; if (!t) return; if (t.kind === "loot" || t.kind === "leave" || t.kind === "lab") { Expedition.act(t); return; }
     if (t.kind === "hunt") { Gun.hunt = t.animal; return; } if (t.kind === "butcher") { Wildlife.butcher(t.animal); return; } const W = Work.st(), day = Clock.day(), ph = Game.state.phase;
@@ -4452,6 +4470,7 @@ const Mini = {
     if (t.kind === "research") { if (!Research.st().current) { toast("Pick a research project in the FingerRaised app first"); return; } if (Game.state.researchPhase === day + "/" + ph) { toast("Your head's full. Come back later"); return; } }
     if (t.kind === "repair") { if (Game.state.repairPhase === day + "/" + ph) { toast("Your arms need a rest. Come back later"); return; } if (Work.stock("timber") < CB.gate.repair_cost) { toast("Repairs need " + CB.gate.repair_cost + " timber"); return; } }
     if (t.kind === "reinforce") { Gate.reinforce(); return; }
+    if (t.kind === "monolith") { Walls.upgrade(); return; }
     if (t.kind === "cook") { if (Game.state.cookPhase === day + "/" + ph) { toast("You've cooked enough for now"); return; } Mini.pickBill(t); return; }
     Mini.open(t);
   },
@@ -4711,6 +4730,7 @@ const Raid = {
     const R = Raid.st(), d = Clock.day(); R.active = true; R.day = d;
     R.next = d < CB.raid_days[1] ? CB.raid_days[1] : d + rnd(CB.raid_every[0], CB.raid_every[1]);
     delete R.roster;
+    if (d >= CB.human_raid.from_day && Math.random() < CB.human_raid.chance) { Gang.start(); return; }
     const base = CB.raid_size[String(d)] || rnd(CB.raid_size.later[0], CB.raid_size.later[1]);
     const bonus = Raid.wealthBonus(Economy.wealth()), n = base + bonus;
     Raid.spawn(Raid.composition(n, d));
@@ -4799,13 +4819,13 @@ const Raid = {
     r.ShoulderR.rotation.set(Rr("ShoulderR").x - 1.35 + Math.sin(e.t * 2.1 + 1) * .12 - lunge * .6, 0, Rr("ShoulderR").z + .1);
     r.Head.rotation.set(Rr("Head").x + .25, Rr("Head").y + Math.sin(e.t * .8) * .3, Rr("Head").z + .35 + Math.sin(e.t * 1.3) * .1);
     r.Chest.rotation.set(Rr("Chest").x + .22 + lunge * .3 - e.stagger * .5, Rr("Chest").y, Rr("Chest").z + Math.sin(e.t * 2) * .12); },
-  win() { if (Raid.st().raider) { Raider.win(); return; } const R = Raid.st(), k = Object.entries(R.kills || {}).filter(([u]) => Settlement.find(u)); R.active = false; delete R.roster; delete R.kills;
+  win() { if (Raid.st().raider) { Raider.win(); return; } if (Raid.st().humans) { Gang.win(); return; } const R = Raid.st(), k = Object.entries(R.kills || {}).filter(([u]) => Settlement.find(u)); R.active = false; delete R.roster; delete R.kills;
     const who = k.map(([u, n]) => Expedition.name(u) + " " + n).join(", ");
     for (let i = 0; i < k.length; i++) for (let j = i + 1; j < k.length; j++) Settlement.relate(k[i][0], k[j][0], SOC.trip_bond);   /* fighting side by side */
     Settlement.get().log.push({ day: Clock.day(), text: "The settlement fought off the infected." + (who ? " Shot by settlers: " + who + "." : "") }); toast("The infected are dealt with."); },
   // left alone overnight: they get in and eat
   overnight(lines) {
-    const R = Raid.st(); if (!R.active) return; if (R.raider) { Raider.leave(lines); return; } let lost = 0;
+    const R = Raid.st(); if (!R.active) return; if (R.raider) { Raider.leave(lines); return; } if (R.humans) { Gang.leave(lines); return; } let lost = 0;
     const steal = CB.steal * (Gate.st().down ? 2 : 1);   // a broken gate lets them all in
     for (const k of Food.foods()) { const n = Math.floor(Work.stock(k) * steal); if (n > 0) { Work.add(k, -n); lost += n * RES[k].nutrition; } }
     lines.push("The infected got in during the night and ate " + lost + " nutrition worth of food."); R.active = false; delete R.roster; Raid.clear();
@@ -4817,6 +4837,7 @@ const Raid = {
     Raid.clear();
     if (!R.active) return;
     if (R.raider) { const b = (R.roster || []).find(x => x.kind === "raider"); Raider.launch(b?.x, b?.z, b?.hp); return; }
+    if (R.humans) { Gang.restore(R.roster || []); return; }
     if (!Array.isArray(R.roster)) {
       const day = R.day || Clock.day();
       Raid.spawn(Raid.composition(CB.raid_size[String(day)] || CB.raid_size.later[0], day));
@@ -4832,7 +4853,7 @@ const Raid = {
     const P = Game.player, buck = !!Raid.st().raider; Game.busy = true; Gun.reset(); closePhone(); toast("You were knocked out!");
     fade(true, 900).then(() => {
       const lines = []; Raid.overnight(lines); Game.state.hp = CB.player_hp;
-      Health.injure(Settlement.find(Game.state.player), 2, buck ? "shot by Buck" : "knocked down by the infected", lines);
+      Health.injure(Settlement.find(Game.state.player), 2, buck ? "shot by Buck" : Raid.st().humans ? "shot by raiders" : "knocked down by the infected", lines);
       loseDay(lines); lines.unshift("A whole day went by while you were out cold. Nobody got any work done.");
       Settlement.get().log.push({ day: Clock.day(), text: "You were knocked out and lost a day. " + lines.slice(1).join(" ") });
       const inBed = wakeInBed(); return fade(false, 900).then(() => new Promise(r => setTimeout(r, 1400))).then(() => {
@@ -4840,12 +4861,12 @@ const Raid = {
         showReport({ day: Clock.day(), title: "Day " + Clock.day() + ": you wake up in your bed", lines }); }); });
   },
   update(dt) {
-    Raid.check(); const P = Game.player, R = Raid.st(), out = Game.where === "outside", defenders = Defense.list();
+    Raid.check(); Turret.update(dt); const P = Game.player, R = Raid.st(), out = Game.where === "outside", defenders = Defense.list();
     for (const e of Raid.enemies) {
       const stats = INFECTED[e.kind], here = (e.area || "outside") === Game.where; e.ch.root.visible = here;
       if (e.area === "expedition") { if (here) Raid.wild(e, dt); else e.ring.visible = false; continue; }
       e.ring.visible = !e.dead && out; e.ring.position.set(e.x, .03, e.z); const pulse = Gun.target === e ? 1 + Math.sin(Game.t * 10) * .12 : 1; e.ring.scale.setScalar(pulse * stats.scale);
-      if (e.dead) { if (e.raider) Raider.killed(e); e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = e.dead > 1.6 ? -(e.dead - 1.6) * .4 : 0; continue; }
+      if (e.dead) { if (e.gang) Gang.killed(e); else if (e.raider) Raider.killed(e); e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = e.dead > 1.6 ? -(e.dead - 1.6) * .4 : 0; continue; }
       if (e.raider) { Raider.update(e, dt); continue; }
       const GS = Gate.st(), gx = (GATE.x + 1.5) * TILE, eIn = e.z > 0;
       // who it goes for: you, or the nearest settler defending the settlement, on its side of the gate
@@ -4951,9 +4972,9 @@ const Raider = {
     const e = Raider.make(x ?? (GATE.x + 1.5) * TILE + (Math.random() - .5) * 2, z ?? -16 * TILE); if (hp) e.hp = hp; Raid.enemies.push(e);
     if (x == null) toast("A man with a shotgun is coming down the north road!");
   },
-  make(x, z) {
-    const ch = new Character(); ch.apply(validate(RAIDER)); ch.root.scale.setScalar(HS.character_scale); Game.scenes.outside.scene.add(ch.root);
-    const gun = Gun.make("shotgun"); ch.rig.HandR.add(gun); gun.position.set(0, -.02, .02);
+  make(x, z, look = RAIDER, weapon = "shotgun") {
+    const ch = new Character(); ch.apply(validate(look)); ch.root.scale.setScalar(HS.character_scale); Game.scenes.outside.scene.add(ch.root);
+    const gun = Gun.make(weapon); ch.rig.HandR.add(gun); gun.position.set(0, -.02, .02);
     const ring = new THREE.Mesh(new THREE.RingGeometry(.36, .46, 36), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; Game.scenes.outside.scene.add(ring);
     return { area: "outside", kind: "raider", raider: true, name: RAIDER.name, ch, gun, x, z, dir: 0, t: 0, seed: Math.random() * 9, walk: 0, run: 0, hp: INFECTED.raider.hp, atk: 1.2, ring, dead: 0, stagger: 0, mode: "approach" };
@@ -4969,9 +4990,9 @@ const Raider = {
     else if (e.mode === "breach") {
       aim = true; e.dir = angTo(e.dir, 0, 1 - Math.exp(-dt * 8));
       if (GS.down) e.mode = "enter";
-      else if (e.atk <= 0) { e.atk = 1.4; Raider.blast(e, { x: gx, z: -.2 * TILE }, false);
-        GS.hp = Math.max(0, GS.hp - 20); Gate.shake = .25; for (let i = 0; i < 6; i++) FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(gx + (Math.random() - .5) * 1.4, .4 + Math.random() * 1.2, -.2 * TILE), "dust");
-        if (GS.hp <= 0) Gate.fall("Buck blasted the gate down!"); }
+      else if (e.atk <= 0) { e.atk = e.gang ? rnd(14, 20) / 10 : 1.4; Raider.blast(e, { x: gx, z: -.2 * TILE }, false);
+        GS.hp = Math.max(0, GS.hp - (e.gang ? Gang.shot(e).damage[1] : 20)); Gate.shake = .25; for (let i = 0; i < 6; i++) FX.spawn(Game.scenes.outside.scene, new THREE.Vector3(gx + (Math.random() - .5) * 1.4, .4 + Math.random() * 1.2, -.2 * TILE), "dust");
+        if (GS.hp <= 0) Gate.fall(e.gang ? "The raiders shot the gate down!" : "Buck blasted the gate down!"); }
     }
     else if (e.mode === "enter") { moving = go(gx, 2.4 * TILE, 2); if (!moving || e.z > 1.8 * TILE) e.mode = "hunt"; }
     else {
@@ -4980,9 +5001,11 @@ const Raider = {
       if (out && !Game.sleep && !Game.busy) { T = P; d = Math.hypot(P.x - e.x, P.z - e.z); }
       for (const n of Game.npcs) { if (!n.uid || !n.ch.root.visible || n.lying || n.walkIn) continue; const k = Math.hypot(n.x - e.x, n.z - e.z); if (k < d) { d = k; T = n; } }
       if (!T) moving = go((CAB.x + CAB.door_x) * TILE, (CAB.z + CAB.d + 3) * TILE, 1.4);   // nobody about: he waits outside the cabin
-      else if (d > 4.2 * TILE) { moving = go(T.x, T.z, 1.9); aim = d < 7 * TILE; }
+      else if (d > (e.gang ? Gang.shot(e).range : 4.2) * TILE) { moving = go(T.x, T.z, 1.9); aim = d < 7 * TILE; }
       else { aim = true; e.dir = angTo(e.dir, Math.atan2(T.x - e.x, T.z - e.z), 1 - Math.exp(-dt * 10));
-        if (e.atk <= 0) { e.atk = 1.7 + Math.random() * .6; const hit = Math.random() < clamp(1.15 - d / (7 * TILE), .35, .9), dmg = Math.round((14 + Math.random() * 10) * clamp(1.3 - d / (6 * TILE), .6, 1.2));
+        if (e.gang && e.atk <= 0) { const G = Gang.shot(e); e.atk = G.every[0] + Math.random() * (G.every[1] - G.every[0]); const hit = Math.random() < clamp(1.1 - d / (G.range * 1.6 * TILE), .3, .85), dmg = rnd(G.damage[0], G.damage[1]);
+          Raider.blast(e, T, hit); if (hit) { if (T === P) Raid.hit(dmg); else Defense.hurt(T, dmg); } }
+        else if (e.atk <= 0) { e.atk = 1.7 + Math.random() * .6; const hit = Math.random() < clamp(1.15 - d / (7 * TILE), .35, .9), dmg = Math.round((14 + Math.random() * 10) * clamp(1.3 - d / (6 * TILE), .6, 1.2));
           Raider.blast(e, T, hit);
           if (hit) { if (T === P) Raid.hit(dmg); else Defense.hurt(T, dmg); } } }
     }
@@ -4994,7 +5017,7 @@ const Raider = {
     const flash = new THREE.Mesh(FX.geo, new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true })); flash.position.copy(tip); flash.scale.setScalar(.16); scene.add(flash); setTimeout(() => scene.remove(flash), 70);
     for (let i = 0; i < 2; i++) FX.spawn(scene, tip.clone(), "smoke");
     const d = Math.hypot(T.x - tip.x, T.z - tip.z), base = Math.atan2(T.x - tip.x, T.z - tip.z);
-    for (let i = 0; i < 6; i++) { const a = base + (Math.random() - .5) * (hit ? .12 : .45), L = d + .3, end = new THREE.Vector3(tip.x + Math.sin(a) * L, .4 + Math.random() * .5, tip.z + Math.cos(a) * L);
+    for (let i = 0, np = e.weapon && e.weapon !== "shotgun" ? 1 : 6; i < np; i++) { const a = base + (Math.random() - .5) * (hit ? .12 : .45), L = d + .3, end = new THREE.Vector3(tip.x + Math.sin(a) * L, .4 + Math.random() * .5, tip.z + Math.cos(a) * L);
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip.clone(), end]), new THREE.LineBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .9 })); scene.add(line); setTimeout(() => scene.remove(line), 90); }
   },
   killed(e) {
@@ -5016,6 +5039,113 @@ const Raider = {
     return e.mode === "approach" ? "Walking down the north road" : e.mode === "breach" ? "Shooting at the gate (gate " + Math.round(Gate.st().hp) + "/" + Gate.max() + ")" : "Inside the settlement!"; },
 };
 window.Raider = Raider;
+// ---- human raids: a gang of armed raiders instead of the infected (CB.human_raid). The richer the settlement, the
+// bigger the gang. They walk down the north road, shoot the gate down and come in shooting like Buck; each carries a
+// little gold that's yours if they die. Left overnight they take gold and food and go.
+INFECTED.bandit = { ...INFECTED.raider, hp: CB.human_raid.hp };
+const Gang = {
+  size() { const H = CB.human_raid; return clamp(H.base + Math.floor(Economy.wealth() / H.wealth_step), H.base, H.max); },
+  shot(e) { return CB.human_raid.shot[e.weapon] || CB.human_raid.shot.shotgun; },
+  weapon() { const W = CB.human_raid.weapons, t = W.reduce((a, w) => a + w[1], 0); let r = Math.random() * t; for (const [k, w] of W) if ((r -= w) < 0) return k; return W[0][0]; },
+  look() { const c = randomCharacter(); c.uid = "raider_" + Math.random().toString(36).slice(2, 8); c.traits = []; return c; },
+  make(x, z, look, weapon, hp, mode) {
+    const e = Raider.make(x, z, look, weapon); Object.assign(e, { kind: "bandit", gang: true, look, weapon, hp: hp ?? INFECTED.bandit.hp, name: look.name, mode: mode || "approach", atk: .6 + Math.random() * 1.4 });
+    return e;
+  },
+  start() {
+    const R = Raid.st(), n = Gang.size(); Raid.clear(); R.active = true; R.humans = true; R.loot = 0; delete R.roster; delete R.kills;
+    for (let i = 0; i < n; i++) Raid.enemies.push(Gang.make((GATE.x + 1.5 + (Math.random() - .5) * 7) * TILE, -(15 + Math.random() * 6) * TILE, Gang.look(), Gang.weapon()));
+    Settlement.get().log.push({ day: Clock.day(), text: n + " armed raiders came down the north road, drawn by the settlement's wealth." });
+    toast(n + " armed raiders are coming down the north road!");
+  },
+  restore(list) { const R = Raid.st(); R.humans = true; if (!list.length) { R.active = false; delete R.humans; return; }
+    for (const g of list) if (g.kind === "bandit" && g.look) Raid.enemies.push(Gang.make(g.x, g.z, g.look, g.weapon || "shotgun", g.hp, g.mode === "approach" ? "approach" : g.mode)); },
+  killed(e) { if (e.paid) return; e.paid = true; const H = CB.human_raid, R = Raid.st(); R.loot = (R.loot || 0) + rnd(H.gold[0], H.gold[1]); },
+  win() { const R = Raid.st(), gold = R.loot || 0, k = Object.entries(R.kills || {}).filter(([u]) => Settlement.find(u)); R.active = false; delete R.humans; delete R.loot; delete R.roster; delete R.kills;
+    if (gold) Work.add("gold", gold);
+    for (let i = 0; i < k.length; i++) for (let j = i + 1; j < k.length; j++) Settlement.relate(k[i][0], k[j][0], SOC.trip_bond);
+    const t = "The settlement fought off the raiders" + (gold ? " and took " + gold + " gold from their pockets." : ".");
+    Settlement.get().log.push({ day: Clock.day(), text: t + (k.length ? " Shot by settlers: " + k.map(([u, n]) => Expedition.name(u) + " " + n).join(", ") + "." : "") }); toast(gold ? "The raiders are dealt with. +" + gold + " gold" : "The raiders are dealt with."); },
+  leave(lines) {
+    const R = Raid.st(), H = CB.human_raid, took = Math.floor(Work.stock("gold") * H.steal_gold); if (took) Work.add("gold", -took); let lost = 0;
+    for (const k of Food.foods()) { const n = Math.floor(Work.stock(k) * CB.steal * .6); if (n > 0) { Work.add(k, -n); lost += n * RES[k].nutrition; } }
+    R.active = false; delete R.humans; delete R.loot; delete R.roster; Raid.clear();
+    lines.push("The raiders helped themselves in the night" + (took ? " to " + took + " gold and" : " to") + " " + lost + " nutrition worth of food, then left.");
+    const sv = Work.settlers(); if (sv.length) Health.injure(pick(sv), 3, "beaten by raiders in the night", lines);
+  },
+};
+window.Gang = Gang;
+// ======================================================================
+// Group Activity missions: every few days (HS.groups.every) a group of survivors makes camp somewhere on the map and
+// a mission about them turns up in Missionary, its description put together from the group's name, leader, what
+// they did and how they came to your attention. Accepting it puts their camp on the Navigation map: smaller groups
+// camp closer to home. Send a party to take their key loot (gold or weapons; the golden revolver, one time in a
+// thousand). Camps move on after a few days. State: state.groups; the camps join EX.locations while they're up.
+// ======================================================================
+const GR = HS.groups;
+const Groups = {
+  st() { const s = Game.state; s.groups ??= { next: GR.first_day, list: [], made: 0, unseen: [] }; return s.groups; },
+  pickW(list) { const t = list.reduce((a, w) => a + w[1], 0); let r = Math.random() * t; for (const [k, w] of list) if ((r -= w) < 0) return k; return list[0][0]; },
+  owned(id) { return Work.stock(id) > 0 || Settlement.get().residents.some(r => r.arm === id) || Expedition.st().list.some(x => x.carry?.[id] || x.bag?.[id]) || Groups.st().list.some(g => g.status === "active" && g.loot[id]); },
+  /* a new group: its size, where it camps (smaller ones closer), its story and its loot */
+  make() {
+    const S = Groups.st(), size = rnd(GR.size[0], GR.size[1]), [d0, per, jit] = GR.dist, B = EX.map.base, taken = S.list.map(g => g.name);
+    let name; for (let i = 0; i < 20; i++) { name = pick(GR.names_a) + " " + pick(GR.names_b); if (!taken.includes(name)) break; }
+    const want = (d0 + per * size) * (1 + (Math.random() * 2 - 1) * jit); let x = B[0], y = B[1];
+    for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2; x = clamp(B[0] + Math.cos(a) * want, 1500, EX.map.size - 1500); y = clamp(B[1] + Math.sin(a) * want, 1500, EX.map.size - 1500);
+      if (!EX.locations.some(L => Math.hypot(L.x - x, L.y - y) < 900)) break; }
+    const loot = {}; if (Math.random() < GR.golden_revolver && !Groups.owned("golden_revolver")) loot.golden_revolver = [1, 1];
+    else if (Math.random() < GR.weapon_chance) { loot[Groups.pickW(GR.weapons)] = [1, size > 9 ? 2 : 1]; loot.gold = [1, Math.max(2, Math.round(size / 3))]; }
+    else loot.gold = [size * GR.gold_per_member[0], size * GR.gold_per_member[1]];
+    const dist = Math.round(Math.hypot(x - B[0], y - B[1])), id = "group_" + (++S.made);
+    const g = { id, name, leader: pick(GR.leaders), size, did: pick(GR.did), noticed: pick(GR.noticed), loot, x: Math.round(x), y: Math.round(y), dist, phases: Math.max(1, Math.round(dist / 2300)),
+      day: Clock.day(), until: Clock.day() + GR.lasts, status: "offered" };
+    S.list.push(g); S.unseen.push(id); S.list = S.list.filter(q => q.status === "offered" || q.status === "active" || q.day > Clock.day() - 30);
+    toast("New Group Activity in Missionary: " + name); if (!$("phone").hidden) drawPhone(); return g;
+  },
+  desc(g) { return g.name + ", led by " + g.leader + ", " + g.did + ". They came to your attention when " + g.noticed + "."; },
+  lootText(g) { return Object.entries(g.loot).map(([k, [a, b]]) => (a === b ? a : a + "-" + b) + " " + foodName(k, b)).join(" and "); },
+  /* the camp as a key point on the map (no scene: a party sorts it out by itself) */
+  loc(g) { return { id: g.id, name: g.name + "' camp", icon: "tent", x: g.x, y: g.y, dist: g.dist, phases: g.phases, infected: g.size, loot: g.loot, once: true, group: true,
+    about: g.size + " armed survivors, led by " + g.leader + ". They're well armed: send a strong party." }; },
+  /* camps on the map: accepted ones, and finished ones a party is still walking back from */
+  sync() {
+    const S = Groups.st(), busy = new Set(Expedition.st().list.map(x => x.loc)), want = S.list.filter(g => g.status === "active" || busy.has(g.id));
+    const before = EX.locations.filter(L => L.group).map(L => L.id).join();
+    for (let i = EX.locations.length - 1; i >= 0; i--) if (EX.locations[i].group) EX.locations.splice(i, 1);
+    for (const g of want) EX.locations.push(Groups.loc(g));
+    if (before !== want.map(g => g.id).join() && NavMap.el) NavMap.reset();
+  },
+  accept(id) { const g = Groups.st().list.find(q => q.id === id); if (!g || g.status !== "offered") return; g.status = "active"; Groups.sync();
+    Settlement.get().log.push({ day: Clock.day(), text: "Mission accepted: Group Activity, " + g.name + "." }); toast("New on the map: " + g.name + "' camp"); drawPhone(); },
+  /* a party took their camp */
+  won(id) { const g = Groups.st().list.find(q => q.id === id); if (!g || g.status === "done") return; g.status = "done"; g.doneDay = Clock.day();
+    Settlement.get().log.push({ day: Clock.day(), text: "Group Activity done: " + g.name + " were driven off and their camp looted." }); },
+  tick() {
+    if (!Game.state) return; const S = Groups.st(), d = Clock.day();
+    if (d >= S.next) { S.next = d + GR.every; Groups.make(); }
+    let ch = false; for (const g of S.list) if ((g.status === "offered" || g.status === "active") && d > g.until && !Expedition.st().list.some(x => x.loc === g.id)) {
+      g.status = "gone"; ch = true; Settlement.get().log.push({ day: d, text: g.name + " broke camp and moved on." }); }
+    if (ch || (Groups.syncT = (Groups.syncT || 0) + 1) % 600 === 0) Groups.sync();
+  },
+  draw(pane) {
+    const S = Groups.st(), list = S.list.filter(g => g.status === "offered" || g.status === "active"); if (!list.length) return;
+    pane.append(el("div", "igrouphd", "Group Activity"));
+    for (const g of list) { const c = el("div", "mcard group " + (g.status === "offered" ? "new" : "active")), top = el("div", "mtop");
+      top.append(el("b", null, g.name)); if (S.unseen.includes(g.id)) top.append(el("span", "mnew", "NEW")); c.append(top);
+      const facts = el("div", "gfacts"); facts.innerHTML = '<span><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="5.5" cy="5" r="2.4" fill="#0288d1"/><circle cx="11" cy="5.5" r="2" fill="#5ab8ff"/><path d="M1.5 14a4 3.6 0 0 1 8 0zM8.4 14a3.4 3 0 0 1 6.4 0z" fill="#0288d1"/></svg>' + g.size + "</span>"
+        + '<span><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="3" cy="13" r="2" fill="#0288d1"/><circle cx="13" cy="3" r="2" fill="#34c759"/><path d="M4.5 11.5l7-7" stroke="#0288d1" stroke-width="1.4" stroke-dasharray="1.6 1.4"/></svg>' + fmtKm(g.dist) + "</span>"
+        + '<span><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="#fff" stroke="#0288d1" stroke-width="1.4"/><path d="M8 4v4l3 2" stroke="#0288d1" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>' + Math.max(0, g.until - Clock.day() + 1) + "d</span>";
+      c.append(el("div", "mfrom", "Group Activity  ·  day " + g.day), facts, el("div", "mdesc", Groups.desc(g)));
+      const loot = el("div", "gloot"); for (const [k, [a, b]] of Object.entries(g.loot)) { const f = el("span", "nfact" + (k === "golden_revolver" ? " gold" : "")), im = el("img"); im.src = resThumb(k); im.alt = (RES[k] || { name: k }).name; f.append(im, a === b ? String(a) : a + "-" + b); loot.append(f); }
+      const gl = el("div", "mgoal"); gl.append(el("b", null, "Goal: "), "Send a party to their camp and take their " + Groups.lootText(g) + "."); c.append(gl, loot);
+      if (g.status === "offered") { const a = el("button", "maccept", "Accept"); a.type = "button"; a.onclick = () => Groups.accept(g.id); c.append(a); }
+      else { const x = Expedition.st().list.find(q => q.loc === g.id); c.append(el("div", "mstatus", x ? (x.leg === "back" ? "Your party is coming home" : "Your party is on its way") : "Their camp is on the Navigation map")); }
+      pane.append(c); }
+    S.unseen = [];
+  },
+};
+window.Groups = Groups;
 function drawStory(pane) {
   const S = Story.st();
   const card = (id, kind) => { const M = STORY[id], c = el("div", "mcard " + kind), top = el("div", "mtop");
@@ -5026,10 +5156,9 @@ function drawStory(pane) {
     if (kind === "new") { const a = el("button", "maccept", "Accept"); a.type = "button"; a.onclick = () => Story.accept(id); c.append(a); }
     else c.append(el("div", "mstatus", Raider.status()));
     return c; };
-  if (!S.offered.length && !S.active.length) return;
-  pane.append(el("div", "igrouphd", "Missions"));
-  S.offered.forEach(id => pane.append(card(id, "new"))); S.active.forEach(id => pane.append(card(id, "active")));
-  S.unseen = [];
+  if (S.offered.length || S.active.length) { pane.append(el("div", "igrouphd", "Missions"));
+    S.offered.forEach(id => pane.append(card(id, "new"))); S.active.forEach(id => pane.append(card(id, "active"))); S.unseen = []; }
+  Groups.draw(pane);
 }
 
 // ======================================================================
@@ -5368,7 +5497,9 @@ const Gun = {
     g.visible = true;
   },
   /* how hard a hit lands at distance d (world units): the weapon's range bands, more with gunsmithing. You and the squad alike */
-  damage(S, d) { return (S.damage.find(x => d / TILE <= x[0]) || S.damage[S.damage.length - 1])[1] * (Research.has("gunsmith") ? 1.25 : 1); },
+  damage(S, d, uid) { return (S.damage.find(x => d / TILE <= x[0]) || S.damage[S.damage.length - 1])[1] * (Research.has("gunsmith") ? 1.25 : 1) * Gun.might(uid); },
+  /* a higher combat stat hits harder */
+  might(uid) { if (!uid) return 1; const C = CB.combat_damage; return Math.max(C.min, 1 + C.per_combat * Work.stat(uid, "combat")); },
   fire(T) {
     const P = Game.player, S = Gun.profile(P), scene = Game.scene; Gun.shells--; Gun.gap = S.fire_gap; Gun.recoil = 1;
     const tip = new THREE.Vector3(); Gun.model.userData.tip.getWorldPosition(tip);
@@ -5382,7 +5513,7 @@ const Gun = {
     const d = Math.hypot(T.x - P.x, T.z - P.z), base = Math.atan2(T.x - tip.x, T.z - tip.z);
     for (let i = 0; i < S.pellets; i++) { const a = base + (Math.random() - .5) * S.spread * 2, L = d + .3, end = new THREE.Vector3(tip.x + Math.sin(a) * L, .45 + Math.random() * .35, tip.z + Math.cos(a) * L);
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip.clone(), end]), new THREE.LineBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .9 })); scene.add(line); setTimeout(() => scene.remove(line), 90); }
-    const dmg = Gun.damage(S, d);
+    const dmg = Gun.damage(S, d, P.uid || Game.state.player);
     if (T.heart) { Biolab.hitHeart(dmg); return; }
     const stagger = INFECTED[T.kind]?.stagger ?? 1;
     T.hp -= dmg; T.stagger = stagger; T.x += Math.sin(base) * .25 * stagger; T.z += Math.cos(base) * .25 * stagger;
@@ -5524,6 +5655,64 @@ const Defense = {
     if (n.dhp <= 0) { const r = Settlement.find(n.uid), lines = []; Defense.stow(n); n.dhp = 100; if (r) { Health.injure(r, 2, "hurt defending the settlement", lines); toast(Work.name(r) + " is down!"); } } },
 };
 window.Defense = Defense;
+// ---- turrets: a tactical rifle on a swivel behind sandbags (a building project). Each turns to the nearest enemy in
+// range and fires, but it's a poor shot: a missed round flies on and hits the first body in its path, enemy or friend
+// (you and your settlers too). Cheap to run: targets are picked a few times a second, a shot is one ray test against
+// the people outside, and tracers come from a small reused pool.
+const Turret = {
+  list: [], pool: [], hurtT: 0,
+  place(st, g) {
+    const base = hasMesh("turret_base") ? meshNode("turret_base", "matte") : new THREE.Group(); base.position.set(.5 * TILE, 0, .5 * TILE); g.add(base);
+    if (!st.done) { base.scale.y = .35; const pile = buildParts(RES.steel.parts); pile.position.set(1.4 * TILE, 0, .6 * TILE); g.add(pile); return; }
+    const head = hasMesh("turret_head") ? meshNode("turret_head", "satin") : new THREE.Group(); head.position.set(.5 * TILE, .95 * TILE, .5 * TILE); g.add(head);
+    const flash = new THREE.Mesh(FX.geo, Turret.flashMat ||= new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true, opacity: .95, depthWrite: false })); flash.scale.setScalar(.12); flash.visible = false; flash.position.set(0, .22 * TILE, .78 * TILE); head.add(flash);
+    const old = Turret.state[st.id];
+    Turret.list.push({ st, head, flash, x: (st.x + .5) * TILE, z: (st.z + .5) * TILE, dir: old?.dir ?? Math.PI, cool: old?.cool ?? .5, look: 0, tgt: null, ft: 0 });
+    Turret.state[st.id] = Turret.list.at(-1);
+  },
+  state: {},
+  /* a tracer from the pool: one line, its two points rewritten each shot */
+  tracer(scene, ax, az, bx, bz) {
+    let t = Turret.pool.find(q => q.ttl <= 0 && q.line.parent === scene);
+    if (!t && Turret.pool.length < 16) { const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+      t = { line: new THREE.Line(geo, Turret.lineMat ||= new THREE.LineBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .9 })), ttl: 0 }; t.line.frustumCulled = false; Turret.pool.push(t); }
+    if (!t) return; if (t.line.parent !== scene) scene.add(t.line);
+    const a = t.line.geometry.attributes.position; a.setXYZ(0, ax, 1.15 * TILE, az); a.setXYZ(1, bx, .55 * TILE, bz); a.needsUpdate = true; t.line.visible = true; t.ttl = .07;
+  },
+  /* who a round can hit: the enemies outside, you, and settlers who are up and about outside */
+  bodies(foes) { const out = foes.map(e => ({ o: e, foe: true, r: .32 * TILE * (INFECTED[e.kind]?.scale || 1) })), P = Game.player;
+    if (Game.where === "outside" && !Game.sleep && !Game.busy && !Game.sit) out.push({ o: P, me: true, r: .28 * TILE });
+    for (const n of Game.npcs) if (n.uid && n.ch.root.visible && !n.lying) out.push({ o: n, r: .28 * TILE });
+    return out; },
+  fire(T, tu, foes) {
+    const C = CB.turret, d = Math.hypot(T.x - tu.x, T.z - tu.z), aim = Math.atan2(T.x - tu.x, T.z - tu.z);
+    const hit = Math.random() < C.hit, a = aim + (hit ? (Math.random() - .5) * .04 : (Math.random() < .5 ? -1 : 1) * (.05 + Math.random() * C.spread));
+    const sx = Math.sin(a), sz = Math.cos(a), len = C.range * TILE * 1.15; let best = null, bt = len;
+    for (const b of Turret.bodies(foes)) { const dx = b.o.x - tu.x, dz = b.o.z - tu.z, t = dx * sx + dz * sz; if (t < .4 * TILE || t > bt) continue;
+      if (Math.abs(dx * sz - dz * sx) < b.r) { bt = t; best = b; } }
+    const out = Game.where === "outside", scene = Game.scenes.outside.scene;
+    if (out) { Turret.tracer(scene, tu.x + sx * .7 * TILE, tu.z + sz * .7 * TILE, tu.x + sx * bt, tu.z + sz * bt); tu.flash.visible = true; tu.ft = .06; tu.kick = 1; }
+    if (!best) return;
+    const o = best.o;
+    if (best.foe) { const dmg = (C.damage.find(x => d / TILE <= x[0]) || C.damage.at(-1))[1]; o.hp -= dmg; o.stagger = INFECTED[o.kind]?.stagger ?? 1;
+      if (out) FX.spawn(scene, new THREE.Vector3(o.x, .6, o.z), "splat"); if (o.hp <= 0 && !o.dead) { o.dead = .001; o.ring.visible = false; } return; }
+    if (best.me) Raid.hit(C.friendly_damage); else Defense.hurt(o, C.friendly_damage);   /* friendly fire */
+    if (Game.t - Turret.hurtT > 4) { Turret.hurtT = Game.t; toast((best.me ? "A turret hit you!" : "A turret hit " + Work.name(Settlement.find(o.uid)) + "!")); }
+  },
+  update(dt) {
+    for (const t of Turret.pool) if (t.ttl > 0 && (t.ttl -= dt) <= 0) t.line.visible = false;
+    if (!Turret.list.length) return;
+    const foes = Raid.alive(), C = CB.turret, R2 = (C.range * TILE) ** 2, retarget = (Turret.rt = (Turret.rt || 0) - dt) <= 0; if (retarget) Turret.rt = .25;
+    for (const tu of Turret.list) {
+      tu.cool -= dt; if (tu.ft > 0 && (tu.ft -= dt) <= 0) tu.flash.visible = false; tu.kick = Math.max(0, (tu.kick || 0) - dt * 8);
+      if (retarget || tu.tgt?.dead) { tu.tgt = null; let bd = R2; for (const e of foes) { const k = (e.x - tu.x) ** 2 + (e.z - tu.z) ** 2; if (k < bd) { bd = k; tu.tgt = e; } } }
+      const T = tu.tgt; if (T && !T.dead) { const want = Math.atan2(T.x - tu.x, T.z - tu.z); tu.dir = angTo(tu.dir, want, 1 - Math.exp(-dt * C.turn));
+        if (tu.cool <= 0 && Math.abs(Math.atan2(Math.sin(want - tu.dir), Math.cos(want - tu.dir))) < .12) { tu.cool = C.fire_gap * (.85 + Math.random() * .3); Turret.fire(T, tu, foes); } }
+      else tu.dir += dt * .3;   /* nothing to shoot: a slow sweep */
+      tu.head.rotation.y = tu.dir; tu.head.position.y = (.95 - tu.kick * .02) * TILE; }
+  },
+};
+window.Turret = Turret;
 function animateNPC(n, dt, moving, running = false) { animatePlayer(n, dt, moving, running); }
 /* how fast a settler goes somewhere: a run when it's a long way (or they're scared), a walk otherwise */
 const NPC_WALK = 1.6, NPC_RUN = 4.4;
@@ -5570,12 +5759,12 @@ window.Crowd = Crowd;
 // and stays down until it's repaired back up to rebuild_at (REPAIR at the gate, or builders tending it).
 const Gate = { open: false,
   st() { const s = Game.state; if (!s.gate) s.gate = { hp: CB.gate.hp, down: false }; return s.gate; },
-  max() { return CB.gate.hp * (Gate.st().steel ? CB.gate.reinforced : 1); },
+  max() { return CB.gate.hp * (Walls.stone() ? CB.gate.stone : Gate.st().steel ? CB.gate.reinforced : 1); },
   /* steel plates bolted over the planks: twice as strong from now on, and patched up to full */
   reinforce() { const G = Gate.st(); if (G.steel || Work.stock("steel") < CB.gate.reinforce_cost) return false;
     Work.add("steel", -CB.gate.reinforce_cost); G.steel = true; G.hp = Gate.max(); G.down = false; Gate.plates();
     Settlement.get().log.push({ day: Clock.day(), text: "You bolted steel plates onto the gate." }); toast("The gate is reinforced with steel"); return true; },
-  plates() { const G = Game.scenes.outside?.gate; if (!G || G.plates || !Gate.st().steel) return;
+  plates() { const G = Game.scenes.outside?.gate; if (!G || G.plates || !Gate.st().steel || Walls.stone()) return;
     const m = vcMat("satin"); G.plates = [];
     for (const [leaf, s] of [[G.l, 1], [G.r, -1]]) { const geo = new LabGeo(), c = CV("#9aa4ae"), d = CV("#6a747e");
       for (const f of [-1, 1]) for (const y of [.22, .82, 1.42]) {   /* three plates a leaf, on both faces, over the planks */
@@ -5590,19 +5779,43 @@ const Gate = { open: false,
     if (builders.length && (G.hp < Gate.max() || G.down) && Work.stock("timber") >= CB.gate.tend_cost) { Work.add("timber", -CB.gate.tend_cost); const up = Gate.repair(CB.gate.tend);
       lines.push(nm(builders[0]) + (up ? " put the gate back up." : " patched up the gate.")); return; }
     if (G.tended === day || builders.length || G.down) return;
-    G.hp = Math.max(0, G.hp - CB.gate.decay); if (G.hp <= 0) Gate.fall("Nobody tended the gate and it fell down.", lines); else if (G.hp < 35) lines.push("The gate is rotting. Someone should repair it."); },
+    G.hp = Math.max(0, G.hp - (Walls.stone() ? CB.gate.stone_decay : CB.gate.decay)); if (G.hp <= 0) Gate.fall("Nobody tended the gate and it fell down.", lines); else if (G.hp < 35) lines.push("The gate is rotting. Someone should repair it."); },
 };
+// Stone walls: the monolith outside the gate turns the palisade and the gate to stone (CB.monolith.cost). The gate
+// then holds three times as much and never rots.
+const Walls = {
+  stone() { return !!Game.state?.walls_stone; },
+  can() { return Object.entries(CB.monolith.cost).every(([k, n]) => Work.stock(k) >= n); },
+  /* the action button: the cost as icons, ticked or crossed by what's in storage */
+  label() { let h = '<span class="wmono">'; for (const [k, n] of Object.entries(CB.monolith.cost)) h += '<img src="' + resThumb(k) + '" alt="' + RES[k].name + '"><b class="' + (Work.stock(k) >= n ? "ok" : "no") + '">' + n + "</b>";
+    return h + "</span>STONE WALLS"; },
+  upgrade() {
+    if (Walls.stone()) return;
+    if (!Walls.can()) { toast("Stone walls need " + Object.entries(CB.monolith.cost).map(([k, n]) => n + " " + RES[k].name.toLowerCase()).join(" and ")); return; }
+    for (const [k, n] of Object.entries(CB.monolith.cost)) Work.add(k, -n);
+    Game.state.walls_stone = true; const G = Gate.st(); G.down = false; G.hp = Gate.max();
+    Walls.render(); Settlement.get().log.push({ day: Clock.day(), text: "The walls and the gate were rebuilt in stone." }); toast("The walls and the gate are stone now");
+    const A = Game.scenes.outside; if (A) for (let i = 0; i < 14; i++) FX.spawn(A.scene, new THREE.Vector3((GATE.x + 1.5 + (Math.random() - .5) * 8) * TILE, .4 + Math.random() * 1.6, -.2 * TILE), "dust");
+  },
+  /* the gate's posts and leaves: wood or stone */
+  skin(A) { const G = A.gate; if (!G) return; const stone = Walls.stone(), mk = n => hasMesh(n + "_stone") && stone ? n + "_stone" : n;
+    G.fr.clear(); G.ls.clear(); G.rs.clear();
+    if (hasMesh(mk("gate_frame"))) G.fr.add(meshNode(mk("gate_frame"), "matte"));
+    if (hasMesh(mk("gate_leaf"))) { G.ls.add(meshNode(mk("gate_leaf"), "matte")); G.rs.add(meshNode(mk("gate_leaf"), "matte")); }
+    if (stone && G.plates) { for (const m of G.plates) m.parent?.remove(m); G.plates = null; } },
+  render() { const A = Game.scenes.outside; if (!A) return; buildFence(A); Walls.skin(A); Gate.plates(); },
+};
+window.Walls = Walls;
 function buildGate(A) {
   const g = new THREE.Group(); g.position.set(GATE.x * TILE, 0, -.25 * TILE); A.root.add(g);
-  if (hasMesh("gate_frame")) g.add(meshNode("gate_frame", "matte"));
-  const l = new THREE.Group(), r = new THREE.Group(); if (hasMesh("gate_leaf")) { l.add(meshNode("gate_leaf", "matte")); const rl = meshNode("gate_leaf", "matte"); rl.scale.x = -1; r.add(rl); }
-  r.position.x = 3 * TILE; g.add(l, r);
+  const fr = new THREE.Group(), l = new THREE.Group(), r = new THREE.Group(), ls = new THREE.Group(), rs = new THREE.Group(); rs.scale.x = -1; l.add(ls); r.add(rs);
+  r.position.x = 3 * TILE; g.add(fr, l, r);
   // a big glowing ! that can be seen from far away
   const bang = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xffd23a }), edge = new THREE.MeshBasicMaterial({ color: 0xd04a10 });
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(.22, .12, 1.1, 12), mat); bar.position.y = .45; const dot = new THREE.Mesh(new THREE.SphereGeometry(.2, 14, 10), mat); dot.position.y = -.4;
   const o1 = new THREE.Mesh(new THREE.CylinderGeometry(.27, .16, 1.18, 12), edge); o1.position.y = .45; o1.scale.z = .6; const o2 = new THREE.Mesh(new THREE.SphereGeometry(.25, 14, 10), edge); o2.position.y = -.4; o2.scale.z = .6;
   bang.add(o1, o2, bar, dot); bang.position.set(1.5 * TILE, 4.4 * TILE, 0); bang.scale.setScalar(1.6); bang.visible = false; g.add(bang);
-  A.gate = { l, r, bang }; setTimeout(Gate.plates);
+  A.gate = { l, r, bang, fr, ls, rs }; Walls.skin(A); setTimeout(Gate.plates);
 }
 // HUD arrow pointing at the gate while a visitor waits and the gate is off screen
 function updateGateArrow() {
@@ -5693,7 +5906,7 @@ function gameFrame(now) {
   updateSitButton(); updateSleepButton(); Mini.update();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
   Visitors.tick(); updateNPCs(dt); Work.update(dt); if (!Game.opening) Raid.update(dt); Expedition.update(dt); Crowd.update(); Wildlife.update(dt); updateGateArrow(); Clock.tick();
-  Merchant.update(dt); Story.tick(); updateTV(dt, A);
+  Merchant.update(dt); Story.tick(); Groups.tick(); updateTV(dt, A);
   if (!$("phone").hidden && Phone.app === "navigation" && (Game.navT = (Game.navT || 0) + dt) > .25) { Game.navT = 0; navTick(); }
   $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on && !Game.busy && $("phone").hidden && $("gmenu").hidden && $("greport").hidden);
   if (Game.opening) runOpening(dt); else if (!Game.peek) followCamera(dt);
@@ -5953,7 +6166,7 @@ const DECOR_SVG = {
 };
 function buildTiles(cat) {
   const out = [], cost = c => Object.values(c)[0] || 0;
-  if (["homes", "farming", "crafting", "health", "community"].includes(cat)) for (const [id, P] of Object.entries(WK.projects)) { if (P.cat !== cat || P.hidden || (P.faith && id !== Faith.kind())) continue;
+  if (["homes", "farming", "crafting", "health", "community", "defence"].includes(cat)) for (const [id, P] of Object.entries(WK.projects)) { if (P.cat !== cat || P.hidden || (P.faith && id !== Faith.kind())) continue;
     if (P.faith && Work.st().sites.some(st => st.kind === id)) continue;   // one per settlement
     if (id === "farm_plot") { out.push({ id: "tool_farm", name: P.name, icon: objectThumb(id), costs: P.cost, can: Work.canAfford(id), tool: "farm", info: "Tap tiles to dig farm plots; tap a plot again to clear it",
       go: () => { Game.build.tool = Game.build.tool === "farm" ? null : "farm"; fillBuildBar(); } }); continue; }
@@ -6726,6 +6939,7 @@ const Expedition = {
   // a party nobody leads: their strength (shotguns count most) against the infected there
   resolve(x, lines) {
     const L = Expedition.loc(x.loc), S = Expedition.locSt(x.loc), who = x.members.map(Expedition.name).join(", ");
+    if (L.group) { Expedition.raidCamp(x, L, S, who, lines); return; }
     if (Biolab.active(x)) {
       if (x.leg === "there") {
         x.carry = {}; x.taken = [];
@@ -6740,6 +6954,16 @@ const Expedition = {
       lines.push(who + " reached " + placeName(L) + (inf ? " and cleared out " + inf + " infected." : ".") + " They're on their way back."); }
     else { const k = Math.max(0, Math.floor(inf * power / (power + inf * 2))); S.infected -= k; for (const u of x.members) if (Math.random() < .55) x.hurt[u] = 3;
       lines.push(who + " were driven off from " + placeName(L) + (k ? " (they got " + k + " of the infected)" : "") + ". They're coming home empty-handed."); }
+    Settlement.get().log.push({ day: Clock.day(), text: lines[lines.length - 1] });
+  },
+  /* a group's camp: armed people, so they count for more than the infected, and they shoot back */
+  raidCamp(x, L, S, who, lines) {
+    const up = x.members.filter(u => (x.hp[u] ?? 100) > 0), power = up.reduce((a, u) => a + (Expedition.hasGun(u) ? 3 : 1) * (1 + .08 * Work.stat(u, "combat")), 0), foes = S.infected;
+    const win = up.length && (!foes || Math.random() < power / (power + foes * 1.7));
+    if (win) { S.infected = 0; Expedition.loot(x); Groups.won(L.id); for (const u of up) if (foes && Math.random() < .2 + .04 * foes) x.hurt[u] = Math.max(x.hurt[u] || 0, 2);
+      lines.push(who + " raided " + L.name + (foes ? " and drove off " + foes + " of them." : ".") + " They're on their way back with the loot."); }
+    else { const k = Math.max(0, Math.floor(foes * power / (power + foes * 2.4))); S.infected -= k; for (const u of x.members) if (Math.random() < .6) x.hurt[u] = 3;
+      lines.push(who + " were beaten back from " + L.name + (k ? " (they took down " + k + ")" : "") + ". They're coming home empty-handed."); }
     Settlement.get().log.push({ day: Clock.day(), text: lines[lines.length - 1] });
   },
   loot(x, only) { const L = Expedition.loc(x.loc), S = Expedition.locSt(x.loc); if (L.once && S.looted) return;
@@ -6757,6 +6981,7 @@ const Expedition = {
     const hurt = Object.keys(x.hurt).length > 0; for (let i = 0; i < x.members.length; i++) for (let j = i + 1; j < x.members.length; j++) Settlement.relate(x.members[i], x.members[j], SOC.trip_bond + (hurt ? SOC.trip_hurt_bond : 0));
     for (const u of x.members) for (const p2 of Social.partners(u)) if (!x.members.includes(p2) && !Expedition.away(p2)) { Social.addLove(u, p2, SOC.reunion_love); Social.addLove(p2, u, SOC.reunion_love);
       lines.push(SOC.drama.reunion.replace("{a}", Expedition.name(p2)).replace("{b}", Expedition.name(u))); }
+    if (L.group) Groups.sync();
     if (Game.scenes.outside) spawnResidents();
   },
   // ---- leading the party at the infected cabin. You watch from above one of them; tap a portrait (or
@@ -6956,7 +7181,7 @@ const Expedition = {
     FX.spawn(scene, tip.clone(), "smoke");
     for (let i = 0; i < 4; i++) { const a = Math.atan2(T.x - tip.x, T.z - tip.z) + (Math.random() - .5) * .2, end = new THREE.Vector3(tip.x + Math.sin(a) * (d + .3), .5 + Math.random() * .3, tip.z + Math.cos(a) * (d + .3));
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip.clone(), end]), new THREE.LineBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .9 })); scene.add(line); setTimeout(() => scene.remove(line), 90); }
-    const dmg = Gun.damage(S, d);
+    const dmg = Gun.damage(S, d, n.uid);
     if (T.heart) { Biolab.hitHeart(dmg); return; }
     T.hp -= dmg;
     T.stagger = INFECTED[T.kind].stagger; FX.spawn(scene, new THREE.Vector3(T.x, .6, T.z), "splat"); if (T.hp <= 0 && !T.dead) { T.dead = .001; T.ring.visible = false; return true; }
@@ -8008,7 +8233,7 @@ const SHOTGUN_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1
 let navGlobeN = 0;   /* each icon has its own gradient: one inside a hidden pin wouldn't paint for the others */
 const navGlobe = (icon, size) => { const id = "ngl" + (++navGlobeN); return '<svg viewBox="-12 -12 24 24" width="' + size + '" height="' + size + '"><defs><radialGradient id="' + id + '" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#aee6fb"/><stop offset="1" stop-color="#0288d1"/></radialGradient></defs><circle r="11" fill="url(#' + id + ')"/>' + NAV_ICON[icon] + "</svg>"; };
 /* "the infected cabin", but a town or a camp by its own name ("Ashby", "Camp Kessler") */
-const placeName = L => L.icon === "town" || L.icon === "camp" ? L.name : "the " + L.name.toLowerCase();
+const placeName = L => L.icon === "town" || L.icon === "camp" || L.group ? L.name : "the " + L.name.toLowerCase();
 const fmtKm = m => m < 1000 ? Math.round(m / 10) * 10 + " m" : (m / 1000).toFixed(m < 10000 ? 1 : 0) + " km";
 const fmtElev = m => Math.round(m).toLocaleString("en-GB") + " m";
 
@@ -8127,6 +8352,8 @@ const NavMap = {
     root.addEventListener("dblclick", e => { if (e.target.closest(".nmsheet,.nmchips,.nmside")) return; const r = N.cv.getBoundingClientRect(), [wx, wy] = N.toWorld(e.clientX - r.left, e.clientY - r.top); N.flyTo(wx, wy, N.v.z + 1, 350, [e.clientX - r.left, e.clientY - r.top]); });
     N.v = { x: EX.map.base[0], y: EX.map.base[1] - 5200, z: 1.15 };
   },
+  /* the places changed (a group's camp came or went): rebuild the pins, keep the view */
+  reset() { const N = NavMap, v = N.v; if (!N.el) return; N.el.remove(); N.pinEls = {}; N.build(); N.v = v; N.dirty = true; if (Phone.app === "navigation" && !$("phone").hidden) drawPhone(); },
   toWorld(sx, sy) { const N = NavMap, p = N.ppm(); return [N.v.x + (sx - N.W / 2) / p, N.v.y + (sy - N.H / 2) / p]; },
   toScreen(wx, wy) { const N = NavMap, p = N.ppm(); return [N.W / 2 + (wx - N.v.x) * p, N.H / 2 + (wy - N.v.y) * p]; },
   clampView() { const v = NavMap.v, S = Terrain.SZ; v.z = clamp(v.z, NavMap.minZ(), NavMap.MAXZ); v.x = clamp(v.x, 0, S); v.y = clamp(v.y, 0, S); NavMap.dirty = true; },
@@ -8292,7 +8519,7 @@ function drawNavigation(pane) {
   const facts = el("div", "nfacts"), dist = el("span", "nfact"); dist.title = "As the crow flies"; dist.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="3" cy="13" r="2" fill="#0288d1"/><circle cx="13" cy="3" r="2" fill="#34c759"/><path d="M4.5 11.5l7-7" stroke="#0288d1" stroke-width="1.4" stroke-dasharray="1.6 1.4"/></svg>' + fmtKm(L.dist); facts.append(dist);
   const tr = el("span", "nfact"); tr.title = "Each way"; tr.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="5.5" cy="3" r="1.8" fill="#0288d1"/><path d="M5.5 6l-1 4 2.5 2v3M4.5 10L3 15M5.5 6l3 2 2-1" stroke="#0288d1" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' + phaseIcons(L.phases); facts.append(tr);
   const elev = el("span", "nfact"); elev.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M1 14l5-9 3 5 2-3 4 7z" fill="#a8a49c" stroke="#5a5650" stroke-width="1" stroke-linejoin="round"/><path d="M5 6.8L6 5l1 1.8z" fill="#fff"/></svg>' + fmtElev(L.elev ??= Terrain.height(L.x, L.y, 1)); facts.append(elev);
-  const inf = el("span", "nfact" + (st.infected ? " bad" : "")); inf.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="#8ad06a" stroke="#2a6a2a"/><circle cx="6" cy="7" r="1.1" fill="#fff"/><circle cx="10" cy="7" r="1.1" fill="#fff"/><path d="M5.5 11h5" stroke="#2a6a2a" stroke-width="1.2"/><circle cx="11.5" cy="4.5" r="1.6" fill="#e47a92"/></svg>×' + st.infected; facts.append(inf);
+  const inf = el("span", "nfact" + (st.infected ? " bad" : "")); if (L.group) inf.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="5.5" cy="5" r="2.4" fill="#0288d1"/><circle cx="11" cy="5.5" r="2" fill="#5ab8ff"/><path d="M1.5 14a4 3.6 0 0 1 8 0zM8.4 14a3.4 3 0 0 1 6.4 0z" fill="#0288d1"/></svg>×' + st.infected; else inf.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="#8ad06a" stroke="#2a6a2a"/><circle cx="6" cy="7" r="1.1" fill="#fff"/><circle cx="10" cy="7" r="1.1" fill="#fff"/><path d="M5.5 11h5" stroke="#2a6a2a" stroke-width="1.2"/><circle cx="11.5" cy="4.5" r="1.6" fill="#e47a92"/></svg>×' + st.infected; facts.append(inf);
   const lootLeft = !(L.once && st.looted); for (const [k, [a2, b2]] of Object.entries(L.loot)) { const f = el("span", "nfact" + (lootLeft ? "" : " gone")), im = el("img"); im.src = resThumb(k); im.alt = (RES[k] || HS.objects[k] || { name: k }).name; f.append(im, a2 === b2 ? String(a2) : a2 + "-" + b2); facts.append(f); }
   if (L.scene) { const f = el("span", "nfact"); f.title = "You can lead them there"; f.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 14V2M4 3h8l-2 3 2 3H4" stroke="#34c759" stroke-width="1.6" fill="#34c759" stroke-linejoin="round"/></svg>'; facts.append(f); }
   box.append(facts);
@@ -8359,7 +8586,11 @@ function drawDebug(pane) {
     act("Reset places", () => { Expedition.st().locs = {}; return "Places restocked"; })]);
   group("Missions", [act("Trigger: Starlit Dreams", () => { const S = Story.st(); if (S.active.includes("starlit")) return "Already on"; if (!Story.offer("starlit")) return "Already waiting in Missionary"; return "Starlit Dreams is in Missionary"; }),
     act("Trigger: Don't tread on me", () => { const S = Story.st(); if (S.active.includes("dont_tread")) return "Already on"; if (!Story.offer("dont_tread")) return "Already waiting in Missionary"; return "Don't tread on me is in Missionary"; }),
-    act("Raider status", () => Raider.status())]);
+    act("Raider status", () => Raider.status()),
+    act("Trigger: Group Activity", () => { const g = Groups.make(); return g.name + " (" + g.size + ") in Missionary"; }),
+    act("Human raid now", () => { if (Raid.st().active) return "A raid is already on"; Gang.start(); return "Raiders on the north road"; })]);
+  group("Defences", [act("Stone walls kit", () => { Work.add("stone", CB.monolith.cost.stone); Work.add("steel", CB.monolith.cost.steel); return "+" + CB.monolith.cost.stone + " stone, +" + CB.monolith.cost.steel + " steel"; }),
+    act("Turret kit", () => { Work.add("rifle", 1); Work.add("steel", 25); return "+1 tactical rifle, +25 steel"; })]);
   group("Research", [act("Unlock all research", () => { const R = Research.st(); R.done = RT.map(n => n.id); R.current = null; Work.refreshWorld(); })]);
 }
 
@@ -8582,7 +8813,7 @@ function appIcon(a, small) {
   const b = el("button", "iapp" + (small ? " small" : "")); b.type = "button"; b.setAttribute("aria-label", a.name);
   const ic = el("span", "iicon"); ic.style.background = a.bg; ic.innerHTML = a.icon(); b.append(ic, el("span", "ilabel", a.name));
   if (a.id === "oral" && Settlement.get().unseen.length) { const bd = el("span", "ibadge", String(Settlement.get().unseen.length)); ic.append(bd); }
-  if (a.id === "missionary") { const n = Mission.requests().length + Story.st().unseen.length; if (n) ic.append(el("span", "ibadge", String(n))); }
+  if (a.id === "missionary") { const n = Mission.requests().length + Story.st().unseen.length + Groups.st().unseen.length; if (n) ic.append(el("span", "ibadge", String(n))); }
   b.onclick = () => { Phone.app = a.id; if (a.id === "oral") Oral.active = Oral.active || "home"; drawPhone(); }; return b;
 }
 function drawPhone() {
