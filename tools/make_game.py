@@ -16,6 +16,7 @@ import json, math, pathlib, random
 from valley_biolab import BIOLAB
 from fleshheart_cave import CAVE
 from ashby_town import ASHBY
+from starlit_mall import MALL
 from quarantine_camp import CAMP
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -242,6 +243,9 @@ OBJECTS = {
 # souvenirs from Ashby: placed outside like any furniture (Blender models; the statue's figure is a character on its plinth)
 OBJECTS["bowling_pin"] = {"name": "Giant bowling pin", "tab": "items", "size": [1, 1], "where": "outside", "centered": True, "parts": []}
 OBJECTS["jesus_statue"] = {"name": "Statue of Jesus", "tab": "items", "size": [1, 1], "where": "outside", "statue": True, "centered": True, "model": "statue_plinth", "parts": []}
+# the Radion, from the Starlit Dreams mall: a 1980s set with the radiation sign on its front and two valves glowing green
+OBJECTS["radion"] = {"name": "Radion", "tab": "items", "size": [1, 1], "where": "both", "centered": True, "parts": [],
+                     "light": {"y": .5, "color": "#7dff7a", "energy": .9, "range": 3.5}}
 OBJECTS["rug"] = {"name": "Rug", "tab": "items", "size": [3, 2], "where": "both", "floor": 1, "parts": []}
 # Seats (object footprint tiles, unrotated): where you sit, the seat height and the
 # way you face (radians, 0 = +z). "jump" hops up onto it; "sit" sits down normally.
@@ -1039,7 +1043,9 @@ EXPEDITIONS = {
                        {"name": "Ashby Woods", "x": 28500, "y": 23000, "min": .8, "max": 4.5, "kind": "forest"},
                        {"name": "Fernmoor", "x": 15500, "y": 30000, "min": .8, "max": 4.5, "kind": "forest"}],
             # roads (metres, drawn smoothed through the points): Highway 9 runs north-south through Ashby
-            "roads": [{"name": "Highway 9", "kind": "highway", "pts": [[23500, 32768], [23900, 28500], [24150, 24000], [24400, 19800], [24700, 17200], [25300, 14300], [26600, 11000], [28300, 7400], [29600, 3600], [30400, 0]]}],
+            "roads": [{"name": "Highway 9", "kind": "highway", "pts": [[23500, 32768], [23900, 28500], [24150, 24000], [24400, 19800], [24700, 17200], [25300, 14300], [26600, 11000], [28300, 7400], [29600, 3600], [30400, 0]]},
+                      # Starlit Drive: off the highway just south of Ashby, east through Ashby Woods to the mall
+                      {"name": "Starlit Drive", "kind": "road", "pts": [[24300, 20500], [25200, 20900], [26300, 21000], [27300, 21500], [28200, 22100], [28900, 22300]]}],
             # towns: the built-up area drawn round the pin (a few streets and blocks), radius in metres
             "towns": [{"id": "ashby", "name": "Ashby", "x": 24400, "y": 19800, "r": 520}]},
     "gun_needed": True,                                       # someone in the party must carry a shotgun
@@ -1083,6 +1089,12 @@ EXPEDITIONS = {
              loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in CAVE["loot"]},
              scene="fleshheart_cave", once=True, unveil={"loc": "valley_biolab", "flag": "rescued"},   # on the map once Dr. Vale is found
              about="A cave mouth under Mount Ashby, warm air breathing out of it. The rock around it has gone soft."),
+        # on the map once you take the "Starlit Dreams" mission (Missionary, day 10)
+        _loc(id="starlit_mall", name="Starlit Dreams", icon="mall", x=29150, y=22350,
+             infected=sum(len(floor["enemies"]) for floor in MALL["floors"]),
+             loot={item: [sum(l["qty"] for l in MALL["loot"] if l["item"] == item)] * 2 for item in dict.fromkeys(l["item"] for l in MALL["loot"])},
+             scene="starlit_mall", once=True, unveil={"story": "starlit"},
+             about="A 1980s shopping mall at the end of Starlit Drive. The neon never went off, and neither did the shoppers."),
     ],
     # the infected cabin, walked in person: 32 x 30 tiles, entered (and left) from the trail at the bottom
     "cabin_woods": {"w": 32, "d": 30, "entry": [16, 27.5], "cabin": [13, 7], "chest": [16, 8.6], "fence": [8, 3, 24, 17], "fence_gaps": [15, 16, 9, 21],
@@ -1091,6 +1103,7 @@ EXPEDITIONS = {
     "fleshheart_cave": CAVE,
     "ashby": ASHBY,
     "quarantine_camp": CAMP,
+    "starlit_mall": MALL,
 }
 
 # faith buildings: one per settlement, the kind follows your character (Christian: church, Muslim: mosque,

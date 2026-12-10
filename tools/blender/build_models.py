@@ -4785,6 +4785,360 @@ for _dz in FLOORS:
     DECOR_BUILD["swatch_floor_" + _dz] = lambda _dz=_dz: swatch_floor(_dz)
     for _rm in ROOMS: DECOR_BUILD["floor_%s_%s" % (_dz, _rm)] = lambda _dz=_dz, _rm=_rm: floor_skin(_dz, _rm)
 
+# ---------------------------------------------------------------- Starlit Dreams: the 1980s mall
+# Glossy white and pastel plastics, chrome, and neon (glow parts, drawn unlit so they shine in the dim mall).
+NEON_P, NEON_C, NEON_V, NEON_Y, NEON_G = "#ff4fd8", "#3fe8ff", "#9a7bff", "#ffe14a", "#7dff7a"
+MALL_W, MALL_CH, MALL_DK, MALL_PK, MALL_TL = "#f4f2f8", "#c9ccd8", "#22202c", "#ff9ad8", "#2ad4c8"
+
+def gtube(M, pts, r, col, glow=False, res=3, segs=10):
+    """A round tube along points; glow=True for neon."""
+    cu = bpy.data.curves.new("c", 'CURVE')
+    cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 2; cu.resolution_u = res; cu.use_fill_caps = True
+    sp = cu.splines.new('BEZIER'); sp.bezier_points.add(len(pts) - 1)
+    for k, p in enumerate(pts):
+        bp = sp.bezier_points[k]; bp.co = p; bp.handle_left_type = bp.handle_right_type = 'AUTO'
+    ob = bpy.data.objects.new("c", cu); SCENE.collection.objects.link(ob)
+    M.add_object(ob, col, glow)
+
+def poly(M, pts, col, glow=False):
+    """One flat face through the points (both sides are drawn)."""
+    bm = bmesh.new(); vs = [bm.verts.new(p) for p in pts]; bm.faces.new(vs)
+    M.add_bm(bm, col, glow, smooth=False)
+
+def prism(M, pts2, y0, y1, col, glow=False, axis="y"):
+    """A flat shape in the x-z plane (pts2 = [(x, z)]) pushed out from y0 to y1."""
+    bm = bmesh.new()
+    a = [bm.verts.new((x, y0, z)) for x, z in pts2]; b = [bm.verts.new((x, y1, z)) for x, z in pts2]
+    bm.faces.new(a); bm.faces.new(list(reversed(b)))
+    for k in range(len(pts2)):
+        j = (k + 1) % len(pts2); bm.faces.new((a[k], b[k], b[j], a[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    M.add_bm(bm, col, glow, smooth=False)
+
+def trefoil(M, cx, cz, r, y, col_bg="#ffd21a", col_fg="#141414", glow=False):
+    """The radiation warning sign on a front face at depth y (facing +y): a yellow disc, three black blades, a hub."""
+    disc = [(cx + math.cos(a) * r, cz + math.sin(a) * r) for a in [k * math.tau / 32 for k in range(32)]]
+    prism(M, disc, y, y + .012, col_bg, glow)
+    for k in range(3):
+        a0 = math.radians(90 + k * 120 - 30); a1 = math.radians(90 + k * 120 + 30)
+        pts = [(cx + math.cos(a0 + (a1 - a0) * i / 8) * r * .86, cz + math.sin(a0 + (a1 - a0) * i / 8) * r * .86) for i in range(9)]
+        pts += [(cx + math.cos(a1 - (a1 - a0) * i / 8) * r * .3, cz + math.sin(a1 - (a1 - a0) * i / 8) * r * .3) for i in range(9)]
+        prism(M, pts, y + .01, y + .02, col_fg)
+    hub = [(cx + math.cos(a) * r * .17, cz + math.sin(a) * r * .17) for a in [k * math.tau / 16 for k in range(16)]]
+    prism(M, hub, y + .01, y + .02, col_fg)
+
+def mall_escalator():
+    M = Model()
+    # 2 tiles wide, 7 long, climbing 1.8 tiles towards -y: grooved steel steps with yellow edges between glass
+    # balustrades on white skirts, black rubber handrails, a pink neon strip under each rail and comb plates at both ends
+    n, H, L = 16, 1.8, 7.0
+    run = L - 1.2
+    for i in range(n):
+        y = L / 2 - .6 - (i + .5) * run / n
+        z = (i + 1) * H / n
+        rbox(M, (0, y, z - .04), (1.62, run / n + .01, .08), "#5a5c66", b=.01, segs=1)
+        rbox(M, (0, y + run / n / 2 - .02, z - .005), (1.62, .03, .012), NEON_Y, b=.004, segs=1)
+        rbox(M, (0, y + run / n / 2 - .01, z - .1), (1.6, .02, .14), "#3a3c44", b=.004, segs=1)
+    rbox(M, (0, L / 2 - .3, .02), (1.7, .6, .04), "#b8bcc8", b=.01, segs=1)          # comb plates
+    rbox(M, (0, -L / 2 + .3, H + .02), (1.7, .6, .04), "#b8bcc8", b=.01, segs=1)
+    for x in (-.93, .93):
+        prof = [(L / 2 + .02, 0), (L / 2 + .02, .4), (L / 2 - .6, .4), (-L / 2 + .6, H + .4), (-L / 2 - .02, H + .4), (-L / 2 - .02, H - .05), (L / 2 - 1.2, -.05)]
+        bm = bmesh.new()
+        a = [bm.verts.new((x - .07, y, z)) for y, z in prof]; b = [bm.verts.new((x + .07, y, z)) for y, z in prof]
+        bm.faces.new(a); bm.faces.new(list(reversed(b)))
+        for k in range(len(prof)):
+            j = (k + 1) % len(prof); bm.faces.new((a[k], b[k], b[j], a[j]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        M.add_bm(bm, MALL_W, smooth=False)
+        gl = [(L / 2 - .25, .42), (L / 2 - .25, 1.02), (L / 2 - .7, 1.02), (-L / 2 + .7, H + 1.02), (-L / 2 + .25, H + 1.02), (-L / 2 + .25, H + .42), (-L / 2 + .7, H + .42), (L / 2 - .7, .42)]
+        poly(M, [(x, y, z) for y, z in gl], "#bfefff")
+        gtube(M, [(x, L / 2 - .2, 1.06), (x, L / 2 - .7, 1.06), (x, -L / 2 + .7, H + 1.06), (x, -L / 2 + .2, H + 1.06)], .045, "#141418", res=4, segs=10)
+        gtube(M, [(x * .97, L / 2 - .1, .36), (x * .97, L / 2 - .6, .36), (x * .97, -L / 2 + .6, H + .36), (x * .97, -L / 2 + .1, H + .36)], .022, NEON_P, glow=True, res=4, segs=8)
+    return M
+
+def frond(M, base, ang, L, droop, w, col, col2):
+    """A palm frond: a creased, tapering blade arching out and drooping, with a darker midrib."""
+    bm = bmesh.new(); prev = None; n = 9
+    dx, dy = math.cos(ang), math.sin(ang)
+    for i in range(n + 1):
+        t = i / n
+        r = L * t; z = base[2] + math.sin(t * math.pi * .8) * L * .32 - t * t * droop
+        cx, cy = base[0] + dx * r, base[1] + dy * r
+        hw = w * math.sin(min(1, t * 1.6 + .05) * math.pi / 2) * (1 - t * .85)
+        px, py = -dy * hw, dx * hw
+        row = [bm.verts.new((cx + px, cy + py, z - hw * .35)), bm.verts.new((cx, cy, z + .01)), bm.verts.new((cx - px, cy - py, z - hw * .35))]
+        if prev:
+            bm.faces.new((prev[0], prev[1], row[1], row[0])); bm.faces.new((prev[1], prev[2], row[2], row[1]))
+        prev = row
+    M.add_bm(bm, col, smooth=True)
+
+def palm(M, h, lean=(.08, .04), fronds=10):
+    lathe(M, (0, 0, 0), [(.3, 0), (.38, .02), (.4, .38), (.36, .42), (.3, .42)], MALL_W, 22)                # planter
+    lathe(M, (0, 0, 0), [(.401, .16), (.402, .24)], MALL_TL, 22)
+    cyl(M, (0, 0, .36), (0, 0, .4), .33, "#5a4030", segs=18)                                                     # soil
+    top = (lean[0], lean[1], h)
+    rings = 9
+    for i in range(rings):   # the trunk in rough rings, thinning upwards
+        t0, t1 = i / rings, (i + 1) / rings
+        a = (lean[0] * t0 * t0, lean[1] * t0 * t0, .38 + (h - .38) * t0); b = (lean[0] * t1 * t1, lean[1] * t1 * t1, .38 + (h - .38) * t1)
+        cyl(M, a, b, .085 - .03 * t0, "#8a6a48" if i % 2 else "#7a5a3c", segs=10, r2=.075 - .03 * t1)
+    for k in range(fronds):
+        a = k * math.tau / fronds + (k % 2) * .2
+        frond(M, top, a, .95 + (k % 3) * .12, .5 + (k % 2) * .2, .22, "#3aa84a" if k % 2 else "#2e9440", "#1e6a2a")
+    for k in range(3):
+        ell(M, (top[0] + math.cos(k * 2.1) * .08, top[1] + math.sin(k * 2.1) * .08, h - .1), (.06, .06, .07), "#6a4a2a", 10, 6)
+    return M
+
+def mall_palm():
+    return palm(Model(), 2.1)
+
+def mall_palm_tall():
+    return palm(Model(), 3.5, (.12, -.06), 12)
+
+def mall_fountain():
+    M = Model()
+    # 4 x 4: a wide round basin of white glossy tile with an aqua band, a pink neon ring round the lip,
+    # a two-tier centre and glowing jets of water
+    lathe(M, (0, 0, 0), [(1.6, 0), (1.85, 0), (1.9, .05), (1.9, .42), (1.82, .46), (1.7, .46), (1.68, .2), (.0001, .2)], MALL_W, 40)
+    lathe(M, (0, 0, 0), [(1.905, .14), (1.906, .28)], MALL_TL, 40)
+    poly(M, [(math.cos(a) * 1.69, math.sin(a) * 1.69, .34) for a in [k * math.tau / 40 for k in range(40)]], "#5ad0f0")   # water
+    lathe(M, (0, 0, 0), [(1.83, .47), (1.86, .47)], MALL_W, 40)
+    gtube(M, [(math.cos(a) * 1.78, math.sin(a) * 1.78, .5) for a in [k * math.tau / 24 for k in range(25)]], .028, NEON_P, glow=True, res=2, segs=8)
+    lathe(M, (0, 0, 0), [(.3, .3), (.24, .4), (.18, .8), (.6, .85), (.7, .95), (.66, 1.0), (.2, 1.0), (.12, 1.1), (.1, 1.5), (.3, 1.55), (.34, 1.62), (.0001, 1.62)], MALL_W, 28)
+    poly(M, [(math.cos(a) * .62, math.sin(a) * .62, .98) for a in [k * math.tau / 28 for k in range(28)]], "#7fe0ff")
+    for k in range(8):   # arcs of water from the top bowl
+        a = k * math.tau / 8
+        gtube(M, [(math.cos(a) * .3, math.sin(a) * .3, 1.6), (math.cos(a) * .7, math.sin(a) * .7, 1.75), (math.cos(a) * 1.1, math.sin(a) * 1.1, .9), (math.cos(a) * 1.25, math.sin(a) * 1.25, .34)],
+              .022, "#cff6ff", glow=True, res=4, segs=6)
+    cyl(M, (0, 0, 1.6), (0, 0, 2.15), .03, "#e6fbff", segs=8, glow=True)
+    ell(M, (0, 0, 2.18), (.08, .08, .06), "#ffffff", 10, 6, glow=True)
+    return M
+
+def mall_bench():
+    M = Model()
+    for x in (-.8, .8):
+        rbox(M, (x, 0, .2), (.08, .46, .4), MALL_W, b=.03)
+        rbox(M, (x, -.2, .55), (.08, .08, .4), MALL_W, b=.03)
+    for i, y in enumerate((-.15, -.04, .07, .18)):
+        rbox(M, (0, y, .42), (1.8, .09, .04), "#d0905a" if i % 2 else "#c0804a", b=.015)
+    for z in (.6, .72):
+        rbox(M, (0, -.22, z), (1.8, .03, .08), "#c0804a", b=.012)
+    return M
+
+def mall_pillar():
+    M = Model()
+    # a white column on a black tiled base with yellow corner tiles and a yellow neon ring
+    rbox(M, (0, 0, .3), (.62, .62, .6), "#1c1c26", b=.03)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            rbox(M, (sx * .27, sy * .27, .58), (.1, .1, .05), NEON_Y, b=.01)
+    lathe(M, (0, 0, 0), [(.26, .6), (.24, .66), (.22, .7), (.22, 2.2), (.0001, 2.2)], MALL_W, 22)
+    lathe(M, (0, 0, 0), [(.235, 1.24), (.25, 1.27), (.25, 1.33), (.235, 1.36)], "#ffd84a", 22, glow=True)
+    lathe(M, (0, 0, 0), [(.0001, 2.0), (.36, 2.0), (.38, 2.06), (.0001, 2.1)], NEON_Y, 22, glow=True)
+    return M
+
+def mall_kiosk():
+    M = Model()
+    # a food stall: a pink and white counter with a chrome rail, a glass sneeze guard, a glowing menu board
+    rbox(M, (0, .15, .45), (2.8, .6, .9), MALL_W, b=.06)
+    rbox(M, (0, .46, .3), (2.82, .02, .14), MALL_PK, b=.01)
+    rbox(M, (0, .15, .92), (2.9, .7, .05), MALL_TL, b=.02)
+    gtube(M, [(-1.4, .5, .7), (1.4, .5, .7)], .02, MALL_CH, res=1)
+    poly(M, [(-1.3, .4, .95), (1.3, .4, .95), (1.3, .3, 1.25), (-1.3, .3, 1.25)], "#d8f6ff")
+    rbox(M, (0, -.38, 1.2), (2.7, .1, 1.0), "#2a2438", b=.03)
+    for i, col in enumerate((NEON_P, NEON_C, NEON_Y)):
+        rbox(M, (-.9 + i * .9, -.32, 1.3), (.78, .02, .5), col, b=.01, glow=True)
+    for x in (-1, 0, 1):
+        cyl(M, (x * 1.1, .2, .95), (x * 1.1, .2, 1.05), .08, "#d8d0c0", segs=12)
+    return M
+
+def mall_table():
+    M = Model()
+    # a round white food court table and four white plastic chairs
+    cyl(M, (0, 0, 0), (0, 0, .03), .3, MALL_W, segs=20)
+    cyl(M, (0, 0, .03), (0, 0, .7), .04, MALL_CH, segs=10)
+    cyl(M, (0, 0, .7), (0, 0, .75), .55, MALL_W, segs=28, bev=.02)
+    for k in range(4):
+        a = k * math.tau / 4 + math.pi / 4
+        cx, cy = math.cos(a) * .78, math.sin(a) * .78
+        rot = math.degrees(a) + 90
+        rbox(M, (cx, cy, .42), (.4, .38, .05), MALL_W, b=.02, rot=(0, 0, rot))
+        bx, by = math.cos(a) * .96, math.sin(a) * .96
+        rbox(M, (bx, by, .65), (.4, .05, .4), MALL_W, b=.02, rot=(0, 0, rot))
+        for lx, ly in ((-.16, -.15), (.16, -.15), (-.16, .15), (.16, .15)):
+            c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+            cyl(M, (cx + lx * c - ly * s, cy + lx * s + ly * c, 0), (cx + lx * c - ly * s, cy + lx * s + ly * c, .42), .02, MALL_W, segs=6)
+    return M
+
+def mall_trash():
+    M = Model()
+    lathe(M, (0, 0, 0), [(.2, 0), (.22, .05), (.22, .7), (.24, .72), (.24, .78), (.0001, .82)], "#e8dcc8", 18)
+    lathe(M, (0, 0, 0), [(.221, .3), (.222, .42)], MALL_TL, 18)
+    rbox(M, (0, .2, .7), (.18, .06, .06), "#2a2a30", b=.01)
+    return M
+
+def mall_arcade(v):
+    M = Model()
+    body, art, scr, mq = [("#5a3ab0", NEON_P, "#3a8aff", NEON_Y), ("#1a8a9a", NEON_Y, "#ff4a8a", NEON_C), ("#c0303a", NEON_C, "#5aff7a", NEON_P)][v]
+    # an upright cabinet facing +y: side panels with art stripes, a glowing screen and marquee, a control panel
+    for x in (-.36, .36):
+        prism(M, [(-.36, 0), (.32, 0), (.32, .85), (.18, 1.1), (.18, 1.7), (-.36, 1.7)], x - .03, x + .03, body) if False else None
+        bm = bmesh.new(); prof = [(-.36, 0), (.34, 0), (.34, .86), (.14, 1.12), (.2, 1.72), (-.36, 1.72)]
+        a = [bm.verts.new((x - .025, y, z)) for y, z in prof]; b = [bm.verts.new((x + .025, y, z)) for y, z in prof]
+        bm.faces.new(a); bm.faces.new(list(reversed(b)))
+        for k in range(len(prof)):
+            j = (k + 1) % len(prof); bm.faces.new((a[k], b[k], b[j], a[j]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); M.add_bm(bm, body, smooth=False)
+        for k, z in enumerate((.35, .55)):
+            poly(M, [(x + math.copysign(.03, x), -.3, z), (x + math.copysign(.03, x), .28, z + .2), (x + math.copysign(.03, x), .28, z + .3), (x + math.copysign(.03, x), -.3, z + .1)], art if k else NEON_V)
+    rbox(M, (0, -.02, .43), (.7, .7, .86), "#16141c", b=.02)
+    rbox(M, (0, .22, .93), (.72, .3, .1), "#2a2834", b=.02, rot=(-18, 0, 0))
+    cyl(M, (-.15, .24, .98), (-.15, .24, 1.08), .015, "#d0d0d8", segs=6); ell(M, (-.15, .24, 1.1), (.035, .035, .035), "#e02020", 10, 6)
+    for i, col in enumerate(("#ffd21a", "#20a0ff", "#ff3a3a")):
+        cyl(M, (.02 + i * .09, .25, .98), (.02 + i * .09, .25, 1.0), .025, col, segs=10)
+    rbox(M, (0, .0, 1.38), (.66, .06, .46), "#0a0a10", b=.02, rot=(14, 0, 0))
+    rbox(M, (0, .035, 1.38), (.56, .02, .38), scr, b=.01, rot=(14, 0, 0), glow=True)
+    rbox(M, (0, .12, 1.64), (.7, .1, .16), mq, b=.02, glow=True)
+    rbox(M, (0, -.04, 1.75), (.74, .66, .06), body, b=.02)
+    return M
+
+def mall_rack():
+    M = Model()
+    for x in (-.85, .85):
+        cyl(M, (x, 0, 0), (x, 0, 1.25), .025, MALL_CH, segs=8)
+        rbox(M, (x, 0, .02), (.08, .5, .04), MALL_CH, b=.01)
+    cyl(M, (-.88, 0, 1.25), (.88, 0, 1.25), .02, MALL_CH, segs=8)
+    cols = ["#ff7ab8", "#3ad0e0", "#ffe14a", "#9a7bff", "#ffffff", "#34c759", "#ff9a3a"]
+    for i in range(9):
+        x = -.72 + i * .18
+        rbox(M, (x, 0, .85), (.05, .5, .7), cols[(i * 3) % len(cols)], b=.02)
+        rbox(M, (x, 0, 1.22), (.03, .3, .04), "#e8e8ee", b=.005)
+    return M
+
+def mall_tvwall():
+    M = Model()
+    # a dark unit with six TV sets in two rows; the game puts the broadcast on each screen
+    # (screens: x -1, 0, 1 at heights .62 and 1.2, front at y .37, .62 x .42 tiles)
+    rbox(M, (0, 0, .8), (2.96, .7, 1.6), "#22202c", b=.03)
+    rbox(M, (0, .34, .06), (2.9, .04, .1), NEON_C, b=.01, glow=True)
+    for z in (.62, 1.2):
+        for x in (-1, 0, 1):
+            rbox(M, (x, .22, z), (.84, .3, .54), "#3a3842", b=.04)
+            rbox(M, (x, .36, z), (.7, .02, .48), "#101014", b=.01)
+            ell(M, (x + .36, .37, z - .2), (.012, .012, .008), "#ff3a3a", 6, 4, glow=True)
+    rbox(M, (0, .2, 1.62), (2.96, .5, .04), "#2e2c38", b=.01)
+    return M
+
+def mall_eshelf():
+    M = Model()
+    rbox(M, (0, -.27, .75), (2.9, .06, 1.5), "#e8e8f0", b=.02)          # an open unit: back, sides, shelves
+    for x in (-1.42, 1.42):
+        rbox(M, (x, 0, .75), (.06, .6, 1.5), "#e8e8f0", b=.02)
+    for z in (.05, .35, .75, 1.15, 1.5):
+        rbox(M, (0, 0, z), (2.84, .58, .04), "#c8c8d4", b=.01)
+    gear = [("#2a2a32", (.5, .3, .26)), ("#1a1a20", (.4, .32, .12)), ("#c8c8d0", (.36, .3, .14)), ("#3a2a20", (.3, .3, .3))]
+    k = 0
+    for z in (.37, .77, 1.17):
+        x = -1.2
+        while x < 1.2:
+            col, s = gear[k % len(gear)]; k += 1
+            rbox(M, (x + s[0] / 2, .02, z + s[2] / 2), s, col, b=.02)
+            ell(M, (x + s[0] * .8, .24, z + s[2] * .6), (.015, .01, .015), NEON_G if k % 2 else NEON_P, 6, 4, glow=True)
+            x += s[0] + .08
+    return M
+
+def mall_desk():
+    M = Model()
+    # the electronics counter: a white front with a glass display case and a beige cash register
+    rbox(M, (0, 0, .45), (2.9, .7, .9), MALL_W, b=.05)
+    rbox(M, (0, 0, .92), (3.0, .8, .05), MALL_TL, b=.02)
+    rbox(M, (0, .36, .45), (2.6, .02, .5), "#bfefff", b=.01)
+    rbox(M, (0, .38, .14), (2.9, .02, .06), NEON_C, b=.005, glow=True)
+    rbox(M, (.8, -.05, 1.05), (.42, .36, .22), "#d8ccb0", b=.04)
+    rbox(M, (.8, -.12, 1.24), (.3, .14, .12), "#c8bca0", b=.02, rot=(-20, 0, 0))
+    rbox(M, (.8, -.06, 1.29), (.22, .02, .07), NEON_G, b=.005, glow=True, rot=(-20, 0, 0))
+    rbox(M, (-.7, 0, 1.0), (.5, .3, .12), "#2a2a32", b=.02)
+    return M
+
+def mall_pedestal():
+    M = Model()
+    rbox(M, (0, 0, .35), (.6, .6, .7), MALL_W, b=.04)
+    rbox(M, (0, 0, .71), (.68, .68, .03), MALL_CH, b=.01)
+    rbox(M, (0, 0, .04), (.66, .66, .08), "#22202c", b=.02)
+    gtube(M, [(math.cos(a) * .38, math.sin(a) * .38, .09) for a in [k * math.tau / 16 for k in range(17)]], .015, NEON_G, glow=True, res=2, segs=6)
+    return M
+
+def mall_seats():
+    M = Model()
+    # a row of four red velvet cinema seats (facing +y) with black arms
+    for i in range(4):
+        x = -1.5 + i
+        rbox(M, (x, .05, .38), (.78, .5, .14), "#b0202e", b=.05)
+        rbox(M, (x, -.24, .72), (.78, .12, .66), "#b0202e", b=.05)
+        rbox(M, (x, -.3, .9), (.7, .04, .24), "#c8303e", b=.02)
+    for i in range(5):
+        x = -2 + i
+        rbox(M, (x, -.02, .4), (.1, .62, .5), "#1a1a22", b=.03)
+        ell(M, (x, .2, .66), (.05, .05, .02), "#c8a040", 8, 4)
+    return M
+
+def mall_barricade(v):
+    M = Model()
+    # one cell of the survivors' barricade across the electronics shop door
+    if v == 0:   # desks on their sides and planks
+        rbox(M, (0, 0, .4), (.95, .5, .8), "#c8bca8", b=.03, rot=(0, 0, 4))
+        rbox(M, (.05, .05, .95), (.9, .45, .3), "#a8987c", b=.03, rot=(0, 6, -5))
+        for k, z in enumerate((.3, .7, 1.05)):
+            rbox(M, (0, .3, z), (1.05, .04, .14), "#a07040" if k % 2 else "#8a5a30", b=.01, rot=(0, 8 - k * 7, 0))
+    elif v == 1:   # a shopping cart and plywood
+        rbox(M, (0, .25, .6), (1.0, .04, 1.2), "#b89060", b=.01, rot=(0, 0, 0))
+        for x in (-.3, .3):
+            cyl(M, (x, -.1, .05), (x, -.1, .9), .015, MALL_CH, segs=6)
+        rbox(M, (0, -.12, .55), (.7, .5, .45), MALL_CH, b=.01)
+        for k in range(5):
+            cyl(M, (-.35 + k * .175, -.12, .35), (-.35 + k * .175, -.12, .78), .008, "#9aa0ac", segs=4)
+        for x in (-.3, .3):
+            for y in (-.3, .08):
+                ell(M, (x, y, .05), (.05, .05, .05), "#22222a", 8, 4)
+    else:   # sandbags and a vending machine on its side
+        rbox(M, (0, -.1, .3), (1.0, .7, .6), "#c0303a", b=.04)
+        rbox(M, (0, .26, .3), (.8, .02, .45), "#e8e0d0", b=.01)
+        for k in range(3):
+            rbox(M, (-.32 + k * .32, .2, .72), (.34, .3, .16), "#b8a070", b=.07)
+        rbox(M, (0, .2, .88), (.34, .3, .16), "#a89060", b=.07)
+    return M
+
+def radion():
+    M = Model()
+    # the Radion: a squat 1980s set in yellow enamel with chrome corners, a black front with the radiation trefoil,
+    # two green valves glowing in glass on top, a tuning dial, a speaker grille, a handle and an aerial
+    rbox(M, (0, 0, .2), (.56, .36, .36), "#e8b81a", b=.05)
+    rbox(M, (0, .17, .2), (.5, .03, .3), "#1a1a1e", b=.02)
+    trefoil(M, -.1, .2, .1, .185)
+    for k in range(4):
+        rbox(M, (.15, .187, .29 - k * .05), (.14, .01, .015), "#5a5a62", b=.003)
+    cyl(M, (.15, .18, .1), (.15, .2, .1), .035, MALL_CH, segs=14)
+    rbox(M, (.15, .201, .1), (.008, .004, .05), "#ff3a3a", b=.001)
+    for sx in (-1, 1):
+        for sz in (0, 1):
+            ell(M, (sx * .27, .17, .03 + sz * .34), (.025, .025, .025), MALL_CH, 8, 6)
+    for x in (-.12, .12):
+        cyl(M, (x, -.02, .38), (x, -.02, .42), .045, MALL_CH, segs=14)
+        cyl(M, (x, -.02, .42), (x, -.02, .56), .036, "#9affb0", segs=14)
+        cyl(M, (x, -.02, .43), (x, -.02, .53), .018, NEON_G, segs=10, glow=True)
+        ell(M, (x, -.02, .565), (.036, .036, .02), "#c8ffd8", 12, 6)
+    gtube(M, [(-.22, -.12, .38), (-.22, -.12, .5), (.0, -.12, .52), (.22, -.12, .5), (.22, -.12, .38)], .016, "#2a2a30", res=3, segs=8)
+    cyl(M, (.24, .1, .38), (.34, .14, .82), .006, MALL_CH, segs=6)
+    ell(M, (.34, .14, .83), (.014, .014, .014), "#ff4040", 8, 4, glow=True)
+    return M
+
+MALL_BUILD = {"mall_escalator": mall_escalator, "mall_palm": mall_palm, "mall_palm_tall": mall_palm_tall, "mall_fountain": mall_fountain,
+              "mall_bench": mall_bench, "mall_pillar": mall_pillar, "mall_kiosk": mall_kiosk, "mall_table": mall_table, "mall_trash": mall_trash,
+              **{"mall_arcade%d" % v: (lambda v=v: mall_arcade(v)) for v in range(3)}, "mall_rack": mall_rack, "mall_tvwall": mall_tvwall,
+              "mall_eshelf": mall_eshelf, "mall_desk": mall_desk, "mall_pedestal": mall_pedestal, "mall_seats": mall_seats,
+              **{"mall_barricade%d" % v: (lambda v=v: mall_barricade(v)) for v in range(3)}, "radion": radion}
+
+
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_trophy": deer_trophy, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "rug": rug,
@@ -4818,7 +5172,7 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "camp_crate_steel": camp_crate_steel, "camp_crate_stone": camp_crate_stone, "camp_fence_post": camp_fence_post, "camp_door_locked": camp_door_locked,
          "brick_house_outside": brick_house_outside, **{"brick_house_inside" + ("" if p == "rest" else "_" + p): (lambda p=p: room_part(brick_house_inside, p)) for p in ("rest", "walls", "floor")}, "brick_door": door_brick, "brick_door_in": lambda: door_brick(z0=0),
          "tv": tv, "lamppost": lamppost, "park_bench": park_bench, "planter": planter, "scarecrow": scarecrow, "signpost": signpost,
-         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD}
+         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD, **MALL_BUILD}
 
 if __name__ == "__main__":
     import sys

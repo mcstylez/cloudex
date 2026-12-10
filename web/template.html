@@ -3234,7 +3234,7 @@ const Clock = {
   label() { return "Day " + Clock.day() + " \u00B7 " + Clock.phaseName(); },
   apply() {
     const L = DAY_LOOK[Clock.phaseId()];
-    DAY_TINT.value.set(...(Game.where === "expedition" && Game.scenes.expedition?.lab && !Game.scenes.expedition.outdoor ? [.89, .94, 1] : Game.where === "inside" ? L.inside : L.tint));
+    DAY_TINT.value.set(...(Game.where === "expedition" && Game.scenes.expedition?.lab && !Game.scenes.expedition.outdoor ? (Game.scenes.expedition.mall ? [.8, .73, 1] : [.89, .94, 1]) : Game.where === "inside" ? L.inside : L.tint));
     for (const A of [Game.scenes.outside, Game.scenes.expedition]) if (A && (!A.lab || A.outdoor) && A.ground) { A.scene.background.set(L.sky); A.scene.fog.color.set(L.sky); A.ground.material.color.set(L.ground); }
     $("gtint").style.background = Game.where === "inside" ? "none" : L.veil;
     const b = $("gDay"), night = Clock.isNight(); b.classList.toggle("night", night);
@@ -4909,7 +4909,15 @@ const STORY = {
   dont_tread: {
     title: "Don't tread on me", day: 3, reward: 5, from: "Word on the road",
     desc: "A drifter called Buck has been seen on the north road with a shotgun, and he's heading straight for your settlement. He won't knock: he'll blast the gate down, then come in shooting at whoever he sees. Arm your settlers and stop him for good.",
-    goal: "Kill the man with the shotgun.",
+    goal: "Kill the man with the shotgun.", raid: true,
+  },
+  /* "Starlit Dreams": a voice on the radio and a mall full of the dead. Accepting puts the mall on the map, at the end of
+     Starlit Drive east of Ashby; bringing the Radion home from its barricaded electronics shop completes it */
+  starlit: {
+    title: "Starlit Dreams", day: 10, reward: 15, from: "A voice on the radio",
+    desc: "Static, then a woman's voice: \"...anyone still out there, the Radion is in Neon Circuit, upper level of the Starlit Dreams mall. We barricaded it in before the end. Whoever finds it, it can... it can...\" The signal dies. The mall sits at the end of Starlit Drive, past Ashby. They say two thousand of the dead are still doing their shopping.",
+    goal: "Bring the Radion home from the Starlit Dreams mall.",
+    start() { const L = Expedition.loc("starlit_mall"); Game.state["shown_starlit_mall"] = true; toast("New on the map: " + L.name); },
   },
 };
 const Story = {
@@ -4919,9 +4927,9 @@ const Story = {
   tick() { if (!Game.state) return; const S = Story.st(); for (const [id, M] of Object.entries(STORY)) if (M.day && Clock.day() >= M.day && !S.auto.includes(id)) { S.auto.push(id); Story.offer(id); } },
   accept(id) {
     const S = Story.st(), M = STORY[id]; if (!S.offered.includes(id)) return;
-    if (Raid.st().active) { toast("Deal with the raid that's on first"); return; }
+    if (M.raid && Raid.st().active) { toast("Deal with the raid that's on first"); return; }
     S.offered = S.offered.filter(x => x !== id); S.unseen = S.unseen.filter(x => x !== id); S.active.push(id);
-    Settlement.get().log.push({ day: Clock.day(), text: "Mission accepted: " + M.title + "." }); closePhone(); Raider.launch();
+    Settlement.get().log.push({ day: Clock.day(), text: "Mission accepted: " + M.title + "." }); closePhone(); if (M.start) M.start(); else Raider.launch();
   },
   finish(id, ok, why) {
     const S = Story.st(), M = STORY[id]; if (!S.active.includes(id)) return;
@@ -5098,7 +5106,7 @@ function drawTV(dt) {
   }
   if (TV.tex) TV.tex.needsUpdate = true;
 }
-function updateTV(dt, A) { if (!TV.tex || !A || !A.nodes || !A.nodes.some(n => n.userData.tv)) return; if ((TV.acc += dt) < .05) return; drawTV(TV.acc); TV.acc = 0; }
+function updateTV(dt, A) { if (!TV.tex || !A || !(A.tvs || A.nodes?.some(n => n.userData.tv))) return; if ((TV.acc += dt) < .05) return; drawTV(TV.acc); TV.acc = 0; }
 function makeInfected(x, z, area = "outside", kind = "standard") {
   if (!Object.hasOwn(INFECTED, kind)) kind = "standard";
   if (kind === "beast") return makeBeast(x, z, area);
@@ -6123,10 +6131,11 @@ const Biolab = {
     const s = Biolab.stairT(A, wx, wz);
     return s ? (s.up ? s.t : s.t - 1) * LAB.floor_h * TILE : 0;
   },
-  hasLoot(x, id) { return Biolab.state().secured.includes(id) || !!x.carry[id]; },
+  /* a pick-up is known by its key (its item, unless a place has two of the same, like the mall's gold) */
+  hasLoot(x, id) { return Biolab.state().secured.includes(id) || !!x.taken?.includes(id) || !!x.carry[id]; },
   recover(x) {
     const S = Expedition.locSt(x.loc), lab = Biolab.state();
-    for (const { item } of LAB.loot) if (x.carry[item] && !lab.secured.includes(item)) lab.secured.push(item);
+    for (const l of LAB.loot) { const k = l.key ?? l.item; if (Biolab.hasLoot(x, k) && !lab.secured.includes(k)) lab.secured.push(k); }
     S.looted = lab.secured.length === LAB.loot.length;
   },
   needs(n) { return !n || (n === "heart" && Biolab.state().heartDown); },
@@ -6153,6 +6162,7 @@ const Biolab = {
       A.barricade.visible = !lab.rescued;
       A.scientist.ch.root.visible = !lab.rescued || !!A.leaving;
     }
+    for (const B of A.barricades || []) { const done = Mall.smashed(B.i); Biolab.setBlocked(A, B.b.tiles, !done); if (done && !B.fall) B.g.visible = false; }
     if (A.survivor) {
       Biolab.setBlocked(A, LAB.survivor.door, !lab.freed);
       A.survivor.ch.root.visible = !lab.freed;
@@ -6183,6 +6193,7 @@ const Biolab = {
       const i = LAB.plasma.valves.findIndex(v => Biolab.near(p, v, 1.5));
       if (i >= 0 && !lab.plasma.closed[i]) return { kind: "lab", action: "valve", valve: i, label: "CLOSE THE VALVE" };
     }
+    for (const B of A.barricades || []) if (!Mall.smashed(B.i) && Biolab.near(p, Biolab.mid(B.b.tiles), 2.1)) return { kind: "lab", action: "smash", bar: B, label: B.b.label };
     for (const [id, c] of A.chests) {
       if (c.open || !c.root.visible || c.rise > 0 || !Biolab.near(p, c.loot.at, c.reach || 1.3)) continue;
       return { kind: "lab", action: "loot", loot: c.loot, label: c.loot.label };
@@ -6205,6 +6216,12 @@ const Biolab = {
       return;
     }
     if (target.action === "free") { Biolab.free(x); return; }
+    if (target.action === "smash") {   /* down it comes, loudly */
+      const B = target.bar, [mx, mz] = Biolab.mid(B.b.tiles); (lab.smashed ??= []).push(B.i); B.fall = .5; Biolab.setBlocked(A, B.b.tiles, false);
+      for (let i = 0; i < 10; i++) FX.spawn(A.scene, new THREE.Vector3((mx + (Math.random() - .5) * B.b.tiles.length) * TILE, .3 + Math.random() * 1.1, mz * TILE), "dust");
+      Biolab.alarm(A, LAB.alarms?.[B.b.alarm]);
+      return;
+    }
     if (target.action === "rescue") {
       if (Biolab.beast()) { VN.say([{ uid: VALE.uid, text: pick(VALE.trapped) }]); return; }
       Biolab.found(x);
@@ -6228,16 +6245,16 @@ const Biolab = {
       toast(lab.plasma.closed.every(Boolean) ? "Both valves shut. The plasma starts to drain." : "Valve shut. One more to go.");
       return;
     }
-    const { item, qty } = target.loot, c = A.chests.get(item);
-    x.carry[item] = qty; c.open = true; if (!c.lid) { c.gone = 1; Biolab.setBlocked(A, c.tiles, false); }
+    const { item, qty } = target.loot, key = target.loot.key ?? item, c = A.chests.get(key);
+    x.carry[item] = (key === item ? 0 : x.carry[item] || 0) + qty; if (key !== item) (x.taken ??= []).push(key); c.open = true; if (!c.lid) { c.gone = 1; Biolab.setBlocked(A, c.tiles, false); }
     FX.spawn(A.scene, new THREE.Vector3(c.root.position.x, .8, c.root.position.z), "ember");
-    toast("Recovered " + qty + " " + foodName(item, qty));
+    toast("Recovered " + qty + " " + foodName(item, qty)); Expedition.banner();
     if (target.loot.alarm) Biolab.alarm(A, LAB.alarms?.[target.loot.alarm]);
   },
   /* the secret: clear the whole place with nobody going down (ever, on any visit) and something unique comes home */
   reward(x) {
     const R = LAB.reward, lab = Biolab.state(), uniq = Game.state.uniques ??= {};
-    if (!R || uniq[R.item] || lab.downs || !LAB.loot.every(l => Biolab.hasLoot(x, l.item)) || Expedition.party.some(n => n.down)) return null;
+    if (!R || uniq[R.item] || lab.downs || !LAB.loot.every(l => Biolab.hasLoot(x, l.key ?? l.item)) || Expedition.party.some(n => n.down)) return null;
     uniq[R.item] = true; x.carry[R.item] = R.qty;
     return "Not one of them went down. In the heart's gold they found a " + RES[R.item].name.toLowerCase() + ".";
   },
@@ -6456,6 +6473,8 @@ const Biolab = {
       return "Search the stores and isolation wing · Climb the stairs north of the hall";
     }
     const inf = " · " + Math.max(0, left) + " infected";
+    if (LAB.theme === "mall") { const got = LAB.loot.filter(l => Biolab.hasLoot(x, l.key)).length, rad = Biolab.hasLoot(x, "m_radion");
+      return (rad ? "Radion recovered \u00B7 Extract at the entrance" : Mall.smashed(0) ? "Take the Radion from Neon Circuit" : "Find the Radion \u00B7 Neon Circuit, upper level") + " \u00B7 Loot " + got + "/" + LAB.loot.length + inf; }
     if (LAB.theme === "town") { const got = LAB.loot.filter(l => Biolab.hasLoot(x, l.item)).length; return "Loot " + Expedition.loc(LAB.id).name + " · " + got + "/" + LAB.loot.length + inf; }
     if (f === 3) return (lab.heartDown ? (Biolab.hasLoot(x, "gold") ? "Climb out of the shaft" : "Take the gold") : "Shoot the flesh heart") + inf;
     if (f === 2) return (lab.plasma.drained ? "Plasma drained · Head down" : lab.plasma.closed.every(Boolean) ? "Plasma draining" : "Shut the valves · " + lab.plasma.closed.filter(Boolean).length + "/2") + inf;
@@ -6522,6 +6541,7 @@ const Biolab = {
     }
     for (const f of A.ventFx || []) f.update(dt, Biolab.state().plasma?.drained);
     if (A.town) Town.update(A, dt);
+    if (A.mall) Mall.update(A, dt);
     if (A.survivor) {
       const S = LAB.survivor, n = A.survivor;
       if (n.ch.root.visible) { n.dir = angTo(n.dir, Math.atan2(P.x - n.x, P.z - n.z), 1 - Math.exp(-dt * 3)); animatePlayer(n, dt, false); }
@@ -6529,7 +6549,9 @@ const Biolab = {
       A.door.rotation.x = lerp(A.door.rotation.x, lab.freed ? -Math.PI / 2 : 0, 1 - Math.exp(-dt * 9));   /* kicked flat, out into the yard */
       A.door.position.y = (lab.freed ? .05 : 0) * TILE;
     }
-    if (A.siren > 0) { A.siren -= dt; const k = Math.max(0, Math.sin(Game.t * 9)) * Math.min(1, A.siren) * .5; A.scene.fog.color.setRGB(.75 + k * .25, .91 - k * .5, 1 - k * .6); if (A.siren <= 0) A.scene.fog.color.set(DAY_LOOK[Clock.phaseId()].sky); }
+    if (A.siren > 0) { A.siren -= dt; const k = Math.max(0, Math.sin(Game.t * 9)) * Math.min(1, A.siren) * .5;
+      if (A.scene.fog) { A.scene.fog.color.setRGB(.75 + k * .25, .91 - k * .5, 1 - k * .6); if (A.siren <= 0) A.scene.fog.color.set(DAY_LOOK[Clock.phaseId()].sky); }
+      else A.scene.background.setRGB(.08 + k * .5, .05, .16 + k * .1); }   /* indoors (the mall): the dark flashes red */
     if (LAB.plasma && A.floor === LAB.plasma.floor) Biolab.plasma(A, dt);
     if (A.leaving) Biolab.leave(A, dt);
     else if (A.scientist?.ch.root.visible) {
@@ -6630,7 +6652,9 @@ const Expedition = {
   st() { const s = Game.state; if (!s.exped) s.exped = { list: [], locs: {}, made: 0 }; return s.exped; },
   loc(id) { return EX.locations.find(l => l.id === id); },
   /* some places only go on the map once someone has told you about them (the cave: once Dr. Vale is found) */
-  seen(id) { const L = Expedition.loc(id), u = L?.unveil; return !u || !!Expedition.locSt(u.loc).lab?.[u.flag] || Expedition.locSt(id).visits > 0; },
+  seen(id) { const L = Expedition.loc(id), u = L?.unveil;
+    if (u?.story) { const S = Story.st(); return S.active.includes(u.story) || S.done.some(d => d.id === u.story) || S.failed.some(d => d.id === u.story) || Expedition.locSt(id).visits > 0; }   /* a mission put it there */
+    return !u || !!Expedition.locSt(u.loc).lab?.[u.flag] || Expedition.locSt(id).visits > 0; },
   unveil() { for (const L of EX.locations) if (L.unveil && Expedition.seen(L.id) && !Game.state["shown_" + L.id]) { Game.state["shown_" + L.id] = true; toast("New on the map: " + L.name); } },
   locSt(id) { const L = Expedition.st().locs; if (!L[id]) L[id] = { infected: Expedition.loc(id).infected, looted: false, visits: 0 }; return L[id]; },
   abs() { return (Clock.day() - 1) * PHASES.length + ((Game.state && Game.state.phase) || 0); },
@@ -6704,7 +6728,7 @@ const Expedition = {
     const L = Expedition.loc(x.loc), S = Expedition.locSt(x.loc), who = x.members.map(Expedition.name).join(", ");
     if (Biolab.active(x)) {
       if (x.leg === "there") {
-        x.carry = {};
+        x.carry = {}; x.taken = [];
         lines.push(who + " withdrew from " + L.name + " without extracting any loot.");
         Settlement.get().log.push({ day: Clock.day(), text: lines.at(-1) });
       }
@@ -6847,7 +6871,8 @@ const Expedition = {
     for (const n of Expedition.party) { if (n.down) x.hurt[n.uid] = 3; else if (n.hits >= 3) x.hurt[n.uid] = Math.max(x.hurt[n.uid] || 0, Math.min(2, 1 + Math.floor(n.hits / 4))); x.hp[n.uid] = n.hp; }
     Expedition.record(x);
     const bonus = !failed && Biolab.active(x) ? (Biolab.recover(x), Biolab.reward(x)) : null;
-    if (failed) { x.carry = {}; lines.push("Everyone went down at " + placeName(L) + ". They limp home with nothing."); }
+    if (!failed && x.loc === "starlit_mall" && Biolab.hasLoot(x, "m_radion")) setTimeout(() => Story.finish("starlit", true), 2500);
+    if (failed) { x.carry = {}; x.taken = []; lines.push("Everyone went down at " + placeName(L) + ". They limp home with nothing."); }
     else {
       const recovered = Object.entries(x.carry).map(([id, qty]) => qty + " " + foodName(id, qty));
       lines.push("The party left " + placeName(L) + (recovered.length ? " with " + recovered.join(", ") : "") + ". They're walking home.");
@@ -7007,8 +7032,8 @@ function buildExpeditionScene(x) {
   return Expedition.cabinScene ??= buildCabinWoods();
 }
 function buildBiolabFloor(x) {
-  const floor = Biolab.floor(x), plan = LAB.floors[floor], cave = LAB.theme === "cave", town = LAB.theme === "town", lab = Biolab.state();
-  const A = makeScene(cave ? 0x1c1014 : town ? 0xbfe9ff : 0xf3e2d0);   /* DORFic: warm white light round glossy orange; the cave: dark and red; the town: open sky */
+  const floor = Biolab.floor(x), plan = LAB.floors[floor], cave = LAB.theme === "cave", town = LAB.theme === "town", mall = LAB.theme === "mall", lab = Biolab.state();
+  const A = makeScene(cave ? 0x1c1014 : town ? 0xbfe9ff : mall ? 0x150c28 : 0xf3e2d0);   /* DORFic: warm white light round glossy orange; the cave: dark and red; the town: open sky; the mall: a dim violet night, all neon */
   Object.assign(A, { floor, lab: true, town, outdoor: !!LAB.outdoor, where: "expedition", w: LAB.w, d: LAB.d,
     blocked: new Set(), sealTiles: [], chests: new Map(), spit: [], coins: [], exits: [], dormant: [] });
   const batches = new Map();
@@ -7018,7 +7043,7 @@ function buildBiolabFloor(x) {
   };
   const solid = c => c === "#" || c === "P";   /* can't walk there (a plasma vent is open floor with a crater on it, not a wall) */
   const cell = (x, z) => plan.cells[z]?.[x] ?? "#", open = (x, z) => cell(x, z) !== "#", H = LAB.floor_h;
-  if (town) Town.dress(A, plan, instance); else {
+  if (town) Town.dress(A, plan, instance); else if (mall) Mall.dress(A, plan, instance, floor); else {
   A.root.add(labFloorPlane(plan.cells, cave));
   const walls = new LabGeo(), glow = new LabGeo(), runs = new Map(), skin = cave ? CAVE_SKIN : LAB_SKIN;
   const sides = [[0, -1, 0], [0, 1, Math.PI], [1, 0, -Math.PI / 2], [-1, 0, Math.PI / 2]];
@@ -7066,16 +7091,20 @@ function buildBiolabFloor(x) {
   /* the flights: up out of this floor, and down into the stairwell to the floor below */
   for (const s of LAB.stairs) {
     const at = [(s.x[0] + s.x[1] + 1) / 2, (s.z[0] + s.z[1] + 1) / 2];
-    if (s.bottom === floor) instance(cave ? "cave_flight" : "lab_flight", at[0], at[1], 0);
+    const flight = mall ? "mall_escalator" : cave ? "cave_flight" : "lab_flight";
+    if (s.bottom === floor) instance(flight, at[0], at[1], 0);
     if (s.top === floor) {
-      instance(cave ? "cave_flight" : "lab_flight", at[0], at[1], 0, -H);
-      const pit = new THREE.Mesh(new THREE.PlaneGeometry((s.x[1] - s.x[0] + 1) * TILE, (s.z[1] - s.z[0] + 1) * TILE), new THREE.MeshBasicMaterial({ color: cave ? 0x3a2a2c : 0xe8e2da }));
+      instance(flight, at[0], at[1], 0, -H);
+      const pit = new THREE.Mesh(new THREE.PlaneGeometry((s.x[1] - s.x[0] + 1) * TILE, (s.z[1] - s.z[0] + 1) * TILE), new THREE.MeshBasicMaterial({ color: cave ? 0x3a2a2c : mall ? 0x3a2c50 : 0xe8e2da }));
       pit.rotation.x = -Math.PI / 2; pit.position.set(at[0] * TILE, -H * TILE + .01, at[1] * TILE); A.root.add(pit);
     }
   }
-  for (const [key, x, z, turns, w, d] of plan.props) {
-    const ew = turns % 2 ? d : w, ed = turns % 2 ? w : d;
-    instance(key, x + ew / 2, z + ed / 2, turns * Math.PI / 2);
+  for (const [key, x, z, turns, w, d, corner] of plan.props) {
+    const ew = turns % 2 ? d : w, ed = turns % 2 ? w : d, cx = x + ew / 2, cz = z + ed / 2, yaw = turns * Math.PI / 2;
+    let ox = cx, oz = cz;   /* a model made from its corner (home furniture): its origin goes where that corner lands */
+    if (corner) { const c = Math.cos(yaw), sn = Math.sin(yaw); ox = cx - (w / 2 * c + d / 2 * sn); oz = cz - (-w / 2 * sn + d / 2 * c); }
+    instance(key, ox, oz, yaw);
+    if (mall) Mall.prop(A, key, cx, cz, yaw, ox, oz);
     for (let i = 0; i < ew; i++) for (let j = 0; j < ed; j++) A.blocked.add((x + i) + "," + (z + j));
   }
   const place = (key, [x, z], height = 0) => {
@@ -7088,18 +7117,22 @@ function buildBiolabFloor(x) {
   for (const loot of LAB.loot) {
     if (loot.floor !== floor) continue;
     const root = new THREE.Group(); let hinge = null;
-    if (loot.model) root.add(loot.model === "statue" ? makeStatue() : meshNode(loot.model, "satin"));   /* big things are taken as they are */
+    if (loot.model) {   /* big things are taken as they are */
+      const n = loot.model === "statue" ? makeStatue() : meshNode(loot.model, "satin"); root.add(n);
+      if (loot.corner) n.position.set(-loot.corner[0] / 2 * TILE, 0, -loot.corner[1] / 2 * TILE);
+      if (HS.objects[loot.model]?.screen) { n.add(tvScreen(HS.objects[loot.model].screen)); A.tvs = true; }
+    }
     else {
       hinge = new THREE.Group(); root.add(meshNode("loot_chest", "satin"), chestFront(loot.item));
       hinge.position.set(0, .4 * TILE, -.31 * TILE); hinge.add(meshNode("loot_chest_lid", "satin")); root.add(hinge);
     }
-    root.position.set(loot.at[0] * TILE, 0, loot.at[1] * TILE);
+    root.position.set(loot.at[0] * TILE, (loot.y || 0) * TILE, loot.at[1] * TILE);
     A.root.add(root);
-    const icon = itemSprite(loot.item), tall = { bowling_pin: 3.3, statue: 2.6, town_bread_rack: 1.7, town_timber_stack: 1.5, town_stew_pot: 1.7 }[loot.model] || 1;
+    const icon = itemSprite(loot.item), tall = ({ bowling_pin: 3.3, statue: 2.6, town_bread_rack: 1.7, town_timber_stack: 1.5, town_stew_pot: 1.7, radion: 1.05, tv: 2 }[loot.model] || 1) + (loot.y || 0);
     icon.position.set(root.position.x, tall * TILE, root.position.z); icon.userData.y = tall; A.root.add(icon);
     const [sw, sd] = loot.size || [1, 1], tile = [Math.floor(loot.at[0]), Math.floor(loot.at[1])], tiles = [];
     for (let i = 0; i < sw; i++) for (let j = 0; j < sd; j++) tiles.push(sw > 1 || sd > 1 ? [Math.floor(loot.at[0] - sw / 2 + .5) + i, Math.floor(loot.at[1] - sd / 2 + .5) + j] : tile);
-    A.chests.set(loot.item, { root, lid: hinge, icon, loot, tile, tiles, reach: 1.3 + Math.max(sw, sd) / 2 - .5, open: false, rise: 0, gone: 0 });
+    A.chests.set(loot.key ?? loot.item, { root, lid: hinge, icon, loot, tile, tiles, reach: loot.reach ?? 1.3 + Math.max(sw, sd) / 2 - .5, open: false, rise: 0, gone: 0 });
   }
   const H2 = LAB.heart;
   if (H2 && floor === H2.floor) {
@@ -7670,6 +7703,236 @@ const Town = {
 };
 window.Town = Town;
 
+/* ---- Starlit Dreams (LAB.theme "mall"): an overrun 1980s mall on two floors. The floor is one painted canvas a floor
+   (diamond inlays of pink, violet and aqua tile in the halls, a checkerboard food court, galaxy carpet in the arcade,
+   red carpet in the cinema, flesh); the walls are built from the grid like the lab's but pale lavender with neon tubes
+   in pink, aqua, violet and yellow, whose light pools on the tiles below. Upstairs the atrium is a hole in the floor
+   with glass railings: you see the fountain and the palms of the court below, the palms reaching up past you.
+   Shop names hang in neon over their doors, some of them flickering; the TVs and the cinema screen play the broadcast. */
+const Mall = {
+  SOLID: "#X-",
+  NEON: ["#ff4fd8", "#3fe8ff", "#9a7bff", "#ffe14a"],
+  texCache: {},
+  /* the floor of one level, a 20-pixel square a cell; the atrium and the stairwells are left see-through */
+  floorTex(f) {
+    if (Mall.texCache[f]) return Mall.texCache[f];
+    const cells = LAB.floors[f].cells, W = cells[0].length, D = cells.length, px = 20, cv = document.createElement("canvas"); cv.width = W * px; cv.height = D * px;
+    const g = cv.getContext("2d"), at = (x, z) => cells[z]?.[x] ?? "#", [vx0, vz0, vx1, vz1] = LAB.void, cx = (vx0 + vx1 + 1) / 2, cz = (vz0 + vz1 + 1) / 2;
+    for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+      const c = at(x, z), h = hashF(x * 3 + 7 + f * 31, z * 5 + 3), X0 = x * px, Z0 = z * px;
+      if (c === "-" || c === "v") continue;
+      if (c === "#") { g.fillStyle = "#1a1424"; g.fillRect(X0, Z0, px, px); continue; }
+      if (c === "~") {
+        g.fillStyle = ["#6e2c40", "#783048", "#64283a"][Math.floor(h * 3)]; g.fillRect(X0, Z0, px, px);
+        for (let k = 0; k < 3; k++) { g.fillStyle = k ? "rgba(160,60,90,.35)" : "rgba(40,8,16,.4)"; g.beginPath(); g.ellipse(X0 + hashF(x, z * 3 + k) * px, Z0 + hashF(x * 5 + k, z) * px, 3 + k * 2, 2 + k, k, 0, 7); g.fill(); }
+        continue;
+      }
+      if (c === "," ) {   /* the food court: little violet and white squares */
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (x * 4 + i + z * 4 + j) % 2 ? "#ece4f4" : "#7462a8"; g.fillRect(X0 + i * 5, Z0 + j * 5, 5, 5); }
+        continue;
+      }
+      if (c === "a") {   /* arcade carpet: dark galaxy with neon squiggles, stars and triangles */
+        g.fillStyle = "#15102c"; g.fillRect(X0, Z0, px, px);
+        const col = Mall.NEON[Math.floor(h * 4)], k = hashF(x * 11, z * 13);
+        g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.6;
+        if (k < .3) { g.beginPath(); g.moveTo(X0 + 3, Z0 + 12); g.quadraticCurveTo(X0 + 7, Z0 + 3, X0 + 10, Z0 + 11); g.quadraticCurveTo(X0 + 13, Z0 + 18, X0 + 17, Z0 + 8); g.stroke(); }
+        else if (k < .55) { g.beginPath(); g.moveTo(X0 + 10, Z0 + 4); g.lineTo(X0 + 16, Z0 + 15); g.lineTo(X0 + 4, Z0 + 15); g.closePath(); g.stroke(); }
+        else if (k < .75) { g.beginPath(); g.arc(X0 + 10, Z0 + 10, 4, 0, 7); g.stroke(); }
+        for (let s = 0; s < 3; s++) { g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(X0 + hashF(x * 3 + s, z) * 19, Z0 + hashF(x, z * 3 + s) * 19, 1.2, 1.2); }
+        continue;
+      }
+      if (c === "m") {   /* cinema carpet: deep red with a gold diamond */
+        g.fillStyle = "#5c1426"; g.fillRect(X0, Z0, px, px); g.strokeStyle = "rgba(230,180,80,.45)"; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(X0 + 10, Z0 + 2); g.lineTo(X0 + 18, Z0 + 10); g.lineTo(X0 + 10, Z0 + 18); g.lineTo(X0 + 2, Z0 + 10); g.closePath(); g.stroke(); continue;
+      }
+      if (c === "c") { g.fillStyle = ["#c8a88a", "#c4a486", "#ccac8e"][Math.floor(h * 3)]; g.fillRect(X0, Z0, px, px); g.fillStyle = "rgba(255,255,255,.06)"; g.fillRect(X0 + (x % 2) * 10, Z0, 10, px); continue; }
+      if (c === "e") { g.fillStyle = "#2a3040"; g.fillRect(X0, Z0, px, px); g.fillStyle = "rgba(63,232,255,.18)"; g.fillRect(X0, Z0, px, 1); g.fillRect(X0, Z0, 1, px); continue; }
+      if (c === "t") { g.fillStyle = ["#ebe7ef", "#e6e2ec", "#efebf2"][Math.floor(h * 3)]; g.fillRect(X0, Z0, px, px); g.fillStyle = "#c8c0d0"; g.fillRect(X0, Z0, px, 1); g.fillRect(X0, Z0, 1, px); continue; }
+      /* the halls: cream square tiles (the coloured diamonds are laid over them below) */
+      g.fillStyle = ["#f2ecf4", "#eee6f2", "#f4eef6"][Math.floor(h * 3)]; g.fillRect(X0, Z0, px, px);
+      g.fillStyle = "#d4c8dc"; g.fillRect(X0, Z0, px, 1); g.fillRect(X0, Z0, 1, px); g.fillRect(X0 + 10, Z0, 1, px); g.fillRect(X0, Z0 + 10, px, 1);
+      if (h > .9) { g.fillStyle = "rgba(150,110,200,.35)"; g.fillRect(X0 + (h > .95 ? 11 : 1), Z0 + 1, 9, 9); }
+      if (h > .985) { g.fillStyle = "rgba(110,20,24,.5)"; g.beginPath(); g.ellipse(X0 + 10, Z0 + 10, 7, 5, h * 9, 0, 7); g.fill(); }   /* old blood */
+    }
+    /* diamond medallions set into the hall floors: rings of violet, pink and aqua diamonds between cream ones, with a dark
+       border; one great one round the court and small ones down the halls (clipped to the hall tiles) */
+    const clip = new Path2D(); for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (".X^".includes(at(x, z))) clip.rect(x * px, z * px, px, px);
+    g.save(); g.clip(clip);
+    const RING = ["#7a4ac0", "#ff8ad0", "#3ac0d0"];
+    const med = (mx, mz, sz, N) => {
+      for (let i = -N - 1; i <= N + 1; i++) for (let j = -N - 1; j <= N + 1; j++) {
+        const ring = Math.max(Math.abs(i), Math.abs(j)), X = (mx + (i + j) * sz / 2) * px, Z = (mz + (i - j) * sz / 2) * px, r = sz / 2 * px;
+        g.fillStyle = ring === N + 1 ? "#3a2470" : (i + j) & 1 ? "#f6eedf" : RING[ring % 3];
+        g.beginPath(); g.moveTo(X, Z - r); g.lineTo(X + r, Z); g.lineTo(X, Z + r); g.lineTo(X - r, Z); g.closePath(); g.fill();
+        g.strokeStyle = "rgba(40,20,70,.25)"; g.lineWidth = 1; g.stroke();
+      }
+    };
+    med(cx, cz, 1.5, 8);
+    for (let x = 8; x < 29; x += 9) med(x + .5, 34, .9, 2);
+    for (let x = 71; x < 92; x += 9) med(x + .5, 34, .9, 2);
+    for (const z of [10, 17, 50, 57]) med(48, z, .9, 3);
+    g.restore();
+    const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 8;
+    return (Mall.texCache[f] = tex);
+  },
+  /* a neon word on a see-through board: a soft coloured glow round a white-hot core */
+  sign(text, col, w, h = .55) {
+    const c = document.createElement("canvas"), S = 96; c.width = Math.round(w * S); c.height = Math.round(h * S); const g = c.getContext("2d");
+    let fs = c.height * .62; const font = s => "900 " + s + "px 'Trebuchet MS', 'Arial Rounded MT Bold', sans-serif";
+    g.font = font(fs); while (g.measureText(text).width > c.width - 30 && fs > 8) { fs -= 2; g.font = font(fs); }
+    g.textAlign = "center"; g.textBaseline = "middle"; const x = c.width / 2, y = c.height / 2 + 2;
+    g.fillStyle = "rgba(20,10,36,.55)"; const r = 14; g.beginPath(); g.roundRect ? g.roundRect(4, 4, c.width - 8, c.height - 8, r) : g.rect(4, 4, c.width - 8, c.height - 8); g.fill();
+    g.strokeStyle = col; g.lineWidth = 3; g.shadowColor = col; g.shadowBlur = 14; g.stroke();
+    for (const [blur, lw, st] of [[22, 7, col], [10, 4, col]]) { g.shadowBlur = blur; g.lineWidth = lw; g.strokeStyle = st; g.strokeText(text, x, y); }
+    g.shadowBlur = 6; g.fillStyle = "#ffffff"; g.fillText(text, x, y);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w * TILE, h * TILE), new THREE.MeshBasicMaterial({ map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    m.renderOrder = 2; return m;
+  },
+  /* a soft round or long pool of coloured light on the floor */
+  poolTex() {
+    if (Mall.pool) return Mall.pool;
+    const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.5, "rgba(255,255,255,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return (Mall.pool = new THREE.CanvasTexture(c));
+  },
+  glowMat: {},
+  glow(col, op) { const k = col + op; return Mall.glowMat[k] ??= new THREE.MeshBasicMaterial({ map: Mall.poolTex(), color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending }); },
+  spot(A, x, z, sx, sz, col, op = .5, y = .02) {
+    const m = new THREE.Mesh(Mall.spotGeo ??= new THREE.PlaneGeometry(TILE, TILE).rotateX(-Math.PI / 2), Mall.glow(col, op));
+    m.position.set(x * TILE, y * TILE, z * TILE); m.scale.set(sx, 1, sz); m.renderOrder = 1; A.root.add(m); return m;
+  },
+  /* a screen playing the broadcast, from a model's screen (x, y up, z out, w, h in its own tiles) placed at ox, oz, turned yaw */
+  screen(A, S, ox, oz, yaw, oy = 0) {
+    const m = tvScreen(S), c = Math.cos(yaw), s = Math.sin(yaw);
+    m.position.set((ox + S.x * c + S.z * s) * TILE, (oy + S.y) * TILE, (oz - S.x * s + S.z * c) * TILE); m.rotation.y = yaw; A.root.add(m); A.tvs = true; return m;
+  },
+  TVWALL: [-1, 0, 1].flatMap(x => [.62, 1.2].map(y => ({ x, y, z: .372, w: .62, h: .42 }))),
+  /* extras for a prop placed at (cx, cz) (its middle), turned yaw: TV pictures, pools of light */
+  prop(A, key, cx, cz, yaw, ox, oz, y = 0) {
+    if (key === "tv") Mall.screen(A, HS.objects.tv.screen, ox, oz, yaw, y);
+    if (key === "mall_tvwall") { for (const S of Mall.TVWALL) Mall.screen(A, S, cx, cz, yaw, y); Mall.spot(A, cx, cz + .9, 3.4, 1.8, "#3fe8ff", .28, y + .02); }
+    if (key === "mall_pillar") Mall.spot(A, cx, cz, 2.4, 2.4, "#ffe14a", .32, y + .02);
+    if (key.startsWith("mall_arcade")) Mall.spot(A, cx - Math.sin(yaw) * -.7, cz + Math.cos(yaw) * .7, 1.3, 1.3, Mall.NEON[(+key.slice(-1) + 1) % 4], .42, y + .02);
+    if (key === "mall_kiosk") Mall.spot(A, cx, cz + .8, 3.4, 1.6, "#ff4fd8", .3, y + .02);
+    if (key === "mall_fountain") Mall.spot(A, cx, cz, 6, 6, "#3fe8ff", .25, y + .02);
+  },
+  dress(A, plan, instance, floor) {
+    const cells = plan.cells, W = cells[0].length, D = cells.length, H = LAB.floor_h, at = (x, z) => cells[z]?.[x] ?? "#";
+    const wallC = c => c === "#", flat = c => !wallC(c) && c !== "-";   /* walls stand on '#' cells; the void has a railing instead */
+    A.mall = true; A.signs = [];
+    for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (Mall.SOLID.includes(at(x, z))) A.blocked.add(x + "," + z);
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(W * TILE, D * TILE), new THREE.MeshBasicMaterial({ map: Mall.floorTex(floor), color: 0xbcaee0, alphaTest: .5, side: THREE.DoubleSide }));   /* dimmed: the neon does the lighting */
+    plane.rotation.x = -Math.PI / 2; plane.position.set(W * TILE / 2, 0, D * TILE / 2); A.root.add(plane);
+    const walls = new LabGeo(), glow = new LabGeo(), rail = new LabGeo(), runs = new Map(), sides = [[0, -1], [0, 1], [1, 0], [-1, 0]];
+    const SKIN = { top: CV("#2a2238"), side: CV("#3c2e50"), pit: CV("#d8cce4"), layers: [[-.08, .08, 0, 1.645, CV("#ece2f2")], [-.07, .11, 0, .17, CV("#2a2238")], [-.06, .1, .17, .2, CV("#b8a4d0")],
+      [-.07, .1, .98, 1.08, CV("#f6c4e6")], [-.09, .13, 1.56, 1.665, CV("#ffffff")]] };
+    for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+      const c = at(x, z); if (!flat(c)) continue;
+      const h = hashF(x + floor * 53, z);
+      if (c === "~") instance("lab_flesh" + Math.floor(h * 3), x + .5, z + .5, Math.floor(h * 4) * Math.PI / 2);
+      for (const [dx, dz] of sides) {
+        const n = at(x + dx, z + dz);
+        if (n === "-" && c !== "v") {   /* the atrium's edge: a glass railing */
+          const line = dz ? z + (dz > 0 ? 1 : 0) : x + (dx > 0 ? 1 : 0), key = ["r", dx, dz, line].join();
+          if (!runs.has(key)) runs.set(key, []); runs.get(key).push(dz ? x : z); continue;
+        }
+        if (!wallC(n)) continue;
+        const line = dz ? z + (dz > 0 ? 1 : 0) : x + (dx > 0 ? 1 : 0), key = [dx, dz, line, c === "v" ? 1 : 0, c === "^" || c === "v" ? 1 : 0].join();
+        if (!runs.has(key)) runs.set(key, []); runs.get(key).push(dz ? x : z);
+        if (c === "~" && h > .3) instance("lab_wall_clot", x + .5 + dx * .5, z + .5 + dz * .5, dz ? (dz < 0 ? 0 : Math.PI) : (dx > 0 ? -Math.PI / 2 : Math.PI / 2));
+      }
+    }
+    const glass = [], pools = [];
+    for (const [key, list] of runs) {
+      list.sort((a, b) => a - b);
+      const parts = key.split(","), isRail = parts[0] === "r", [dx, dz, line, pit, stair] = (isRail ? parts.slice(1) : parts).map(Number);
+      for (let i = 0; i < list.length;) {
+        let j = i; while (j + 1 < list.length && list[j + 1] === list[j] + 1) j++;
+        const a = list[i], b = list[j], axis = dz ? "x" : "z", s = dz ? -dz : -dx;
+        if (isRail) {   /* glass panels between chrome posts, a rail on top, and a pink neon strip along the slab edge below */
+          const box = (G, n0, n1, h0, h1, col) => { const p0 = line + s * n0, p1 = line + s * n1, lo = Math.min(p0, p1), hi = Math.max(p0, p1); if (axis === "x") G.box(a, b + 1, h0, h1, lo, hi, col); else G.box(lo, hi, h0, h1, a, b + 1, col); };
+          box(rail, .02, .1, .9, .96, CV("#d8dce8")); box(rail, .03, .09, 0, .06, CV("#b8bcc8"));
+          for (let u = a; u <= b + 1; u++) { const p = line + s * .06; if (axis === "x") rail.box(u - .025, u + .025, 0, .92, p - .025, p + .025, CV("#c8ccd8")); else rail.box(p - .025, p + .025, 0, .92, u - .025, u + .025, CV("#c8ccd8")); }
+          glass.push([axis, line + s * .06, a, b + 1]);
+          box(walls, -.0, .06, -H, -.02, CV("#d8cce4"));   /* the slab edge, down to the floor below */
+          box(glow, -.01, .01, -.16, -.1, CV("#ff4fd8"));
+          box(glow, .0, .02, -H + .3, -H + .36, CV("#3fe8ff"));
+          i = j + 1; continue;
+        }
+        const k = (dz > 0 || stair) ? .29 : 1, col = Mall.NEON[Math.floor(hashF(line * 7 + a, b * 3 + dx * 5 + dz * 11 + floor) * 4)];
+        labWallRun(walls, glow, axis, line, a, b, s, k, pit ? -H : 0, { ...SKIN, glow: CV(col) });
+        if (k === 1 && !pit && b - a >= 1) {   /* the tube glows on the wall above and on the floor below */
+          const L = b - a + 1, mid = (a + b + 1) / 2, off = line + s * .55;
+          pools.push(axis === "x" ? [mid, off, L, 1.3, col] : [off, mid, 1.3, L, col]);
+          if (L >= 4) glow.box(axis === "x" ? a + .3 : line + s * .12, axis === "x" ? b + .7 : line + s * .15, .2, .23, axis === "x" ? line + s * .12 : a + .3, axis === "x" ? line + s * .15 : b + .7, CV(Mall.NEON[(Mall.NEON.indexOf(col) + 1) % 4]));
+        }
+        i = j + 1;
+      }
+    }
+    /* wall tops: low next to the stairs and along the south of a room, so you can see in */
+    for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+      if (!wallC(at(x, z))) continue;
+      let near = false, stairNear = false;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const n = at(x + dx, z + dz); near ||= flat(n); stairNear ||= n === "^" || n === "v"; }
+      if (!near) continue;
+      const low = stairNear || flat(at(x, z - 1)) || flat(at(x - 1, z - 1)) || flat(at(x + 1, z - 1));
+      walls.box(x, x + 1, 0, (low ? .29 : 1) * 1.66, z, z + 1, SKIN.top, SKIN.side);
+    }
+    A.root.add(walls.mesh("satin"), glow.mesh("glow"), rail.mesh("satin"));
+    if (glass.length) {
+      const pos = [], idx = [];
+      for (const [axis, p, u0, u1] of glass) { const k = pos.length / 3, y0 = .06 * TILE, y1 = .9 * TILE;
+        if (axis === "x") pos.push(u0 * TILE, y0, p * TILE, u1 * TILE, y0, p * TILE, u1 * TILE, y1, p * TILE, u0 * TILE, y1, p * TILE);
+        else pos.push(p * TILE, y0, u0 * TILE, p * TILE, y0, u1 * TILE, p * TILE, y1, u1 * TILE, p * TILE, y1, u0 * TILE);
+        idx.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+      const gg = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); gg.setIndex(idx);
+      const gm = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: 0xbfefff, transparent: true, opacity: .22, side: THREE.DoubleSide, depthWrite: false })); gm.renderOrder = 3; A.root.add(gm);
+    }
+    for (const [x, z, sx, sz, col] of pools) Mall.spot(A, x, z, sx, sz, col, .3);
+    /* upstairs: the court below through the atrium (its floor, and the fountain, palms and benches standing on it) */
+    if (floor > 0 && LAB.void) {
+      const [x0, z0, x1, z1] = LAB.void, w = x1 - x0 + 1, d = z1 - z0 + 1, g = new THREE.PlaneGeometry(w * TILE, d * TILE), uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (x0 + uv.getX(i) * w) / W, 1 - (z0 + (1 - uv.getY(i)) * d) / D);
+      const below = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: Mall.floorTex(floor - 1), color: 0x8a7cb0 }));   /* a floor down: darker */
+      below.rotation.x = -Math.PI / 2; below.position.set((x0 + w / 2) * TILE, -H * TILE + .01, (z0 + d / 2) * TILE); A.root.add(below);
+      for (const p of LAB.floors[floor - 1].props) {
+        const [key, px, pz, turns, pw, pd] = p, ew = turns % 2 ? pd : pw, ed = turns % 2 ? pw : pd;
+        if (px < x0 || pz < z0 || px + ew > x1 + 1 || pz + ed > z1 + 1) continue;
+        instance(key, px + ew / 2, pz + ed / 2, turns * Math.PI / 2, -H); Mall.prop(A, key, px + ew / 2, pz + ed / 2, turns * Math.PI / 2, px, pz, -H);
+      }
+    }
+    /* signs over the shop doors, facing you; a few of them flicker */
+    for (const [text, sx, sz, sy, sw, col] of plan.signs || []) {
+      const m = Mall.sign(text, col, sw); m.position.set(sx * TILE, sy * TILE, sz * TILE + .03); A.root.add(m);
+      const fl = hashF(text.length * 13 + floor, Math.round(sx * 7)) < .3; A.signs.push({ m, fl, t: 0 });
+      Mall.spot(A, sx, sz + .7, sw * .9, 1.4, col, .22);
+    }
+    const CN = LAB.cinema;
+    if (CN && CN.floor === floor) {   /* the cinema screen plays what the TVs play */
+      const m = new THREE.Mesh(new THREE.PlaneGeometry((CN.x[1] - CN.x[0]) * TILE, (CN.y[1] - CN.y[0]) * TILE), new THREE.MeshBasicMaterial({ map: tvTexture() }));
+      m.position.set((CN.x[0] + CN.x[1]) / 2 * TILE, (CN.y[0] + CN.y[1]) / 2 * TILE, CN.z * TILE); A.root.add(m); A.tvs = true;
+      Mall.spot(A, (CN.x[0] + CN.x[1]) / 2, CN.z + 3, CN.x[1] - CN.x[0], 6, "#5a8aff", .22);
+    }
+    /* the survivors' barricades: torn down for good once you've done it */
+    A.barricades = (LAB.barricades || []).map((b, i) => {
+      if (b.floor !== floor) return null;
+      const g = new THREE.Group();
+      for (const [tx, tz] of b.tiles) { const n = meshNode("mall_barricade" + Math.floor(hashF(tx * 3, tz * 7) * 3), "satin"); n.position.set((tx + .5) * TILE, 0, (tz + .5) * TILE); n.rotation.y = (hashF(tx, tz) - .5) * .4; g.add(n); }
+      A.root.add(g); return { g, b, i, fall: 0 };
+    }).filter(Boolean);
+  },
+  update(A, dt) {
+    for (const s of A.signs || []) {
+      if (!s.fl) continue;
+      s.t -= dt; if (s.t <= 0) { s.on = !s.on || Math.random() < .2; s.t = s.on ? .4 + Math.random() * 3 : .04 + Math.random() * .18; }
+      s.m.material.opacity = s.on ? 1 : .25;
+    }
+    for (const B of A.barricades || []) if (B.fall > 0) { B.fall = Math.max(0, B.fall - dt); B.g.scale.y = Math.max(.001, B.fall / .5); B.g.position.y = -(1 - B.fall / .5) * .2; if (!B.fall) B.g.visible = false; }
+  },
+  smashed(i) { return (Biolab.state().smashed ??= []).includes(i); },
+};
+window.Mall = Mall;
 function buildCabinWoods() {
   const A = makeScene(0xbfe9ff); A.w = XW.w; A.d = XW.d; A.scene.fog = new THREE.Fog(0xbfe9ff, 24, 60); const blocked = new Set(), hf = (a, b) => hashF(Math.round(a * 13 + 3), Math.round(b * 17 + 1));
   const gt = grassTexture(); gt.repeat.set(30, 30);
@@ -7726,6 +7989,7 @@ const NAV_ICON = {
   logs: '<g stroke="#5a3418" stroke-width=".9"><rect x="-7" y="1" width="14" height="4.4" rx="2.2" fill="#c8945a"/><rect x="-5.5" y="-3.6" width="11" height="4.4" rx="2.2" fill="#d8a46a"/><rect x="-7" y="-8.2" width="0" height="0"/></g><circle cx="5" cy="3.2" r="1.8" fill="#f2d2a0" stroke="#8a5a32" stroke-width=".7"/><circle cx="3.5" cy="-1.4" r="1.8" fill="#f2d2a0" stroke="#8a5a32" stroke-width=".7"/><path d="M-4 -5l3-3 1.4 1.4-3 3z" fill="#9aa4ae" stroke="#4a5058" stroke-width=".6"/>',
   lodge: '<path d="M-7 1l7-6 7 6v6h-14z" fill="#a8743e" stroke="#5a3418" stroke-width="1"/><path d="M-8 1.5l8-7 8 7" fill="none" stroke="#3a5a2a" stroke-width="1.8" stroke-linecap="round"/><rect x="-4.5" y="2.5" width="3" height="2.6" fill="#ffe08a" stroke="#5a3418" stroke-width=".5"/><path d="M1.5 7V3h3v4" fill="#3a2414"/><path d="M-3 -6.5l-1.4-2.4M-3 -6.5l1.4-2.4M3 -6.5l1.4-2.4M3 -6.5l-1.4-2.4" stroke="#8a5a32" stroke-width=".9" stroke-linecap="round"/>',
   town: '<path d="M-9 7V0h5v7z" fill="#f2c8a0" stroke="#8a4a2a" stroke-width=".8"/><path d="M4 7V-1h5v8z" fill="#7ac8d8" stroke="#2a6a7a" stroke-width=".8"/><path d="M-4 7V-3l4-5 4 5V7z" fill="#efe6d4" stroke="#6a4a3e" stroke-width=".9"/><path d="M0-8v-3M-1.4-10h2.8" stroke="#e6a91c" stroke-width="1.1" stroke-linecap="round"/><path d="M-1.3 7V3.4a1.3 1.3 0 0 1 2.6 0V7" fill="#6a4a3e"/><path d="M-8-1.5h4M5-2.5h3" stroke="#d8303a" stroke-width="1.4"/>',
+  mall: '<path d="M-9 7V-2.5L0-6.5 9-2.5V7z" fill="#f4eefa" stroke="#7a4ac0" stroke-width=".9" stroke-linejoin="round"/><path d="M-9-1h18" stroke="#ff4fd8" stroke-width="1.5"/><path d="M-9 1.4h18" stroke="#3fe8ff" stroke-width="1.1"/><path d="M-2.4 7V3.6h4.8V7z" fill="#5a3a9a"/><path d="M0-5.2l.8 1.6 1.7.2-1.3 1.1.4 1.7L0-1.4l-1.5.8.4-1.7-1.3-1.1 1.7-.2z" fill="#ffe14a"/><path d="M-7 7V4.5M7 7V4.5" stroke="#2e9440" stroke-width=".9"/><path d="M-8.6 4.6c.8-1 2.4-1 3.2 0M5.4 4.6c.8-1 2.4-1 3.2 0" stroke="#3aa84a" stroke-width=".9" fill="none" stroke-linecap="round"/>',
   camp: '<path d="M-9 7V-4M9 7V-4M-2 7V-4" stroke="#7a828a" stroke-width="1.3" stroke-linecap="round"/><path d="M-9-4H9" stroke="#7a828a" stroke-width=".9"/><path d="M-9 1l5-5M-9 7l11-11M-5 7l11-11M-1 7l10-10M3 7l6-6M-9-4l11 11M-5-4l11 11M-1-4l10 10M3-4l6 6" stroke="#aab4bc" stroke-width=".5"/><path d="M-9-5.5l1.2 1L-6.6-5.5l1.2 1-1.2 1M0-5.5l1.2 1L2.4-5.5l1.2 1" stroke="#5a6066" stroke-width=".6" fill="none"/><path d="M-6 7L0-1.5 6 7z" fill="#6a7a42" stroke="#3a4428" stroke-width=".9" stroke-linejoin="round"/><path d="M0-1.5L-1.6 7h3.2z" fill="#2a3018"/><circle cx="5.6" cy="-7" r="3" fill="#fff" stroke="#c8302a" stroke-width=".7"/><path d="M5.6-8.8v3.6M3.8-7h3.6" stroke="#e0302a" stroke-width="1.3"/>',
   hut: '<path d="M-7 7V0l7-6 7 6v7z" fill="#b8b4ac" stroke="#5a5650" stroke-width="1"/><path d="M-8 .5l8-7 8 7" fill="none" stroke="#c8503a" stroke-width="1.8" stroke-linecap="round"/><path d="M-1.6 7V2.6h3.2V7" fill="#5a3418"/><path d="M-5 3h2M3 3h2M-5 5h2M3 5h2" stroke="#8a867e" stroke-width=".7"/><path d="M-8-2l3-5 2 2.6" fill="#fff" stroke="#c8d8e4" stroke-width=".5"/>',
 };
@@ -8093,7 +8357,8 @@ function drawDebug(pane) {
       const x = { id: "x" + (++S.made), loc: L.id, members: sv.map(r => r.uid), supplies: {}, leg: "there", start: a, arrive: a, waitTill: a + 99, carry: {}, hurt: {}, hp: {} };
       S.list.push(x); spawnResidents(); Expedition.watch(x); return "Debug: leading the party at the infected cabin"; }),
     act("Reset places", () => { Expedition.st().locs = {}; return "Places restocked"; })]);
-  group("Missions", [act("Trigger: Don't tread on me", () => { const S = Story.st(); if (S.active.includes("dont_tread")) return "Already on"; if (!Story.offer("dont_tread")) return "Already waiting in Missionary"; return "Don't tread on me is in Missionary"; }),
+  group("Missions", [act("Trigger: Starlit Dreams", () => { const S = Story.st(); if (S.active.includes("starlit")) return "Already on"; if (!Story.offer("starlit")) return "Already waiting in Missionary"; return "Starlit Dreams is in Missionary"; }),
+    act("Trigger: Don't tread on me", () => { const S = Story.st(); if (S.active.includes("dont_tread")) return "Already on"; if (!Story.offer("dont_tread")) return "Already waiting in Missionary"; return "Don't tread on me is in Missionary"; }),
     act("Raider status", () => Raider.status())]);
   group("Research", [act("Unlock all research", () => { const R = Research.st(); R.done = RT.map(n => n.id); R.current = null; Work.refreshWorld(); })]);
 }
