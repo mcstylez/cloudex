@@ -511,6 +511,8 @@ for i in range(900):                     # the forest beyond the wall
     if -1.5 < x < GRID_W + 1.5 and -1.5 < z < GRID_D + 1.5:
         continue
     trees.append([round(x, 2), round(z, 2), R.randrange(3), round(R.uniform(.9, 1.5), 2)])
+# a glade round the monolith and a cleared approach to the gate (filtered afterwards, so the random stream is unchanged)
+trees[inner:] = [t for t in trees[inner:] if (t[0] - 14.5) ** 2 + (t[1] + 8.5) ** 2 > 7.5 ** 2 and not (21 < t[0] < 36 and -12 < t[1] < 0)]
 
 # ------------------------------------------------------------ the wild forest beyond (own random stream, so
 # nothing above moves). An invisible border far out; meadows where deer and cattle graze; trees in between.
@@ -687,19 +689,32 @@ WORK = {
     "paths": {"dirt": {"name": "Dirt path", "color": "#9a7448"}, "stone": {"name": "Stone path", "color": "#a8a49c", "research": "masonry", "cost": {"stone": 1}}, "speed": 1.25},
     # the research tree, drawn left to right like a tech tree: a project's column is how many steps it is from the root.
     # Ids are kept from old saves; "req" is every project that has to be done first.
+    # research: projects in five branches, each taking days of a researcher's time (a researcher makes about 1 RP a
+    # day; you add up to 0.5 RP a part of the day with the RESEARCH minigame). "tag" is the short effect on its card.
+    "research_branches": [
+        {"id": "craft", "name": "Crafting", "color": "#0288d1", "icon": "hand"},
+        {"id": "food", "name": "Food & health", "color": "#34c759", "icon": "leaf"},
+        {"id": "industry", "name": "Industry", "color": "#8a6a3a", "icon": "pick"},
+        {"id": "defence", "name": "Defence", "color": "#5a5ad8", "icon": "shield"},
+        {"id": "roads", "name": "Expeditions", "color": "#e08a1a", "icon": "boot"},
+    ],
     "research": [
-        {"id": "rudimentary", "name": "Rudimentary crafting", "cost": 1, "req": [], "unlocks": "Park benches, planters and signposts; coffee tables and chests of drawers", "icon": "hand"},
-        {"id": "woodworking", "name": "Woodworking", "cost": 2, "req": ["rudimentary"], "unlocks": "Scarecrows, bookcases and wardrobes; building +20%", "icon": "saw"},
-        {"id": "lighting", "name": "Lighting", "cost": 2, "req": ["rudimentary"], "unlocks": "Lampposts", "icon": "bulb"},
-        {"id": "extraction", "name": "Extraction", "cost": 3, "req": ["rudimentary"], "unlocks": "The Mining job: chip rocks into stone", "icon": "pick"},
-        {"id": "farming", "name": "Better tools", "cost": 2, "req": ["rudimentary"], "unlocks": "Harvests +25%", "icon": "hoe"},
-        {"id": "healthcare", "name": "Basic healthcare", "cost": 4, "req": ["rudimentary"], "unlocks": "Hospital tents and the Doctor job", "icon": "cross"},
-        {"id": "masonry", "name": "Stonecutting", "cost": 3, "req": ["woodworking", "extraction"], "unlocks": "Stone paths; +50% stone from rocks", "icon": "brick"},
-        {"id": "smelting", "name": "Steelmaking", "cost": 4, "req": ["extraction", "lighting"], "unlocks": "Mine steel from ore veins", "icon": "anvil"},
-        {"id": "cooking", "name": "Kitchen craft", "cost": 3, "req": ["farming"], "unlocks": "Cooking +25%", "icon": "pot"},
-        {"id": "medicine", "name": "Herbal medicine", "cost": 4, "req": ["cooking", "healthcare"], "unlocks": "Faster healing; a day longer without food", "icon": "leaf"},
-        {"id": "deep_mining", "name": "Deep mining", "cost": 5, "req": ["masonry", "smelting"], "unlocks": "Mining pits: stone every day, steel now and then", "icon": "pit"},
-        {"id": "gunsmith", "name": "Gunsmithing", "cost": 4, "req": ["smelting"], "unlocks": "Faster reloads, harder hits", "icon": "shell"},
+        {"id": "rudimentary", "branch": "craft", "name": "Rudimentary crafting", "cost": 4, "req": [], "tag": "Benches, planters", "unlocks": "Park benches, planters and signposts; coffee tables and chests of drawers", "icon": "hand"},
+        {"id": "woodworking", "branch": "craft", "name": "Woodworking", "cost": 8, "req": ["rudimentary"], "tag": "Building +20%", "unlocks": "Scarecrows, bookcases and wardrobes; building +20%", "icon": "saw"},
+        {"id": "lighting", "branch": "craft", "name": "Lighting", "cost": 6, "req": ["rudimentary"], "tag": "Lampposts", "unlocks": "Lampposts", "icon": "bulb"},
+        {"id": "farming", "branch": "food", "name": "Better tools", "cost": 6, "req": ["rudimentary"], "tag": "Harvests +25%", "unlocks": "Harvests +25%", "icon": "hoe"},
+        {"id": "cooking", "branch": "food", "name": "Kitchen craft", "cost": 10, "req": ["farming"], "tag": "Cooking +25%", "unlocks": "Cooking +25%", "icon": "pot"},
+        {"id": "healthcare", "branch": "food", "name": "Basic healthcare", "cost": 12, "req": ["rudimentary"], "tag": "Hospital tents", "unlocks": "Hospital tents and the Doctor job", "icon": "cross"},
+        {"id": "medicine", "branch": "food", "name": "Herbal medicine", "cost": 16, "req": ["cooking", "healthcare"], "tag": "Faster healing", "unlocks": "Faster healing; a day longer without food", "icon": "leaf"},
+        {"id": "extraction", "branch": "industry", "name": "Extraction", "cost": 8, "req": ["rudimentary"], "tag": "Mining job", "unlocks": "The Mining job: chip rocks into stone", "icon": "pick"},
+        {"id": "masonry", "branch": "industry", "name": "Stonecutting", "cost": 12, "req": ["woodworking", "extraction"], "tag": "Stone +50%", "unlocks": "Stone paths; +50% stone from rocks", "icon": "brick"},
+        {"id": "smelting", "branch": "industry", "name": "Steelmaking", "cost": 16, "req": ["extraction", "lighting"], "tag": "Steel from ore", "unlocks": "Mine steel from ore veins", "icon": "anvil"},
+        {"id": "deep_mining", "branch": "industry", "name": "Deep mining", "cost": 22, "req": ["masonry", "smelting"], "tag": "Mining pits", "unlocks": "Mining pits: stone every day, steel now and then", "icon": "pit"},
+        {"id": "gunsmith", "branch": "defence", "name": "Gunsmithing", "cost": 16, "req": ["smelting"], "tag": "Reload & damage", "unlocks": "Faster reloads, harder hits", "icon": "shell"},
+        {"id": "sandbags", "branch": "defence", "name": "Sandbags", "cost": 12, "req": ["smelting"], "tag": "Turret nests", "unlocks": "Sandbag a turret (15 cloth, 2 stone): a steadier, more accurate gun", "icon": "sandbag"},
+        {"id": "rangefinders", "branch": "defence", "name": "Rangefinders", "cost": 20, "req": ["sandbags", "gunsmith"], "tag": "Turrets see further", "unlocks": "Turrets reach further and turn faster", "icon": "target"},
+        {"id": "scouting", "branch": "roads", "name": "Pathfinding", "cost": 8, "req": ["lighting"], "tag": "Travel faster", "unlocks": "Parties travel a quarter faster", "icon": "boot"},
+        {"id": "scavenging", "branch": "roads", "name": "Scavenging", "cost": 14, "req": ["scouting"], "tag": "Loot +25%", "unlocks": "Parties bring back a quarter more loot", "icon": "sack"},
     ],
     "creation_per_builder_day": 10,   # creation points a builder takes off a project each day (x how hard they work)
     "step_names": {"sow": "Sowing", "water": "Watering", "harvest": "Harvesting"},
@@ -1020,12 +1035,14 @@ COMBAT = {
              "reinforce_cost": 20, "reinforced": 2,   # steel plates bolted on: the gate holds twice as much
              "stone": 3, "stone_decay": 0},           # stone walls and a stone gate (the monolith): three times as strong, and stone doesn't rot
     # the monolith outside the gate: upgrade the palisade and the gate to stone (tiles: just north-west of the gate)
-    "monolith": {"x": 18, "z": -3.2, "cost": {"stone": 250, "steel": 50}},
+    "monolith": {"x": 14.5, "z": -8.5, "cost": {"stone": 250, "steel": 50}},
     # a higher combat stat hits harder: x(1 + per_combat * combat), never below min
     "combat_damage": {"per_combat": .08, "min": .6},
     # turrets (built from a tactical rifle and steel): they shoot whatever enemy is nearest, but they're poor shots, and a
     # missed round flies on and can hit whoever is behind the target (you and your settlers too)
-    "turret": {"range": 9, "fire_gap": 1.1, "turn": 4.5, "hit": .42, "spread": .2, "damage": [[4, 30], [99, 22]], "friendly_damage": 10},
+    "turret": {"range": 9, "fire_gap": 1.1, "turn": 4.5, "hit": .42, "spread": .2, "damage": [[4, 30], [99, 22]], "friendly_damage": 10,
+               "sandbags": {"cost": {"cloth": 15, "stone": 2}, "hit": .58, "spread": .14},   # after Sandbags research: a steadier gun
+               "rangefinders": {"range": 3, "turn": 1.6}},                                     # after Rangefinders: +3 tiles, turns 1.6x as fast
     # human raids: from human_from_day, some raids are a gang of armed raiders instead of the infected. Their size comes from
     # how rich the settlement is (one more per wealth_step, up to max) and they carry gold that you keep if they die
     "human_raid": {"from_day": 4, "chance": .35, "base": 2, "wealth_step": 40, "max": 9, "hp": 90, "gold": [1, 4], "steal_gold": .3,

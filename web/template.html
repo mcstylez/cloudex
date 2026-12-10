@@ -355,9 +355,18 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
   background: linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,0) 40%), linear-gradient(160deg, #aee6fb, #5ab8ff); box-shadow: inset 0 1px 4px rgba(0,60,120,.25); }
 .rcanvas { position: relative; } .rlines { position: absolute; left: 0; top: 0; pointer-events: none; }
 .rlines path { fill: none; stroke: rgba(255,255,255,.75); stroke-width: 3; } .rlines path.on { stroke: #34c759; } .rlines path.sel { stroke-width: 4.5; stroke-dasharray: none; filter: drop-shadow(0 0 2px #fff); }
-.rnode { position: absolute; z-index: 1; display: flex; align-items: center; gap: 5px; padding: 4px 6px; border-radius: 12px; border: 1px solid #fff; cursor: pointer; text-align: left; overflow: hidden;
+.rnode { position: absolute; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 5px 7px 7px 10px; border-radius: 14px; border: 1px solid #fff; cursor: pointer; text-align: left; overflow: hidden;
   background: linear-gradient(rgba(255,255,255,.95), rgba(255,255,255,.6) 50%, rgba(214,238,252,.9) 51%, #e8f6ff); box-shadow: 0 3px 8px rgba(0,60,120,.3); font-family: var(--font); }
 .rnode .rfill { position: absolute; left: 0; bottom: 0; height: 5px; background: linear-gradient(#e2b4ff, #9a4ad8); }
+.rnode::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: linear-gradient(90deg, var(--bc), color-mix(in srgb, var(--bc) 60%, #fff)); }
+.rnode .rtag { font-size: 10px; color: #3a5a74; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rnode .rcost i { font-style: normal; display: inline-flex; align-items: center; gap: 1px; margin-left: 4px; color: #0b5a8e; } .rnode .rcost svg { width: 10px; height: 10px; }
+.rlane { position: absolute; left: 8px; border-radius: 16px; border: 1px solid rgba(255,255,255,.8); background: linear-gradient(90deg, color-mix(in srgb, var(--bc) 30%, transparent), color-mix(in srgb, var(--bc) 8%, transparent) 40%, rgba(255,255,255,.12)); box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
+.rlanelab { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); width: 50px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.rlanelab svg { width: 30px; height: 30px; padding: 4px; border-radius: 50%; border: 1px solid #fff; background: radial-gradient(circle at 50% 30%, #fff, color-mix(in srgb, var(--bc) 25%, #fff)); box-shadow: 0 2px 5px rgba(0,40,90,.3); }
+.rlanelab b { font: 800 9px var(--font); color: #fff; text-align: center; line-height: 1.05; text-shadow: 0 1px 2px rgba(0,40,90,.6); }
+.rbranch { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 2px; border-radius: 10px; font: 800 10px var(--font); background: rgba(255,255,255,.9); color: var(--bc); text-shadow: none; } .rbranch svg { width: 16px; height: 16px; }
+.rdfacts { display: flex; flex-wrap: wrap; gap: 5px; } .rdfacts .rpts { display: inline-flex; align-items: center; gap: 4px; }
 .rnode .ricon { flex: 0 0 auto; } .rtxt { display: flex; flex-direction: column; min-width: 0; } .rnode b { font-size: 11px; color: #0b3a5e; line-height: 1.1; }
 .rnode .rcost { font-size: 10px; font-weight: 800; color: #8a3ac8; } .ricon { width: 28px; height: 28px; }
 .rnode.done { background: linear-gradient(rgba(255,255,255,.9), rgba(220,255,226,.8) 50%, #a8eab4 51%, #6ad47e); } .rnode.done .rcost { color: #1a8a2a; }
@@ -377,7 +386,7 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
   background: linear-gradient(rgba(255,255,255,.95), rgba(255,255,255,.55) 50%, rgba(222,240,252,.9) 51%, #fff); box-shadow: 0 2px 6px rgba(0,40,90,.35); } .rring .rdicon svg { width: 34px; height: 34px; }
 .rring .imstate, .rring .rlock { position: absolute; right: -2px; bottom: -2px; top: auto; width: 24px; height: 24px; } .rring .rlock { display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 .rdtext { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; text-shadow: 0 1px 2px rgba(0,40,90,.45); } .rdtext b { font-size: 17px; } .rdtext span { font-size: 12px; opacity: .95; }
-.rdtext .rpts { align-self: flex-start; margin-top: 2px; padding: 1px 8px; border-radius: 10px; font-weight: 800; background: rgba(255,255,255,.25); border: 1px solid rgba(255,255,255,.6); text-shadow: none; }
+.rdtext .rpts { margin-top: 2px; padding: 1px 8px; border-radius: 10px; font-weight: 800; background: rgba(255,255,255,.25); border: 1px solid rgba(255,255,255,.6); text-shadow: none; }
 .rdreq { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .rdchip { position: relative; display: flex; align-items: center; gap: 4px; padding: 3px 24px 3px 4px; border-radius: 14px; border: 1px solid #fff; cursor: pointer;
   font: 700 11px var(--font); color: #0b3a5e; background: linear-gradient(rgba(255,255,255,.95), rgba(230,244,252,.85)); box-shadow: 0 1px 3px rgba(0,40,90,.3); } .rdchip .ricon { width: 20px; height: 20px; }
 .rdchip .imstate, .rdchip .rlock { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; } .rdchip.ok { background: linear-gradient(#f0fff2, #c8f0cf); }
@@ -2996,7 +3005,8 @@ function initGameRenderer() {
   new ResizeObserver(() => Game.fit()).observe($("game"));
   addEventListener("keydown", e => { if (!Game.on) return; Game.keys[e.key.toLowerCase()] = true;
     if (Game.build.ghost) { const g = Game.build.ghost.o, mv = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[e.key.toLowerCase()]; if (mv) { g.x += mv[0]; g.z += mv[1]; updateGhost(); e.preventDefault(); } if (e.key === "Enter") placeGhost(); if (e.key.toLowerCase() === "r") rotateGhost(); }
-    if (Game.opening && (e.key === "Enter" || e.key === " ")) Game.opening.skip = true; });
+    if (Game.opening && (e.key === "Enter" || e.key === " ")) Game.opening.skip = true;
+    if (Game.cut && (e.key === "Enter" || e.key === " ")) Game.cut.skip = true; });
   addEventListener("keyup", e => { Game.keys[e.key.toLowerCase()] = false; });
   // on-screen stick
   const joy = $("joy"), knob = $("joyKnob"); let jid = null;
@@ -4443,6 +4453,7 @@ const Mini = {
       if (!inside || st.inside) continue;
       if (PJ.field && st.done) return { kind: "farm", label: "FARM", field: Work.fields().find(fd => fd.plots.includes(st)) };
       if (st.kind === "cooking_station" && st.done) return { kind: "cook", label: "COOK", station: st };
+      if (st.kind === "turret" && st.done && !st.sandbags && Research.has("sandbags")) return { kind: "sandbag", label: "SANDBAGS", site: st };
       if (st.done && Research.tables().includes(st)) return { kind: "research", label: "RESEARCH", table: st };
       if (st.kind === "hospital_tent" && st.done) return { kind: "tend", label: "TEND", tent: st };
       if (PJ.craft) return { kind: "craft", label: "CRAFT", site: st, obj: st.obj };
@@ -4458,7 +4469,7 @@ const Mini = {
     return null;
   },
   update() { const t = Mini.cur ? null : Mini.target(); Mini.near = t; const b = $("gWork"); b.hidden = !t; if (!t) return;
-    const html = t.kind === "monolith" ? Walls.label() : null, key = html || t.label; if (b.dataset.k !== key) { b.dataset.k = key; if (html) b.innerHTML = html; else b.textContent = t.label; } },
+    const html = t.kind === "monolith" ? Walls.label() : t.kind === "sandbag" ? Turret.costLabel(CB.turret.sandbags.cost, "SANDBAGS") : null, key = html || t.label; if (b.dataset.k !== key) { b.dataset.k = key; if (html) b.innerHTML = html; else b.textContent = t.label; } },
   start() {
     const t = Mini.near; if (!t) return; if (t.kind === "loot" || t.kind === "leave" || t.kind === "lab") { Expedition.act(t); return; }
     if (t.kind === "hunt") { Gun.hunt = t.animal; return; } if (t.kind === "butcher") { Wildlife.butcher(t.animal); return; } const W = Work.st(), day = Clock.day(), ph = Game.state.phase;
@@ -4471,6 +4482,7 @@ const Mini = {
     if (t.kind === "repair") { if (Game.state.repairPhase === day + "/" + ph) { toast("Your arms need a rest. Come back later"); return; } if (Work.stock("timber") < CB.gate.repair_cost) { toast("Repairs need " + CB.gate.repair_cost + " timber"); return; } }
     if (t.kind === "reinforce") { Gate.reinforce(); return; }
     if (t.kind === "monolith") { Walls.upgrade(); return; }
+    if (t.kind === "sandbag") { Turret.sandbag(t.site); return; }
     if (t.kind === "cook") { if (Game.state.cookPhase === day + "/" + ph) { toast("You've cooked enough for now"); return; } Mini.pickBill(t); return; }
     Mini.open(t);
   },
@@ -4716,7 +4728,7 @@ const Raid = {
   enemies: [],
   st() { const s = Game.state; if (!s.raid) s.raid = { next: CB.raid_days[0], active: false }; if (s.hp == null) s.hp = CB.player_hp; return s.raid; },
   check() {
-    const R = Raid.st(); if (R.active || Clock.day() < R.next || Clock.isNight() || Game.opening || Game.sleep || Game.where === "expedition" || Expedition.away(Game.state.player)) return;
+    const R = Raid.st(); if (R.active || Clock.day() < R.next || Clock.isNight() || Game.opening || Game.cut || Game.sleep || Game.where === "expedition" || Expedition.away(Game.state.player)) return;
     if (performance.now() - (Game.awakeAt || 0) < (Clock.day() === 1 ? CB.first_raid_after : CB.raid_after) * 1000) return;
     Raid.start();
   },
@@ -5664,6 +5676,7 @@ const Turret = {
   place(st, g) {
     const base = hasMesh("turret_base") ? meshNode("turret_base", "matte") : new THREE.Group(); base.position.set(.5 * TILE, 0, .5 * TILE); g.add(base);
     if (!st.done) { base.scale.y = .35; const pile = buildParts(RES.steel.parts); pile.position.set(1.4 * TILE, 0, .6 * TILE); g.add(pile); return; }
+    if (st.sandbags && hasMesh("turret_sandbags")) { const sb = meshNode("turret_sandbags", "matte"); sb.position.set(.5 * TILE, 0, .5 * TILE); g.add(sb); }
     const head = hasMesh("turret_head") ? meshNode("turret_head", "satin") : new THREE.Group(); head.position.set(.5 * TILE, .95 * TILE, .5 * TILE); g.add(head);
     const flash = new THREE.Mesh(FX.geo, Turret.flashMat ||= new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true, opacity: .95, depthWrite: false })); flash.scale.setScalar(.12); flash.visible = false; flash.position.set(0, .22 * TILE, .78 * TILE); head.add(flash);
     const old = Turret.state[st.id];
@@ -5684,10 +5697,13 @@ const Turret = {
     if (Game.where === "outside" && !Game.sleep && !Game.busy && !Game.sit) out.push({ o: P, me: true, r: .28 * TILE });
     for (const n of Game.npcs) if (n.uid && n.ch.root.visible && !n.lying) out.push({ o: n, r: .28 * TILE });
     return out; },
+  /* how well a turret shoots: sandbags steady it, rangefinders let it see further and turn faster */
+  aim(tu) { const C = CB.turret, sb = tu.st.sandbags ? C.sandbags : C, rf = Research.has("rangefinders") ? C.rangefinders : null;
+    return { hit: sb.hit, spread: sb.spread, range: C.range + (rf ? rf.range : 0), turn: C.turn * (rf ? rf.turn : 1) }; },
   fire(T, tu, foes) {
-    const C = CB.turret, d = Math.hypot(T.x - tu.x, T.z - tu.z), aim = Math.atan2(T.x - tu.x, T.z - tu.z);
-    const hit = Math.random() < C.hit, a = aim + (hit ? (Math.random() - .5) * .04 : (Math.random() < .5 ? -1 : 1) * (.05 + Math.random() * C.spread));
-    const sx = Math.sin(a), sz = Math.cos(a), len = C.range * TILE * 1.15; let best = null, bt = len;
+    const C = CB.turret, Q = Turret.aim(tu), d = Math.hypot(T.x - tu.x, T.z - tu.z), aim = Math.atan2(T.x - tu.x, T.z - tu.z);
+    const hit = Math.random() < Q.hit, a = aim + (hit ? (Math.random() - .5) * .04 : (Math.random() < .5 ? -1 : 1) * (.05 + Math.random() * Q.spread));
+    const sx = Math.sin(a), sz = Math.cos(a), len = Q.range * TILE * 1.15; let best = null, bt = len;
     for (const b of Turret.bodies(foes)) { const dx = b.o.x - tu.x, dz = b.o.z - tu.z, t = dx * sx + dz * sz; if (t < .4 * TILE || t > bt) continue;
       if (Math.abs(dx * sz - dz * sx) < b.r) { bt = t; best = b; } }
     const out = Game.where === "outside", scene = Game.scenes.outside.scene;
@@ -5699,15 +5715,22 @@ const Turret = {
     if (best.me) Raid.hit(C.friendly_damage); else Defense.hurt(o, C.friendly_damage);   /* friendly fire */
     if (Game.t - Turret.hurtT > 4) { Turret.hurtT = Game.t; toast((best.me ? "A turret hit you!" : "A turret hit " + Work.name(Settlement.find(o.uid)) + "!")); }
   },
+  /* dig a sandbag nest round a finished turret */
+  sandbag(st) { const C = CB.turret.sandbags.cost; if (st.sandbags) return;
+    if (!Object.entries(C).every(([k, n]) => Work.stock(k) >= n)) { toast("Sandbags need " + Object.entries(C).map(([k, n]) => n + " " + RES[k].name.toLowerCase()).join(" and ")); return; }
+    for (const [k, n] of Object.entries(C)) Work.add(k, -n); st.sandbags = true; Work.refreshWorld();
+    const A = Game.scenes.outside; for (let i = 0; i < 8; i++) FX.spawn(A.scene, new THREE.Vector3((st.x + .5) * TILE + (Math.random() - .5) * 1.2, .3, (st.z + .5) * TILE + (Math.random() - .5) * 1.2), "dust");
+    toast("Sandbags round " + st.name.toLowerCase() + ": it shoots steadier now"); },
+  costLabel(C, label) { let h = '<span class="wmono">'; for (const [k, n] of Object.entries(C)) h += '<img src="' + resThumb(k) + '" alt="' + RES[k].name + '"><b class="' + (Work.stock(k) >= n ? "ok" : "no") + '">' + n + "</b>"; return h + "</span>" + label; },
   update(dt) {
     for (const t of Turret.pool) if (t.ttl > 0 && (t.ttl -= dt) <= 0) t.line.visible = false;
     if (!Turret.list.length) return;
-    const foes = Raid.alive(), C = CB.turret, R2 = (C.range * TILE) ** 2, retarget = (Turret.rt = (Turret.rt || 0) - dt) <= 0; if (retarget) Turret.rt = .25;
-    for (const tu of Turret.list) {
+    const foes = Raid.alive(), retarget = (Turret.rt = (Turret.rt || 0) - dt) <= 0; if (retarget) Turret.rt = .25;
+    for (const tu of Turret.list) { const Q = Turret.aim(tu), R2 = (Q.range * TILE) ** 2;
       tu.cool -= dt; if (tu.ft > 0 && (tu.ft -= dt) <= 0) tu.flash.visible = false; tu.kick = Math.max(0, (tu.kick || 0) - dt * 8);
       if (retarget || tu.tgt?.dead) { tu.tgt = null; let bd = R2; for (const e of foes) { const k = (e.x - tu.x) ** 2 + (e.z - tu.z) ** 2; if (k < bd) { bd = k; tu.tgt = e; } } }
-      const T = tu.tgt; if (T && !T.dead) { const want = Math.atan2(T.x - tu.x, T.z - tu.z); tu.dir = angTo(tu.dir, want, 1 - Math.exp(-dt * C.turn));
-        if (tu.cool <= 0 && Math.abs(Math.atan2(Math.sin(want - tu.dir), Math.cos(want - tu.dir))) < .12) { tu.cool = C.fire_gap * (.85 + Math.random() * .3); Turret.fire(T, tu, foes); } }
+      const T = tu.tgt; if (T && !T.dead) { const want = Math.atan2(T.x - tu.x, T.z - tu.z); tu.dir = angTo(tu.dir, want, 1 - Math.exp(-dt * Q.turn));
+        if (tu.cool <= 0 && Math.abs(Math.atan2(Math.sin(want - tu.dir), Math.cos(want - tu.dir))) < .12) { tu.cool = CB.turret.fire_gap * (.85 + Math.random() * .3); Turret.fire(T, tu, foes); } }
       else tu.dir += dt * .3;   /* nothing to shoot: a slow sweep */
       tu.head.rotation.y = tu.dir; tu.head.position.y = (.95 - tu.kick * .02) * TILE; }
   },
@@ -5787,15 +5810,14 @@ const Walls = {
   stone() { return !!Game.state?.walls_stone; },
   can() { return Object.entries(CB.monolith.cost).every(([k, n]) => Work.stock(k) >= n); },
   /* the action button: the cost as icons, ticked or crossed by what's in storage */
-  label() { let h = '<span class="wmono">'; for (const [k, n] of Object.entries(CB.monolith.cost)) h += '<img src="' + resThumb(k) + '" alt="' + RES[k].name + '"><b class="' + (Work.stock(k) >= n ? "ok" : "no") + '">' + n + "</b>";
-    return h + "</span>STONE WALLS"; },
+  label() { return Turret.costLabel(CB.monolith.cost, "STONE WALLS"); },
   upgrade() {
     if (Walls.stone()) return;
     if (!Walls.can()) { toast("Stone walls need " + Object.entries(CB.monolith.cost).map(([k, n]) => n + " " + RES[k].name.toLowerCase()).join(" and ")); return; }
     for (const [k, n] of Object.entries(CB.monolith.cost)) Work.add(k, -n);
     Game.state.walls_stone = true; const G = Gate.st(); G.down = false; G.hp = Gate.max();
-    Walls.render(); Settlement.get().log.push({ day: Clock.day(), text: "The walls and the gate were rebuilt in stone." }); toast("The walls and the gate are stone now");
-    const A = Game.scenes.outside; if (A) for (let i = 0; i < 14; i++) FX.spawn(A.scene, new THREE.Vector3((GATE.x + 1.5 + (Math.random() - .5) * 8) * TILE, .4 + Math.random() * 1.6, -.2 * TILE), "dust");
+    Settlement.get().log.push({ day: Clock.day(), text: "The walls and the gate were rebuilt in stone." });
+    if (Game.where === "outside" && Game.scenes.outside?.monolith) WallCut.start(); else Walls.render();
   },
   /* the gate's posts and leaves: wood or stone */
   skin(A) { const G = A.gate; if (!G) return; const stone = Walls.stone(), mk = n => hasMesh(n + "_stone") && stone ? n + "_stone" : n;
@@ -5806,6 +5828,49 @@ const Walls = {
   render() { const A = Game.scenes.outside; if (!A) return; buildFence(A); Walls.skin(A); Gate.plates(); },
 };
 window.Walls = Walls;
+// ---- the stone-walls cutscene: you step back from the monolith and look up as it lights; the camera circles it
+// low, then flies out to the north wall, where the palisade sinks into the ground in a cloud of dust and the stone
+// wall rises in its place. Letterboxed; Enter or Space skips it.
+const WallCut = {
+  start() {
+    const P = Game.player, A = Game.scenes.outside, M = A.monolith.position, away = Math.atan2(P.x - M.x, P.z - M.z);
+    Game.busy = true; closePhone(); Gun.reset();
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.16 * TILE, .34 * TILE, 40 * TILE, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0x7ae8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    beam.position.set(M.x, 4 * TILE + 20 * TILE, M.z); A.scene.add(beam);
+    const glow = new THREE.PointLight(0x7ae8ff, 0, 9 * TILE); glow.position.set(M.x, 3.3 * TILE, M.z); A.scene.add(glow);
+    Game.cut = { t: 0, stage: 0, skip: false, from: { x: P.x, z: P.z }, to: { x: M.x + Math.sin(away) * 3.4 * TILE, z: M.z + Math.cos(away) * 3.4 * TILE }, look: Math.atan2(M.x - P.x, M.z - P.z) + Math.PI, away, beam, glow, cam0: Game.camera.position.clone() };
+    Game.cut.look = Math.atan2(M.x - Game.cut.to.x, M.z - Game.cut.to.z);
+    $("game").classList.add("cine"); $("gcaption").textContent = "The monolith wakes"; $("gcaption").classList.add("show");
+  },
+  run(dt) {
+    const C = Game.cut, P = Game.player, A = Game.scenes.outside, cam = Game.camera, M = A.monolith.position, gx = (GATE.x + 1.5) * TILE; C.t += dt; const t = C.t;
+    if (C.skip) { WallCut.swap(); WallCut.end(); return; }
+    // 0-1.4 s: step back, facing it. 1.4-4 s: look up as it lights; the camera circles low and looks up
+    const u = smoothstep(0, 1.4, t); P.x = lerp(C.from.x, C.to.x, u); P.z = lerp(C.from.z, C.to.z, u); C.walking = t < 1.4; P.dir = angTo(P.dir, C.look, 1 - Math.exp(-dt * 10)); P.ch.root.rotation.y = P.dir;
+    if (t > 1.2 && t < 4.4) { const k = smoothstep(1.2, 2, t) * (1 - smoothstep(4, 4.4, t)), r = P.ch.rig; r.Head.rotation.x = r.Head.userData.rest.x - .55 * k; r.Chest.rotation.x = r.Chest.userData.rest.x - .12 * k; }
+    const light = smoothstep(1.6, 3.2, t) * (1 - smoothstep(4.2, 5, t)); C.beam.material.opacity = light * .55; C.glow.intensity = light * 2.2; C.beam.scale.x = C.beam.scale.z = 1 + Math.sin(t * 9) * .08;
+    if (t < 4.2) { const a = C.away + .9 - smoothstep(0, 4.2, t) * 1.5, r = lerp(6.2, 4.4, smoothstep(0, 4.2, t)) * TILE, h = lerp(5, .7, smoothstep(0, 3, t)) * TILE;
+      const want = new THREE.Vector3(M.x + Math.sin(a) * r, h, M.z + Math.cos(a) * r); if (t < .8) want.lerp(C.cam0, 1 - smoothstep(0, .8, t)); cam.position.copy(want);
+      cam.lookAt(M.x, lerp(1.2, 3.2, smoothstep(.5, 3, t)) * TILE, M.z); }
+    // 4.2-5.2 s: fly out to the wall, outside, looking back at the gate. 5.2-8.6 s: wood down, stone up. 8.6-10 s: hold
+    else { if (C.stage === 0) { C.stage = 1; C.camA = cam.position.clone(); $("gcaption").textContent = "Stone walls"; }
+      const f = smoothstep(4.2, 5.4, t), drift = smoothstep(5.4, 10, t), want = new THREE.Vector3(gx + lerp(7, 2, drift) * TILE, lerp(2.4, 1.8, drift) * TILE, -lerp(10, 8.5, drift) * TILE);
+      cam.position.copy(C.camA.clone().lerp(want, f)); const look = new THREE.Vector3(gx, 1.5 * TILE, 0), from = new THREE.Vector3(M.x, 2.5 * TILE, M.z); cam.lookAt(from.lerp(look, f));
+      const H = 4.4 * TILE, g = A.gate.l.parent;
+      if (t > 5.2 && t < 6.6) { const s2 = smoothstep(5.2, 6.6, t); A.fence.position.y = g.position.y = -H * s2 * s2; }
+      if (t >= 6.6 && C.stage === 1) { C.stage = 2; WallCut.swap(); A.fence.position.y = g.position.y = -H; }
+      if (t > 6.6 && t < 8.4) { const s2 = smoothstep(6.6, 8.4, t); A.fence.position.y = g.position.y = -H * (1 - s2) * (1 - s2) * (1 - s2) + Math.sin(s2 * Math.PI) * .03 * TILE; }
+      if (t >= 8.4 && C.stage === 2) { C.stage = 3; A.fence.position.y = g.position.y = 0; }
+      if (t > 5.2 && t < 8.4) { const sh = .06 * TILE; cam.position.x += (Math.random() - .5) * sh; cam.position.y += (Math.random() - .5) * sh;
+        if (Math.random() < dt * 40) FX.spawn(A.scene, new THREE.Vector3(gx + (Math.random() - .5) * 26 * TILE, .2 + Math.random() * 1.4 * TILE, (Math.random() - .5) * .8 * TILE), "dust"); }
+      if (t > 10) WallCut.end(); }
+  },
+  swap() { const C = Game.cut; if (C.swapped) return; C.swapped = true; Walls.render(); },
+  end() { const C = Game.cut, A = Game.scenes.outside, P = Game.player; for (const o of [C.beam, C.glow]) A.scene.remove(o); C.beam.geometry.dispose();
+    A.fence.position.y = 0; A.gate.l.parent.position.y = 0; P.x = C.to.x; P.z = C.to.z; P.ch.root.rotation.x = 0;
+    Game.cut = null; Game.busy = false; Game.camInit = false; $("gcaption").classList.remove("show"); $("game").classList.remove("cine"); toast("The walls and the gate are stone now"); },
+};
+window.WallCut = WallCut;
 function buildGate(A) {
   const g = new THREE.Group(); g.position.set(GATE.x * TILE, 0, -.25 * TILE); A.root.add(g);
   const fr = new THREE.Group(), l = new THREE.Group(), r = new THREE.Group(), ls = new THREE.Group(), rs = new THREE.Group(); rs.scale.x = -1; l.add(ls); r.add(rs);
@@ -5901,7 +5966,7 @@ function gameFrame(now) {
       if (!(Gun.target && Gun.state !== "holstered")) P.dir = angTo(P.dir, Math.atan2(mx, mz), 1 - Math.exp(-dt * 12));   // with the gun up you strafe and keep facing them
     }
   }
-  if (!sitting) animatePlayer(P, dt, moving || !!(Game.opening && Game.opening.walking), running);
+  if (!sitting) animatePlayer(P, dt, moving || !!(Game.opening && Game.opening.walking) || !!(Game.cut && Game.cut.walking), running);
   Gun.update(dt); Fire.update(dt);
   updateSitButton(); updateSleepButton(); Mini.update();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
@@ -5909,7 +5974,7 @@ function gameFrame(now) {
   Merchant.update(dt); Story.tick(); Groups.tick(); updateTV(dt, A);
   if (!$("phone").hidden && Phone.app === "navigation" && (Game.navT = (Game.navT || 0) + dt) > .25) { Game.navT = 0; navTick(); }
   $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on && !Game.busy && $("phone").hidden && $("gmenu").hidden && $("greport").hidden);
-  if (Game.opening) runOpening(dt); else if (!Game.peek) followCamera(dt);
+  if (Game.opening) runOpening(dt); else if (Game.cut) WallCut.run(dt); else if (!Game.peek) followCamera(dt);
   // timed autosave
   if (Game.settings.enabled && now - Game.lastAuto > Game.settings.minutes * 60000 && !Game.busy) autosave();
   Game.renderer.render(Game.scene, Game.camera);
@@ -6893,7 +6958,7 @@ const Expedition = {
   send(locId, members, supplies) {
     if (Expedition.why(locId, members)) return null; const S = Expedition.st(), L = Expedition.loc(locId), a = Expedition.abs();
     for (const [k, n] of Object.entries(supplies)) { const m = Math.min(n, Work.stock(k)); supplies[k] = m; Work.add(k, -m); }
-    const x = { id: "x" + (++S.made), loc: locId, members: members.slice(), supplies, leg: "out", start: a, arrive: a + L.phases, carry: {}, hurt: {}, hp: {} };
+    const x = { id: "x" + (++S.made), loc: locId, members: members.slice(), supplies, leg: "out", start: a, arrive: a + Expedition.leg(L.phases), carry: {}, hurt: {}, hp: {} };
     S.list.push(x); Expedition.locSt(locId).visits++;
     Settlement.get().log.push({ day: Clock.day(), text: members.map(Expedition.name).join(", ") + " set off for " + placeName(L) + "." });
     spawnResidents(); toast("The party sets off for " + placeName(L)); return x;
@@ -6903,7 +6968,7 @@ const Expedition = {
      when they were redirected: x.from) to where it ends */
   pos(x) { const L = Expedition.loc(x.loc), B = EX.map.base, p = Expedition.progress(x); if (x.leg === "there") return [L.x, L.y];
     const [a, b] = x.leg === "out" ? [x.from || B, [L.x, L.y]] : [x.from || [L.x, L.y], B]; return [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p]; },
-  phasesFor(m) { return Math.max(1, Math.round(m / 2300)); },   /* the same pace as the map's travel times */
+  phasesFor(m) { return Expedition.leg(Math.max(1, Math.round(m / 2300))); },   /* the same pace as the map's travel times */
   // ---- redirect a party: on the way out, waiting at a place, or already coming home. They turn round where they are.
   canGo(x, locId) {
     if (Expedition.viewing === x) return "You're leading them";
@@ -6935,7 +7000,9 @@ const Expedition = {
       else if (x.leg === "back" && a >= x.arrive) Expedition.home(x, lines);
     }
   },
-  goHome(x) { x.leg = "back"; x.from = null; x.start = Expedition.abs(); x.arrive = x.start + Expedition.loc(x.loc).phases; },
+  goHome(x) { x.leg = "back"; x.from = null; x.start = Expedition.abs(); x.arrive = x.start + Expedition.leg(Expedition.loc(x.loc).phases); },
+  /* parts of the day a leg takes: a quarter less after Pathfinding */
+  leg(n) { return Math.max(1, Math.round(n * (Research.has("scouting") ? .75 : 1))); },
   // a party nobody leads: their strength (shotguns count most) against the infected there
   resolve(x, lines) {
     const L = Expedition.loc(x.loc), S = Expedition.locSt(x.loc), who = x.members.map(Expedition.name).join(", ");
@@ -6967,7 +7034,7 @@ const Expedition = {
     Settlement.get().log.push({ day: Clock.day(), text: lines[lines.length - 1] });
   },
   loot(x, only) { const L = Expedition.loc(x.loc), S = Expedition.locSt(x.loc); if (L.once && S.looted) return;
-    for (const [k, [a2, b2]] of Object.entries(L.loot)) { if (only && k !== only) continue; const n = rnd(a2, b2); if (n > 0) x.carry[k] = (x.carry[k] || 0) + n; }
+    for (const [k, [a2, b2]] of Object.entries(L.loot)) { if (only && k !== only) continue; const n = Math.round(rnd(a2, b2) * (Research.has("scavenging") ? 1.25 : 1)); if (n > 0) x.carry[k] = (x.carry[k] || 0) + n; }
     if (L.once) S.looted = true; },
   home(x, lines) {
     const S = Expedition.st(), L = Expedition.loc(x.loc); S.list = S.list.filter(q => q !== x);
@@ -8590,7 +8657,9 @@ function drawDebug(pane) {
     act("Trigger: Group Activity", () => { const g = Groups.make(); return g.name + " (" + g.size + ") in Missionary"; }),
     act("Human raid now", () => { if (Raid.st().active) return "A raid is already on"; Gang.start(); return "Raiders on the north road"; })]);
   group("Defences", [act("Stone walls kit", () => { Work.add("stone", CB.monolith.cost.stone); Work.add("steel", CB.monolith.cost.steel); return "+" + CB.monolith.cost.stone + " stone, +" + CB.monolith.cost.steel + " steel"; }),
-    act("Turret kit", () => { Work.add("rifle", 1); Work.add("steel", 25); return "+1 tactical rifle, +25 steel"; })]);
+    act("Turret kit", () => { Work.add("rifle", 1); Work.add("steel", 25); Work.add("cloth", 15); Work.add("stone", 2); return "+1 tactical rifle, +25 steel, +15 cloth, +2 stone"; }),
+    act("Watch the stone walls cutscene", () => { if (Game.where !== "outside") return "Go outside first"; closePhone(); Game.state.walls_stone = false; Walls.render(); Work.add("stone", CB.monolith.cost.stone); Work.add("steel", CB.monolith.cost.steel);
+      const P = Game.player; P.x = (CB.monolith.x + 1.4) * TILE; P.z = (CB.monolith.z + 1.2) * TILE; Walls.upgrade(); return "Stone walls"; })]);
   group("Research", [act("Unlock all research", () => { const R = Research.st(); R.done = RT.map(n => n.id); R.current = null; Work.refreshWorld(); })]);
 }
 
@@ -8972,20 +9041,33 @@ const RES_ICON = {
   anvil: '<path d="M3 7h13c0 3 2 4 5 4v2h-5l-2 3h-3l-2-3H6C4 13 3 10 3 7z" fill="#8a949e" stroke="#3a4048" stroke-width="1.1"/><rect x="8" y="16" width="6" height="2.5" fill="#5a6068"/><rect x="5" y="18.5" width="12" height="2.5" rx="1" fill="#3a4048"/><path d="M5 5l2-2M10 4.5l.5-2.5M14 5l2-2" stroke="#ff9a2a" stroke-width="1.4" stroke-linecap="round"/>',
   pit: '<ellipse cx="12" cy="15" rx="9" ry="5" fill="#5a3a22"/><ellipse cx="12" cy="15.5" rx="6.5" ry="3.2" fill="#1a100a"/><path d="M5 18L12 3l7 15" stroke="#a87040" stroke-width="1.6" fill="none"/><path d="M12 3v9" stroke="#e8dcc0"/><rect x="10.5" y="11" width="3" height="2.5" fill="#9aa0a8"/><circle cx="19" cy="18" r="2" fill="#9a968e"/><circle cx="20.5" cy="16.5" r="1.1" fill="#c8d2dc"/>',
   shell: '<rect x="8" y="3" width="8" height="13" rx="2" fill="#e0303a" stroke="#8a1018"/><rect x="7" y="15" width="10" height="5" rx="1" fill="#d8b04a" stroke="#8a6a10"/>',
+  shield: '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#5a5ad8" stroke="#2a2a8a" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 4.2l6 2.3V11c0 3.6-2.4 6.6-6 8.4z" fill="#8a8af0"/><path d="M6 6.4l6-2.2v6H6z" fill="#fff" opacity=".45"/>',
+  sandbag: '<path d="M3 15c0-2 2-3 4.5-3s4.5 1 4.5 3-2 3-4.5 3S3 17 3 15z" fill="#d4c496" stroke="#8a7440"/><path d="M12 15c0-2 2-3 4.5-3s4.5 1 4.5 3-2 3-4.5 3-4.5-1-4.5-3z" fill="#c8b88a" stroke="#8a7440"/><path d="M7.5 10.5c0-2 2-3 4.5-3s4.5 1 4.5 3-2 3-4.5 3-4.5-1-4.5-3z" fill="#e0d2a8" stroke="#8a7440"/><path d="M12 7.5v6M7.5 12v6M16.5 12v6" stroke="#8a7440" stroke-width=".8"/>',
+  target: '<circle cx="12" cy="12" r="9" fill="#fff" stroke="#5a5ad8" stroke-width="1.6"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#5a5ad8" stroke-width="1.6"/><circle cx="12" cy="12" r="2" fill="#e0303a"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="#2a2a8a" stroke-width="1.4"/>',
+  boot: '<path d="M7 3h6v9l6 3c1.5.8 2 2 2 3.5V20H4V16z" fill="#c8823a" stroke="#6a3a10" stroke-width="1.2" stroke-linejoin="round"/><path d="M4 20h17" stroke="#3a2010" stroke-width="2.2"/><path d="M8 7h4M8 10h4" stroke="#fff" stroke-width="1.2" opacity=".7"/>',
+  sack: '<path d="M9 4h6l-1.5 3c4 1.5 6.5 5 6.5 9 0 3-2 5-8 5s-8-2-8-5c0-4 2.5-7.5 6.5-9z" fill="#d8b878" stroke="#7a5a20" stroke-width="1.2" stroke-linejoin="round"/><path d="M9.5 7h5" stroke="#7a5a20" stroke-width="1.6"/><circle cx="12" cy="14.5" r="3" fill="#ffd24a" stroke="#c89a10"/>',
 };
 /* a tech tree, read left to right: a project's column is how many steps it is from the root, lines run from what it
    needs into it. Tap a project to see it up top; Research starts it. The tree scrolls sideways and remembers where it was */
+/* research: up top a glossy card for the picked project (progress ring, what it does, what it needs, how long it'll
+   take); below, the tree in branch lanes (Crafting, Food & health, Industry, Defence, Expeditions), read left to right
+   by tier, lines from what a project needs into it. It scrolls sideways and remembers where it was */
 function drawResearch(pane) {
-  const R = Research.st(), cur = R.current && Research.node(R.current), tables = Research.tables().length, who = Work.settlers().filter(r => r.job === "research").length;
+  const R = Research.st(), BR = WK.research_branches, tables = Research.tables().length, team = Work.settlers().filter(r => r.job === "research");
+  const rate = team.reduce((a, r) => a + Work.mult(r), 0), days = id => rate > 0 ? Math.max(1, Math.ceil(Research.left(id) / rate)) : null;
   const state = id => Research.has(id) ? "done" : R.current === id ? "cur" : Research.open(id) ? "open" : "locked";
   if (!Research.node(Phone.resSel)) Phone.resSel = R.current || (RT.find(n => Research.open(n.id)) || RT[0]).id;
-  const sel = Research.node(Phone.resSel), ss = state(sel.id), pct = id => Math.min(100, (R.pts[id] || 0) / Research.node(id).cost * 100);
-  // up top, a glossy hero card: the picked project in a progress ring, what it unlocks, what it needs (ticks and locks) and the button
-  const P = pct(sel.id), C = 2 * Math.PI * 31, top = el("div", "rhero " + ss);
+  const sel = Research.node(Phone.resSel), ss = state(sel.id), pct = id => Math.min(100, (R.pts[id] || 0) / Research.node(id).cost * 100), br = id => BR.find(b => b.id === Research.node(id).branch) || BR[0];
+  const HG = '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 1.5h8M4 14.5h8M5 1.5c0 4 6 4 6 6.5S5 10 5 14.5M11 1.5c0 4-6 4-6 6.5s6 2 6 6.5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
+  // the hero card
+  const P = pct(sel.id), C = 2 * Math.PI * 31, top = el("div", "rhero " + ss), B = br(sel.id);
   const ring = el("div", "rring"); ring.innerHTML = `<svg viewBox="0 0 72 72" class="rringsvg"><circle cx="36" cy="36" r="31" class="rr0"/><circle cx="36" cy="36" r="31" class="rr1" stroke-dasharray="${C * (ss === "done" ? 1 : P / 100)} ${C}" transform="rotate(-90 36 36)"/></svg>`
     + '<span class="rdicon ' + ss + '"><svg viewBox="0 0 24 24">' + RES_ICON[sel.icon] + '</svg></span>' + (ss === "done" ? STATE_SVG.ok : ss === "locked" ? '<span class="rlock">' + TOOL_SVG.lock + '</span>' : "");
-  const tx = el("div", "rdtext"); tx.append(el("b", null, sel.name), el("span", null, sel.unlocks));
-  tx.append(el("span", "rpts", ss === "done" ? "✓" : Math.round((R.pts[sel.id] || 0) * 100) / 100 + " / " + sel.cost + " RP"));
+  const tx = el("div", "rdtext"), chip = el("span", "rbranch"); chip.style.setProperty("--bc", B.color); chip.innerHTML = '<svg viewBox="0 0 24 24">' + RES_ICON[B.icon] + "</svg>" + B.name;
+  tx.append(chip, el("b", null, sel.name), el("span", null, sel.unlocks));
+  const facts = el("div", "rdfacts"); facts.append(el("span", "rpts", ss === "done" ? "✓" : Math.round((R.pts[sel.id] || 0) * 10) / 10 + " / " + sel.cost + " RP"));
+  if (ss !== "done") { const d = days(sel.id), e = el("span", "rpts"); e.innerHTML = HG + (d ? "≈ " + d + (d === 1 ? " day" : " days") : "needs a researcher"); facts.append(e); }
+  tx.append(facts);
   const hd = el("div", "rdhead"); hd.append(ring, tx); top.append(hd);
   if (sel.req.length) { const rq = el("div", "rdreq"); for (const q of sel.req) { const c = el("button", "rdchip " + (Research.has(q) ? "ok" : "no")); c.type = "button"; c.title = Research.node(q).name;
     c.innerHTML = '<svg viewBox="0 0 24 24" class="ricon">' + RES_ICON[Research.node(q).icon] + '</svg>' + (Research.has(q) ? STATE_SVG.ok : '<span class="rlock">' + TOOL_SVG.lock + '</span>');
@@ -8993,36 +9075,38 @@ function drawResearch(pane) {
   if (ss === "open") top.append(btn("gold rgo", "▶ Research", "Research " + sel.name, () => { Research.pick(sel.id); drawPhone(); }));
   else if (ss === "cur") top.append(el("div", "rgo rnowbar", "▶ Researching"));
   pane.append(top);
-  // status pills: where research happens, who's on it, how much of the tree is done
+  // status pills: where, who (and their RP a day), how much of the tree is done
   const pills = el("div", "rpills"), pill = (svg, txt, ok, title) => { const d = el("span", "rpill " + (ok ? "ok" : "no")); d.title = title; d.innerHTML = svg; d.append(el("b", null, txt)); pills.append(d); };
   pill(ICON_SVG.house.replace(/width="\d+" height="\d+"/, 'width="18" height="18"'), tables ? "✓" : "✗", tables, tables ? "Researching at the " + Research.place() : "Needs a " + Research.place() + " (1000 timber, Community)");
-  pill('<svg viewBox="0 0 16 16" width="18" height="18"><circle cx="8" cy="5.2" r="2.8" fill="#0288d1"/><path d="M2.6 14.4a5.4 4.6 0 0 1 10.8 0z" fill="#0288d1"/></svg>', "×" + who, who > 0, who + " on the Research job");
+  pill('<svg viewBox="0 0 16 16" width="18" height="18"><circle cx="8" cy="5.2" r="2.8" fill="#0288d1"/><path d="M2.6 14.4a5.4 4.6 0 0 1 10.8 0z" fill="#0288d1"/></svg>', "×" + team.length, team.length > 0, team.length + " on the Research job, about " + Math.round(rate * 10) / 10 + " RP a day");
   pill(STATE_SVG.ok, R.done.filter(id => Research.node(id)).length + "/" + RT.length, true, "Projects done");
   pane.append(pills);
-  // the tree: columns by depth; in each column, projects sit near the ones they come from
+  // the tree: a lane per branch, a column per tier
   const depth = {}, D = id => depth[id] ??= (Research.node(id).req.length ? 1 + Math.max(...Research.node(id).req.map(D)) : 0);
-  const cols = []; for (const n of RT) (cols[D(n.id)] ??= []).push(n);
-  const row = {}; cols.forEach((c, ci) => { if (ci) c.sort((a2, b2) => avg(a2) - avg(b2)); c.forEach((n, i) => row[n.id] = i); });
-  function avg(n) { return n.req.reduce((t, q) => t + row[q], 0) / n.req.length; }
-  const W = 128, H = 58, GX = 46, GY = 14, PAD = 30, tall = Math.max(...cols.map(c => c.length));
-  const pos = {}; cols.forEach((c, ci) => { const off = (tall - c.length) * (H + GY) / 2; c.forEach((n, i) => pos[n.id] = { x: PAD + ci * (W + GX), y: PAD + off + i * (H + GY) }); });
-  const box = el("div", "rscroll"), cv = el("div", "rcanvas"), wd = PAD * 2 + cols.length * (W + GX) - GX, ht = PAD * 2 + tall * (H + GY) - GY;
+  const tiers = Math.max(...RT.map(n => D(n.id))) + 1, W = 146, H = 66, GX = 40, GY = 10, LANE = 52, PAD = 30, LG = 12;
+  const slots = {}, laneRows = {}; for (const b of BR) laneRows[b.id] = 1;
+  for (const n of RT) { const k = n.branch + "/" + D(n.id); slots[k] = (slots[k] || 0) + 1; n._sub = slots[k] - 1; laneRows[n.branch] = Math.max(laneRows[n.branch], slots[k]); }
+  const laneY = {}; let y = PAD; for (const b of BR) { laneY[b.id] = y; y += laneRows[b.id] * (H + GY) - GY + LG * 2 + 6; }
+  const pos = {}; for (const n of RT) pos[n.id] = { x: LANE + PAD + D(n.id) * (W + GX), y: laneY[n.branch] + LG + n._sub * (H + GY) };
+  const box = el("div", "rscroll"), cv = el("div", "rcanvas"), wd = LANE + PAD * 2 + tiers * (W + GX) - GX, ht = y + PAD - 6;
   cv.style.width = wd + "px"; cv.style.height = ht + "px";
+  for (const b of BR) { const band = el("div", "rlane"), h = laneRows[b.id] * (H + GY) - GY + LG * 2; band.style.cssText = `top:${laneY[b.id]}px;height:${h}px;width:${wd - 16}px;--bc:${b.color}`;
+    const lab = el("span", "rlanelab"); lab.title = b.name; lab.innerHTML = '<svg viewBox="0 0 24 24">' + RES_ICON[b.icon] + "</svg>"; lab.append(el("b", null, b.name)); band.append(lab); cv.append(band); }
   let d = ""; for (const n of RT) for (const q of n.req) { const a2 = pos[q], b2 = pos[n.id], x1 = a2.x + W, y1 = a2.y + H / 2, x2 = b2.x, y2 = b2.y + H / 2, mx = (x1 + x2) / 2;
     d += `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" class="${Research.has(q) ? "on" : ""}${n.id === sel.id || q === sel.id ? " sel" : ""}"/>`; }
   cv.insertAdjacentHTML("beforeend", `<svg class="rlines" width="${wd}" height="${ht}">${d}</svg>`);
-  cols.forEach((c, ci) => { const t = el("span", "rtier", ["I", "II", "III", "IV", "V", "VI"][ci] || ci + 1); t.style.left = (PAD + ci * (W + GX) + W / 2) + "px"; cv.append(t); });
-  for (const [bx, by, br] of [[.08, .2, 26], [.3, .85, 16], [.55, .1, 20], [.72, .7, 30], [.92, .3, 14], [.45, .5, 10]]) { const bb = el("i", "rbub"); bb.style.cssText = `left:${bx * wd}px;top:${by * ht}px;width:${br * 2}px;height:${br * 2}px`; cv.append(bb); }
+  for (let ci = 0; ci < tiers; ci++) { const t = el("span", "rtier", ["I", "II", "III", "IV", "V", "VI"][ci] || ci + 1); t.style.left = (LANE + PAD + ci * (W + GX) + W / 2) + "px"; cv.append(t); }
+  for (const [bx, by, br2] of [[.12, .2, 26], [.3, .85, 16], [.55, .1, 20], [.72, .7, 30], [.92, .3, 14], [.45, .5, 10]]) { const bb = el("i", "rbub"); bb.style.cssText = `left:${bx * wd}px;top:${by * ht}px;width:${br2 * 2}px;height:${br2 * 2}px`; cv.append(bb); }
   for (const n of RT) { const st = state(n.id), c = el("button", "rnode " + st + (n.id === sel.id ? " sel" : "")); c.type = "button"; c.title = n.name + ": " + n.unlocks;
-    c.style.left = pos[n.id].x + "px"; c.style.top = pos[n.id].y + "px"; c.style.width = W + "px"; c.style.height = H + "px";
+    c.style.cssText = `left:${pos[n.id].x}px;top:${pos[n.id].y}px;width:${W}px;height:${H}px;--bc:${br(n.id).color}`;
     if (st !== "done") { const f = el("i", "rfill"); f.style.width = pct(n.id) + "%"; c.append(f); }
     c.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" class="ricon">' + RES_ICON[n.icon] + '</svg>' + (st === "done" ? STATE_SVG.ok : st === "locked" ? '<span class="rlock">' + TOOL_SVG.lock + '</span>' : st === "cur" ? '<span class="rnow">▶</span>' : ""));
-    const t = el("span", "rtxt"); t.append(el("b", null, n.name)); if (st !== "done") t.append(el("span", "rcost", n.cost + " RP")); c.append(t);
-    c.onclick = () => { Phone.resSel = n.id; Phone.resScroll = box.scrollLeft; drawPhone(); };
-    cv.append(c); }
+    const t = el("span", "rtxt"); t.append(el("b", null, n.name), el("span", "rtag", n.tag || ""));
+    if (st !== "done") { const m = el("span", "rcost"), dd = days(n.id); m.innerHTML = n.cost + " RP" + (dd ? ' <i>' + HG + dd + "d</i>" : ""); t.append(m); }
+    c.append(t); c.onclick = () => { Phone.resSel = n.id; Phone.resScroll = box.scrollLeft; drawPhone(); }; cv.append(c); }
   box.append(cv); pane.append(box);
   box.onscroll = () => { Phone.resScroll = box.scrollLeft; };
-  requestAnimationFrame(() => { box.scrollLeft = Phone.resScroll ?? Math.max(0, pos[sel.id].x - 40); });
+  requestAnimationFrame(() => { box.scrollLeft = Phone.resScroll ?? Math.max(0, pos[sel.id].x - 60); });
 }
 // ---- Oral: the settlement social page (mid-2000s glossy web style)
 function drawOral(scr) {

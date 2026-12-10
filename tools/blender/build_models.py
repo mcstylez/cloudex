@@ -5134,108 +5134,227 @@ def radion():
 
 
 # ================================================================ defences: stone walls, the monolith, turrets
-STONE = ("#b4aea4", "#a29c92", "#c2bcb2", "#989288")
-def stone_block(M, c, s, k):
-    rbox(M, c, s, STONE[k % 4], b=.035)
+def _h(*a):
+    """A steady pseudo-random number in 0..1 from some numbers (the same every build)."""
+    v = math.sin(sum((k + 1) * 12.9898 * x for k, x in enumerate(a)) + 78.233) * 43758.5453
+    return v - math.floor(v)
+
+STONE = ("#c4bdb0", "#b2ab9e", "#d0c9bc", "#a8a194", "#bab3a6")
+def stone_block(M, c, s, k, b=.04, segs=1):
+    """One dressed stone, its face pushed in or out a touch so the wall isn't flat (one bevel step: walls are many)."""
+    rbox(M, (c[0], c[1] + (_h(k, 3) - .5) * .03, c[2]), s, STONE[int(_h(k) * len(STONE))], b=b, segs=segs)
+
+def stone_rows(M, x0, x1, z0, z1, y, d, seed, rh=.42, skip=None):
+    """Courses of stones filling x0..x1, z0..z1 (depth d at y), each row's joints offset from the last."""
+    z, row = z0, 0
+    while z < z1 - .05:
+        h = min(rh, z1 - z); x = x0 - (_h(seed, row) * .35 if row % 2 else 0)
+        while x < x1 - .02:
+            w = .3 + _h(seed, row, x) * .32; a, b = max(x, x0), min(x + w, x1)
+            if b - a > .06 and not (skip and skip((a + b) / 2, z + h / 2)):
+                stone_block(M, ((a + b) / 2, y, z + h / 2), (b - a - .025, d, h - .025), seed * 31 + row * 7 + int(x * 13))
+            x += w
+        z += h; row += 1
+
+def merlon(M, x, y, z, w, d, k):
+    stone_block(M, (x, y, z + .19), (w, d, .38), k)
+    rbox(M, (x, y, z + .41), (w + .05, d + .05, .07), "#d8d2c6", b=.02)
 
 def fence_stone():
-    """One tile of stone wall (x 0..1 along the wall, like the palisade): coursed blocks and a crenellated top."""
+    """One tile of stone wall (x 0..1 along the wall, like the palisade): a footing, coursed and dressed stones over
+    dark mortar, a coping and a merlon, a little moss at the foot."""
     M = Model(); y = -.12
-    for row in range(5):
-        z = .03 + row * .44; off = .25 if row % 2 else 0
-        xs = [0, .5 - off, 1] if off else [0, .5, 1]
-        for a, b in zip(xs, xs[1:]):
-            if b - a < .05: continue
-            stone_block(M, ((a + b) / 2, y, z + .21), (b - a - .02, .4, .42), row * 3 + int(a * 7))
-    rbox(M, (.5, y, 2.27), (1.02, .46, .1), "#8c867c", b=.02)
-    stone_block(M, (.25, y, 2.5), (.42, .4, .36), 1)
-    rbox(M, (.75, y, 2.37), (.46, .4, .12), "#a29c92", b=.03)
+    rbox(M, (.5, y, 1.1), (1.0, .34, 2.1), "#7e786e", b=.01)                       # the mortar behind
+    rbox(M, (.5, y, .11), (1.04, .56, .22), "#9a9488", b=.04)                       # footing
+    stone_rows(M, 0, 1, .22, 2.12, y, .46, 3)
+    rbox(M, (.5, y, 2.17), (1.04, .56, .1), "#d8d2c6", b=.03)                       # coping
+    merlon(M, .27, y, 2.22, .44, .46, 5)
+    for k in range(3):
+        ell(M, (.15 + _h(k, 9) * .7, y + .27, .08 + _h(k) * .08), (.07, .03, .05 + _h(k, 2) * .03), "#6aa84a" if k % 2 else "#58983c", 8, 5)
     return M
 
 def fence_post_stone():
+    """A square corner tower where two walls meet: banded, with four merlons."""
     M = Model()
-    rbox(M, (0, 0, 1.3), (.6, .6, 2.6), "#a8a298", b=.05)
-    for z in (.5, 1.4, 2.3):
-        rbox(M, (0, 0, z), (.66, .66, .14), "#8c867c", b=.03)
-    rbox(M, (0, 0, 2.72), (.7, .7, .18), "#c2bcb2", b=.05)
+    rbox(M, (0, 0, .14), (.92, .92, .28), "#9a9488", b=.05)
+    rbox(M, (0, 0, 1.35), (.76, .76, 2.3), "#8a847a", b=.01)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for k in range(5):
+                stone_block(M, (sx * .3, sy * .3, .4 + k * .44), (.22, .22, .4), k * 4 + sx + sy * 2)
+    for z in (.95, 1.85):
+        rbox(M, (0, 0, z), (.84, .84, .1), "#d8d2c6", b=.03)
+    rbox(M, (0, 0, 2.54), (.88, .88, .12), "#d8d2c6", b=.03)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            merlon(M, sx * .26, sy * .26, 2.6, .3, .3, sx * 3 + sy)
     return M
 
+ARCH = (1.5, 2.3, 1.5)   # the gate arch: centre x, springing height, radius (the leaves are 2.1 tall)
 def gate_frame_stone():
-    """Two stone towers either side of the 3-tile gateway and a lintel with a keystone."""
-    M = Model()
-    for x in (-.25, 3.25):
-        rbox(M, (x, 0, 1.6), (.62, .7, 3.2), "#aaa49a", b=.05)
-        for z in (.5, 1.4, 2.3):
-            rbox(M, (x, 0, z), (.68, .76, .12), "#8c867c", b=.03)
-        for dx in (-.2, .2):
-            rbox(M, (x + dx, 0, 3.35), (.2, .7, .3), "#c2bcb2", b=.04)
-    rbox(M, (1.5, 0, 2.95), (3.8, .5, .4), "#a29c92", b=.05)
-    rbox(M, (1.5, .02, 2.95), (.5, .56, .55), "#c8c2b8", b=.05)
-    rbox(M, (1.5, 0, 3.2), (3.9, .62, .1), "#8c867c", b=.03)
+    """A stone gatehouse over the 3-tile gateway: two octagonal towers with glossy blue roofs and green banners,
+    a round arch of voussoirs with a keystone crest, an iron grille in the arch over the gate, battlements on top."""
+    M = Model(); cx, sz, R = ARCH
+    for tx in (-.5, 3.5):
+        lathe(M, (tx, 0, 0), [(.0001, 0), (.72, 0), (.72, .3), (.62, .34), (.6, 3.4), (.0001, 3.4)], "#a8a194", 8)
+        for k in range(8):                                   # dressed stones on the tower faces
+            for zz in range(7):
+                a = (k + .5) / 8 * math.tau; r = .6
+                rbox(M, (tx + math.cos(a) * r, math.sin(a) * r, .55 + zz * .42), (.38 if zz % 2 else .3, .08, .38), STONE[(k + zz) % 5], b=.03, rot=(0, 0, math.degrees(a) + 90))
+        for z in (1.4, 2.6):
+            lathe(M, (tx, 0, z), [(.0001, -.05), (.67, -.05), (.67, .05), (.0001, .05)], "#d8d2c6", 8)
+        lathe(M, (tx, 0, 3.4), [(.0001, 0), (.74, 0), (.74, .12), (.0001, .12)], "#d8d2c6", 8)
+        for k in range(8):
+            a = (k + .5) / 8 * math.tau
+            if k % 2: stone_block(M, (tx + math.cos(a) * .6, math.sin(a) * .6, 3.7), (.34, .2, .36), k)
+        lathe(M, (tx, 0, 3.5), [(.0001, 0), (.56, 0), (.58, .06), (.12, .95), (.0001, 1.0)], "#0288d1", 16)          # glossy roof
+        lathe(M, (tx, 0, 3.62), [(.44, 0), (.46, .04), (.14, .62), (.1, .64)], "#5ab8ff", 16)                        # its highlight band
+        ell(M, (tx, 0, 4.55), (.09, .09, .09), "#ffffff", 12, 8)
+        for sy in (-1, 1):                                    # banners, inside and outside
+            rbox(M, (tx, sy * .64, 2.35), (.5, .03, .9), "#34c759", b=.02)
+            prism(M, [(tx - .25, 1.9), (tx + .25, 1.9), (tx, 1.72)], sy * .64 - .015, sy * .64 + .015, "#34c759")
+            rbox(M, (tx, sy * .66, 2.5), (.2, .02, .2), "#ffffff", b=.02, rot=(0, 45, 0))
+            rbox(M, (tx, sy * .65, 2.82), (.56, .04, .05), "#5a3a22", b=.01)
+    # the arch: voussoirs round the opening, the keystone with a blue crest
+    for k in range(11):
+        a = math.pi * (k + .5) / 11; deg = math.degrees(a)
+        c = (cx + math.cos(a) * (R + .22), 0, sz + math.sin(a) * (R + .22))
+        rbox(M, c, (.47, .6, .44), STONE[k % 5] if k != 5 else "#e0dace", b=.04, rot=(0, 90 - deg, 0))
+    for sy in (-1, 1):
+        rbox(M, (cx, sy * .31, sz + R + .3), (.36, .04, .4), "#0288d1", b=.06)
+        rbox(M, (cx, sy * .33, sz + R + .38), (.26, .02, .14), "#aee6fb", b=.02)
+    # stone filling round the arch up to the battlements
+    out = lambda x, z: math.hypot(x - cx, z - sz) < R + .46 and z > sz - .01
+    stone_rows(M, 0, 3, 0.0, 2.3, 0, .56, 41, skip=lambda x, z: x > .02 and x < 2.98)        # only the jambs (none: the towers cover them)
+    stone_rows(M, -.1, 3.1, sz, 4.3, 0, .56, 43, skip=out)
+    rbox(M, (cx, 0, 4.35), (3.4, .66, .12), "#d8d2c6", b=.03)
+    for k, x in enumerate((.15, .75, 1.35, 1.95, 2.55)):
+        merlon(M, x + .15, 0, 4.4, .36, .5, 60 + k)
+    # an iron grille in the arch over the leaves
+    for k in range(9):
+        x = cx - R + .2 + k * (2 * R - .4) / 8; top = sz + math.sqrt(max(0, R * R - (x - cx) ** 2)) - .02
+        cyl(M, (x, -.05, 2.12), (x, -.05, top), .025, "#3a4048", 6)
+    cyl(M, (cx - R + .02, -.05, sz + .55), (cx + R - .02, -.05, sz + .55), .03, "#3a4048", 6)
+    cyl(M, (cx - R + .02, -.05, 2.14), (cx + R - .02, -.05, 2.14), .035, "#3a4048", 6)
     return M
 
 def gate_leaf_stone():
-    """One gate door hinged at x=0, 1.5 wide: heavy oak faced with stone slabs and iron bands."""
-    M = Model()
-    rbox(M, (.75, 0, 1.05), (1.48, .2, 2.1), "#5a3a22", b=.02)
-    for i, z in enumerate((.35, .9, 1.45)):
-        for j, x in enumerate((.38, 1.12)):
-            stone_block(M, (x, .12, z + .23), (.7, .08, .5), i * 2 + j)
-    for z in (.3, 1.05, 1.8):
-        rbox(M, (.75, .17, z), (1.5, .05, .1), "#3a3e44", b=.015)
-        for x in (.12, .75, 1.38):
-            ell(M, (x, .2, z), (.035, .02, .035), "#6a7078", 8, 5)
+    """One leaf of the gatehouse doors, hinged at x=0, 1.5 wide: thick oak planks in a steel frame, iron straps with
+    studs, a diagonal brace; the same both sides."""
+    M = Model(); W, H = 1.5, 2.1
+    rbox(M, (W / 2, 0, H / 2), (W - .04, .14, H), "#4e321c", b=.01)
+    for i in range(6):
+        for sy in (-1, 1):
+            rbox(M, (.13 + i * .248, sy * .08, H / 2), (.23, .04, H - .1), "#8a5a32" if i % 2 else "#7a4c28", b=.015)
+    for sy in (-1, 1):
+        y = sy * .11
+        for (c, sz) in (((W / 2, y, .05), (W, .03, .1)), ((W / 2, y, H - .05), (W, .03, .1)), ((.05, y, H / 2), (.1, .03, H)), ((W - .05, y, H / 2), (.1, .03, H))):
+            rbox(M, c, sz, "#5a6470", b=.01)
+        for z in (.45, 1.05, 1.65):
+            rbox(M, (W / 2, y, z), (W - .1, .03, .13), "#4a525c", b=.01)
+            for k in range(7):
+                ell(M, (.12 + k * .21, y + sy * .02, z), (.03, .02, .03), "#9aa4ae", 8, 5)
+        rbox(M, (W / 2, y, 1.05), (.09, .03, 1.95), "#4a525c", b=.01, rot=(0, 37, 0))
+    ell(M, (W - .25, .15, 1.05), (.06, .02, .06), "#9aa4ae", 10, 6)
+    lathe(M, (W - .25, .17, 1.05), [(.1, -.01), (.12, 0), (.1, .01), (.08, 0), (.1, -.01)], "#6a727c", 14)
     return M
 
 def monolith():
-    """A tall slab of polished dark stone on a stepped plinth, with glowing aqua runes: where the walls are upgraded."""
+    """A tall obelisk of polished blue-black stone on a stepped octagonal plinth: glowing aqua channels and runes,
+    a floating halo ring, a crystal at the tip, green orbs on four little pylons, grass and flowers round the foot."""
     M = Model()
-    rbox(M, (0, 0, .1), (1.5, 1.5, .2), "#9a948a", b=.04)
-    rbox(M, (0, 0, .28), (1.15, 1.15, .18), "#b4aea4", b=.04)
-    rbox(M, (0, 0, 1.85), (.8, .36, 3.0), "#1c2a3a", b=.08)
-    rbox(M, (-.18, .17, 2.4), (.22, .02, 1.6), "#3a5a7a", b=.01)        # a glossy streak down the face
-    for k, z in enumerate((.9, 1.35, 1.8, 2.25, 2.7)):
-        w = .44 if k % 2 else .3
-        rbox(M, (0, .19, z), (w, .02, .05), "#5ae0ff", b=.01, glow=True)
-        rbox(M, ((-1) ** k * .13, .19, z + .18), (.05, .02, .22), "#5ae0ff", b=.01, glow=True)
-    ell(M, (0, .19, 3.1), (.1, .03, .1), "#aee6fb", 14, 8, glow=True)
+    for k, (r, z0, h, col) in enumerate(((1.05, 0, .14, "#a8a194"), (.86, .14, .14, "#bab3a6"), (.66, .28, .12, "#d0c9bc"))):
+        lathe(M, (0, 0, z0), [(.0001, 0), (r, 0), (r, h - .02), (r - .02, h), (.0001, h)], col, 8)
+    rbox(M, (0, 0, 1.9), (.62, .62, 3.1), "#1c2a3e", b=.06, rot=(0, 0, 0))
+    c4 = [(.31, .31), (-.31, .31), (-.31, -.31), (.31, -.31)]                                      # the pyramid tip
+    for k in range(4):
+        (ax, ay), (bx, by) = c4[k], c4[(k + 1) % 4]
+        poly(M, [(ax, ay, 3.44), (bx, by, 3.44), (0, 0, 3.98)], "#2a4058" if k % 2 else "#24384e")
+    for f in range(4):
+        a = f * math.pi / 2; nx, ny = math.cos(a), math.sin(a); tx, ty = -ny, nx; d = .315
+        def at(u, z, o=0): return (nx * (d + o) + tx * u, ny * (d + o) + ty * u, z)
+        rbox(M, at(-.17, 2.2, .004), (abs(tx) * .06 + abs(nx) * .01 + .0, abs(ty) * .06 + abs(ny) * .01, 2.2), "#3a5a7e", b=.005)   # a glossy streak
+        rbox(M, at(0, 1.95, .01), (abs(tx) * .05 + abs(nx) * .02, abs(ty) * .05 + abs(ny) * .02, 2.7), "#5ae0ff", b=.005, glow=True)
+        for k in range(6):
+            z = .75 + k * .45; w = .14 + _h(f, k) * .14
+            rbox(M, at(.08 * (1 if k % 2 else -1), z, .012), (abs(tx) * w + abs(nx) * .02, abs(ty) * w + abs(ny) * .02, .04), "#aee6fb", b=.005, glow=True)
+    for k in range(24):                                                                             # the halo
+        a, b = k / 24 * math.tau, (k + 1) / 24 * math.tau
+        cyl(M, (math.cos(a) * .62, math.sin(a) * .62, 2.5), (math.cos(b) * .62, math.sin(b) * .62, 2.5), .025, "#5ae0ff", 6, glow=True)
+    ell(M, (0, 0, 4.08), (.13, .13, .2), "#c8f4ff", 12, 8, glow=True)
     for a in range(4):
-        x, y = (.62 if a % 2 else -.62), (.62 if a // 2 else -.62)
-        rbox(M, (x, y, .5), (.16, .16, .26), "#7a746a", b=.03)
-        ell(M, (x, y, .7), (.07, .07, .07), "#34c759", 10, 6, glow=True)
+        x, y = math.cos(a * math.pi / 2 + math.pi / 4) * .95, math.sin(a * math.pi / 2 + math.pi / 4) * .95
+        rbox(M, (x, y, .3), (.16, .16, .44), "#8a847a", b=.03)
+        rbox(M, (x, y, .54), (.22, .22, .05), "#d8d2c6", b=.02)
+        ell(M, (x, y, .66), (.08, .08, .08), "#34c759", 12, 8, glow=True)
+    for k in range(14):
+        a = k / 14 * math.tau + _h(k) * .3; r = 1.05 + _h(k, 5) * .25; x, y = math.cos(a) * r, math.sin(a) * r
+        ell(M, (x, y, .03), (.13, .11, .045 + _h(k, 1) * .03), "#5aa848" if k % 2 else "#6ab854", 8, 5)
+        if k % 3 == 0:
+            ell(M, (x, y, .14), (.035, .035, .035), ("#ffffff", "#ffd24a", "#ff8ab0")[(k // 3) % 3], 8, 5)
     return M
 
 def turret_base():
-    """A sandbag ring with a steel post: the turret's head turns on top of it (at z .95)."""
+    """A free-standing steel tripod: a column with a glossy blue collar, braced legs on round feet; the head turns on top (z .95)."""
     M = Model()
-    for k in range(10):
-        a = k / 10 * math.tau
-        rbox(M, (math.cos(a) * .4, math.sin(a) * .4, .14), (.3, .2, .24), "#c8b88a" if k % 2 else "#b8a878", b=.08, rot=(0, 0, math.degrees(a) + 90))
-    for k in range(8):
-        a = (k + .5) / 8 * math.tau
-        rbox(M, (math.cos(a) * .34, math.sin(a) * .34, .36), (.3, .19, .22), "#b8a878" if k % 2 else "#c8b88a", b=.08, rot=(0, 0, math.degrees(a) + 90))
-    cyl(M, (0, 0, 0), (0, 0, .9), .07, "#4a5058", 12)
-    cyl(M, (0, 0, .82), (0, 0, .95), .16, "#6a7280", 16)
+    lathe(M, (0, 0, 0), [(.0001, 0), (.2, 0), (.2, .05), (.16, .08), (.0001, .08)], "#5a626e", 16)
+    for k in range(3):
+        a = k / 3 * math.tau + math.pi / 2; fx, fy = math.cos(a) * .52, math.sin(a) * .52
+        cyl(M, (0, 0, .62), (fx, fy, .05), .032, "#3a4048", 10)
+        cyl(M, (math.cos(a) * .12, math.sin(a) * .12, .3), (fx * .7, fy * .7, .12), .018, "#5a626e", 8)
+        lathe(M, (fx, fy, 0), [(.0001, 0), (.09, 0), (.08, .05), (.0001, .06)], "#2e3238", 12)
+    cyl(M, (0, 0, .05), (0, 0, .86), .075, "#6a7280", 14)
+    lathe(M, (0, 0, .48), [(.11, -.08), (.12, -.06), (.12, .06), (.11, .08)], "#0288d1", 18)
+    lathe(M, (0, 0, .53), [(.121, -.012), (.125, 0), (.121, .012)], "#ffffff", 18)
+    cyl(M, (0, 0, .84), (0, 0, .95), .17, "#8a929e", 18)
+    lathe(M, (0, 0, .95), [(.17, -.005), (.15, .005)], "#5ab8ff", 18)
+    rbox(M, (.2, .14, .22), (.22, .14, .16), "#3a6a8a", b=.03, rot=(0, 0, 30))        # an ammo box on the leg
+    rbox(M, (.2, .14, .26), (.23, .15, .03), "#ffffff", b=.01, rot=(0, 0, 30))
+    return M
+
+def turret_sandbags():
+    """Sandbags round a turret (after the Sandbags research): two full rings and a higher front."""
+    M = Model()
+    for ring, (r, z, n) in enumerate(((.7, .12, 12), (.64, .33, 11), (.6, .52, 6))):
+        for k in range(n):
+            a = (k + ring * .5) / (12 if ring == 2 else n) * math.tau
+            if ring == 2: a = (k - 2.5) / 12 * math.tau + math.pi / 2          # the top row only across the front (+y)
+            rbox(M, (math.cos(a) * r, math.sin(a) * r, z), (.36, .22, .2), ("#c8b88a", "#b8a878", "#d4c496")[(k + ring) % 3], b=.09, rot=(0, (_h(k, ring) - .5) * 8, math.degrees(a) + 90))
     return M
 
 def turret_head():
-    """The turning part: a mount, a steel shield and a tactical rifle pointing +y (the front)."""
+    """The turning part, front +y: a yoke, a tactical rifle with a drum magazine and scope, a glossy blue shield."""
     M = Model()
-    rbox(M, (0, 0, .06), (.3, .34, .12), "#5a626e", b=.03)
-    rbox(M, (0, .2, .28), (.62, .05, .42), "#0288d1", b=.04)           # the glossy blue shield
-    rbox(M, (0, .225, .44), (.56, .02, .1), "#aee6fb", b=.01)           # its highlight
-    rbox(M, (0, -.02, .2), (.12, .5, .12), "#2e3238", b=.03)            # the receiver
-    rbox(M, (0, -.32, .17), (.1, .22, .14), "#3a3e44", b=.03)           # the stock
-    cyl(M, (0, .2, .22), (0, .72, .22), .03, "#1e2024", 10)              # the barrel
-    cyl(M, (0, .66, .22), (0, .76, .22), .045, "#2e3238", 10)
-    rbox(M, (0, .02, .32), (.06, .2, .08), "#1e2024", b=.02)            # the scope
-    ell(M, (0, .13, .32), (.04, .01, .04), "#5ab8ff", 10, 6, glow=True)
-    rbox(M, (0, .05, .07), (.08, .1, .16), "#2e3238", b=.02)            # the magazine
-    ell(M, (.2, -.12, .14), (.04, .04, .04), "#34c759", 10, 6, glow=True)  # status light
+    rbox(M, (0, 0, .05), (.28, .28, .1), "#6a7280", b=.03)
+    for sx in (-1, 1):
+        rbox(M, (sx * .13, 0, .2), (.04, .22, .28), "#5a626e", b=.015)
+    cyl(M, (-.15, 0, .26), (.15, 0, .26), .03, "#8a929e", 10)
+    rbox(M, (0, -.02, .27), (.14, .56, .16), "#2e3238", b=.04)            # receiver
+    rbox(M, (0, -.36, .24), (.1, .22, .16), "#3a3e44", b=.04)             # stock
+    cyl(M, (0, .26, .27), (0, .6, .27), .045, "#3a3e44", 12)               # shroud
+    for y in (.33, .43, .53):
+        cyl(M, (0, y - .015, .27), (0, y + .015, .27), .05, "#1e2024", 12)
+    cyl(M, (0, .58, .27), (0, .8, .27), .024, "#1e2024", 10)
+    cyl(M, (0, .78, .27), (0, .88, .27), .04, "#2e3238", 10)              # muzzle brake
+    cyl(M, (-.075, .05, .14), (.075, .05, .14), .085, "#4a5058", 18)      # drum magazine
+    lathe(M, (.076, .05, .14), [(.0001, 0), (.06, 0), (.0001, .002)], "#8a929e", 14)
+    cyl(M, (0, -.12, .43), (0, .16, .43), .036, "#1e2024", 12)            # scope
+    for y in (-.05, .09):
+        rbox(M, (0, y, .38), (.03, .03, .08), "#2e3238", b=.01)
+    ell(M, (0, .165, .43), (.03, .008, .03), "#5ab8ff", 10, 6, glow=True)
+    rbox(M, (0, .22, .32), (.7, .05, .46), "#0288d1", b=.05)              # the shield
+    rbox(M, (0, .245, .45), (.64, .02, .16), "#5ab8ff", b=.02)
+    rbox(M, (0, .256, .52), (.56, .01, .04), "#ffffff", b=.01)
+    rbox(M, (0, .25, .27), (.16, .03, .07), "#1a2a3a", b=.01)              # the slot the barrel comes through
+    for sx in (-1, 1):
+        ell(M, (sx * .3, .25, .14), (.025, .01, .025), "#d8e2ec", 8, 5)
+        tube(M, [(sx * .08, -.3, .3), (sx * .14, -.42, .32), (sx * .1, -.5, .34)], .02, "#2e3238")
+    ell(M, (.18, -.14, .12), (.035, .035, .035), "#34c759", 10, 6, glow=True)
     return M
 
 DEF_BUILD = {"fence_stone": fence_stone, "fence_post_stone": fence_post_stone, "gate_frame_stone": gate_frame_stone, "gate_leaf_stone": gate_leaf_stone,
-             "monolith": monolith, "turret_base": turret_base, "turret_head": turret_head}
+             "monolith": monolith, "turret_base": turret_base, "turret_head": turret_head, "turret_sandbags": turret_sandbags}
+
 
 MALL_BUILD = {"mall_escalator": mall_escalator, "mall_palm": mall_palm, "mall_palm_tall": mall_palm_tall, "mall_fountain": mall_fountain,
               "mall_bench": mall_bench, "mall_pillar": mall_pillar, "mall_kiosk": mall_kiosk, "mall_table": mall_table, "mall_trash": mall_trash,
