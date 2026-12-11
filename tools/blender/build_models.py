@@ -5259,39 +5259,88 @@ def gate_leaf_stone():
     lathe(M, (W - .25, .17, 1.05), [(.1, -.01), (.12, 0), (.1, .01), (.08, 0), (.1, -.01)], "#6a727c", 14)
     return M
 
+# the ring of standing stones round the monolith, in model units (front +y left open for the path).
+# Keep in step with HS.combat.monolith.henge in tools/make_game.py (the game collides with them).
+HENGE_R, HENGE_A = 2.4, (-90, -30, -150, 25, -205)
+
+def _standing_stone(M, x, y, h, w, seed, lean=(0, 0), front=None):
+    """A weathered standing stone: a squared slab with softened edges, a little taper, a cleaved, tilted top,
+    moss on the crown and the foot, flecks of lichen. front: the depth of a flat, dressed +y face."""
+    rr = random.Random(seed); ox, oy = rr.random() * 50, rr.random() * 50
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=2.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=7, use_grid_fill=True)
+    dep = .58 if front is None else .5
+    tilt = (rr.uniform(-.18, .18), rr.uniform(-.1, .1))
+    for v in bm.verts:
+        q = v.co.copy(); qs = Vector((q.x, q.y, q.z * .55)).normalized() * 1.0
+        c = q.lerp(Vector((qs.x, qs.y, q.z)), .42)                                  # soften the vertical edges
+        if q.z > .55: c = c.lerp(q.normalized(), (q.z - .55) / .45 * .55)             # and round the shoulders
+        t = (c.z + 1) / 2
+        n = .94 + .1 * vnoise(q.x * 1.7 + ox, q.y * 1.7 + q.z * 1.3 + oy) + .04 * vnoise(q.x * 5 + oy, q.z * 5 + ox)
+        tap = 1 - .22 * t
+        X, Y, Z = c.x * w * tap * n, c.y * w * dep * tap * n, t * (h + .15) - .15
+        Z += (X * tilt[0] + Y * tilt[1]) * t * t * 2                                  # the cleaved, tilted top
+        if front is not None and q.y > .99: Y = front * (1 - .22 * t)
+        v.co = Vector((X + lean[0] * Z, Y + lean[1] * Z, Z))
+    bmesh.ops.translate(bm, vec=Vector((x, y, 0)), verts=bm.verts)
+    def paint(c, n):
+        v = vnoise(c.x * 3 + ox, c.y * 3 + c.z * 2 + oy)
+        if n.z > .55 and v > .4: return "#6a9a3c" if v > .6 else "#7eaa4a"                       # moss on the crown
+        if c.z < .12 + .32 * vnoise(c.x * 3 + ox, c.y * 3 + oy * 2) and v > .35: return "#6a9a3c" if v > .55 else "#7eaa4a"
+        if front is not None and n.y > .9 and c.z > .4: return ["#b0aca2", "#b8b4aa", "#c0bcb2"][min(2, int(v * 3))]   # the dressed face
+        return ["#8a867e", "#94908a", "#9e9a94", "#a8a49c"][min(3, int(v * 4))]
+    M.add_bm(bm, "#9a968e", smooth=True, colorfn=paint)
+
 def monolith():
-    """A tall obelisk of polished blue-black stone on a stepped octagonal plinth: glowing aqua channels and runes,
-    a floating halo ring, a crystal at the tip, green orbs on four little pylons, grass and flowers round the foot."""
+    """An ancient standing stone in a ring of smaller ones, in the same soft low-poly style as the rocks and trees.
+    Its dressed front face carries a ring of glowing aqua runes round a glossy crystal; a grassy mound, a path of
+    stepping stones to the front (+y), aqua crystals, ferns, mushrooms and flowers round the foot."""
     M = Model()
-    for k, (r, z0, h, col) in enumerate(((1.05, 0, .14, "#a8a194"), (.86, .14, .14, "#bab3a6"), (.66, .28, .12, "#d0c9bc"))):
-        lathe(M, (0, 0, z0), [(.0001, 0), (r, 0), (r, h - .02), (r - .02, h), (.0001, h)], col, 8)
-    rbox(M, (0, 0, 1.9), (.62, .62, 3.1), "#1c2a3e", b=.06, rot=(0, 0, 0))
-    c4 = [(.31, .31), (-.31, .31), (-.31, -.31), (.31, -.31)]                                      # the pyramid tip
+    lathe(M, (0, 0, -.02), [(.0001, .2), (.9, .19), (1.6, .14), (2.1, .07), (2.6, .02), (2.8, 0)], "#78b85a", 28)   # the mound
+    lathe(M, (0, 0, -.02), [(.0001, .205), (.85, .195), (1.05, .18), (.0001, .18)], "#6aa84e", 20)
+    FRONT = .3
+    _standing_stone(M, 0, 0, 3.4, .66, 11, front=FRONT)
+    def face_y(z): t = (z + .15) / 3.55; return FRONT * (1 - .22 * t) + .012
+    zc, rr0 = 2.25, .2                                                                          # the rune ring and its crystal
+    for k in range(22):
+        a, b = k / 22 * math.tau, (k + 1) / 22 * math.tau
+        if k % 4 == 3: continue
+        cyl(M, (math.cos(a) * rr0, face_y(zc + math.sin(a) * rr0), zc + math.sin(a) * rr0), (math.cos(b) * rr0, face_y(zc + math.sin(b) * rr0), zc + math.sin(b) * rr0), .018, "#5ae0ff", 6, glow=True)
     for k in range(4):
-        (ax, ay), (bx, by) = c4[k], c4[(k + 1) % 4]
-        poly(M, [(ax, ay, 3.44), (bx, by, 3.44), (0, 0, 3.98)], "#2a4058" if k % 2 else "#24384e")
-    for f in range(4):
-        a = f * math.pi / 2; nx, ny = math.cos(a), math.sin(a); tx, ty = -ny, nx; d = .315
-        def at(u, z, o=0): return (nx * (d + o) + tx * u, ny * (d + o) + ty * u, z)
-        rbox(M, at(-.17, 2.2, .004), (abs(tx) * .06 + abs(nx) * .01 + .0, abs(ty) * .06 + abs(ny) * .01, 2.2), "#3a5a7e", b=.005)   # a glossy streak
-        rbox(M, at(0, 1.95, .01), (abs(tx) * .05 + abs(nx) * .02, abs(ty) * .05 + abs(ny) * .02, 2.7), "#5ae0ff", b=.005, glow=True)
-        for k in range(6):
-            z = .75 + k * .45; w = .14 + _h(f, k) * .14
-            rbox(M, at(.08 * (1 if k % 2 else -1), z, .012), (abs(tx) * w + abs(nx) * .02, abs(ty) * w + abs(ny) * .02, .04), "#aee6fb", b=.005, glow=True)
-    for k in range(24):                                                                             # the halo
-        a, b = k / 24 * math.tau, (k + 1) / 24 * math.tau
-        cyl(M, (math.cos(a) * .62, math.sin(a) * .62, 2.5), (math.cos(b) * .62, math.sin(b) * .62, 2.5), .025, "#5ae0ff", 6, glow=True)
-    ell(M, (0, 0, 4.08), (.13, .13, .2), "#c8f4ff", 12, 8, glow=True)
-    for a in range(4):
-        x, y = math.cos(a * math.pi / 2 + math.pi / 4) * .95, math.sin(a * math.pi / 2 + math.pi / 4) * .95
-        rbox(M, (x, y, .3), (.16, .16, .44), "#8a847a", b=.03)
-        rbox(M, (x, y, .54), (.22, .22, .05), "#d8d2c6", b=.02)
-        ell(M, (x, y, .66), (.08, .08, .08), "#34c759", 12, 8, glow=True)
-    for k in range(14):
-        a = k / 14 * math.tau + _h(k) * .3; r = 1.05 + _h(k, 5) * .25; x, y = math.cos(a) * r, math.sin(a) * r
-        ell(M, (x, y, .03), (.13, .11, .045 + _h(k, 1) * .03), "#5aa848" if k % 2 else "#6ab854", 8, 5)
-        if k % 3 == 0:
-            ell(M, (x, y, .14), (.035, .035, .035), ("#ffffff", "#ffd24a", "#ff8ab0")[(k // 3) % 3], 8, 5)
+        a = k * math.pi / 2 + math.pi / 4; x1, z1 = math.cos(a) * (rr0 + .05), zc + math.sin(a) * (rr0 + .05); x2, z2 = math.cos(a) * (rr0 + .13), zc + math.sin(a) * (rr0 + .13)
+        cyl(M, (x1, face_y(z1), z1), (x2, face_y(z2), z2), .016, "#aee6fb", 6, glow=True)
+    ell(M, (0, face_y(zc) + .02, zc), (.09, .06, .13), "#5ab8ff", 14, 10, glow=True)          # the crystal, glossy, with a highlight
+    ell(M, (-.025, face_y(zc) + .07, zc + .05), (.03, .012, .045), "#ffffff", 10, 6, glow=True)
+    for k in range(5):                                                                          # runes down the face
+        z = 1.75 - k * .27; w = .07 + _h(k, 3) * .07
+        rbox(M, (0, face_y(z), z), (w, .014, .03), "#aee6fb", b=.006, glow=True)
+        if k % 2 == 0: rbox(M, (w / 2 + .02, face_y(z), z + .05), (.025, .014, .1), "#aee6fb", b=.006, glow=True)
+    for i, a in enumerate(HENGE_A):                                                              # the ring of standing stones
+        r = math.radians(a); x, y = math.cos(r) * HENGE_R, math.sin(r) * HENGE_R
+        _standing_stone(M, x, y, 1.0 + _h(i, 7) * .5, .34 + _h(i, 2) * .1, 40 + i, lean=((_h(i, 4) - .5) * .12, (_h(i, 5) - .5) * .12))
+    for k in range(5):                                                                          # stepping stones up to the front
+        y = .95 + k * .5; x = math.sin(k * 1.7) * .12
+        ell(M, (x, y, .17 - k * .03 if k < 4 else .04), (.2 + _h(k) * .05, .16, .04), ("#a29e96", "#b0aca4", "#96928a")[k % 3], 10, 5)
+    for k, (a, d) in enumerate(((60, .78), (110, .8), (200, .72), (330, .75))):                  # aqua crystals at the foot
+        r = math.radians(a); x, y = math.cos(r) * d, math.sin(r) * d * .75
+        for j in range(3):
+            ang = (j - 1) * .5; hh = .14 + .07 * (j == 1)
+            cyl(M, (x + j * .05 - .05, y, .16), (x + j * .05 - .05 + math.sin(ang) * hh * .6, y, .16 + hh), .035, "#5ab8ff", 6, r2=.004, glow=True)
+    for k in range(10):                                                                         # ferns
+        a = k / 10 * math.tau + _h(k, 9) * .4; d = 1.15 + _h(k, 8) * .9
+        if abs(math.degrees(a) - 90) < 22: continue
+        x, y = math.cos(a) * d, math.sin(a) * d
+        for j in range(5):
+            b = j / 5 * math.tau + k; tube(M, [(x, y, .1), (x + math.cos(b) * .12, y + math.sin(b) * .12, .26), (x + math.cos(b) * .24, y + math.sin(b) * .24, .2)], .03, "#4a9a3a" if j % 2 else "#5aaa44", r_end=.006, res=2, segs=5, bev_res=1)
+    for k in range(4):                                                                          # mushrooms
+        a = math.radians(160 + k * 23); x, y = math.cos(a) * 1.3, math.sin(a) * 1.3
+        cyl(M, (x, y, .1), (x, y, .2), .022, "#f4ecd8", 6)
+        ell(M, (x, y, .21), (.06, .06, .035), "#ffffff" if k % 2 else "#ff8a6a", 10, 6)
+    for k in range(22):                                                                         # flowers
+        a = k / 22 * math.tau + _h(k) * .3; d = 1.0 + _h(k, 5) * 1.7; x, y = math.cos(a) * d, math.sin(a) * d
+        if abs(math.degrees(a) - 90) < 14 and d < 3.2: continue
+        cyl(M, (x, y, .08), (x, y, .2), .008, "#4a9a3a", 4)
+        ell(M, (x, y, .21), (.035, .035, .02), ("#ffffff", "#ffd24a", "#ff8ab0", "#aee6fb")[k % 4], 8, 4)
     return M
 
 def turret_base():

@@ -512,7 +512,9 @@ for i in range(900):                     # the forest beyond the wall
         continue
     trees.append([round(x, 2), round(z, 2), R.randrange(3), round(R.uniform(.9, 1.5), 2)])
 # a glade round the monolith and a cleared approach to the gate (filtered afterwards, so the random stream is unchanged)
-trees[inner:] = [t for t in trees[inner:] if (t[0] - 14.5) ** 2 + (t[1] + 8.5) ** 2 > 7.5 ** 2 and not (21 < t[0] < 36 and -12 < t[1] < 0)]
+MONO_X, MONO_Z = 4, -27
+def in_glade(x, z): return (x - MONO_X) ** 2 + (z - MONO_Z) ** 2 < 8 ** 2
+trees[inner:] = [t for t in trees[inner:] if not in_glade(t[0], t[1]) and not (21 < t[0] < 36 and -12 < t[1] < 0)]
 
 # ------------------------------------------------------------ the wild forest beyond (own random stream, so
 # nothing above moves). An invisible border far out; meadows where deer and cattle graze; trees in between.
@@ -530,6 +532,7 @@ for i in range(5200):
     if any((x - m[0]) ** 2 + (z - m[1]) ** 2 < m[2] ** 2 for m in MEADOWS): continue
     if RW.random() > (.55 if x < BORDER[0] or z < BORDER[1] or x > BORDER[2] or z > BORDER[3] else .32): continue   # thicker past the border
     WILD_TREES.append([round(x, 2), round(z, 2), RW.randrange(3), round(RW.uniform(.9, 1.6), 2)])
+WILD_TREES = [t for t in WILD_TREES if not in_glade(t[0], t[1])]
 WILD = {"border": BORDER, "meadows": MEADOWS, "trees": WILD_TREES,
         # herds graze in the meadows; a herd comes back the morning after it's hunted down
         "animals": {"deer": {"name": "Deer", "hp": 40, "meat": [4, 6], "herds": 4, "size": [2, 4], "walk": 1.3, "run": 5.6, "shy": 4.5, "hips": [[.12, .3], [.12, -.3]], "hip_y": .8, "head": [0, .98, .44], "graze": .95},
@@ -1034,8 +1037,11 @@ COMBAT = {
     "gate": {"hp": 100, "pound": .5, "decay": 12, "tend": 30, "tend_cost": 5, "repair_cost": 8, "rebuild_at": 40,
              "reinforce_cost": 20, "reinforced": 2,   # steel plates bolted on: the gate holds twice as much
              "stone": 3, "stone_decay": 0},           # stone walls and a stone gate (the monolith): three times as strong, and stone doesn't rot
-    # the monolith outside the gate: upgrade the palisade and the gate to stone (tiles: just north-west of the gate)
-    "monolith": {"x": 14.5, "z": -8.5, "cost": {"stone": 250, "steel": 50}},
+    # the monolith, out in a glade in the forest north-west of the gate: upgrade the palisade and the gate to stone.
+    # It turns to face the gate. henge: the ring of standing stones round it (model units = tiles, angles in degrees,
+    # 90 = its front); keep in step with HENGE_R / HENGE_A in tools/blender/build_models.py.
+    "monolith": {"x": MONO_X, "z": MONO_Z, "cost": {"stone": 250, "steel": 50},
+                 "henge": {"r": 2.4, "angles": [-90, -30, -150, 25, -205], "size": .45}},
     # a higher combat stat hits harder: x(1 + per_combat * combat), never below min
     "combat_damage": {"per_combat": .08, "min": .6},
     # turrets (built from a tactical rifle and steel): they shoot whatever enemy is nearest, but they're poor shots, and a

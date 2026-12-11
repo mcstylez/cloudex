@@ -2815,8 +2815,17 @@ function buildFence(A) {
     segs.forEach((sg, i) => { o.position.set(sg[0] * TILE, 0, sg[1] * TILE); o.rotation.y = sg[2]; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.frustumCulled = false; F.add(im); }
   if (hasMesh(post)) for (const [x, z] of [[-.25, -.25], [W + .25, -.25], [-.25, D + .25], [W + .25, D + .25]]) { const n = meshNode(post, "matte"); n.position.set(x * TILE, 0, z * TILE); F.add(n); }   // stout posts close the corners
 }
-// the monolith just outside the gate: walk up to it to turn the walls and the gate to stone
-function buildMonolith(A) { if (!hasMesh("monolith")) return; const n = meshNode("monolith", "satin"); n.position.set(CB.monolith.x * TILE, 0, CB.monolith.z * TILE); A.root.add(n); A.monolith = n; }
+// the monolith, out in a glade in the forest, turned to face the gate: walk up to it to turn the walls and the gate to stone
+const Mono = {
+  face() { return Math.atan2((GATE.x + 1.5) - CB.monolith.x, GATE.z - CB.monolith.z); },
+  // where each standing stone of the ring is (world units): the game walks round them
+  stones() { if (Mono._s) return Mono._s; const H = CB.monolith.henge, th = Mono.face(), mx = CB.monolith.x * TILE, mz = CB.monolith.z * TILE;
+    return (Mono._s = H.angles.map(a => { const r = a * Math.PI / 180, lx = Math.cos(r) * H.r * TILE, lz = Math.sin(r) * H.r * TILE;
+      return { x: mx + lx * Math.cos(th) + lz * Math.sin(th), z: mz - lx * Math.sin(th) + lz * Math.cos(th) }; })); },
+  blocks(x, z) { if (Math.hypot(x - CB.monolith.x * TILE, z - CB.monolith.z * TILE) < .85 * TILE) return true;
+    const rr = CB.monolith.henge.size * TILE; return Mono.stones().some(p => Math.hypot(x - p.x, z - p.z) < rr); },
+};
+function buildMonolith(A) { if (!hasMesh("monolith")) return; const n = meshNode("monolith", "satin"); n.position.set(CB.monolith.x * TILE, 0, CB.monolith.z * TILE); n.rotation.y = Mono.face(); A.root.add(n); A.monolith = n; }
 function buildInside(H = HOUSES.cabin) {
   const A = makeScene(new THREE.Color(H.bg)); A.w = INS.w; A.d = INS.d;
   const room = hasMesh(H.room) ? meshNode(H.room, "matte") : buildParts(HS.cabin_inside); A.root.add(room);
@@ -3052,7 +3061,7 @@ function walkable(x, z, blocked, where = Game.where) {
     const band = .7 * TILE;
     if (x > -band && z > -band && x < A.w * TILE + band && z < A.d * TILE + band)   // the palisade: only through the open gate
       return z < r && z > -band && x >= (GATE.x + .25) * TILE && x <= (GATE.x + GATE.w - .25) * TILE && (Gate.open || Gate.st().down);
-    if (Math.hypot(x - CB.monolith.x * TILE, z - CB.monolith.z * TILE) < .85 * TILE) return false;   // the monolith
+    if (Mono.blocks(x, z)) return false;   // the monolith and its ring of stones
     return Wild.inBorder(x, z) && !Wild.treeAt(x, z);   // the forest, round the trees, as far as the invisible border
   }
   if (x < r || z < r || x > A.w * TILE - r || z > A.d * TILE - r) return false;
@@ -3229,6 +3238,24 @@ const Homes = {
 };
 window.Homes = Homes;
 
+// ---- work refusal: a settler with no bed of their own counts the nights; after 2 or 3 (fixed per settler)
+// they refuse to work until they get one. Getting a bed ends it at once.
+const Strike = {
+  limit(r) { let h = 0; for (const c of String(r.uid)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 2 + h % 2; },
+  on(r) { return !!(r && r.strike && !r.bed); },
+  morning(lines) {
+    for (const r of Work.settlers()) {
+      if (r.bed) { if (r.strike) lines.push(Work.name(r) + " has a bed again and is back at work."); r.noBed = 0; r.strike = false; continue; }
+      r.noBed = (r.noBed || 0) + 1;
+      if (!r.strike && r.noBed >= Strike.limit(r)) { r.strike = true; lines.push(Work.name(r) + " has slept rough for " + r.noBed + " nights and refuses to work until they have a bed."); }
+      else if (!r.strike && r.noBed === Strike.limit(r) - 1) lines.push(Work.name(r) + " is fed up of sleeping without a bed.");
+    }
+  },
+  // settlers who are working today
+  workers() { return Work.settlers().filter(r => !Strike.on(r)); },
+};
+window.Strike = Strike;
+
 // ======================================================================
 // Time of day. Sleeping in a bed moves the clock on one step:
 // morning -> midday -> night -> the next morning (HS.time.phases). The light
@@ -3271,7 +3298,7 @@ const Clock = {
     const s = Game.state, report = Clock.phaseId() === HS.time.work_ends ? Work.endOfDay() : null;
     s.phase = (s.phase + 1) % PHASES.length; let out = report;
     const nightLines = []; Raid.overnight(nightLines);
-    if (s.phase === 0) { Merchant.ensure(s); s.day++; Wildlife.spawn(); const lines = [...nightLines]; Food.morning(lines); Merchant.newDay(lines); for (const l of lines) Settlement.get().log.push({ day: s.day, text: l }); out = { day: s.day, lines, title: "Morning of day " + s.day }; }
+    if (s.phase === 0) { Merchant.ensure(s); s.day++; Wildlife.spawn(); const lines = [...nightLines]; Food.morning(lines); Strike.morning(lines); Merchant.newDay(lines); for (const l of lines) Settlement.get().log.push({ day: s.day, text: l }); out = { day: s.day, lines, title: "Morning of day " + s.day }; }
     if (nightLines.length && s.phase !== 0) { if (out) out.lines.push(...nightLines); else out = { day: s.day, lines: nightLines, title: Clock.label() }; }
     { const xl = []; Expedition.advance(xl); if (xl.length) { if (out) out.lines.push(...xl); else out = { day: s.day, lines: xl, title: Clock.label() }; } }   // parties on the road
     for (const C of Social.convos.slice()) Social.finish(C);
@@ -3639,8 +3666,9 @@ const Work = {
   },
   // ---- the day's results (sleeping through midday into the night)
   endOfDay() {
-    const W = Work.st(), sv = Work.settlers(), lines = [], day = Clock.day(), nm = Work.name, list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
-    const felled = new Set(W.felled);
+    const W = Work.st(), sv = Strike.workers(), lines = [], day = Clock.day(), nm = Work.name, list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+    const felled = new Set(W.felled), striking = Work.settlers().filter(q => Strike.on(q) && (q.job || "none") !== "none");
+    if (striking.length) lines.push(list(striking.map(nm)) + " refused to work without a bed.");
     for (const r of sv.filter(q => q.job === "lumber" && !(q.injury > 0))) {
       if ((r.felledToday || []).length) { const k = r.felledToday.length, sum = r.felledToday.reduce((a2, b2) => a2 + b2, 0); lines.push(nm(r) + (k > 1 ? " felled " + k + " trees" : " felled a tree") + ": +" + sum + " timber."); r.felledToday = []; continue; }
       if (r.tree == null || felled.has(r.tree)) Work.pickTree(r);
@@ -3698,6 +3726,7 @@ const Work = {
   },
   // ---- what a settler should be doing right now (null = nothing: they wander)
   task(r, n) {
+    if (Strike.on(r)) return { idle: "Refusing to work: no bed" };
     const job = r.job || "none", W = Work.st(), idx = Math.max(0, Work.settlers().filter(q => q.job === job).indexOf(r));
     if (job === "mine") { if (!Research.has("extraction")) return { idle: "Needs Extraction research" };
       const pits = Pit.all(); if (pits.length) { const st = pits[idx % pits.length], sp = Pit.spot(st, Math.floor(idx / pits.length)); return { x: sp.x, z: sp.z, face: sp.face, anim: "mine", label: "Working the mining pit" }; }
@@ -4674,7 +4703,7 @@ const Health = {
     Settlement.get().log.push({ day: Clock.day(), text: t }); if (lines) lines.push(t); else toast(t); },
   // each day: tent + doctors heal fastest; a tent alone helps a bit; at home, slowly
   heal(lines) {
-    const docs = Work.settlers().filter(q => q.job === "doctor" && !(q.injury > 0)), tents = Health.tents().length, day = Clock.day(), ps = Health.patients();
+    const docs = Strike.workers().filter(q => q.job === "doctor" && !(q.injury > 0)), tents = Health.tents().length, day = Clock.day(), ps = Health.patients();
     const care = docs.reduce((a2, q) => a2 + Work.mult(q), 0) / Math.max(1, ps.length);
     for (const r of ps) { const h = tents ? (docs.length ? Math.max(.6, care) : .5) + (r.tendedDay === day ? 1 : 0) : .34;
       r.injury = Math.max(0, Math.round((r.injury - h) * 100) / 100); const nm = r.uid === Game.state.player ? "You" : Work.name(r);
@@ -5178,7 +5207,7 @@ function drawStory(pane) {
 // was built or grown) and you wake up in your own bed.
 // ======================================================================
 function loseDay(lines) {
-  const s = Game.state; Merchant.ensure(s); s.day++; Wildlife.spawn(); Food.morning(lines); Merchant.newDay(lines);
+  const s = Game.state; Merchant.ensure(s); s.day++; Wildlife.spawn(); Food.morning(lines); Strike.morning(lines); Merchant.newDay(lines);
   for (const C of Social.convos.slice()) Social.finish(C); Work.refreshWorld(); Clock.apply(); Social.newPhase(); Game.awakeAt = performance.now();
 }
 function wakeInBed() {
@@ -5836,8 +5865,8 @@ const WallCut = {
     const P = Game.player, A = Game.scenes.outside, M = A.monolith.position, away = Math.atan2(P.x - M.x, P.z - M.z);
     Game.busy = true; closePhone(); Gun.reset();
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(.16 * TILE, .34 * TILE, 40 * TILE, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0x7ae8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    beam.position.set(M.x, 4 * TILE + 20 * TILE, M.z); A.scene.add(beam);
-    const glow = new THREE.PointLight(0x7ae8ff, 0, 9 * TILE); glow.position.set(M.x, 3.3 * TILE, M.z); A.scene.add(glow);
+    beam.position.set(M.x, 3.3 * TILE + 20 * TILE, M.z); A.scene.add(beam);
+    const glow = new THREE.PointLight(0x7ae8ff, 0, 9 * TILE); glow.position.set(M.x, 2.4 * TILE, M.z); A.scene.add(glow);
     Game.cut = { t: 0, stage: 0, skip: false, from: { x: P.x, z: P.z }, to: { x: M.x + Math.sin(away) * 3.4 * TILE, z: M.z + Math.cos(away) * 3.4 * TILE }, look: Math.atan2(M.x - P.x, M.z - P.z) + Math.PI, away, beam, glow, cam0: Game.camera.position.clone() };
     Game.cut.look = Math.atan2(M.x - Game.cut.to.x, M.z - Game.cut.to.z);
     $("game").classList.add("cine"); $("gcaption").textContent = "The monolith wakes"; $("gcaption").classList.add("show");
@@ -8953,6 +8982,7 @@ function drawWork(pane) {
       for (const [id, B] of Object.entries(WK.bills)) { const o = el("option", null, B.name); o.value = id; if ((r.bill || "meat") === id) o.selected = true; bs.append(o); }
       bs.onchange = () => { r.bill = bs.value; Work.refreshWorld(); drawPhone(); }; sels.append(bs); }
     sels.append(weaponSlot(r.uid));
+    if (Strike.on(r)) { const bz = el("span", "iboost"); bz.title = "Refusing to work: no bed"; bz.innerHTML = ICON_SVG.strike; info.querySelector("b").append(bz); }
     if ((r.boostUntil || 0) >= Clock.day()) { const bz = el("span", "iboost"); bz.title = "Fired up"; bz.innerHTML = ICON_SVG.boost; info.querySelector("b").append(bz); }
     row.append(im, info, sels); g.append(row);
   }
@@ -9053,7 +9083,7 @@ const RES_ICON = {
    take); below, the tree in branch lanes (Crafting, Food & health, Industry, Defence, Expeditions), read left to right
    by tier, lines from what a project needs into it. It scrolls sideways and remembers where it was */
 function drawResearch(pane) {
-  const R = Research.st(), BR = WK.research_branches, tables = Research.tables().length, team = Work.settlers().filter(r => r.job === "research");
+  const R = Research.st(), BR = WK.research_branches, tables = Research.tables().length, team = Strike.workers().filter(r => r.job === "research");
   const rate = team.reduce((a, r) => a + Work.mult(r), 0), days = id => rate > 0 ? Math.max(1, Math.ceil(Research.left(id) / rate)) : null;
   const state = id => Research.has(id) ? "done" : R.current === id ? "cur" : Research.open(id) ? "open" : "locked";
   if (!Research.node(Phone.resSel)) Phone.resSel = R.current || (RT.find(n => Research.open(n.id)) || RT[0]).id;
@@ -9248,6 +9278,7 @@ const ICON_SVG = {
   bug: '<svg viewBox="0 0 40 40" width="38" height="38"><ellipse cx="20" cy="23" rx="8" ry="10" fill="#3a2a1e" stroke="#fff" stroke-width="1.4"/><circle cx="20" cy="12" r="5" fill="#3a2a1e" stroke="#fff" stroke-width="1.4"/><path d="M20 15v17M12 19l-6-3M12 25H5M13 30l-5 4M28 19l6-3M28 25h7M27 30l5 4M17 8l-3-4M23 8l3-4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M15 18a6 4 0 0 1 4-2" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/></svg>',
   oral: '<svg viewBox="0 0 40 40" width="40" height="40"><defs><linearGradient id="olu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a9a"/><stop offset="1" stop-color="#e0204a"/></linearGradient><linearGradient id="oll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0305a"/><stop offset="1" stop-color="#b0102e"/></linearGradient></defs><path d="M4 20c4-6 8-9 11-9 2 0 4 1.6 5 3 1-1.4 3-3 5-3 3 0 7 3 11 9-5 .8-11 1.2-16 1.2S9 20.8 4 20z" fill="url(#olu)" stroke="#8a0a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M4 20c5 .8 11 1.2 16 1.2s11-.4 16-1.2c-3 6-9 10-16 10S7 26 4 20z" fill="url(#oll)" stroke="#8a0a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M9 21.6c3.5.5 7 .7 11 .7s7.5-.2 11-.7c-1 1.6-2.4 2.2-11 2.2s-10-.6-11-2.2z" fill="#fff"/><path d="M11 15.5c2-2 4-2.6 5.6-2" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".85" fill="none"/><ellipse cx="22" cy="26.5" rx="5" ry="1.4" fill="#fff" opacity=".55"/></svg>',
   house: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="#f2c27a" stroke="#8a4a1c" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 11.5L12 3.5l10 8" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round"/></svg>',
+  strike: '<svg viewBox="0 0 16 16" width="15" height="15"><defs><linearGradient id="stkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a6a"/><stop offset="1" stop-color="#d0281e"/></linearGradient></defs><circle cx="8" cy="8" r="7.2" fill="url(#stkg)" stroke="#8a1010"/><ellipse cx="8" cy="5" rx="5" ry="2.6" fill="#fff" opacity=".35"/><path d="M4 8.2L8 5l4 3.2V12H4z" fill="#fff"/><path d="M3.2 12.8L12.8 3.2" stroke="#8a1010" stroke-width="1.8" stroke-linecap="round"/><path d="M3.2 12.8L12.8 3.2" stroke="#fff" stroke-width=".8" stroke-linecap="round"/></svg>',
   boost: '<svg viewBox="0 0 16 16" width="15" height="15"><circle cx="8" cy="8" r="7.2" fill="#4ad060" stroke="#1a8a2a"/><path d="M4.5 9.5L8 5.5l3.5 4M4.5 12L8 8l3.5 4" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   pin: '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 22s7-7.5 7-12.5A7 7 0 0 0 5 9.5C5 14.5 12 22 12 22z" fill="#e0302a" stroke="#8a1010" stroke-width="1.2"/><circle cx="12" cy="9.5" r="2.6" fill="#fff"/></svg>',
   gear: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 2.8l1.6 2.3 2.7-.6.6 2.7 2.4 1.4-1 2.5 1 2.5-2.4 1.4-.6 2.7-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.6-2.7-2.4-1.4 1-2.5-1-2.5 2.4-1.4.6-2.7 2.7.6z" fill="#b8c8d8" stroke="#4a5a6a" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.3" fill="#fff" stroke="#4a5a6a" stroke-width="1.2"/></svg>',
