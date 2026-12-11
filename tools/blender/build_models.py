@@ -5401,6 +5401,299 @@ def turret_head():
     ell(M, (.18, -.14, .12), (.035, .035, .035), "#34c759", 10, 6, glow=True)
     return M
 
+# ---------------------------------------------------------------- the National Guard bunker (tools/guard_bunker.py)
+STEEL, STEEL_D, STEEL_L, HAZ, HAZ_K = "#7a848c", "#4c565e", "#a4aeb6", "#f2c21a", "#1e2226"
+GUARD_OD = "#56643c"
+
+def plate(c, n):
+    """diamond plate: raised studs catch the light in a diagonal grid"""
+    return STEEL_L if (int(c.x * 14) + int(c.y * 14) + int(c.z * 14)) % 3 == 0 else STEEL
+
+def hazard(c, n):
+    return HAZ if int((c.x + c.y) * 6 + 50) % 2 else HAZ_K
+
+def bunker_light():
+    """a caged strip light on a steel bracket, cold white (wall decor: on the wall line, front +y into the room)"""
+    M = Model()
+    rbox(M, (0, .05, 1.28), (.62, .1, .16), STEEL_D, b=.03)
+    rbox(M, (0, .12, 1.28), (.52, .06, .08), "#eaf6ff", b=.025, glow=True)
+    for x in (-.24, -.08, .08, .24):
+        rbox(M, (x, .16, 1.28), (.015, .02, .14), STEEL_D, b=.004)
+    return M
+
+def bunker_vent():
+    M = Model()
+    rbox(M, (0, .04, .5), (.5, .08, .36), STEEL_D, b=.03)
+    for k in range(5):
+        rbox(M, (0, .09, .38 + k * .06), (.44, .03, .02), "#9aa4ac", b=.006, rot=(30, 0, 0))
+    return M
+
+def bunker_desk():
+    """a steel field desk with a green-screened terminal and a field telephone"""
+    M = Model()
+    rbox(M, (0, -.05, .48), (.92, .58, .05), "#6c7660", b=.015)
+    for x in (-.4, .4):
+        rbox(M, (x, -.05, .23), (.08, .54, .46), STEEL_D, b=.015)
+    rbox(M, (.12, -.2, .68), (.36, .24, .3), "#c8c4b0", b=.04)
+    rbox(M, (.12, -.07, .69), (.28, .02, .2), "#3ad06a", b=.02, glow=True)
+    rbox(M, (-.25, .02, .54), (.22, .16, .08), "#3a4a2c", b=.02)
+    tube(M, [(-.32, .02, .6), (-.25, .05, .66), (-.18, .02, .6)], .02, "#1a1a1a", res=2, segs=6)
+    return M
+
+def bunker_locker():
+    M = Model()
+    for x in (-.22, .22):
+        rbox(M, (x, -.2, .8), (.42, .42, 1.58), GUARD_OD, b=.03)
+        for k in range(4):
+            rbox(M, (x, .02, 1.36 + k * .045), (.26, .02, .015), "#2a3420", b=.004)
+        rbox(M, (x + .14, .02, .85), (.03, .03, .12), "#c8ccd0", b=.008)
+    return M
+
+def bunker_bunk():
+    """a folding army cot with an olive blanket and a pillow, set along the wall"""
+    M = Model()
+    rbox(M, (0, -.05, .34), (.78, .86, .1), GUARD_OD, b=.04, cuts=2)
+    rbox(M, (0, -.32, .42), (.6, .22, .1), "#e8e4d4", b=.05)
+    for x in (-.36, .36):
+        for y in (-.44, .34):
+            cyl(M, (x, y, 0), (x, y, .3), .025, STEEL_D, segs=8)
+    return M
+
+def bunker_shelf():
+    M = Model()
+    for x in (-.42, .42):
+        rbox(M, (x, -.22, .85), (.05, .36, 1.7), STEEL_D, b=.01)
+    r = random.Random(7)
+    for z in (.12, .62, 1.12, 1.6):
+        rbox(M, (0, -.22, z), (.88, .38, .04), STEEL, b=.01)
+        for k in range(3):
+            if z < 1.6:
+                rbox(M, (-.28 + k * .28, -.22, z + .14), (.22, .26, .24), r.choice((GUARD_OD, "#6a5a3a", "#8a8a6a")), b=.03)
+    return M
+
+def bunker_rack():
+    """a steel weapons rack with three rifles standing in it"""
+    M = Model()
+    rbox(M, (0, -.25, .05), (.86, .36, .1), STEEL_D, b=.02)
+    rbox(M, (0, -.38, .8), (.86, .06, 1.5), STEEL, b=.02)
+    rbox(M, (0, -.2, .95), (.82, .08, .05), STEEL_D, b=.01)
+    for x in (-.28, 0, .28):
+        _rifle(M, x, -.24, .08, 6)
+    return M
+
+def bunker_console():
+    """a radar operator's console: slanted panel of lit buttons, a round scope glowing green"""
+    M = Model()
+    rbox(M, (0, -.15, .4), (.86, .6, .8), "#5a6650", b=.04)
+    rbox(M, (0, .02, .86), (.82, .4, .1), "#3a4436", b=.03, rot=(-25, 0, 0))
+    cyl(M, (-.18, .08, .9), (-.18, .12, .99), .13, "#1a2a1a", segs=24, bev=.02)
+    cyl(M, (-.18, .11, .97), (-.18, .13, 1.0), .11, "#4aff7a", segs=24, bev=.01, glow=True)
+    for i in range(6):
+        rbox(M, (.12 + (i % 3) * .1, .1, .88 + (i // 3) * .06), (.05, .03, .03), ("#ff4a3a", "#ffd23a", "#4ad0ff")[i % 3], b=.01, glow=True)
+    return M
+
+def bunker_tank():
+    """a containment cylinder: steel collars, sickly green fluid, something curled up in it"""
+    M = Model()
+    for z in (.02, 1.46):
+        cyl(M, (0, 0, z), (0, 0, z + .2), .44, STEEL_D, segs=28, bev=.05)
+    cyl(M, (0, 0, .22), (0, 0, 1.46), .38, "#7ad89a", segs=28)
+    cyl(M, (0, 0, .26), (0, 0, 1.42), .32, "#aef0c0", segs=24)
+    blobs(M, [('BALL', (0, 0, .7), .22), ('BALL', (.05, .04, .9), .16), ('ELLIPSOID', (0, 0, .55), .2, (1, 1, 1.4))], "#b4485e", res=.04, colorfn=lambda p, _: FLESH[min(3, int(vnoise(p.x * 6, p.z * 6) * 4))])
+    rbox(M, (0, .42, .12), (.3, .06, .1), HAZ, b=.02, colorfn=hazard)
+    return M
+
+def bunker_flight():
+    """a steel stair: diamond-plate treads with yellow nosings on heavy channel stringers, pipe rails (3 x 7 tiles, rising 1.8 towards -y)"""
+    M = Model(); n, H, L = 14, 1.8, 7.0
+    for i in range(n):
+        y0 = L / 2 - i * L / n; z = (i + 1) * H / n
+        rbox(M, (0, y0 - L / n / 2, z - .03), (2.86, L / n + .02, .06), STEEL, b=.01, segs=1, cuts=3, colorfn=plate)
+        rbox(M, (0, y0 - .02, z - .04), (2.82, .05, .06), HAZ, b=.01, segs=1)
+    for x in (-1.46, 1.46):
+        bm = bmesh.new(); pts = [(L / 2 + .02, 0), (L / 2 + .02, .18), (-L / 2, H + .18), (-L / 2, 0)]
+        a = [bm.verts.new((x - .08, y, z)) for y, z in pts]; b = [bm.verts.new((x + .08, y, z)) for y, z in pts]
+        bm.faces.new(a); bm.faces.new(list(reversed(b)))
+        for k in range(4):
+            j = (k + 1) % 4; bm.faces.new((a[k], b[k], b[j], a[j]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); M.add_bm(bm, STEEL_D, smooth=False)
+        for t in (0.0, .33, .66, 1.0):
+            y = L / 2 - .25 - t * (L - .5); z = .18 + (L / 2 - y) / L * H
+            cyl(M, (x, y, z), (x, y, z + .7), .03, HAZ, segs=8)
+        tube(M, [(x, L / 2 - .25, .88), (x, -L / 2 + .25, H + .86)], .04, HAZ, res=1, segs=10)
+    return M
+
+def bunker_lift():
+    """the freight lift out of the bottom floor: a diamond-plate platform, hazard edges, a cage, a call box"""
+    M = Model()
+    rbox(M, (0, 0, .04), (1.7, 1.7, .08), STEEL, b=.02)
+    for i in range(5):
+        for j in range(5):
+            rbox(M, (-.6 + i * .3, -.6 + j * .3, .085), (.12, .03, .012), STEEL_L, b=.004, rot=(0, 0, 45 if (i + j) % 2 else -45))   # the plate's studs
+    for sx in (-1, 1):
+        rbox(M, (sx * .82, 0, .09), (.08, 1.7, .03), HAZ, b=.005, cuts=6, colorfn=hazard)
+        rbox(M, (0, sx * .82, .09), (1.7, .08, .03), HAZ, b=.005, cuts=6, colorfn=hazard)
+    for x, y in ((-.82, -.82), (.82, -.82), (-.82, .82), (.82, .82)):
+        rbox(M, (x, y, 1.3), (.1, .1, 2.6), STEEL_D, b=.02)
+    for z in (1.0, 2.55):
+        for sx in (-1, 1):
+            rbox(M, (sx * .82, 0, z), (.05, 1.6, .05), STEEL_D, b=.01)
+        rbox(M, (0, -.82, z), (1.6, .05, .05), STEEL_D, b=.01)
+    rbox(M, (.6, -.78, 1.1), (.22, .1, .3), "#d8d4c4", b=.03)
+    ell(M, (.6, -.72, 1.16), (.05, .03, .05), "#34c759", glow=True)
+    ell(M, (.6, -.72, 1.04), (.05, .03, .05), "#e0413a", glow=True)
+    return M
+
+def humvee():
+    """the Guard's humvee: wide and low, olive drab, slab sides, a gun ring on the roof, a white star on the bonnet (front +y)"""
+    M = Model(); Wd, L = 2.1, 4.5
+    def paint(c, n):
+        return "#6e7a52" if n.z > .6 and vnoise(c.x * 2, c.y * 2) > .55 else GUARD_OD   # dust on the flat tops
+    rbox(M, (0, 0, .62), (Wd, L, .46), GUARD_OD, b=.1, segs=2, cuts=4, colorfn=paint)                 # the body tub
+    rbox(M, (0, L / 2 - .75, .92), (Wd * .96, 1.3, .2), GUARD_OD, b=.08, cuts=3, colorfn=paint, rot=(-6, 0, 0))   # the bonnet
+    rbox(M, (0, -.35, 1.25), (Wd * .92, 2.3, .62), GUARD_OD, b=.08, cuts=3, colorfn=paint)            # the cabin
+    rbox(M, (0, .82, 1.3), (Wd * .8, .05, .4), "#4a6a7e", b=.02, rot=(-12, 0, 0))                     # windscreen
+    for sx in (-1, 1):
+        for y in (.25, -.65):
+            rbox(M, (sx * Wd * .465, y, 1.33), (.04, .7, .3), "#4a6a7e", b=.01)
+        for sy in (-1, 1):
+            y = sy * 1.45
+            cyl(M, (sx * .82, y, .48), (sx * 1.08, y, .48), .48, "#1a1a1c", 24, bev=.08)
+            cyl(M, (sx * 1.06, y, .48), (sx * 1.1, y, .48), .24, "#3a4430", 16, bev=.02)
+        rbox(M, (sx * .62, L / 2 + .01, .82), (.26, .05, .16), "#f4ecc0", b=.04, glow=True)
+        rbox(M, (sx * .7, -L / 2 - .01, .78), (.18, .05, .12), "#c8282a", b=.03)
+    rbox(M, (0, L / 2 + .04, .66), (Wd * .7, .06, .3), "#2a2c26", b=.02)                             # the grille
+    for k in range(6):
+        rbox(M, (-.45 + k * .18, L / 2 + .08, .66), (.04, .03, .24), "#4a4c44", b=.01)
+    rbox(M, (0, L / 2 + .12, .42), (Wd * .98, .14, .18), "#2a2c26", b=.04)                           # bumper
+    cyl(M, (0, -.45, 1.56), (0, -.45, 1.68), .5, "#3a4430", segs=28, bev=.03)                        # the gun ring
+    rbox(M, (0, -.2, 1.85), (.14, .5, .14), "#2a2c2e", b=.03)
+    cyl(M, (0, .05, 1.85), (0, .75, 1.85), .035, "#1a1a1c", segs=10)
+    rbox(M, (0, -.45, 1.85), (.5, .08, .36), "#3a4430", b=.03)                                       # the gun shield
+    star = [(math.cos(math.radians(90 + k * 36)) * (.32 if k % 2 == 0 else .13), math.sin(math.radians(90 + k * 36)) * (.32 if k % 2 == 0 else .13)) for k in range(10)]
+    bm = bmesh.new(); bm.faces.new([bm.verts.new((x, y + L / 2 - .78, 1.11)) for x, y in star]); M.add_bm(bm, "#ecece0", smooth=False)   # flat on the bonnet
+    rbox(M, (0, -L / 2 + .2, 1.0), (.5, .3, .4), OLIVE_D, b=.04)                                     # a jerrycan on the back
+    return M
+
+def _flag(M, colorfn, h=2.1, w=1.15, fh=.68, finial="#e6b52c"):
+    cyl(M, (0, 0, 0), (0, 0, .1), .2, STEEL_D, segs=20, bev=.03)
+    cyl(M, (0, 0, .1), (0, 0, h), .03, "#d8dce0", segs=10)
+    ell(M, (0, 0, h + .06), (.06, .06, .06), finial, segs=12, rings=8)
+    wavy_cloth(M, (.03, 0, h - fh - .04), w, fh, "#ffffff", amp=.08, waves=1.2, nu=46, nv=26, colorfn=colorfn)
+
+def us_flag():
+    """Old Glory: thirteen stripes and the stars on blue, a little faded, on a pole with a gold eagle-ball finial"""
+    h, w, fh = 2.1, 1.15, .68
+    z0 = h - fh - .04
+    def fn(c, n):
+        u, v = (c.x - .03) / w, (c.z - z0) / fh
+        if u < .4 and v > 6 / 13:
+            i, j = int(u / .4 * 12), int((v - 6 / 13) / (7 / 13) * 9)
+            return "#f6f2e6" if (i + j) % 2 == 0 and i % 2 == 0 and 0 < i < 12 and 0 < j < 9 else "#2a3a7a"
+        return "#c8303a" if int(v * 13) % 2 == 0 else "#f6f2e6"
+    M = Model(); _flag(M, fn, h, w, fh)
+    return M
+
+def guard_flag():
+    """the National Guard flag: olive field, white border, a gold star in a ring"""
+    h, w, fh = 2.1, 1.15, .68
+    z0 = h - fh - .04
+    star = [(math.cos(math.radians(90 + k * 36)) * (.5 if k % 2 == 0 else .2), math.sin(math.radians(90 + k * 36)) * (.5 if k % 2 == 0 else .2)) for k in range(10)]
+    def inside(px, py, poly):
+        out = False
+        for k in range(len(poly)):
+            (x1, y1), (x2, y2) = poly[k], poly[k - 1]
+            if (y1 > py) != (y2 > py) and px < (x2 - x1) * (py - y1) / (y2 - y1) + x1: out = not out
+        return out
+    def fn(c, n):
+        u, v = (c.x - .03) / w, (c.z - z0) / fh
+        if u < .04 or u > .96 or v < .07 or v > .93: return "#f6f2e6"
+        px, py = (u - .5) * w / fh * 2.2, (v - .5) * 2.2
+        r = math.hypot(px, py)
+        if inside(px, py, star): return "#f2c21a"
+        if .62 < r < .72: return "#f2c21a"
+        return GUARD_OD
+    M = Model(); _flag(M, fn, h, w, fh, finial="#c8ccd0")
+    return M
+
+def assault_rifle():
+    """the bunker's assault rifle: a better tactical rifle (long axis down the hand rig's -y like the others):
+    a ribbed handguard, a curved 30-round magazine, carry handle with a scope, olive furniture"""
+    M = Model()
+    rbox(M, (0, 0, .13), (.12, .19, .5), "#2e3438", b=.024)                       # receiver
+    rbox(M, (0, 0, -.32), (.13, .15, .42), GUARD_OD, b=.03)                        # handguard
+    for k in range(6):
+        rbox(M, (0, 0, -.16 - k * .065), (.14, .16, .02), "#3e4a2a", b=.006)
+    cyl(M, (0, 0, -.53), (0, 0, -.97), .03, "#24292d", segs=12)                    # barrel
+    rbox(M, (0, 0, -.95), (.07, .07, .09), "#383c42", b=.014)                      # muzzle brake
+    rbox(M, (0, .03, -.56), (.03, .1, .05), "#24292d", b=.008)                     # front sight
+    rbox(M, (0, 0, .5), (.09, .15, .3), GUARD_OD, b=.02)                           # stock
+    rbox(M, (0, .01, .67), (.1, .2, .07), "#24292d", b=.015)
+    rbox(M, (0, .14, .06), (.05, .06, .22), "#24292d", b=.012)                     # carry handle
+    cyl(M, (0, .19, -.06), (0, .19, .18), .03, "#1a1e22", segs=12)                  # scope
+    ell(M, (0, .19, -.065), (.022, .022, .01), "#5ab8ff", segs=10, rings=6, glow=True)
+    tube(M, [(0, -.12, -.02), (0, -.26, -.06), (0, -.36, -.02)], .045, "#24292d", res=2, segs=8)   # curved magazine
+    rbox(M, (0, -.14, .17), (.09, .13, .12), "#242f36", b=.03, rot=(18, 0, 0))     # grip
+    return M
+
+def flesh_ball():
+    """the thing in containment: a ball of flesh 3 tiles across, the infected fused into it, arms and heads pushing
+    out of the surface, tumours and veins all over. Centred on its middle (the game rolls it)."""
+    M = Model(subtle=.035); R = 1.42; rng = random.Random(3110)
+    els = [('BALL', (0, 0, 0), R * 1.12)]
+    for k in range(16):
+        a, b = rng.uniform(0, math.tau), rng.uniform(-1.3, 1.3)
+        d = R * rng.uniform(.75, .9); p = (math.cos(a) * math.cos(b) * d, math.sin(a) * math.cos(b) * d, math.sin(b) * d)
+        els.append(('BALL', p, rng.uniform(.35, .6)))
+    blobs(M, els, "#8d3650", res=.07, colorfn=veined_flesh(1.6))
+    def surf(a, b, d=R): return (math.cos(a) * math.cos(b) * d, math.sin(a) * math.cos(b) * d, math.sin(b) * d)
+    skin = ("#b9c0a2", "#aab49c", "#c4bba8", "#b0a89a")
+    for k in range(9):   # heads half sunk in
+        a, b = rng.uniform(0, math.tau), rng.uniform(-1.1, 1.1); c = surf(a, b, R * .98); col = rng.choice(skin)
+        ell(M, c, (.2, .2, .23), col, segs=14, rings=9)
+        o = Vector(c).normalized()
+        for sx in (-1, 1):
+            side = o.cross(Vector((0, 0, 1))).normalized() if abs(o.z) < .95 else Vector((1, 0, 0))
+            ell(M, tuple(Vector(c) + o * .17 + side * sx * .07 + Vector((0, 0, .04))), (.035, .035, .035), "#ffe36a", segs=8, rings=6, glow=True)
+        ell(M, tuple(Vector(c) + o * .18 - Vector((0, 0, .07))), (.06, .03, .04), "#3a0f1e", segs=8, rings=6)
+    for k in range(10):  # arms reaching out
+        a, b = rng.uniform(0, math.tau), rng.uniform(-1.2, 1.2); o = Vector(surf(a, b, 1)); side = o.cross(Vector((0, 0, 1))).normalized() if abs(o.z) < .95 else Vector((1, 0, 0))
+        p0 = o * R * .9; p1 = o * (R + .35) + side * rng.uniform(-.2, .2); p2 = o * (R + .55) + side * rng.uniform(-.35, .35) + Vector((0, 0, rng.uniform(-.2, .2)))
+        tube(M, [tuple(p0), tuple(p1), tuple(p2)], .065, rng.choice(skin), r_end=.045, segs=8)
+        ell(M, tuple(p2), (.07, .07, .07), rng.choice(skin), segs=10, rings=7)
+    for k in range(22):  # tumours
+        c = surf(rng.uniform(0, math.tau), rng.uniform(-1.4, 1.4), R * 1.02)
+        ell(M, c, (rng.uniform(.08, .2),) * 3, rng.choice(("#e47a92", "#c85a78", "#f09aac", "#b4485e")), segs=10, rings=7)
+    for k in range(8):   # veins wrapping round
+        a0, b0 = rng.uniform(0, math.tau), rng.uniform(-1, 1)
+        pts = [surf(a0 + t * 1.3, b0 + math.sin(t * 3) * .3, R * 1.05) for t in (0, .25, .5, .75, 1)]
+        tube(M, pts, .03, "#4a1426", segs=6)
+    return M
+
+def radar():
+    """the advanced military radar the Guard came for: a 2 x 2 armoured base, a phased-array panel tilted up on a
+    turntable, a dish, status lights (front +y)"""
+    M = Model()
+    rbox(M, (0, 0, .2), (1.8, 1.8, .4), GUARD_OD, b=.06, cuts=3)
+    rbox(M, (0, 0, .42), (1.84, 1.84, .05), HAZ, b=.01, cuts=8, colorfn=hazard)
+    cyl(M, (0, 0, .44), (0, 0, .62), .55, STEEL_D, segs=32, bev=.04)
+    rbox(M, (0, 0, .8), (.3, .3, .4), STEEL, b=.04)
+    rbox(M, (0, .05, 1.35), (1.3, .14, .95), "#3a4436", b=.05, rot=(-20, 0, 0))   # the array panel
+    for i in range(6):
+        for j in range(4):
+            rbox(M, (-.5 + i * .2, .14 + j * .055, 1.0 + j * .2), (.15, .03, .15), "#5a6a80", b=.015, rot=(-20, 0, 0))
+    cyl(M, (.62, -.5, .62), (.62, -.5, 1.4), .03, STEEL_D, segs=10)
+    lathe(M, (.62, -.5, 1.4), [(.0001, 0), (.18, .04), (.3, .12), (.32, .14), (.0001, .06)], "#d8dce0", segs=24)
+    for k, col in enumerate(("#34c759", "#ffd23a", "#5ab8ff")):
+        ell(M, (-.6 + k * .14, .92, .3), (.04, .03, .04), col, segs=10, rings=6, glow=True)
+    rbox(M, (-.55, .9, .22), (.5, .04, .18), "#2a3024", b=.02)
+    return M
+
+BUNKER_BUILD = {"bunker_light": bunker_light, "bunker_vent": bunker_vent, "bunker_desk": bunker_desk, "bunker_locker": bunker_locker,
+                "bunker_bunk": bunker_bunk, "bunker_shelf": bunker_shelf, "bunker_rack": bunker_rack, "bunker_console": bunker_console,
+                "bunker_tank": bunker_tank, "bunker_flight": bunker_flight, "bunker_lift": bunker_lift, "humvee": humvee,
+                "us_flag": us_flag, "guard_flag": guard_flag, "assault_rifle": assault_rifle, "flesh_ball": flesh_ball, "radar": radar}
+
 DEF_BUILD = {"fence_stone": fence_stone, "fence_post_stone": fence_post_stone, "gate_frame_stone": gate_frame_stone, "gate_leaf_stone": gate_leaf_stone,
              "monolith": monolith, "turret_base": turret_base, "turret_head": turret_head, "turret_sandbags": turret_sandbags}
 
@@ -5445,7 +5738,7 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "camp_crate_steel": camp_crate_steel, "camp_crate_stone": camp_crate_stone, "camp_fence_post": camp_fence_post, "camp_door_locked": camp_door_locked,
          "brick_house_outside": brick_house_outside, **{"brick_house_inside" + ("" if p == "rest" else "_" + p): (lambda p=p: room_part(brick_house_inside, p)) for p in ("rest", "walls", "floor")}, "brick_door": door_brick, "brick_door_in": lambda: door_brick(z0=0),
          "tv": tv, "lamppost": lamppost, "park_bench": park_bench, "planter": planter, "scarecrow": scarecrow, "signpost": signpost,
-         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD, **MALL_BUILD, **DEF_BUILD}
+         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD, **MALL_BUILD, **DEF_BUILD, **BUNKER_BUILD}
 
 if __name__ == "__main__":
     import sys

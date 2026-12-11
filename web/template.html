@@ -506,6 +506,11 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
 .obars { display: flex; flex-direction: column; gap: 3px; padding: 2px 4px; } .obar { display: flex; align-items: center; gap: 6px; } .obar span { width: 52px; font-weight: bold; color: #1a2a9a; } .obar b { width: 22px; text-align: right; }
 .otrack { position: relative; flex: 1; height: 9px; border-radius: 5px; background: linear-gradient(#e0eef8, #fff); border: 1px solid #9ccdec; overflow: hidden; } .otrack::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #9ccdec; }
 .ofill { position: absolute; top: 0; bottom: 0; background: linear-gradient(#8ef08a, #2ab040); } .ofill.neg { background: linear-gradient(#ff9a8a, #d8402a); }
+.ofac { display: flex; gap: 7px; align-items: center; padding: 5px; border: 1px solid #9ccdec; border-radius: 6px; background: linear-gradient(#fff, #eef8fe); }
+.ofacem { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(0,0,0,.25); box-shadow: inset 0 10px 8px -4px rgba(255,255,255,.6), 0 2px 3px rgba(0,40,80,.25); }
+.ofacinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .ofacinfo b { color: #1a2a9a; font-size: 11px; } .ofacinfo small { color: #4a5a7a; }
+.ofacbar { display: flex; align-items: center; gap: 6px; } .ofacbar .otrack { height: 11px; } .ofacmark { position: absolute; top: -1px; bottom: -1px; width: 3px; margin-left: -1.5px; background: #12305a; border-radius: 2px; }
+.ofacv { flex: 0 0 74px; text-align: right; font-weight: bold; } .ofacv span { display: inline-block; padding: 0 6px; border-radius: 8px; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.3); box-shadow: inset 0 6px 5px -3px rgba(255,255,255,.55); }
 .onotes { padding: 3px 6px; color: #2a3a6a; font-weight: bold; } .onone, .omnone { text-align: center; color: #5a6a8a; padding: 3px; }
 .ofriends { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 3px 4px; } .ofriends > b { width: 100%; } .ofriend { display: flex; align-items: center; gap: 3px; border: 1px solid #9ccdec; border-radius: 4px; background: #fff; cursor: pointer; font-family: inherit; font-size: 10px; } .ofriend img { width: 18px; height: 18px; }
 .omissions { padding: 2px 4px; } .omh { font-weight: bold; font-size: 11px; margin-top: 3px; } .omh.ok { color: #1aa02a; } .omh.done { color: #5a6a8a; } .omh.bad { color: #d0202a; } .omitem { padding: 2px 8px; }
@@ -4818,11 +4823,13 @@ const Raid = {
     e.ring.scale.setScalar(stats.scale * (Gun.target === e ? 1 + Math.sin(Game.t * 10) * .12 : 1));
     const floorY = Biolab.height(e.x, e.z);
     e.ring.position.y += floorY;
+    if (e.kind === "fleshball") { Ball.update(e, dt, A, floorY); return; }
+    if (!e.dead && Squish.run(e, dt)) { e.ch.root.position.y = floorY; return; }   /* flattened by the ball: can't move for a moment */
     if (e.dead && e.kind === "beast") { e.dead += dt; const u = Math.min(1, e.dead / 1.2); e.ch.body.scale.set(1 + u * .25, 1 - u * .7, 1 + u * .15); e.ch.root.position.y = floorY - (e.dead > 2 ? (e.dead - 2) * .3 : 0); return; }
     if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = floorY - (e.dead > 1.6 ? (e.dead - 1.6) * .4 : 0); return; }
     if (Game.busy) return;
     let tgt = null, d = Infinity, best = Infinity;
-    for (const n of Expedition.up()) {   /* whoever is nearest, but the one you're playing draws them a little more */
+    for (const n of Expedition.bodies()) {   /* whoever is nearest (the squad or the Guard), but the one you're playing draws them a little more */
       const distance = Math.hypot(n.x - e.x, n.z - e.z), score = distance * (n.ctrl ? .7 : 1);
       if (score < best) { best = score; d = distance; tgt = n; }
     }
@@ -4998,8 +5005,14 @@ const STORY = {
   starlit: {
     title: "Starlit Dreams", day: 10, reward: 15, from: "A voice on the radio",
     desc: "Static, then a woman's voice: \"...anyone still out there, the Radion is in Neon Circuit, upper level of the Starlit Dreams mall. We barricaded it in before the end. Whoever finds it, it can... it can...\" The signal dies. The mall sits at the end of Starlit Drive, past Ashby. They say two thousand of the dead are still doing their shopping.",
-    goal: "Bring the Radion home from the Starlit Dreams mall.",
-    start() { const L = Expedition.loc("starlit_mall"); Game.state["shown_starlit_mall"] = true; toast("New on the map: " + L.name); },
+    goal: "Bring the Radion home from the Starlit Dreams mall.", map: "starlit_mall", objective: "m_radion",
+  },
+  /* the National Guard's joint op: Sgt. Haroldson and three soldiers go in with your squad (LAB.allies) after the radar on
+     the bunker's bottom floor. Done when it's carried out: they keep the radar, you get gold, food and their flag */
+  guard_bunker: {
+    title: "Fort Road", day: 7, reward: 30, items: { cooked_chicken: 15, guard_flag: 1 }, from: "Sgt. James Haroldson, National Guard", faction: "guard",
+    desc: "A humvee pulls up at the gate and a sergeant climbs out. \"James Haroldson, National Guard. There's a sealed bunker at the end of Fort Road, past Ashby: four floors down and about twelve hundred of the dead between us and an advanced military radar on the bottom floor. I've got three good soldiers and not enough guns. Bring your best people, we lead the way, and the Guard pays its debts.\"",
+    goal: "Go in with the Guard and bring the radar out of the bunker.", map: "guard_bunker", objective: "b_radar",
   },
 };
 const Story = {
@@ -5011,13 +5024,21 @@ const Story = {
     const S = Story.st(), M = STORY[id]; if (!S.offered.includes(id)) return;
     if (M.raid && Raid.st().active) { toast("Deal with the raid that's on first"); return; }
     S.offered = S.offered.filter(x => x !== id); S.unseen = S.unseen.filter(x => x !== id); S.active.push(id);
-    Settlement.get().log.push({ day: Clock.day(), text: "Mission accepted: " + M.title + "." }); closePhone(); if (M.start) M.start(); else Raider.launch();
+    Settlement.get().log.push({ day: Clock.day(), text: "Mission accepted: " + M.title + "." }); closePhone();
+    if (M.map) { Game.state["shown_" + M.map] = true; toast("New on the map: " + Expedition.loc(M.map).name); }   /* the place it's at goes on the map */
+    if (M.start) M.start(); else if (M.raid) Raider.launch();
   },
+  /* an expedition that brings home a mission's objective (a loot key) completes it; returns the item to hand over, if any */
+  check(x) {
+    for (const id of Story.st().active.slice()) { const M = STORY[id]; if (M.map === x.loc && M.objective && Biolab.hasLoot(x, M.objective)) { setTimeout(() => Story.finish(id, true), 2500); return M; } }
+    return null;
+  },
+  rewardText(M) { return [M.reward ? M.reward + " gold" : "", ...Object.entries(M.items || {}).map(([k, q]) => q + " " + foodName(k, q))].filter(Boolean).join(", "); },
   finish(id, ok, why) {
     const S = Story.st(), M = STORY[id]; if (!S.active.includes(id)) return;
     S.active = S.active.filter(x => x !== id); (ok ? S.done : S.failed).push({ id, day: Clock.day(), why });
-    if (ok) Work.add("gold", M.reward);
-    const t = ok ? "Mission complete: " + M.title + " (+" + M.reward + " gold)." : "Mission failed: " + M.title + (why ? ". " + why : ".");
+    if (ok) { Work.add("gold", M.reward); for (const [k, q] of Object.entries(M.items || {})) Work.add(k, q); }
+    const t = ok ? "Mission complete: " + M.title + " (+" + Story.rewardText(M) + ")." : "Mission failed: " + M.title + (why ? ". " + why : ".");
     Settlement.get().log.push({ day: Clock.day(), text: t }); setTimeout(() => toast(t), 1500); if (!$("phone").hidden) drawPhone();
   },
 };
@@ -5213,9 +5234,9 @@ function drawStory(pane) {
     top.append(el("b", null, M.title)); if (kind === "new" && S.unseen.includes(id)) top.append(el("span", "mnew", "NEW")); c.append(top);
     c.append(el("div", "mfrom", M.from + (M.day ? "  ·  from day " + M.day : "")), el("div", "mdesc", M.desc));
     const g = el("div", "mgoal"); g.append(el("b", null, "Goal: "), M.goal); c.append(g);
-    c.append(el("div", "mreward", "Reward: " + M.reward + " gold"));
+    c.append(el("div", "mreward", "Reward: " + Story.rewardText(M)));
     if (kind === "new") { const a = el("button", "maccept", "Accept"); a.type = "button"; a.onclick = () => Story.accept(id); c.append(a); }
-    else c.append(el("div", "mstatus", Raider.status()));
+    else c.append(el("div", "mstatus", M.raid ? Raider.status() : "On the map: " + Expedition.loc(M.map).name));
     return c; };
   if (S.offered.length || S.active.length) { pane.append(el("div", "igrouphd", "Missions"));
     S.offered.forEach(id => pane.append(card(id, "new"))); S.active.forEach(id => pane.append(card(id, "active"))); S.unseen = []; }
@@ -5300,6 +5321,7 @@ function updateTV(dt, A) { if (!TV.tex || !A || !(A.tvs || A.nodes?.some(n => n.
 function makeInfected(x, z, area = "outside", kind = "standard") {
   if (!Object.hasOwn(INFECTED, kind)) kind = "standard";
   if (kind === "beast") return makeBeast(x, z, area);
+  if (kind === "fleshball") return Ball.make(x, z, area);
   const stats = INFECTED[kind], c = randomCharacter();
   c.name = kind === "standard" ? "Infected" : "Infected " + kind;
   if (kind === "crawler") Object.assign(c.body, { height: -4, width: 2, depth: 1 });
@@ -5368,30 +5390,20 @@ function crawlBeast(e, dt, moving) {
 }
 
 // ---- the double-barrelled shotgun: holstered on your back, drawn over the shoulder, aims and fires itself
-const RIFLE = { ...CB.shotgun, range: 10, shells: 6, reload: 1.27, fire_gap: .26, pellets: 1, spread: .018,
-  damage: [[4, 56], [7, 43], [99, 34]] };
+/* every weapon's stats, model and how fast a settler fires it are its entry in CB (make_game COMBAT), listed in CB.weapons */
+const WEAPON = Object.fromEntries(CB.weapons.map(k => [k, CB[k]])), SIXGUNS = CB.weapons.filter(k => CB[k].six);
 const AIM_Z = 0;   // right arm straight ahead when aiming, so the barrels point where you face
 const Gun = {
   state: "holstered", t: 0, shells: CB.shotgun.shells, target: null, gap: 0, recoil: 0, idle: 0, model: null,
-  profile(p = Game.player) { return { rifle: RIFLE, revolver: CB.revolver, six_shooter: CB.six_shooter, golden_revolver: CB.golden_revolver, molotov: CB.molotov }[p?.weapon] || CB.shotgun; },
+  profile(p = Game.player) { return WEAPON[p?.weapon] || CB.shotgun; },
+  npcGap(w) { return WEAPON[w]?.npc_gap ?? 1.4; },   /* seconds between a settler's shots */
   six(p = Game.player) { return SIXGUNS.includes(p?.weapon); },
   make(weapon) {
-    if (SIXGUNS.includes(weapon)) {
-      const model = meshNode({ golden_revolver: "revolver_gold", six_shooter: "six_shooter" }[weapon] || "revolver", "satin"), tip = new THREE.Object3D();
-      model.scale.setScalar(.95 / TILE); tip.position.y = -.52 * TILE;
+    const W = WEAPON[weapon];
+    if (W?.model) {   /* a Blender model, its muzzle (tip) along the hand's -y (a bottle's rag up, +y) */
+      const model = meshNode(W.model, "satin"), tip = new THREE.Object3D();
+      model.scale.setScalar(W.scale / TILE); tip.position.y = W.tip * TILE;
       model.add(tip); model.userData.tip = tip; model.userData.kind = weapon;
-      return model;
-    }
-    if (weapon === "molotov") {   /* a bottle in the hand, rag up: there's always another one */
-      const model = meshNode("molotov", "satin"), tip = new THREE.Object3D();
-      model.scale.setScalar(1 / TILE); tip.position.y = .2 * TILE;
-      model.add(tip); model.userData.tip = tip; model.userData.kind = "molotov";
-      return model;
-    }
-    if (weapon === "rifle") {
-      const model = meshNode("lab_rifle", "satin"), tip = new THREE.Object3D();
-      model.scale.setScalar(1.15 / TILE); tip.position.y = -.99 * TILE;
-      model.add(tip); model.userData.tip = tip; model.userData.kind = "rifle";
       return model;
     }
     const g = new THREE.Group(), steel = "#2e3036", wood = "#7a4a24", parts = [
@@ -5419,7 +5431,7 @@ const Gun = {
     return best; },
   update(dt) {
     const P = Game.player; if (!P || !Gun.model) return; const S = Gun.profile(P), r = P.ch.rig, R = k => r[k].userData.rest;
-    const ok = Game.where !== "inside" && (Game.where !== "expedition" ? !!Arms.of(Game.state.player) : Game.player.gun && !Game.player.down) && !Game.sit && !Game.sleep && !Mini.cur && !Game.busy && !Merchant.talking() && !Emote.cur;
+    const ok = Game.where !== "inside" && (Game.where !== "expedition" ? !!Arms.of(Game.state.player) : Game.player.gun && !Game.player.down) && !Game.sit && !Game.sleep && !Mini.cur && !Game.busy && !Merchant.talking() && !Emote.cur && !(Game.player.squish > 0);
     if (!ok) { if (Gun.state !== "holstered" && !Emote.cur) Gun.reset(); return; }
     Gun.target = Gun.pickTarget(); Gun.t += dt; Gun.gap -= dt; Gun.recoil = Math.max(0, Gun.recoil - dt * 6);
     if (Gun.target) Gun.idle = 0; else Gun.idle += dt;
@@ -5680,7 +5692,6 @@ function updateNPCs(dt) {
 // ---- settlers with a weapon defend the settlement by themselves during a raid: they drop what they're doing,
 // line up behind the gate and shoot over it (or go after any that get in), back off if one gets too close,
 // and the infected go for them as well as you. Hurt badly, they're injured and off to the hospital tent.
-const FIRE_GAP = { rifle: .72, revolver: .6, six_shooter: .55, golden_revolver: .45, molotov: 2.2 };
 const Defense = {
   list() { return Game.npcs.filter(n => n.defending && n.ch.root.visible); },
   arm(n, w) { if (n.gunModel && n.gunW === w) return; Defense.stow(n); const g = Gun.make(w); n.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); n.gunModel = g; n.gunW = w; },
@@ -5696,7 +5707,7 @@ const Defense = {
     let moving = false;
     if (ok) { n.target = null; n.dir = angTo(n.dir, Math.atan2(e.x - n.x, e.z - n.z), 1 - Math.exp(-dt * 10));
       if (d < 1.3 * TILE) { n.target = { x: n.x - (e.x - n.x) / d * 1.5 * TILE, z: Math.max(.9 * TILE, n.z - (e.z - n.z) / d * 1.5 * TILE) }; moving = npcWalk(n, dt, 2.6, true); n.dir = angTo(n.dir, Math.atan2(e.x - n.x, e.z - n.z), 1); }
-      n.cool = (n.cool ?? .5) - dt; if (n.cool <= 0) { n.cool = (FIRE_GAP[w] || 1.4) + Math.random() * .6; if (Expedition.shoot(n, e, d, Game.scenes.outside.scene)) { R.kills ||= {}; R.kills[n.uid] = (R.kills[n.uid] || 0) + 1; } } }
+      n.cool = (n.cool ?? .5) - dt; if (n.cool <= 0) { n.cool = Gun.npcGap(w) + Math.random() * .6; if (Expedition.shoot(n, e, d, Game.scenes.outside.scene)) { R.kills ||= {}; R.kills[n.uid] = (R.kills[n.uid] || 0) + 1; } } }
     else { n.target = open ? { x: e.x, z: Math.max(.9 * TILE, e.z) } : { x: gx + slot * TILE, z: 1.9 * TILE }; moving = npcWalk(n, dt, Math.hypot(n.target.x - n.x, n.target.z - n.z) > 4 * TILE ? 3.6 : 2.6); }
     animatePlayer(n, dt, moving, moving);
     if (ok) { const rg = n.ch.rig; rg.ShoulderR.rotation.x = rg.ShoulderR.userData.rest.x - 1.45; rg.ShoulderL.rotation.set(rg.ShoulderL.userData.rest.x - 1.5, 0, rg.ShoulderL.userData.rest.z - .55); }
@@ -5815,8 +5826,8 @@ const Crowd = {
     const P = Game.player; if (!P || Game.busy) return;
     if (Game.where === "expedition" && Expedition.viewing) {
       const A = Game.scenes.expedition, list = [];
-      for (const n of Expedition.party) if (!n.down) list.push(Crowd.body(n, n.ctrl ? .25 : 1));
-      for (const e of Raid.here()) if (!e.dead) list.push(Crowd.body(e, e.kind === "beast" ? .2 : 1));
+      for (const n of Expedition.bodies()) list.push(Crowd.body(n, n.ctrl ? .25 : 1));
+      for (const e of Raid.here()) if (!e.dead && e.kind !== "fleshball") list.push(Crowd.body(e, e.kind === "beast" ? .2 : 1));
       Crowd.resolve(list, A.blocked, "expedition");
     } else if (Game.where === "outside") {
       const list = [Crowd.body(P, Game.sit ? 0 : .25)];
@@ -6148,6 +6159,7 @@ function gameFrame(now) {
   // seated: any movement input stands you up first
   if (Game.sit && Game.sit.phase === "seated" && moving) { Game.sit = { ...Game.sit, phase: "stand", t: 0 }; }
   const sitting = runSit(dt) || runSleep(dt) || Mini.run(dt) || Paths.run(dt); if (sitting) moving = false;
+  if (Game.where === "expedition" && Squish.run(P, dt)) moving = false;   /* flattened by the flesh ball */
   // run with Shift, or by pushing the stick right to its edge
   const running = moving && (Game.keys.shift || Math.hypot(Game.joy.x, Game.joy.y) > .92);
   if (running) P.ranAt = Game.t;   /* the squad reads this: when you run, they run with you */
@@ -6510,7 +6522,7 @@ const Biolab = {
     return e;
   },
   wake(A) {
-    const near = (x, z, R) => Expedition.up().some(n => Math.hypot(n.x - x, n.z - z) < R * TILE);
+    const near = (x, z, R) => Expedition.bodies().some(n => Math.hypot(n.x - x, n.z - z) < R * TILE);
     let awake = Raid.here().length;
     const H = LAB.horde;
     if (H && A.floor === H.floor && !Game.busy) {   /* the bottom: after a breath, everything down here comes at once */
@@ -6525,7 +6537,7 @@ const Biolab = {
     const MAX = LAB.max_awake ?? DUNGEON.MAX, WAKE = LAB.wake ?? DUNGEON.WAKE;   /* a packed place wakes more of them, closer in */
     if (awake < MAX) A.dormant = A.dormant.filter(r => { if (awake >= MAX || !near(r.x, r.z, WAKE)) return true; Biolab.wakeOne(A, r); awake++; return false; });
     for (const e of Raid.here()) {
-      if (e.alert > 0 || e.kind === "beast" || near(e.x, e.z, DUNGEON.SLEEP)) continue;
+      if (e.alert > 0 || e.kind === "beast" || e.kind === "fleshball" || near(e.x, e.z, DUNGEON.SLEEP)) continue;
       A.dormant.push({ id: e.labId, kind: e.kind, hp: e.hp, x: e.x, z: e.z, hx: e.hx, hz: e.hz, guard: e.guard, leash: e.leash });
       for (const o of [e.ch.root, e.ring]) o.parent?.remove(o);
       Raid.enemies.splice(Raid.enemies.indexOf(e), 1);
@@ -6547,7 +6559,7 @@ const Biolab = {
     if (A.flow && Game.t - A.flow.at < .35) return A.flow;
     const cells = LAB.floors[A.floor].cells, W = cells[0].length, D = cells.length, d = A.flow?.d || new Float32Array(W * D);
     d.fill(Infinity); const q = [];
-    for (const n of Expedition.up()) { const i = Math.floor(n.z / TILE) * W + Math.floor(n.x / TILE); if (d[i] !== 0) { d[i] = 0; q.push(i); } }
+    for (const n of Expedition.bodies()) { const i = Math.floor(n.z / TILE) * W + Math.floor(n.x / TILE); if (d[i] !== 0) { d[i] = 0; q.push(i); } }
     const ok = i => walkable((i % W + .5) * TILE, (Math.floor(i / W) + .5) * TILE, A.blocked, "expedition");
     for (let h = 0; h < q.length; h++) { const i = q[h], x = i % W;
       for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < W * D && d[j] === Infinity && ok(j)) { d[j] = d[i] + 1; q.push(j); } }
@@ -6614,7 +6626,7 @@ const Biolab = {
     for (const l of LAB.loot) { const k = l.key ?? l.item; if (Biolab.hasLoot(x, k) && !lab.secured.includes(k)) lab.secured.push(k); }
     S.looted = lab.secured.length === LAB.loot.length;
   },
-  needs(n) { return !n || (n === "heart" && Biolab.state().heartDown); },
+  needs(n) { return !n || (n === "heart" ? Biolab.state().heartDown : Biolab.hasLoot(Expedition.viewing, n)); },   /* the heart down, or a loot key taken */
   setBlocked(A, tiles, on) { for (const [tx, tz] of tiles) { const key = tx + "," + tz; if (on) A.blocked.add(key); else A.blocked.delete(key); } },
   refresh(A, x) {
     const lab = Biolab.state(), H = LAB.heart;
@@ -6655,7 +6667,7 @@ const Biolab = {
   mid(tiles) { return [tiles.reduce((n, t) => n + t[0], 0) / tiles.length + .5, tiles.reduce((n, t) => n + t[1], 0) / tiles.length + .5]; },
   target(x) {
     const p = Game.player, A = Game.scenes.expedition, lab = Biolab.state(), sec = LAB.secret;
-    for (const ex of LAB.exits) if (ex.floor === A.floor && Biolab.needs(ex.needs) && Biolab.near(p, ex.at, 1.4)) return { kind: "lab", action: "exit", label: ex.label, exit: ex };
+    for (const ex of LAB.exits) if (ex.floor === A.floor && Biolab.needs(ex.needs) && Biolab.near(p, ex.at, ex.model ? 1.9 : 1.4)) return { kind: "lab", action: "exit", label: ex.label, exit: ex };
     if (sec && A.floor === sec.floor) {
       if (!lab.breached && Biolab.near(p, Biolab.mid(sec.breach), 2.2)) return { kind: "lab", action: "breach", label: "TEAR THE FLESH" };
       if (lab.breached && !lab.rescued && Biolab.near(p, Biolab.mid(sec.barricade), 1.9)) return { kind: "lab", action: "rescue", label: Biolab.beast() ? "BARRICADED" : "RESCUE" };
@@ -6724,7 +6736,8 @@ const Biolab = {
     const { item, qty } = target.loot, key = target.loot.key ?? item, c = A.chests.get(key);
     x.carry[item] = (key === item ? 0 : x.carry[item] || 0) + qty; if (key !== item) (x.taken ??= []).push(key); c.open = true; if (!c.lid) { c.gone = 1; Biolab.setBlocked(A, c.tiles, false); }
     FX.spawn(A.scene, new THREE.Vector3(c.root.position.x, .8, c.root.position.z), "ember");
-    toast("Recovered " + qty + " " + foodName(item, qty)); Expedition.banner();
+    toast("Recovered " + qty + " " + foodName(item, qty)); Expedition.banner(); Biolab.refresh(A, x);   /* a way out it opens shows up */
+    if (key === LAB.objective && LAB.allies) Allies.say("That's the package. Good work. Now let's get topside.");
     if (target.loot.alarm) Biolab.alarm(A, LAB.alarms?.[target.loot.alarm]);
   },
   /* the secret: clear the whole place with nobody going down (ever, on any visit) and something unique comes home */
@@ -6764,7 +6777,7 @@ const Biolab = {
     if (foe) { n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1 - Math.exp(-dt * 10)); n.cool -= dt;
       if (fd > 1.5 * TILE) { moving = PathNav.go(A, n, gx, gz, 2.6, dt); if (moving) n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1); }   /* shooting as she goes */
       animatePlayer(n, dt, moving, false); const r = n.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45;
-      if (n.cool <= 0) { n.cool = (FIRE_GAP[n.weapon] || 1.4) * .7; Expedition.shoot(n, foe, fd, A.scene); } }
+      if (n.cool <= 0) { n.cool = Gun.npcGap(n.weapon) * .7; Expedition.shoot(n, foe, fd, A.scene); } }
     else { moving = PathNav.go(A, n, gx, gz, 4.4, dt); animatePlayer(n, dt, moving, true); }
   },
   /* she joins the settlement now and walks home with the squad */
@@ -6897,6 +6910,7 @@ const Biolab = {
       A.scene.add(n.ch.root);
       animatePlayer(n, 0, false);
     }
+    Allies.arrive(A, spot, up ? -1 : 1);
     Biolab.spawn(A);
     Biolab.wake(A);
     Gun.target = null;
@@ -6951,6 +6965,8 @@ const Biolab = {
     const inf = " · " + Math.max(0, left) + " infected";
     if (LAB.theme === "mall") { const got = LAB.loot.filter(l => Biolab.hasLoot(x, l.key)).length, rad = Biolab.hasLoot(x, "m_radion");
       return (rad ? "Radion recovered \u00B7 Extract at the entrance" : Mall.smashed(0) ? "Take the Radion from Neon Circuit" : "Find the Radion \u00B7 Neon Circuit, upper level") + " \u00B7 Loot " + got + "/" + LAB.loot.length + inf; }
+    if (LAB.theme === "bunker") { const got = Biolab.hasLoot(x, LAB.objective), b = Ball.find(), name = LAB.floor_names[f];
+      return name + " \u00B7 " + (got ? (f === 3 ? "Radar secured \u00B7 Ride the lift up" : "Radar secured \u00B7 Extract at the ramp") : b && !b.dead ? "Bring down the flesh ball \u00B7 " + Math.ceil(b.hp / INFECTED.fleshball.hp * 100) + "%" : f === 3 ? "Take the radar from the operations room" : "Follow the Guard down") + inf; }
     if (LAB.theme === "town") { const got = LAB.loot.filter(l => Biolab.hasLoot(x, l.item)).length; return "Loot " + Expedition.loc(LAB.id).name + " · " + got + "/" + LAB.loot.length + inf; }
     if (f === 3) return (lab.heartDown ? (Biolab.hasLoot(x, "gold") ? "Climb out of the shaft" : "Take the gold") : "Shoot the flesh heart") + inf;
     if (f === 2) return (lab.plasma.drained ? "Plasma drained · Head down" : lab.plasma.closed.every(Boolean) ? "Plasma draining" : "Shut the valves · " + lab.plasma.closed.filter(Boolean).length + "/2") + inf;
@@ -7046,13 +7062,189 @@ const Biolab = {
       if (u < 1) return true;
       A.scene.remove(s.orb);
       FX.spawn(A.scene, s.orb.position, "splat");
-      for (const n of Expedition.up()) {
+      for (const n of Expedition.bodies()) {
         if (Math.hypot(n.x - s.tx, n.z - s.tz) < .66 * TILE) Expedition.hurtMember(n, s.dmg);
       }
       return false;
     });
   },
 };
+/* ---- Allies: another faction's people on a joint mission (LAB.allies, looks and stats in HS.factions.allies). They come
+   in with the squad, lead the way to the objective (the loot key LAB.objective: on its floor straight to it, otherwise to
+   the stairs towards it; once it's taken, back out), never more than lead_by tiles ahead of you, and wait for you at the
+   stairs. They shoot whatever's in sight, back off when it gets close, dodge the flesh ball, heal when it's quiet and, if
+   they go down, get back up after a while (a soldier is never left behind). Built so any faction can join a mission. */
+const Allies = {
+  list: [],
+  up() { return Allies.list.filter(n => !n.down); },
+  look(L, i, lead) {
+    return { uid: "ally_" + i, name: L.name, gender: L.gender, traits: [], body: { height: lead ? 2 : 0, width: lead ? 2 : 0 },
+      features: { head: { color: L.skin }, hair: { color: L.hair }, eyebrows: { color: L.hair, rot: lead ? -3 : 0 },
+        hat: { id: lead ? "hat_cap" : "hat_hardhat", color: "#56603e" }, ...(lead ? { mustache: { id: "mustache_classic", color: L.hair } } : {}),
+        top: { id: "top_military", color: "#5c6a44", color2: "#3c4630" }, bottom: { id: "bottom_trousers", color: "#4c5638" } } };
+  },
+  spawn(A, at, back) {
+    Allies.clear(); const F = FAC.allies, cfg = LAB.allies, x = Expedition.viewing, st = x.allies ??= {};
+    [F.haroldson, ...F.squad.slice(0, cfg.squad)].forEach((L, i) => {
+      const lead = i === 0, n = makeNPC(Allies.look(L, i, lead), 0, 0, A.scene);
+      Object.assign(n, { ally: true, uid: "ally_" + i, idx: Expedition.party.length + i, name: L.name, lead, hp: st[i] ?? F.hp, max: F.hp, weapon: F.weapon, gun: true, cool: Math.random(), calm: 0, downT: 0 });
+      n.down = n.hp <= 0; Allies.give(n);
+      Allies.list.push(n);
+    });
+    Allies.arrive(A, at, back);
+    Allies.say(LAB.objective && !Biolab.hasLoot(x, LAB.objective) ? "On me. Stay tight, check your corners." : "Package secured. Let's get out of here.");
+  },
+  /* the gun goes in their hand here (Expedition.arm reads the settler's slot, they have none) */
+  give(n) { const g = Gun.make(n.weapon); n.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); n.gunModel = g; },
+  arrive(A, spot, back) {
+    for (const n of Allies.list) {
+      const p = Biolab.formation(n.idx, spot, back); n.x = p[0] * TILE; n.z = p[1] * TILE; n.dir = back < 0 ? Math.PI : 0;
+      n.path = n.pathTo = null; A.scene.add(n.ch.root); animatePlayer(n, 0, false);
+    }
+    const name = LAB.floor_names?.[A.floor];
+    if (Allies.list.length && name && A.floor) Allies.say(pick(["Contact likely. " + name + ", stay sharp.", name + ". Watch the dark corners.", "Down we go. " + name + "."]));
+  },
+  clear() { for (const n of Allies.list) n.ch.root.parent?.remove(n.ch.root); Allies.list = []; },
+  record(x) { x.allies = Object.fromEntries(Allies.list.map((n, i) => [i, Math.max(n.hp, n.down ? 0 : 1)])); },
+  say(text) { const lead = Allies.list.find(n => n.lead); if (!lead || Game.t - (Allies.saidAt ?? -99) < 4) return; Allies.saidAt = Game.t; toast(lead.name.replace("Sgt. James ", "Sgt. ") + ": " + text); },
+  hurt(n, dmg) {
+    if (n.down) return; n.hp = Math.max(0, n.hp - dmg); n.calm = 0;
+    if (n.hp <= 0) { n.down = true; n.downT = 0; if (n.gunModel) n.gunModel.visible = false; toast(n.name + " is down!"); }
+  },
+  /* where the Guard is heading on this floor, in tiles */
+  dest(A) {
+    const x = Expedition.viewing, key = LAB.objective, goal = LAB.loot.find(l => (l.key ?? l.item) === key), got = !goal || Biolab.hasLoot(x, key);
+    if (!got) {
+      if (A.floor === goal.floor) return goal.at;
+      const down = goal.floor > A.floor, s = LAB.stairs.find(q => LAB.descend ? (down ? q.top === A.floor : q.bottom === A.floor) : (down ? q.bottom === A.floor : q.top === A.floor));
+      if (s) return down === !!LAB.descend ? Biolab.head(s) : Biolab.foot(s);
+    }
+    const lift = LAB.exits.find(e => e.floor === A.floor && Biolab.needs(e.needs) && e.needs);
+    if (lift) return lift.at;
+    if (A.floor === 0) return LAB.entry;
+    const s = LAB.stairs.find(q => LAB.descend ? q.bottom === A.floor : q.top === A.floor);
+    return s ? (LAB.descend ? Biolab.foot(s) : Biolab.head(s)) : LAB.entry;
+  },
+  update(A, dt) {
+    const P = Game.player, F = FAC.allies, [dx, dz] = Allies.dest(A), lead = F.lead_by * TILE;
+    const pd = Math.hypot(dx * TILE - P.x, dz * TILE - P.z);
+    for (const n of Allies.list) {
+      if (n.down) {   /* down, then back on their feet */
+        n.downT += dt; const root = n.ch.root; root.rotation.order = "YXZ"; root.position.set(n.x, .05 + Biolab.height(n.x, n.z), n.z); root.rotation.x = -Math.PI / 2;
+        if (n.downT > F.get_up) { n.down = false; n.hp = Math.round(n.max * .4); root.rotation.x = 0; if (n.gunModel) n.gunModel.visible = true; Allies.say(n.lead ? "I'm good, I'm good. Push on." : n.name.split(" ").pop() + " is back up."); }
+        continue;
+      }
+      n.calm += dt; if (n.calm > 4) n.hp = Math.min(n.max, n.hp + F.regen * dt);
+      if (Squish.run(n, dt) || Ball.dodge(A, n, dt)) continue;
+      let foe = null, fd = Gun.profile(n).range * TILE, moving = false, running = false;
+      for (const e of Raid.here()) { const d = Math.hypot(e.x - n.x, e.z - n.z); if (d < fd && PathNav.clear(A, n.x, n.z, e.x, e.z)) { fd = d; foe = e; } }
+      if (foe) {   /* a clear shot: stand and fire in bursts; too close, step back first */
+        n.calm = 0; n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1 - Math.exp(-dt * 10)); n.cool -= dt;
+        if (fd < 1.5 * TILE) { const sp = PathNav.away(A, n, foe.x, foe.z, 1.6); if (sp) { moving = PathNav.go(A, n, sp[0], sp[1], 2.8, dt); n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1); } }
+        animatePlayer(n, dt, moving, false); const r = n.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55);
+        if (n.cool <= 0) { n.burst = (n.burst || 0) + 1; n.cool = n.burst % 4 ? Gun.npcGap(n.weapon) : 1 + Math.random() * .5; Expedition.shoot(n, foe, fd, A.scene); }
+        continue;
+      }
+      /* lead: towards the destination (each to their own spot round it), but wait if you've fallen behind */
+      const k = n.idx - Expedition.party.length, a = k * 1.9, off = k ? .9 : 0, tx = (dx + Math.sin(a) * off) * TILE, tz = (dz + Math.cos(a) * off) * TILE;
+      const me = Math.hypot(n.x - P.x, n.z - P.z), d = Math.hypot(tx - n.x, tz - n.z), ahead = Math.hypot(dx * TILE - n.x, dz * TILE - n.z) < pd;
+      if (me > 9 * TILE) { running = true; moving = PathNav.go(A, n, P.x, P.z, 5.2, dt); }   /* fell behind: catch up */
+      else if (ahead && me > lead) { n.dir = angTo(n.dir, Math.atan2(P.x - n.x, P.z - n.z), 1 - Math.exp(-dt * 4)); if (Math.random() < dt * .05) Allies.say(pick(["Keep up, we're exposed out here.", "On me! Move!", "Holding here. Come on."])); }
+      else if (d > .5 * TILE) { running = d > 3 * TILE; moving = PathNav.go(A, n, tx, tz, running ? 4.4 : 2.6, dt); }
+      animatePlayer(n, dt, moving, running);
+    }
+    if (!A.ballSeen && Ball.find()) { const b = Ball.find(); if (Expedition.bodies().some(m => Math.hypot(m.x - b.x, m.z - b.z) < 10 * TILE)) { A.ballSeen = true; Allies.say("What in God's name... Spread out! Don't let that thing roll over you!"); } }
+  },
+};
+window.Allies = Allies;
+/* ---- squished: rolled flat by the flesh ball for a moment (o.squish seconds left), unable to move or shoot, then
+   springing back up. Works on anyone: the squad, the Guard and the infected. */
+const Squish = {
+  hit(o, secs) { o.squish = Math.max(o.squish || 0, secs); o.baseS ??= o.ch.root.scale.y; },
+  run(o, dt) {
+    if (o.baseS == null) return false;
+    const S = o.ch.root.scale, b = o.baseS;
+    if (o.squish > 0) { o.squish -= dt; S.set(b * 1.35, b * .32, b * 1.35); return true; }
+    const k = 1 - Math.exp(-dt * 10); S.set(lerp(S.x, b, k), lerp(S.y, b, k), lerp(S.z, b, k));
+    if (Math.abs(S.y - b) < .002) { S.setScalar(b); delete o.baseS; }
+    return false;
+  },
+};
+/* ---- the flesh ball (the bunker's containment floor): a rolling mass of flesh and the infected fused into it. It builds
+   speed towards whoever is nearest but steers badly: momentum carries it past, a sway pulls it off line, it lurches at
+   random and bounces off the walls. Anything it rolls over is hurt and squished flat (other infected too). */
+const Ball = {
+  find() { return Raid.here().find(e => e.kind === "fleshball"); },
+  make(x, z, area) {
+    const S = INFECTED.fleshball, root = new THREE.Group(), body = new THREE.Group(), R = S.roll.radius;
+    body.add(meshNode("flesh_ball", "satin")); body.position.y = R * TILE; body.userData.k = R / 1.5; body.scale.setScalar(body.userData.k); root.add(body);   /* modelled 1.5 tiles round */
+    const c = document.createElement("canvas"); c.width = 256; c.height = 40;
+    const bar = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+    bar.userData.canvas = c; bar.scale.set(2.4, .36, 1); bar.renderOrder = 5; bar.position.y = (R * 2 + .6) * TILE; root.add(bar);
+    Game.scenes[area].scene.add(root);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(R * TILE * .95, R * TILE * 1.08, 48), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; Game.scenes[area].scene.add(ring);
+    root.position.set(x, 0, z); ring.position.set(x, .03, z);
+    return { area, kind: "fleshball", boss: true, ch: { root, body, setEyes() {} }, bar, x, z, vx: 0, vz: 0, dir: 0, t: 0, seed: Math.random() * 9, walk: 0, run: 0, hp: S.hp, atk: 1, ring, dead: 0, stagger: 0, lurch: 2 };
+  },
+  update(e, dt, A, floorY) {
+    const S = INFECTED[e.kind], Q = S.roll, R = Q.radius * TILE, body = e.ch.body;
+    e.ring.visible = !e.dead; e.ring.position.set(e.x, floorY + .03, e.z);
+    e.ch.root.position.set(e.x, floorY, e.z);
+    if (e.dead) {   /* it bursts: shrinks, splitting, and sinks into a stain */
+      if (e.dead < .01) { for (let i = 0; i < 14; i++) FX.spawn(A.scene, new THREE.Vector3(e.x + (Math.random() - .5) * R * 2, Math.random() * R * 2, e.z + (Math.random() - .5) * R * 2), "splat"); Allies.say("It's down! Good shooting!"); }
+      e.dead += dt; const u = Math.min(1, e.dead / 1.6), k0 = body.userData.k; body.scale.set(k0 * (1 + u * .4), k0 * (1 - u * .85), k0 * (1 + u * .4)); body.position.y = R * (1 - u * .85); e.bar.visible = false; return;
+    }
+    labBar(e.bar, e.hp / S.hp);
+    if (Game.busy) return;
+    let tgt = null, d = Infinity;
+    for (const n of Expedition.bodies()) { const k = Math.hypot(n.x - e.x, n.z - e.z); if (k < d) { d = k; tgt = n; } }
+    if (e.hp < S.hp) e.alert = 99;
+    const on = tgt && (e.alert || d < S.sight * TILE);
+    if (on) e.alert = 99;
+    /* the push: mostly towards the target, plus a slow sway and the odd lurch the wrong way */
+    let ax = 0, az = 0;
+    if (on) { ax = (tgt.x - e.x) / d * Q.steer; az = (tgt.z - e.z) / d * Q.steer; }
+    else { const hx = e.hx - e.x, hz = e.hz - e.z, hd = Math.hypot(hx, hz) || 1; ax = hx / hd * .3; az = hz / hd * .3; }
+    e.t += dt; const sw = Math.sin(e.t * 1.3 + e.seed) * Q.sway + Math.sin(e.t * 3.1 + e.seed * 2) * Q.sway * .4;
+    const sp0 = Math.hypot(e.vx, e.vz) || 1; ax += -e.vz / sp0 * sw * .5; az += e.vx / sp0 * sw * .5;
+    if ((e.lurch -= dt) <= 0) { e.lurch = 1.5 + Math.random() * 2.5; const a = Math.random() * Math.PI * 2, j = 1.4 + Math.random() * 1.6; e.vx += Math.sin(a) * j * TILE; e.vz += Math.cos(a) * j * TILE; }
+    e.vx += ax * Q.accel * TILE * dt; e.vz += az * Q.accel * TILE * dt;
+    const max = S.speed * TILE, sp = Math.hypot(e.vx, e.vz); if (sp > max) { e.vx *= max / sp; e.vz *= max / sp; }
+    e.vx *= Math.exp(-dt * .35); e.vz *= Math.exp(-dt * .35);
+    /* roll, bouncing off walls (tested at the ball's edge) */
+    const free = (x, z) => walkable(x, z, A.blocked, "expedition");
+    const nx = e.x + e.vx * dt, nz = e.z + e.vz * dt, ex = Math.sign(e.vx) * R * .8, ez = Math.sign(e.vz) * R * .8;
+    let bump = 0;
+    if (free(nx + ex, e.z) && free(nx + ex, e.z + R * .5) && free(nx + ex, e.z - R * .5)) e.x = nx; else { bump = Math.abs(e.vx); e.vx = -e.vx * Q.bounce; }
+    if (free(e.x, nz + ez) && free(e.x + R * .5, nz + ez) && free(e.x - R * .5, nz + ez)) e.z = nz; else { bump = Math.max(bump, Math.abs(e.vz)); e.vz = -e.vz * Q.bounce; }
+    if (bump > 2 * TILE) { for (let i = 0; i < 4; i++) FX.spawn(A.scene, new THREE.Vector3(e.x, .4 + Math.random(), e.z), "dust"); Raid.hurtT = Math.max(Raid.hurtT || 0, Math.hypot(Game.player.x - e.x, Game.player.z - e.z) < 8 * TILE ? .15 : 0); }
+    const moved = Math.hypot(e.vx, e.vz) * dt;
+    if (moved > 1e-4) { const axis = new THREE.Vector3(e.vz, 0, -e.vx).normalize(); body.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, moved / R)); }
+    const k0 = body.userData.k; body.scale.set(k0 * (1 + Math.sin(e.t * 5) * .03), k0 * (1 - Math.sin(e.t * 5) * .03), k0 * (1 + Math.cos(e.t * 4) * .03));   /* it heaves as it goes */
+    /* rolling over things: hurt and flatten them (each one only every squish_cd seconds) */
+    if (Math.hypot(e.vx, e.vz) < .6 * TILE) return;
+    const hitR = R + .2 * TILE;
+    for (const n of Expedition.bodies()) if (Math.hypot(n.x - e.x, n.z - e.z) < hitR && Game.t > (n.squishAt ?? -9)) {
+      n.squishAt = Game.t + Q.squish_cd; Expedition.hurtMember(n, S.damage); Squish.hit(n, Q.squish); FX.spawn(A.scene, new THREE.Vector3(n.x, .5, n.z), "splat");
+      if (n.ctrl) Raid.hurtT = .5;
+    }
+    for (const o of Raid.here()) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.z - e.z) < hitR && Game.t > (o.squishAt ?? -9)) {
+      o.squishAt = Game.t + Q.squish_cd; o.hp -= Q.infected_damage; Squish.hit(o, Q.squish); FX.spawn(A.scene, new THREE.Vector3(o.x, .5, o.z), "splat");
+      if (o.hp <= 0) { o.dead = .001; o.ring.visible = false; e.hp = Math.min(S.hp, e.hp + Q.absorb); }   /* what it crushes, it takes in: keep the infected away from it */
+    }
+  },
+  /* anyone the AI moves: if it's rolling at them, run sideways out of its path */
+  dodge(A, n, dt) {
+    const b = Ball.find(); if (!b || b.dead) return false;
+    const dx = n.x - b.x, dz = n.z - b.z, d = Math.hypot(dx, dz), sp = Math.hypot(b.vx, b.vz);
+    if (d > 4.5 * TILE || sp < 1 * TILE || (dx * b.vx + dz * b.vz) / (d * sp) < .55) return false;
+    const side = (b.vx * dz - b.vz * dx) > 0 ? 1 : -1, tx = n.x + -b.vz / sp * side * 2.5 * TILE, tz = n.z + b.vx / sp * side * 2.5 * TILE;
+    const moving = walkable(tx, tz, A.blocked, "expedition") ? PathNav.go(A, n, tx, tz, 4.8, dt) : false;
+    animatePlayer(n, dt, moving, true); return moving;
+  },
+};
+window.Ball = Ball;
 /* a glossy health bar floating over the heart */
 function labBar(sprite, u) {
   const c = sprite.userData.canvas, g = c.getContext("2d");
@@ -7138,7 +7330,7 @@ const Expedition = {
   of(uid) { return Game.state && Game.state.exped ? Game.state.exped.list.find(x => x.members.includes(uid)) : null; },
   away(uid) { return !!Expedition.of(uid); },
   pack(r) { const x = Expedition.of(r.uid); return x ? x.supplies : null; },
-  weapon(uid) { const r = Settlement.find(uid); return r?.arm || (r?.rifle ? "rifle" : r?.gun ? "shotgun" : null); },
+  weapon(uid) { return Arms.ofRec(Settlement.find(uid)); },
   hasGun(uid) { return !!Expedition.weapon(uid); },
   name(uid) { return Work.name(Settlement.find(uid)); },
   // only settlers go: you stay to run the settlement
@@ -7269,6 +7461,7 @@ const Expedition = {
         : [XW.entry[0] + (i % 2 ? .55 : -.55) * Math.ceil(i / 2), XW.entry[1] - .2 + Math.floor(i / 2) * .4];
       return Expedition.member(u, i, pos[u] || entry, A);
     });
+    if (lab && LAB.allies) Allies.spawn(A, Biolab.entry(x), Biolab.floor(x) ? -1 : 1);
     const first = Expedition.party.find(n => n.uid === x.control && !n.down) || Expedition.up()[0];
     Expedition.control(first); Game.camInit = false;
     setArea("expedition");
@@ -7335,12 +7528,14 @@ const Expedition = {
     for (const n of Expedition.party) {
       x.pos[n.uid] = [n.x / TILE, n.z / TILE]; x.hp[n.uid] = n.hp; x.hits[n.uid] = n.hits;
     }
+    if (Allies.list.length) Allies.record(x);
     if (Biolab.active(x)) Biolab.record(x);
     else Expedition.locSt(x.loc).infected = Raid.enemies.filter(e => e.area === "expedition" && !e.dead).length;
   },
   clearScene() {
     for (const n of Expedition.party || []) n.ch.root.parent?.remove(n.ch.root);
     Expedition.party = [];
+    Allies.clear();
     Expedition.clearEnemies();
     $("gLabObjective").hidden = true;
   },
@@ -7354,6 +7549,7 @@ const Expedition = {
     Raid.enemies = Raid.enemies.filter(e => e.area !== "expedition"); },
   cur() { return Expedition.viewing; },
   up() { return (Expedition.party || []).filter(n => !n.down); },
+  bodies() { return Allies.list.length ? Expedition.up().concat(Allies.up()) : Expedition.up(); },   /* everyone the infected go for */
   // done: the gold's in hand and everyone still standing is back at the trail (or all are down)
   finish(failed) {
     if (Expedition.ending) return; Expedition.ending = true;
@@ -7361,7 +7557,8 @@ const Expedition = {
     for (const n of Expedition.party) { if (n.down) x.hurt[n.uid] = 3; else if (n.hits >= 3) x.hurt[n.uid] = Math.max(x.hurt[n.uid] || 0, Math.min(2, 1 + Math.floor(n.hits / 4))); x.hp[n.uid] = n.hp; }
     Expedition.record(x);
     const bonus = !failed && Biolab.active(x) ? (Biolab.recover(x), Biolab.reward(x)) : null;
-    if (!failed && x.loc === "starlit_mall" && Biolab.hasLoot(x, "m_radion")) setTimeout(() => Story.finish("starlit", true), 2500);
+    const quest = !failed && Story.check(x);
+    if (quest && LAB.allies) delete x.carry[LAB.loot.find(l => l.key === quest.objective).item];   /* the allies keep what they came for */
     if (failed) { x.carry = {}; x.taken = []; lines.push("Everyone went down at " + placeName(L) + ". They limp home with nothing."); }
     else {
       const recovered = Object.entries(x.carry).map(([id, qty]) => qty + " " + foodName(id, qty));
@@ -7408,6 +7605,8 @@ const Expedition = {
     for (const n of Expedition.party) {
       if (n.down) { const root = n.ch.root; root.rotation.order = "YXZ"; root.position.set(n.x, .05 + Biolab.height(n.x, n.z), n.z); root.rotation.x = -Math.PI / 2; continue; }
       if (n.ctrl) continue;   // you're playing as them
+      if (Squish.run(n, dt)) continue;
+      if (lab && Ball.dodge(A, n, dt)) continue;   // the flesh ball's coming: get out of its way
       let foe = null, fd = Gun.profile(n).range * TILE;
       for (const e of Raid.here()) {
         const d = Math.hypot(e.x - n.x, e.z - n.z);
@@ -7424,7 +7623,7 @@ const Expedition = {
           const gd = Math.hypot(gx - n.x, gz - n.z); if (gd > (crowd ? .3 : 1) * TILE) { running = gd > 2 * TILE; moving = PathNav.go(A, n, gx, gz, running ? 4.6 : 2.4, dt); } }
         if (moving) n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1);   // keep the gun on them
         animatePlayer(n, dt, moving, running); const r = n.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55);
-        if (n.cool <= 0) { n.cool = (FIRE_GAP[n.weapon] || 1.4) + Math.random() * .6; Expedition.shoot(n, foe, fd); } continue; }
+        if (n.cool <= 0) { n.cool = Gun.npcGap(n.weapon) + Math.random() * .6; Expedition.shoot(n, foe, fd); } continue; }
       if (!foe && Emote.npcDrive(n, dt)) continue;   // two of the squad dance along with you
       if (foe && !n.gun && fd < 2.6 * TILE) { const sp = PathNav.away(A, n, foe.x, foe.z, 2.5); if (sp) { moving = PathNav.go(A, n, sp[0], sp[1], 3.6, dt); running = true; } }   // unarmed: get away
       if (!moving && !running) { const [gx, gz] = Expedition.goal(n), d = Math.hypot(gx - n.x, gz - n.z), lead = Game.t - (Game.player.ranAt ?? -9) < .6;
@@ -7432,13 +7631,14 @@ const Expedition = {
       animatePlayer(n, dt, moving, running);
       if (!lab && !S.looted && Math.hypot(n.x - XW.chest[0] * TILE, n.z - XW.chest[1] * TILE) < 1.3 * TILE) Expedition.take(n);
     }
+    if (Allies.list.length) Allies.update(A, dt);
     // all down: it's over. Gold in hand and everyone standing on the trail: time to go
     const up = Expedition.up(); if (!up.length) { Expedition.finish(true); return; }
     if (Game.player.down) Expedition.control(up[0]);
     if (!lab && S.looted && up.every(n => Math.hypot(n.x - XW.entry[0] * TILE, n.z - XW.entry[1] * TILE) < 1.6 * TILE)) Expedition.finish(false);
     if ((Expedition.sqT = (Expedition.sqT || 0) + dt) > .3) { Expedition.sqT = 0; Expedition.drawSquad(true); }
   },
-  hurtMember(n, dmg) { if (Game.god && n.ctrl) return; n.hp = Math.max(0, n.hp - dmg); n.hits++; if (n.ctrl) Raid.hurtT = .35;
+  hurtMember(n, dmg) { if (n.ally) return Allies.hurt(n, dmg); if (Game.god && n.ctrl) return; n.hp = Math.max(0, n.hp - dmg); n.hits++; if (n.ctrl) Raid.hurtT = .35;
     if (n.hp <= 0 && !n.down) { n.down = true; if (Biolab.active()) Biolab.state().downs++; if (n.gunModel) n.gunModel.visible = false; toast(Expedition.name(n.uid) + " is down!"); Expedition.drawSquad(); } },
   shoot(n, T, d, scene = Game.scene) {
     const tip = new THREE.Vector3(); n.gunModel.userData.tip.getWorldPosition(tip);
@@ -7447,7 +7647,7 @@ const Expedition = {
     FX.spawn(scene, tip.clone(), "smoke");
     for (let i = 0; i < 4; i++) { const a = Math.atan2(T.x - tip.x, T.z - tip.z) + (Math.random() - .5) * .2, end = new THREE.Vector3(tip.x + Math.sin(a) * (d + .3), .5 + Math.random() * .3, tip.z + Math.cos(a) * (d + .3));
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip.clone(), end]), new THREE.LineBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .9 })); scene.add(line); setTimeout(() => scene.remove(line), 90); }
-    const dmg = Gun.damage(S, d, n.uid);
+    const dmg = Gun.damage(S, d, n.uid) * (n.ally ? FAC.allies.damage : 1);
     if (T.heart) { Biolab.hitHeart(dmg); return; }
     T.hp -= dmg;
     T.stagger = INFECTED[T.kind].stagger; FX.spawn(scene, new THREE.Vector3(T.x, .6, T.z), "splat"); if (T.hp <= 0 && !T.dead) { T.dead = .001; T.ring.visible = false; return true; }
@@ -7472,16 +7672,18 @@ window.Expedition = Expedition;
 
 // ---- weapon slots: you and every settler have one. Take a weapon out and it goes into storage;
 // put one in from storage. Settlers on an expedition (or you, while leading one) can't swap.
-const SIXGUNS = ["revolver", "six_shooter", "golden_revolver"];
 const Arms = {
-  kinds: ["shotgun", "rifle", "revolver", "six_shooter", "golden_revolver", "molotov"],
+  kinds: CB.weapons,
   icon(id) { return gunSvg(id); },
+  /* a settler's weapon: r.arm (old saves: r.rifle / r.gun meant a rifle / a shotgun) */
+  ofRec(r) { return r?.arm || (r?.rifle ? "rifle" : r?.gun ? "shotgun" : null); },
+  give(r, id) { r.gun = !!id; r.arm = id || null; delete r.rifle; },
   of(uid) { if (Game.state && uid === Game.state.player) { const a = Game.state.armed; return a === undefined ? "shotgun" : a === "none" ? null : a; } return Expedition.weapon(uid); },
   busy() { return false; },   /* anyone can be re-armed, even out on an expedition (a runner brings it) */
   // put a weapon in someone's slot without touching storage
   put(uid, id) {
     if (uid === Game.state.player) Game.state.armed = id || "none";
-    else { const r = Settlement.find(uid); if (!r) return false; r.gun = !!id; r.rifle = id === "rifle"; r.arm = id || null; }
+    else { const r = Settlement.find(uid); if (!r) return false; Arms.give(r, id); }
     return true; },
   set(uid, id) {
     const cur = Arms.of(uid); if (cur === id) return true; if (id && Work.stock(id) < 1) return false;
@@ -7523,8 +7725,8 @@ function buildExpeditionScene(x) {
   return Expedition.cabinScene ??= buildCabinWoods();
 }
 function buildBiolabFloor(x) {
-  const floor = Biolab.floor(x), plan = LAB.floors[floor], cave = LAB.theme === "cave", town = LAB.theme === "town", mall = LAB.theme === "mall", lab = Biolab.state();
-  const A = makeScene(cave ? 0x1c1014 : town ? 0xbfe9ff : mall ? 0x150c28 : 0xf3e2d0);   /* DORFic: warm white light round glossy orange; the cave: dark and red; the town: open sky; the mall: a dim violet night, all neon */
+  const floor = Biolab.floor(x), plan = LAB.floors[floor], cave = LAB.theme === "cave", town = LAB.theme === "town", mall = LAB.theme === "mall", bunker = LAB.theme === "bunker", lab = Biolab.state();
+  const A = makeScene(cave ? 0x1c1014 : town ? 0xbfe9ff : mall ? 0x150c28 : bunker ? 0x1e262c : 0xf3e2d0);   /* the bunker: steel and olive under cold strip lights */   /* DORFic: warm white light round glossy orange; the cave: dark and red; the town: open sky; the mall: a dim violet night, all neon */
   Object.assign(A, { floor, lab: true, town, outdoor: !!LAB.outdoor, where: "expedition", w: LAB.w, d: LAB.d,
     blocked: new Set(), sealTiles: [], chests: new Map(), spit: [], coins: [], exits: [], dormant: [] });
   const batches = new Map();
@@ -7535,8 +7737,8 @@ function buildBiolabFloor(x) {
   const solid = c => c === "#" || c === "P";   /* can't walk there (a plasma vent is open floor with a crater on it, not a wall) */
   const cell = (x, z) => plan.cells[z]?.[x] ?? "#", open = (x, z) => cell(x, z) !== "#", H = LAB.floor_h;
   if (town) Town.dress(A, plan, instance); else if (mall) Mall.dress(A, plan, instance, floor); else {
-  A.root.add(labFloorPlane(plan.cells, cave));
-  const walls = new LabGeo(), glow = new LabGeo(), runs = new Map(), skin = cave ? CAVE_SKIN : LAB_SKIN;
+  A.root.add(labFloorPlane(plan.cells, LAB.theme));
+  const walls = new LabGeo(), glow = new LabGeo(), runs = new Map(), skin = cave ? CAVE_SKIN : bunker ? BUNKER_SKIN : LAB_SKIN;
   const sides = [[0, -1, 0], [0, 1, Math.PI], [1, 0, -Math.PI / 2], [-1, 0, Math.PI / 2]];
   for (let z = 0; z < LAB.d; z++) for (let x = 0; x < LAB.w; x++) {
     const c = cell(x, z);
@@ -7554,6 +7756,7 @@ function buildBiolabFloor(x) {
       if ((c === "~" || cave) && h > (cave ? .55 : .22)) instance("lab_wall_clot", wx, wz, yaw);
       if (dz > 0 || c === "v" || c === "^") continue;
       if (cave) { if (h > .9) instance("cave_pod", wx - dx * .25, wz - dz * .25, yaw); continue; }
+      if (bunker) { if (h > .72 && (dz ? x : z) % 3 === 0) instance(c === "~" ? "lab_alarm" : "bunker_light", wx, wz, yaw); else if (h < .07) instance("bunker_vent", wx, wz, yaw); continue; }
       if (h > .8 && (dz ? x : z) % 2) instance(c === "~" ? "lab_alarm" : "lab_light", wx, wz, yaw);
       else if (c !== "~" && hashF(x * 7 + floor, z * 5 + dx * 3) < .16) instance("lab_window", wx, wz, yaw);   /* big round light windows */
     }
@@ -7582,11 +7785,11 @@ function buildBiolabFloor(x) {
   /* the flights: up out of this floor, and down into the stairwell to the floor below */
   for (const s of LAB.stairs) {
     const at = [(s.x[0] + s.x[1] + 1) / 2, (s.z[0] + s.z[1] + 1) / 2];
-    const flight = mall ? "mall_escalator" : cave ? "cave_flight" : "lab_flight";
+    const flight = mall ? "mall_escalator" : cave ? "cave_flight" : bunker ? "bunker_flight" : "lab_flight";
     if (s.bottom === floor) instance(flight, at[0], at[1], 0);
     if (s.top === floor) {
       instance(flight, at[0], at[1], 0, -H);
-      const pit = new THREE.Mesh(new THREE.PlaneGeometry((s.x[1] - s.x[0] + 1) * TILE, (s.z[1] - s.z[0] + 1) * TILE), new THREE.MeshBasicMaterial({ color: cave ? 0x3a2a2c : mall ? 0x3a2c50 : 0xe8e2da }));
+      const pit = new THREE.Mesh(new THREE.PlaneGeometry((s.x[1] - s.x[0] + 1) * TILE, (s.z[1] - s.z[0] + 1) * TILE), new THREE.MeshBasicMaterial({ color: cave ? 0x3a2a2c : mall ? 0x3a2c50 : bunker ? 0x3a4248 : 0xe8e2da }));
       pit.rotation.x = -Math.PI / 2; pit.position.set(at[0] * TILE, -H * TILE + .01, at[1] * TILE); A.root.add(pit);
     }
   }
@@ -7640,7 +7843,8 @@ function buildBiolabFloor(x) {
   for (const ex of LAB.exits) {
     if (ex.floor !== floor) continue;
     const e = { ...ex };
-    if (ex.needs) { e.node = place("cave_shaft", ex.at);   /* a soft see-through beam of daylight from above */
+    if (ex.model) { e.node = place(ex.model, ex.at); A.blocked.add(Math.floor(ex.at[0]) + "," + Math.floor(ex.at[1])); }   /* a freight lift and the like */
+    else if (ex.needs) { e.node = place("cave_shaft", ex.at);   /* a soft see-through beam of daylight from above */
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(.55 * TILE, .75 * TILE, 3 * TILE, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff6d0, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
       beam.position.y = 1.5 * TILE / e.node.scale.y; beam.scale.setScalar(1 / e.node.scale.x); e.node.add(beam); }
     else {
@@ -7853,6 +8057,9 @@ const LAB_SKIN = { top: LAB_W, side: LAB_OR3, pit: LAB_OR, glow: LAB_GLOW, layer
 const CV = h => new THREE.Color(h);
 const CAVE_SKIN = { top: CV("#2a1d20"), side: CV("#3b2c2e"), pit: CV("#4d3a3c"), glow: CV("#ffb24a"), layers: [[-.08, .08, 0, 1.645, CV("#3b2c2e")], [-.07, .11, 0, .55, CV("#4d3a3c")],
   [-.06, .14, .1, .32, CV("#6c2840")], [-.07, .09, .55, 1.3, CV("#45343a")], [-.08, .12, 1.3, 1.66, CV("#2f2326")]] };
+/* the bunker: olive-drab steel over a grey plinth, a black and yellow hazard band at knee height, a riveted cap */
+const BUNKER_SKIN = { top: CV("#3a4248"), side: CV("#58626a"), pit: CV("#4a545c"), glow: CV("#dff4ff"), layers: [[-.08, .08, 0, 1.645, CV("#5a6450")], [-.07, .1, 0, .22, CV("#6a747c")],
+  [-.06, .115, .26, .36, CV("#f2c21a")], [-.05, .09, .5, 1.25, CV("#6c7860")], [-.065, .1, 1.25, 1.36, CV("#8a949c")], [-.1, .14, 1.5, 1.66, CV("#7a848c")]] };
 function labWallRun(G, glow, axis, line, a, b, s, k, y0, skin = LAB_SKIN) {
   const put = (geo, n0, n1, h0, h1, col, end) => {
     const u0 = a - end, u1 = b + 1 + end, p0 = line + s * n0, p1 = line + s * n1, lo = Math.min(p0, p1), hi = Math.max(p0, p1);
@@ -7863,8 +8070,8 @@ function labWallRun(G, glow, axis, line, a, b, s, k, y0, skin = LAB_SKIN) {
   if (k === 1) put(glow, .14, .17, 1.4825, 1.5175, skin.glow, 0);
 }
 /* the floor: poured white resin with faint joints and an orange inlay along the walls (or cave rock), flesh stains, a hole for the stairwell */
-function labFloorPlane(cells, cave) {
-  const W = cells[0].length, D = cells.length, px = 16, cv = document.createElement("canvas");
+function labFloorPlane(cells, theme) {
+  const W = cells[0].length, D = cells.length, px = 16, cv = document.createElement("canvas"), cave = theme === "cave";
   cv.width = W * px; cv.height = D * px;
   const g = cv.getContext("2d"), at = (x, z) => cells[z]?.[x] ?? "#", wall = c => c === "#" || c === "P";
   for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
@@ -7874,6 +8081,22 @@ function labFloorPlane(cells, cave) {
       g.fillStyle = wall(c) ? "#1e1416" : c === "~" ? "#5e2236" : ["#4e3c3e", "#56423f", "#4a3a3c"][Math.floor(h * 3)];
       g.fillRect(x * px, z * px, px, px);
       if (!wall(c)) for (let k = 0; k < 3; k++) { g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(x * px + hashF(x, z * 3 + k) * 12, z * px + hashF(x * 5 + k, z) * 12, 4, 3); }
+      continue;
+    }
+    if (theme === "bunker") {   /* heavy diamond plate in steel tiles, hazard stripes along every wall foot */
+      g.fillStyle = wall(c) ? "#2a3238" : c === "~" ? "#6a2a3c" : ["#8a949c", "#868f98", "#8e98a0"][Math.floor(h * 3)];
+      g.fillRect(x * px, z * px, px, px);
+      if (wall(c)) continue;
+      g.fillStyle = c === "~" ? "rgba(255,160,180,.18)" : "rgba(255,255,255,.42)";
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const ox = x * px + i * 4 + (j % 2) * 2, oz = z * px + j * 4;
+        g.save(); g.translate(ox + 2, oz + 2); g.rotate((i + j) % 2 ? .7 : -.7); g.fillRect(-1.6, -.5, 3.2, 1); g.restore(); }
+      g.fillStyle = "rgba(20,30,40,.35)"; if (x % 2 === 0) g.fillRect(x * px, z * px, 1, px); if (z % 2 === 0) g.fillRect(x * px, z * px, px, 1);
+      if (c === "~") continue;
+      const stripe = (sx, sz, w, d) => { g.fillStyle = "#f2c21a"; g.fillRect(sx, sz, w, d); g.fillStyle = "#1e2226"; for (let k = 0; k < Math.max(w, d); k += 4) w > d ? g.fillRect(sx + k, sz, 2, d) : g.fillRect(sx, sz + k, w, 2); };
+      if (at(x, z - 1) === "#") stripe(x * px, z * px, px, 3);
+      if (at(x, z + 1) === "#") stripe(x * px, z * px + px - 3, px, 3);
+      if (at(x - 1, z) === "#") stripe(x * px, z * px, 3, px);
+      if (at(x + 1, z) === "#") stripe(x * px + px - 3, z * px, 3, px);
       continue;
     }
     g.fillStyle = wall(c) ? "#d9cdc1" : c === "~" ? "#6e2c40" : ["#f4f2ee", "#f0ede8", "#f6f4f0"][Math.floor(h * 3)];
@@ -8480,6 +8703,7 @@ const NAV_ICON = {
   logs: '<g stroke="#5a3418" stroke-width=".9"><rect x="-7" y="1" width="14" height="4.4" rx="2.2" fill="#c8945a"/><rect x="-5.5" y="-3.6" width="11" height="4.4" rx="2.2" fill="#d8a46a"/><rect x="-7" y="-8.2" width="0" height="0"/></g><circle cx="5" cy="3.2" r="1.8" fill="#f2d2a0" stroke="#8a5a32" stroke-width=".7"/><circle cx="3.5" cy="-1.4" r="1.8" fill="#f2d2a0" stroke="#8a5a32" stroke-width=".7"/><path d="M-4 -5l3-3 1.4 1.4-3 3z" fill="#9aa4ae" stroke="#4a5058" stroke-width=".6"/>',
   lodge: '<path d="M-7 1l7-6 7 6v6h-14z" fill="#a8743e" stroke="#5a3418" stroke-width="1"/><path d="M-8 1.5l8-7 8 7" fill="none" stroke="#3a5a2a" stroke-width="1.8" stroke-linecap="round"/><rect x="-4.5" y="2.5" width="3" height="2.6" fill="#ffe08a" stroke="#5a3418" stroke-width=".5"/><path d="M1.5 7V3h3v4" fill="#3a2414"/><path d="M-3 -6.5l-1.4-2.4M-3 -6.5l1.4-2.4M3 -6.5l1.4-2.4M3 -6.5l-1.4-2.4" stroke="#8a5a32" stroke-width=".9" stroke-linecap="round"/>',
   town: '<path d="M-9 7V0h5v7z" fill="#f2c8a0" stroke="#8a4a2a" stroke-width=".8"/><path d="M4 7V-1h5v8z" fill="#7ac8d8" stroke="#2a6a7a" stroke-width=".8"/><path d="M-4 7V-3l4-5 4 5V7z" fill="#efe6d4" stroke="#6a4a3e" stroke-width=".9"/><path d="M0-8v-3M-1.4-10h2.8" stroke="#e6a91c" stroke-width="1.1" stroke-linecap="round"/><path d="M-1.3 7V3.4a1.3 1.3 0 0 1 2.6 0V7" fill="#6a4a3e"/><path d="M-8-1.5h4M5-2.5h3" stroke="#d8303a" stroke-width="1.4"/>',
+  bunker: '<path d="M-9.5 7c0-7 4-11 9.5-11s9.5 4 9.5 11z" fill="#7a9a5a" stroke="#3a5a2a" stroke-width=".9"/><path d="M-5 7V1.5h10V7z" fill="#9aa4ae" stroke="#4a545e" stroke-width=".9"/><path d="M-5 3.2h10M-5 5h10" stroke="#ffcc22" stroke-width=".8" stroke-dasharray="1.2 1.2"/><path d="M-1.6-3.6l1.6-1 1.6 1-.6 1.8h-2z" fill="#fff"/>',
   mall: '<path d="M-9 7V-2.5L0-6.5 9-2.5V7z" fill="#f4eefa" stroke="#7a4ac0" stroke-width=".9" stroke-linejoin="round"/><path d="M-9-1h18" stroke="#ff4fd8" stroke-width="1.5"/><path d="M-9 1.4h18" stroke="#3fe8ff" stroke-width="1.1"/><path d="M-2.4 7V3.6h4.8V7z" fill="#5a3a9a"/><path d="M0-5.2l.8 1.6 1.7.2-1.3 1.1.4 1.7L0-1.4l-1.5.8.4-1.7-1.3-1.1 1.7-.2z" fill="#ffe14a"/><path d="M-7 7V4.5M7 7V4.5" stroke="#2e9440" stroke-width=".9"/><path d="M-8.6 4.6c.8-1 2.4-1 3.2 0M5.4 4.6c.8-1 2.4-1 3.2 0" stroke="#3aa84a" stroke-width=".9" fill="none" stroke-linecap="round"/>',
   camp: '<path d="M-9 7V-4M9 7V-4M-2 7V-4" stroke="#7a828a" stroke-width="1.3" stroke-linecap="round"/><path d="M-9-4H9" stroke="#7a828a" stroke-width=".9"/><path d="M-9 1l5-5M-9 7l11-11M-5 7l11-11M-1 7l10-10M3 7l6-6M-9-4l11 11M-5-4l11 11M-1-4l10 10M3-4l6 6" stroke="#aab4bc" stroke-width=".5"/><path d="M-9-5.5l1.2 1L-6.6-5.5l1.2 1-1.2 1M0-5.5l1.2 1L2.4-5.5l1.2 1" stroke="#5a6066" stroke-width=".6" fill="none"/><path d="M-6 7L0-1.5 6 7z" fill="#6a7a42" stroke="#3a4428" stroke-width=".9" stroke-linejoin="round"/><path d="M0-1.5L-1.6 7h3.2z" fill="#2a3018"/><circle cx="5.6" cy="-7" r="3" fill="#fff" stroke="#c8302a" stroke-width=".7"/><path d="M5.6-8.8v3.6M3.8-7h3.6" stroke="#e0302a" stroke-width="1.3"/>',
   hut: '<path d="M-7 7V0l7-6 7 6v7z" fill="#b8b4ac" stroke="#5a5650" stroke-width="1"/><path d="M-8 .5l8-7 8 7" fill="none" stroke="#c8503a" stroke-width="1.8" stroke-linecap="round"/><path d="M-1.6 7V2.6h3.2V7" fill="#5a3418"/><path d="M-5 3h2M3 3h2M-5 5h2M3 5h2" stroke="#8a867e" stroke-width=".7"/><path d="M-8-2l3-5 2 2.6" fill="#fff" stroke="#c8d8e4" stroke-width=".5"/>',
@@ -8493,7 +8717,8 @@ function gunSvg(id, size = 26) {
   if (DATA.item_images[id]) return '<img class="pxgun" src="' + DATA.item_images[id] + '" width="' + size + '" height="' + size + '" alt="">';
   return gunDrawing(id); }
 const MOLOTOV_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M4 5.5h10l2-1.2h3.5v3.4H16L14 6.5z" transform="rotate(-20 12 6)" fill="#7a9a4a" stroke="#fff" stroke-width=".6"/><path d="M19.5 1.5c1.6 1 2 2.6.8 3.8-.4-1-1.2-1.4-1.8-1.2.6-.8.8-1.6 1-2.6z" fill="#ff8a1a" stroke="#ffd65a" stroke-width=".4"/></svg>';
-function gunDrawing(id) { return { molotov: MOLOTOV_SVG, rifle: RIFLE_SVG, revolver: REVOLVER_SVG, six_shooter: SIX_SHOOTER_SVG, golden_revolver: GOLDEN_REVOLVER_SVG }[id] || SHOTGUN_SVG; }
+const ASSAULT_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1 4.6h3.6V3.4h4V2.6h7.4v1h2.4v.8H23v1.4h-5.2l-.4 1h-2.2l-.7 3.4h-2.4l.6-3.4h-1.4l-.9 3.6H8.6l.6-3.6H7l-1.7 2.3H3.2l1.2-2.3H1z" fill="#3f4a3a" stroke="#fff" stroke-width=".6" stroke-linejoin="round"/><path d="M9 2.6V1.6h4v1" fill="none" stroke="#fff" stroke-width=".6"/><path d="M10 4.2h5" stroke="#9cb08a" stroke-width="1"/></svg>';
+function gunDrawing(id) { return { molotov: MOLOTOV_SVG, rifle: RIFLE_SVG, assault_rifle: ASSAULT_SVG, revolver: REVOLVER_SVG, six_shooter: SIX_SHOOTER_SVG, golden_revolver: GOLDEN_REVOLVER_SVG }[id] || SHOTGUN_SVG; }
 const NAV_REDIR = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 14V9a4 4 0 0 1 4-4h6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M10 2l3.5 3L10 8" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SHOTGUN_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1 4.5h15l1-1h6v2.2h-6.5l-1 1H9.5l-3.5 4H3.2l2.4-4H1z" fill="#3a3e46" stroke="#fff" stroke-width=".6"/><path d="M6 6.7l-2.8 4" stroke="#8a5a32" stroke-width="2.2" stroke-linecap="round"/></svg>';
 let navGlobeN = 0;   /* each icon has its own gradient: one inside a hidden pin wouldn't paint for the others */
@@ -8839,8 +9064,8 @@ function drawDebug(pane) {
     act("Heal everyone", () => { for (const r of Settlement.get().residents) { r.injury = 0; r.hungry = 0; } Game.state.hp = CB.player_hp; }),
     act("God mode " + (Game.god ? "off" : "on"), () => { Game.god = !Game.god; return "God mode " + (Game.god ? "on" : "off"); })]);
   group("Weapons", [...Arms.kinds.map(k => act("+1 " + RES[k].name.toLowerCase(), () => { Work.add(k, 1); return RES[k].name + " in storage: " + Work.stock(k); })),
-    ...Arms.kinds.map(k => act("Arm all: " + RES[k].name.toLowerCase(), () => { for (const r of Work.settlers()) { r.gun = true; r.arm = k; r.rifle = k === "rifle"; } Game.state.armed = k; if (Game.player && !Expedition.viewing) Gun.reset(); Expedition.rearm && Expedition.rearm(); })),
-    act("Take all weapons", () => { for (const r of Work.settlers()) { r.gun = false; r.arm = null; r.rifle = false; } Game.state.armed = "none"; if (Game.player && !Expedition.viewing) Gun.reset(); Expedition.rearm && Expedition.rearm(); })]);
+    ...Arms.kinds.map(k => act("Arm all: " + RES[k].name.toLowerCase(), () => { for (const r of Work.settlers()) Arms.give(r, k); Game.state.armed = k; if (Game.player && !Expedition.viewing) Gun.reset(); Expedition.rearm && Expedition.rearm(); })),
+    act("Take all weapons", () => { for (const r of Work.settlers()) Arms.give(r, null); Game.state.armed = "none"; if (Game.player && !Expedition.viewing) Gun.reset(); Expedition.rearm && Expedition.rearm(); })]);
   group("Time", [act("Next part of day", () => advance(1)), act("Skip a day", () => advance(PHASES.length)), act("Skip 3 days", () => advance(PHASES.length * 3)), act("Wake up rested", () => { Game.awakeAt = performance.now() - HS.time.sleep_after_seconds * 1000; return "You can sleep now"; })]);
   group("Infected", [act("Raid now", () => { Raid.st().active = false; Raid.start(); }), act("Kill all infected", () => { for (const e of Raid.enemies) if (!e.dead) { e.hp = 0; e.dead = .001; e.ring.visible = false; } }),
     act("Gate -50", () => { Gate.hurt(50); return "Gate " + Math.round(Gate.st().hp); }), act("Break the gate", () => { Gate.hurt(999); }), act("Fix the gate", () => { const G = Gate.st(); G.hp = Gate.max(); G.down = false; })]);
@@ -8850,8 +9075,7 @@ function drawDebug(pane) {
       const x = { id: "x" + (++S.made), loc: L.id, members: sv.map(r => r.uid), supplies: {}, leg: "there", start: a, arrive: a, waitTill: a + 99, carry: {}, hurt: {}, hp: {} };
       S.list.push(x); spawnResidents(); Expedition.watch(x); return "Debug: leading the party at the infected cabin"; }),
     act("Reset places", () => { Expedition.st().locs = {}; return "Places restocked"; })]);
-  group("Missions", [act("Trigger: Starlit Dreams", () => { const S = Story.st(); if (S.active.includes("starlit")) return "Already on"; if (!Story.offer("starlit")) return "Already waiting in Missionary"; return "Starlit Dreams is in Missionary"; }),
-    act("Trigger: Don't tread on me", () => { const S = Story.st(); if (S.active.includes("dont_tread")) return "Already on"; if (!Story.offer("dont_tread")) return "Already waiting in Missionary"; return "Don't tread on me is in Missionary"; }),
+  group("Missions", [...Object.entries(STORY).map(([id, M]) => act("Trigger: " + M.title, () => { const S = Story.st(); if (S.active.includes(id)) return "Already on"; if (!Story.offer(id)) return "Already waiting in Missionary"; return M.title + " is in Missionary"; })),
     act("Raider status", () => Raider.status()),
     act("Trigger: Group Activity", () => { const g = Groups.make(); return g.name + " (" + g.size + ") in Missionary"; }),
     act("Human raid now", () => { if (Raid.st().active) return "A raid is already on"; Gang.start(); return "Raiders on the north road"; })]);
@@ -8959,7 +9183,7 @@ const Settlement = {
     const S = Settlement.get(); if (Settlement.find(uid) || !library()[uid]) return false;
     const day = Settlement.day(), nm = library()[uid].data.name || "Someone";
     const rec = Settlement.record(uid, role, day); S.residents.push(rec); S.log.push({ day, text: note || nm + " moved into the settlement." }); S.unseen.push(uid);
-    { let roll = Math.random(); for (const [w, p] of EX.join_weapons || [["shotgun", EX.join_gun_chance]]) { if ((roll -= p) < 0) { rec.gun = true; rec.arm = w; rec.rifle = false; S.log.push({ day, text: nm + " brought a " + RES[w].name.toLowerCase() + "." }); break; } } }
+    { let roll = Math.random(); for (const [w, p] of EX.join_weapons || [["shotgun", EX.join_gun_chance]]) { if ((roll -= p) < 0) { Arms.give(rec, w); S.log.push({ day, text: nm + " brought a " + RES[w].name.toLowerCase() + "." }); break; } } }
     toast(nm + " joined your settlers!"); Settlement.listeners.forEach(f => f("join", uid)); if (!$("phone").hidden) drawPhone(); return true;
   },
   leave(uid, note) {
@@ -9309,24 +9533,60 @@ function drawResearch(pane) {
   requestAnimationFrame(() => { box.scrollLeft = Phone.resScroll ?? Math.max(0, pos[sel.id].x - 60); });
 }
 // ---- Oral: the settlement social page (mid-2000s glossy web style)
+/* ---- Factions: the other groups out there, each with goodwill towards you from -100 to +100 (HS.factions). Kept in
+   Game.state.factions so it can move later (quests, trade, raids: Factions.change); for now it only shows in Oral. */
+const FAC = HS.factions;
+const FAC_ICON = {
+  star: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2.5l2.8 6.3 6.7.6-5.1 4.5 1.6 6.7L12 17.1l-6 3.5 1.6-6.7-5.1-4.5 6.7-.6z" fill="#fff" stroke="rgba(0,0,0,.3)" stroke-width=".8"/></svg>',
+  skull: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3c-5 0-8 3.3-8 7.5 0 2.6 1.3 4.3 3 5.3V19h2v-2h2v2h2v-2h2v2h2v-3.2c1.7-1 3-2.7 3-5.3C20 6.3 17 3 12 3z" fill="#fff"/><circle cx="8.8" cy="11" r="2" fill="#5a2a1e"/><circle cx="15.2" cy="11" r="2" fill="#5a2a1e"/></svg>',
+  boot: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 3h6v9l6 3c1.3.6 2 1.6 2 3v1H4V3z" fill="#fff"/><path d="M4 20h17" stroke="rgba(0,0,0,.3)" stroke-width="1.6"/></svg>',
+};
+const Factions = {
+  st() { const s = Game.state.factions ??= {}; for (const f of FAC.list) s[f.id] ??= f.goodwill; return s; },
+  get(id) { return Factions.st()[id] ?? 0; },
+  def(id) { return FAC.list.find(f => f.id === id); },
+  change(id, by) { const s = Factions.st(); s[id] = clamp(Math.round(s[id] + by), -100, 100); },
+  band(v) { let b = FAC.bands[0]; for (const x of FAC.bands) if (v >= x[0]) b = x; return b; },
+  /* Oral's Factions tab: an emblem, who leads them, and a bar from -100 to +100 with the band (Hostile / Neutral / Ally) */
+  page(left, page) {
+    left.append(el("div", "oname", "Factions"));
+    const box = el("div", "obox"); box.append(el("div", "odark", FAC.list.length + " factions known"));
+    for (const [lo, name, col] of FAC.bands) { const r = el("div", "ostat"); const sw = el("span"); sw.innerHTML = '<i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;background:' + col + '"></i>' + name;
+      r.append(sw, el("b", null, (lo > -100 ? "from " + (lo > 0 ? "+" : "") + lo : "-100"))); box.append(r); }
+    left.append(box);
+    page.append(el("div", "osec", "Relations"));
+    for (const f of FAC.list) {
+      const v = Factions.get(f.id), [, band, col] = Factions.band(v), row = el("div", "ofac"), em = el("div", "ofacem");
+      em.style.background = f.color; em.innerHTML = FAC_ICON[f.icon] || FAC_ICON.star;
+      const info = el("div", "ofacinfo"); info.append(el("b", null, f.name), el("small", null, f.leader), el("small", null, f.about));
+      const bar = el("div", "ofacbar"), track = el("div", "otrack"), fill = el("div", "ofill" + (v < 0 ? " neg" : "")), mark = el("div", "ofacmark");
+      fill.style.width = Math.abs(v) / 2 + "%"; fill.style[v < 0 ? "right" : "left"] = "50%"; mark.style.left = (v + 100) / 2 + "%"; track.append(fill, mark);
+      const val = el("div", "ofacv"), pill = el("span", null, band + " " + (v > 0 ? "+" : "") + v); pill.style.background = col; val.append(pill);
+      bar.append(track, val); info.append(bar); row.append(em, info); page.append(row);
+    }
+  },
+};
+window.Factions = Factions;
 function drawOral(scr) {
   const S = Settlement.get(), people = Settlement.residents();
-  if (Oral.active !== "home" && !people.some(p => p.uid === Oral.active)) Oral.active = "home";
+  if (Oral.active !== "home" && Oral.active !== "factions" && !people.some(p => p.uid === Oral.active)) Oral.active = "home";
   Oral.tabs = Oral.tabs.filter(u => people.some(p => p.uid === u));
   const app = el("div", "oral"); scr.append(app);
   const left = el("div", "oleft"), right = el("div", "oright"); app.append(left, right);
   const logo = el("div", "ologo"); logo.innerHTML = '<span class="obubble">' + ICON_SVG.oral + '</span><span class="otext">Oral</span>'; left.append(logo);
   const tabrow = el("div", "otabrow"), tabs = el("div", "otabs"); tabrow.append(tabs); right.append(tabrow);
-  const mkTab = (id, label, img, closable) => { const t = el("button", "otab" + (Oral.active === id ? " on" : "")); t.type = "button";
-    if (img) { const i = el("img"); i.src = img; i.alt = ""; t.append(i); } else t.insertAdjacentHTML("beforeend", ICON_SVG.house);
+  const mkTab = (id, label, img, closable, svg = ICON_SVG.house) => { const t = el("button", "otab" + (Oral.active === id ? " on" : "")); t.type = "button";
+    if (img) { const i = el("img"); i.src = img; i.alt = ""; t.append(i); } else t.insertAdjacentHTML("beforeend", svg);
     t.append(el("span", null, label)); t.onclick = () => { Oral.active = id; drawPhone(); };
     if (closable) { const x = el("span", "oclose", "\u00D7"); x.onclick = e => { e.stopPropagation(); Oral.tabs = Oral.tabs.filter(u => u !== id); if (Oral.active === id) Oral.active = "home"; drawPhone(); }; t.append(x); }
     tabs.append(t); };
   mkTab("home", "Home");
+  mkTab("factions", "Factions", null, false, ICON_SVG.flag);
   for (const u of Oral.tabs) { const p = people.find(q => q.uid === u); mkTab(u, p.data.name || "No name", characterPortrait(u), true); }
   const exit = el("button", "oexit", "Exit"); exit.type = "button"; exit.onclick = phoneHome; tabrow.append(exit);
   const page = el("div", "opage"); right.append(page);
   const open = uid => { if (!Oral.tabs.includes(uid)) Oral.tabs.push(uid); Oral.active = uid; S.unseen = S.unseen.filter(u => u !== uid); drawPhone(); };
+  if (Oral.active === "factions") { Factions.page(left, page); return; }
   if (Oral.active === "home") {
     // left: your settlement at a glance
     left.append(el("div", "oname", "Your settlement"));
@@ -9444,6 +9704,7 @@ function objectThumb(id) {
   const dt0 = DAY_TINT.value.clone(); DAY_TINT.value.set(1, 1, 1); Game.thumbR.render(sc, cam); DAY_TINT.value.copy(dt0); return (thumbCache[id] = Game.thumbR.domElement.toDataURL());
 }
 const ICON_SVG = {
+  flag: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 3v19" stroke="#5a6a7a" stroke-width="2" stroke-linecap="round"/><path d="M6 4c4-2 7 2 13 0v9c-6 2-9-2-13 0z" fill="#34c759" stroke="#1a7a2a" stroke-width="1.2" stroke-linejoin="round"/><path d="M7 5.5c3-1 5 1 9 .3" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/></svg>',
   compass: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="15" fill="#fff" stroke="#0a5a96" stroke-width="2"/><circle cx="20" cy="20" r="12" fill="#e8f6ff"/><path d="M20 8l4 12h-8z" fill="#e0302a" stroke="#8a1010" stroke-width=".8"/><path d="M20 32l-4-12h8z" fill="#4a6a80" stroke="#22303c" stroke-width=".8"/><circle cx="20" cy="20" r="2" fill="#fff" stroke="#22303c"/><path d="M8 16c3-5 8-7 12-7" stroke="#fff" stroke-width="2" fill="none" opacity=".8" stroke-linecap="round"/></svg>',
   bug: '<svg viewBox="0 0 40 40" width="38" height="38"><ellipse cx="20" cy="23" rx="8" ry="10" fill="#3a2a1e" stroke="#fff" stroke-width="1.4"/><circle cx="20" cy="12" r="5" fill="#3a2a1e" stroke="#fff" stroke-width="1.4"/><path d="M20 15v17M12 19l-6-3M12 25H5M13 30l-5 4M28 19l6-3M28 25h7M27 30l5 4M17 8l-3-4M23 8l3-4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M15 18a6 4 0 0 1 4-2" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/></svg>',
   oral: '<svg viewBox="0 0 40 40" width="40" height="40"><defs><linearGradient id="olu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a9a"/><stop offset="1" stop-color="#e0204a"/></linearGradient><linearGradient id="oll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0305a"/><stop offset="1" stop-color="#b0102e"/></linearGradient></defs><path d="M4 20c4-6 8-9 11-9 2 0 4 1.6 5 3 1-1.4 3-3 5-3 3 0 7 3 11 9-5 .8-11 1.2-16 1.2S9 20.8 4 20z" fill="url(#olu)" stroke="#8a0a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M4 20c5 .8 11 1.2 16 1.2s11-.4 16-1.2c-3 6-9 10-16 10S7 26 4 20z" fill="url(#oll)" stroke="#8a0a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M9 21.6c3.5.5 7 .7 11 .7s7.5-.2 11-.7c-1 1.6-2.4 2.2-11 2.2s-10-.6-11-2.2z" fill="#fff"/><path d="M11 15.5c2-2 4-2.6 5.6-2" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".85" fill="none"/><ellipse cx="22" cy="26.5" rx="5" ry="1.4" fill="#fff" opacity=".55"/></svg>',

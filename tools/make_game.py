@@ -17,6 +17,7 @@ from valley_biolab import BIOLAB
 from fleshheart_cave import CAVE
 from ashby_town import ASHBY
 from starlit_mall import MALL
+from guard_bunker import BUNKER
 from quarantine_camp import CAMP
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -246,6 +247,11 @@ OBJECTS["jesus_statue"] = {"name": "Statue of Jesus", "tab": "items", "size": [1
 # the Radion, from the Starlit Dreams mall: a 1980s set with the radiation sign on its front and two valves glowing green
 OBJECTS["radion"] = {"name": "Radion", "tab": "items", "size": [1, 1], "where": "both", "centered": True, "parts": [],
                      "light": {"y": .5, "color": "#7dff7a", "energy": .9, "range": 3.5}}
+# from the National Guard bunker: Old Glory (unique, it hung in the briefing room), the Guard's own flag (the reward for
+# helping them) and the radar they came for (handed straight over, it never reaches home)
+OBJECTS["us_flag"] = {"name": "Old Glory", "tab": "items", "size": [1, 1], "where": "both", "centered": True, "unique": True, "model": "us_flag", "parts": []}
+OBJECTS["guard_flag"] = {"name": "National Guard flag", "tab": "items", "size": [1, 1], "where": "both", "centered": True, "model": "guard_flag", "parts": []}
+OBJECTS["radar"] = {"name": "Military radar", "tab": "items", "size": [2, 2], "where": "outside", "centered": True, "model": "radar", "parts": [], "quest": True}
 OBJECTS["rug"] = {"name": "Rug", "tab": "items", "size": [3, 2], "where": "both", "floor": 1, "parts": []}
 # Seats (object footprint tiles, unrotated): where you sit, the seat height and the
 # way you face (radians, 0 = +z). "jump" hops up onto it; "sit" sits down normally.
@@ -633,6 +639,9 @@ def res_parts(kind):
     if kind == "cooked_meat":
         return [ell([0, .09, 0], [.22, .08, .15], "#7a3a1a"), ell([.03, .14, .01], [.14, .035, .09], "#9a5226"), rod([.18, .09, 0], [.3, .09, 0], .025, "#f4ead8"), ell([.31, .09, 0], [.04, .04, .04], "#f4ead8"),
                 ell([-.08, .155, -.04], [.04, .01, .03], "#3aa040")]
+    if kind == "cooked_chicken":
+        return [ell([0, .1, 0], [.2, .1, .15], "#c8782e"), ell([0, .15, -.01], [.15, .06, .11], "#dc9442"), rod([.14, .07, .07], [.27, .1, .12], .03, "#b86a28"),
+                ell([.28, .1, .12], [.035, .035, .035], "#f4ead8"), rod([.14, .07, -.07], [.27, .1, -.12], .03, "#b86a28"), ell([.28, .1, -.12], [.035, .035, .035], "#f4ead8")]
     if kind == "stew":
         return [rod([0, 0, 0], [0, .14, 0], .2, "#8a5a32"), ell([0, .14, 0], [.18, .02, .18], "#b0602a"), ell([.06, .155, .04], [.04, .02, .04], "#f07a1a"), ell([-.06, .155, -.02], [.045, .022, .04], "#e0c890")]
     return []
@@ -653,9 +662,11 @@ RESOURCES = {
     "cloth":       {"name": "Cloth", "tab": "materials", "nutrition": 0, "parts": [box([0, .05, 0], [.5, .1, .34], "#e8e0cc"), box([0, .15, 0], [.46, .1, .3], "#d8cfb8"), box([0, .25, 0], [.42, .1, .28], "#f0e8d6")]},
     "bread":       {"name": "Bread", "tab": "food", "nutrition": 10, "meal": True, "parts": res_parts("bread")},
     "cooked_meat": {"name": "Cooked meat", "tab": "food", "nutrition": 12, "meal": True, "parts": res_parts("cooked_meat")},
+    "cooked_chicken": {"name": "Cooked chicken", "tab": "food", "nutrition": 12, "meal": True, "parts": res_parts("cooked_chicken")},
     "gold":        {"name": "Gold", "tab": "materials", "nutrition": 0, "parts": [ell([x, .03 + k * .045, z], [.13, .025, .13], ["#f2b828", "#ffd24a"][k % 2]) for (x, z, n) in ((-.12, 0, 4), (.13, .05, 3), (0, -.14, 2)) for k in range(n)]},
     "shotgun":     {"name": "Shotgun", "tab": "items"},
     "rifle":       {"name": "Tactical rifle", "plural": "Tactical rifles", "tab": "items", "sell_gold": 12},
+    "assault_rifle": {"name": "Assault rifle", "plural": "Assault rifles", "tab": "items", "sell_gold": 20},
     "revolver":    {"name": "Revolver", "tab": "items", "sell_gold": 6},
     "six_shooter": {"name": "Six shooter", "tab": "items", "sell_gold": 8},
     "golden_revolver": {"name": "Golden revolver", "tab": "items", "unique": True},
@@ -1010,17 +1021,26 @@ COMBAT = {
     "outside_zone": {"x": [8, 42], "z": [-14, 0]},            # the clearing beyond the gate, in tiles
     "player_hp": 100, "regen": 2,                             # hp a second, once nothing's attacking
     "shotgun": {"name": "Double-barrelled shotgun", "range": 7, "shells": 2, "draw": .6, "holster_after": 2.5, "fire_gap": .45, "reload": 1.6,
-                "damage": [[3, 70], [5, 40], [99, 22]], "pellets": 6, "spread": .1},
+                "damage": [[3, 70], [5, 40], [99, 22]], "pellets": 6, "spread": .1, "npc_gap": 1.4},
+    # long guns: one round at a time, further and straighter than the shotgun. The assault rifle (from the Guard's
+    # bunker) is a better tactical rifle: a 30-round magazine, rapid fire, a little less per hit
+    "rifle": {"name": "Tactical rifle", "range": 10, "shells": 6, "draw": .6, "holster_after": 2.5, "fire_gap": .26, "reload": 1.27,
+              "damage": [[4, 56], [7, 43], [99, 34]], "pellets": 1, "spread": .018, "npc_gap": .72, "model": "lab_rifle", "scale": 1.15, "tip": -.99},
+    "assault_rifle": {"name": "Assault rifle", "range": 11, "shells": 30, "draw": .55, "holster_after": 2.8, "fire_gap": .11, "reload": 1.6,
+                      "damage": [[4, 44], [7, 36], [99, 30]], "pellets": 1, "spread": .022, "npc_gap": .3, "model": "assault_rifle", "scale": 1.15, "tip": -1.0},
     # six-shooters: quick single shots, a cylinder to reload; the golden one hits harder and faster
     "revolver": {"name": "Revolver", "range": 8, "shells": 6, "draw": .5, "holster_after": 2.8, "fire_gap": .3, "reload": 1.9,
-                 "damage": [[4, 46], [7, 36], [99, 26]], "pellets": 1, "spread": .02},
+                 "damage": [[4, 46], [7, 36], [99, 26]], "pellets": 1, "spread": .02, "npc_gap": .6, "model": "revolver", "scale": .95, "tip": -.52, "six": True},
     "six_shooter": {"name": "Six shooter", "range": 8.5, "shells": 6, "draw": .45, "holster_after": 2.8, "fire_gap": .26, "reload": 1.8,
-                    "damage": [[4, 52], [7, 40], [99, 30]], "pellets": 1, "spread": .016},
+                    "damage": [[4, 52], [7, 40], [99, 30]], "pellets": 1, "spread": .016, "npc_gap": .55, "model": "six_shooter", "scale": .95, "tip": -.52, "six": True},
     "golden_revolver": {"name": "Golden revolver", "range": 9, "shells": 6, "draw": .42, "holster_after": 2.8, "fire_gap": .2, "reload": 1.5,
-                        "damage": [[4, 78], [7, 62], [99, 48]], "pellets": 1, "spread": .012},
+                        "damage": [[4, 78], [7, 62], [99, 48]], "pellets": 1, "spread": .012, "npc_gap": .45, "model": "revolver_gold", "scale": .95, "tip": -.52, "six": True},
     # molotov cocktails: thrown, never run out; the fire burns everything in it for a few seconds
     "molotov": {"name": "Molotov cocktail", "range": 8, "shells": 1, "draw": .35, "holster_after": 2.5, "fire_gap": .4, "reload": .9,
-                "damage": [[99, 0]], "pellets": 0, "spread": 0, "fire": {"radius": 1.3, "seconds": 6, "dps": 34, "flight": .55}},
+                "damage": [[99, 0]], "pellets": 0, "spread": 0, "fire": {"radius": 1.3, "seconds": 6, "dps": 34, "flight": .55},
+                "npc_gap": 2.2, "model": "molotov", "scale": 1, "tip": .2},
+    # every weapon there is, in the order the Arms app lists them: each one's stats are its entry above
+    "weapons": ["shotgun", "rifle", "assault_rifle", "revolver", "six_shooter", "golden_revolver", "molotov"],
     "infected": {"hp": 100, "speed": .95, "damage": 12, "attack_every": 1.3, "reach": .85, "sight": 12},
     "infected_variants": {
         "sprinter": {"hp": 65, "speed": 3.35, "damage": 9, "attack_every": .85, "scale": .93},
@@ -1029,6 +1049,10 @@ COMBAT = {
         "crawler": {"hp": 48, "speed": 1.85, "damage": 8, "attack_every": .9, "scale": .74},
         "spitter": {"hp": 78, "speed": .8, "damage": 12, "attack_every": 2.8, "scale": 1.02, "spit_range": 4.2},
         # the thing in the biolab's hidden lair: slow to wake, hits like a falling wall, never strays far from the office door
+        # the bunker's containment floor: a ball of flesh and infected that rolls wherever its weight takes it, squashing
+        # whatever it goes over (allies, the squad and other infected alike), steering badly and swaying off course
+        "fleshball": {"hp": 9000, "speed": 3.4, "damage": 30, "attack_every": 99, "reach": 1.6, "sight": 14, "scale": 1, "stagger": 0,
+                      "roll": {"accel": 4.5, "steer": .9, "sway": 2.6, "radius": 1.25, "squish": 1.6, "squish_cd": 1.8, "infected_damage": 80, "absorb": 120, "bounce": .6}},
         "beast": {"hp": 520, "speed": 1.25, "damage": 22, "attack_every": 1.5, "reach": 1.7, "sight": 9, "scale": 1, "stagger": .2},
     },
     "steal": .25,                                             # food the infected eat if they're left at the gate overnight
@@ -1129,6 +1153,8 @@ EXPEDITIONS = {
             # roads (metres, drawn smoothed through the points): Highway 9 runs north-south through Ashby
             "roads": [{"name": "Highway 9", "kind": "highway", "pts": [[23500, 32768], [23900, 28500], [24150, 24000], [24400, 19800], [24700, 17200], [25300, 14300], [26600, 11000], [28300, 7400], [29600, 3600], [30400, 0]]},
                       # Starlit Drive: off the highway just south of Ashby, east through Ashby Woods to the mall
+                      # the old service road from Highway 9 north of Ashby east to the Guard's bunker
+                      {"name": "Fort Road", "kind": "road", "pts": [[24600, 18300], [25300, 18150], [26000, 18000], [26500, 17700]]},
                       {"name": "Starlit Drive", "kind": "road", "pts": [[24300, 20500], [25200, 20900], [26300, 21000], [27300, 21500], [28200, 22100], [28900, 22300]]}],
             # towns: the built-up area drawn round the pin (a few streets and blocks), radius in metres
             "towns": [{"id": "ashby", "name": "Ashby", "x": 24400, "y": 19800, "r": 520}]},
@@ -1179,6 +1205,12 @@ EXPEDITIONS = {
              loot={item: [sum(l["qty"] for l in MALL["loot"] if l["item"] == item)] * 2 for item in dict.fromkeys(l["item"] for l in MALL["loot"])},
              scene="starlit_mall", once=True, unveil={"story": "starlit"},
              about="A 1980s shopping mall at the end of Starlit Drive. The neon never went off, and neither did the shoppers."),
+        # on the map once you take Sgt. Haroldson's mission (day 7, or from the debug menu)
+        _loc(id="guard_bunker", name="Secret bunker", icon="bunker", x=26550, y=17650,
+             infected=sum(len(floor["enemies"]) for floor in BUNKER["floors"]),
+             loot={l["item"]: [l["qty"], l["qty"]] for l in BUNKER["loot"] if l["item"] != "radar"},
+             scene="guard_bunker", once=True, unveil={"story": "guard_bunker"},
+             about="A blast door in the hillside at the end of Fort Road. Four floors of diamond plate going down, and nobody has opened it since."),
     ],
     # the infected cabin, walked in person: 32 x 30 tiles, entered (and left) from the trail at the bottom
     "cabin_woods": {"w": 32, "d": 30, "entry": [16, 27.5], "cabin": [13, 7], "chest": [16, 8.6], "fence": [8, 3, 24, 17], "fence_gaps": [15, 16, 9, 21],
@@ -1188,6 +1220,30 @@ EXPEDITIONS = {
     "ashby": ASHBY,
     "quarantine_camp": CAMP,
     "starlit_mall": MALL,
+    "guard_bunker": BUNKER,
+}
+
+# Factions: the other groups out there and how they feel about you, -100 (at war) to +100 (sworn allies). Shown in the
+# Oral app. "goodwill" is where each starts; nothing moves it yet, but it's kept in the save (Game.state.factions) so
+# quests, trade and raids can later. Bands as in a colony sim: hostile below -10, ally from 75, neutral between.
+# allies: who comes along on a joint mission (an expedition whose dungeon names "allies"), looks fixed per person.
+FACTIONS = {
+    "bands": [[-100, "Hostile", "#e0413a"], [-10, "Neutral", "#5ab8ff"], [75, "Ally", "#34c759"]],
+    "list": [
+        {"id": "guard", "name": "National Guard", "leader": "Sgt. James Haroldson", "goodwill": 25, "color": "#4a6a3a", "icon": "star",
+         "about": "What's left of the state's Guard: a squad, a humvee and a radio. They hold the roads round Ashby and pay in kind."},
+        {"id": "raiders", "name": "Road gangs", "leader": "Nobody who'd give a name", "goodwill": -60, "color": "#b2452e", "icon": "skull",
+         "about": "Armed bands working the highway. They come for whatever a settlement has the most of."},
+        {"id": "drifters", "name": "Drifters", "leader": "Buck", "goodwill": -20, "color": "#c08a3a", "icon": "boot",
+         "about": "Loners and small camps out in the woods. Some trade; most just want to be left alone."},
+    ],
+    "allies": {
+        "haroldson": {"name": "Sgt. James Haroldson", "gender": "male", "rank": "Sgt.", "skin": "#c8946a", "hair": "#6a4a2a", "lead": True},
+        "squad": [{"name": "Pvt. Ortega", "gender": "male", "skin": "#b07a52", "hair": "#2a1a12"},
+                  {"name": "Spc. Kowalski", "gender": "female", "skin": "#f0c8a8", "hair": "#c89a52"},
+                  {"name": "Pfc. Reyes", "gender": "male", "skin": "#8a5a3a", "hair": "#1a120c"}],
+        "hp": 220, "regen": 6, "get_up": 12, "weapon": "assault_rifle", "lead_by": 6, "damage": .5,   # they back you up: half damage
+    },
 }
 
 # faith buildings: one per settlement, the kind follows your character (Christian: church, Muslim: mosque,
@@ -1259,6 +1315,7 @@ out = {
     "time": TIME,
     "combat": COMBAT,
     "groups": GROUPS,
+    "factions": FACTIONS,
     "expeditions": EXPEDITIONS,
     "objects": {**OBJECTS, **BLUEPRINTS, **DECOR},
     "cabin_outside": cabin_outside(),
