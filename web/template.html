@@ -528,7 +528,8 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
 .tradegold { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 800; color: #70480a; }
 .tradegold img { width: 26px; height: 26px; image-rendering: pixelated; }
 .tradelist { min-height: 0; overscroll-behavior: contain; }
-.tradelist .igroup { margin: 0; }
+.tradelist .igroup { margin: 0; flex: none; }   /* full height, so the list scrolls instead of the group shrinking and clipping */
+.tradelist { -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .tradelist .irowname small { display: block; font-weight: 400; color: #385487; }
 .tradelist .btn { flex: 0 0 auto; padding: 6px 10px; }
 .tradestatus { min-height: 1em; }
@@ -2744,7 +2745,52 @@ function updateFire(pts, dt, t) {
 function meshNode(name, kind, override) {
   const g = new THREE.Group();
   for (const part of meshGeos(name)) { const m = new THREE.Mesh(part.geo, override || vcMat(part.glow ? "glow" : kind)); if (part.glow) m.userData.glow = true; g.add(m); }
+  if (BANNERS[name]) g.add(bannerMesh(name, override));
   return g;
+}
+/* wall banners: the model is the rod they hang from; the flag is a picture painted on a canvas and laid on a rippled cloth */
+const BANNERS = {
+  us_flag(g, W, H) {   // Old Glory hung vertically: stripes run down, the union at the top left as you face it
+    const fl = H * .94, sw = W / 13;
+    for (let k = 0; k < 13; k++) { g.fillStyle = k % 2 ? "#f8f6f0" : "#c8202e"; g.fillRect(k * sw, 0, sw + 1, fl); }
+    const cw = sw * 7, ch = fl * .4; g.fillStyle = "#1f2f6e"; g.fillRect(0, 0, cw, ch);
+    for (let c = 0; c < 9; c++) for (let r = 0; r < (c % 2 ? 5 : 6); r++)
+      bannerStar(g, (c + 1) * cw / 10, ((c % 2 ? 2 : 1) + r * 2) * ch / 12, cw * .042, "#ffffff");
+    bannerFringe(g, W, H, fl, "#e6b52c");
+  },
+  guard_flag(g, W, H) {   // the National Guard: an olive field in a gold border, a gold star in a ring with the name round it
+    const fl = H * .94;
+    g.fillStyle = "#f2c21a"; g.fillRect(0, 0, W, fl); g.fillStyle = "#4a5a2e"; g.fillRect(W * .045, W * .045, W * .91, fl - W * .09);
+    const cx = W / 2, cy = fl * .43, R = W * .3;
+    g.fillStyle = "#3b4824"; g.beginPath(); g.arc(cx, cy, R * 1.28, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#f2c21a"; g.lineWidth = W * .022; g.beginPath(); g.arc(cx, cy, R * 1.28, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(cx, cy, R * .86, 0, Math.PI * 2); g.stroke();
+    bannerStar(g, cx, cy, R * .74, "#f2c21a"); bannerStar(g, cx, cy, R * .3, "#fff3b0");
+    g.fillStyle = "#f2c21a"; g.font = "bold " + (W * .07 | 0) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    const txt = "NATIONAL GUARD", span = Math.PI * .9;
+    [...txt].forEach((ch, i) => { const a = -Math.PI / 2 - span / 2 + span * i / (txt.length - 1); g.save(); g.translate(cx + Math.cos(a) * R * 1.07, cy + Math.sin(a) * R * 1.07); g.rotate(a + Math.PI / 2); g.fillText(ch, 0, 0); g.restore(); });
+    g.fillStyle = "#f2c21a"; g.fillRect(W * .16, fl * .76, W * .68, fl * .09); g.fillStyle = "#3b4824"; g.font = "bold " + (W * .075 | 0) + "px sans-serif"; g.fillText("ALWAYS READY", cx, fl * .806);
+    bannerFringe(g, W, H, fl, "#f2c21a");
+  },
+};
+function bannerStar(g, x, y, r, col) { g.fillStyle = col; g.beginPath();
+  for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .4 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); }
+function bannerFringe(g, W, H, fl, col) { g.fillStyle = col; for (let x = 2; x < W; x += 7) g.fillRect(x, fl, 3, H - fl - 2); }
+const bannerTex = {};
+function bannerMesh(name, override) {
+  const t = bannerTex[name] ??= (() => { const c = document.createElement("canvas"); c.width = 384; c.height = 512; const g = c.getContext("2d");
+    BANNERS[name](g, c.width, c.height);
+    for (let k = 0; k < 4; k++) { g.fillStyle = "rgba(0,0,0,.06)"; g.fillRect(0, (k + .5) * c.height / 4.4, c.width, 3); }   // folds where it was kept
+    const tx = new THREE.CanvasTexture(c); tx.anisotropy = 4; return tx; })();
+  const w = .8 * TILE, h = 1.1 * TILE, geo = new THREE.PlaneGeometry(w, h, 18, 14), P = geo.attributes.position;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), t = (h / 2 - P.getY(i)) / h;   // t: 0 at the rod, 1 at the hem
+    P.setZ(i, (Math.sin(x / w * Math.PI * 3 + t * 1.3) * .018 + Math.sin(x / w * Math.PI * 7) * .004) * TILE * (.35 + t)); }
+  geo.computeVertexNormals();
+  const mat = override || new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { map: { value: t }, lightDir: { value: LIGHT_DIR }, dayTint: DAY_TINT },
+    vertexShader: `varying vec2 vU; varying vec3 vN; void main() { vU = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: LIGHT + `uniform sampler2D map; varying vec2 vU; varying vec3 vN; void main() { vec4 c = texture2D(map, vU); if (c.a < .5) discard;
+      vec3 n = gl_FrontFacing ? vN : -vN; gl_FragColor = vec4(shade(c.rgb, n), 1.0); }` });
+  const m = new THREE.Mesh(geo, mat); m.position.set(.5 * TILE, (1.5 - 1.1 / 2) * TILE, .075 * TILE); return m;
 }
 const hasMesh = name => !!(DATA.meshes && DATA.meshes[name] && DATA.meshes[name].length);
 function buildParts(parts, mat, fine) { const g = new THREE.Group(); for (const p of parts) g.add(partMesh(p, mat, fine)); return g; }
@@ -3028,7 +3074,7 @@ function leaveGame() {
 // ---- renderer, camera and the main loop
 function initGameRenderer() {
   Game.renderer = new THREE.WebGLRenderer({ canvas: $("gameView"), antialias: true });
-  Game.camera = new THREE.PerspectiveCamera(45, 1, .1, 300);
+  Game.camera = new THREE.PerspectiveCamera(45, 1, .8, 300);   /* the camera is never nearer than ~4 to anything: a deep near plane keeps phones' depth buffers from fighting on close surfaces */
   Game.fit = () => { const r = $("game").getBoundingClientRect(); if (!r.width) return; Game.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); Game.renderer.setSize(r.width, r.height, false); Game.camera.aspect = r.width / Math.max(1, r.height);
     Game.camera.fov = Game.camera.aspect < 1 ? Math.min(80, 45 / Math.pow(Math.max(Game.camera.aspect, .45), .75)) : 45; // portrait phones see as much width
     Game.camera.updateProjectionMatrix(); };
@@ -5011,14 +5057,15 @@ const STORY = {
      the bunker's bottom floor. Done when it's carried out: they keep the radar, you get gold, food and their flag */
   guard_bunker: {
     title: "Fort Road", day: 7, reward: 30, items: { cooked_chicken: 15, guard_flag: 1 }, from: "Sgt. James Haroldson, National Guard", faction: "guard",
-    desc: "A humvee pulls up at the gate and a sergeant climbs out. \"James Haroldson, National Guard. There's a sealed bunker at the end of Fort Road, past Ashby: four floors down and about twelve hundred of the dead between us and an advanced military radar on the bottom floor. I've got three good soldiers and not enough guns. Bring your best people, we lead the way, and the Guard pays its debts.\"",
-    goal: "Go in with the Guard and bring the radar out of the bunker.", map: "guard_bunker", objective: "b_radar",
+    desc: "The National Guard needs a hand with something down Fort Road.",
+    goal: "Meet the Guard at the end of Fort Road.", map: "guard_bunker", objective: "b_radar",
+    arrive: () => GuardCut.queue(),   /* they drive up to the gate and ask you themselves (GuardCut) */
   },
 };
 const Story = {
   st() { const s = Game.state; s.story ??= { offered: [], active: [], done: [], failed: [], unseen: [], auto: [] }; return s.story; },
   offer(id) { const S = Story.st(), M = STORY[id]; if (!M || S.offered.includes(id) || S.active.includes(id)) return false;
-    S.offered.push(id); S.unseen.push(id); toast("New mission in Missionary: " + M.title); if (!$("phone").hidden) drawPhone(); return true; },
+    S.offered.push(id); S.unseen.push(id); if (M.arrive) M.arrive(); else toast("New mission in Missionary: " + M.title); if (!$("phone").hidden) drawPhone(); return true; },
   tick() { if (!Game.state) return; const S = Story.st(); for (const [id, M] of Object.entries(STORY)) if (M.day && Clock.day() >= M.day && !S.auto.includes(id)) { S.auto.push(id); Story.offer(id); } },
   accept(id) {
     const S = Story.st(), M = STORY[id]; if (!S.offered.includes(id)) return;
@@ -5932,6 +5979,71 @@ const WallCut = {
     Game.cut = null; Game.busy = false; Game.camInit = false; $("gcaption").classList.remove("show"); $("game").classList.remove("cine"); toast("The walls and the gate are stone now"); },
 };
 window.WallCut = WallCut;
+/* ---- the Guard turns up: a humvee comes down the north road and pulls up by the gate, Sgt. Haroldson and two of his
+   soldiers climb out and walk up, and he asks you himself (VN). Yes or not yet, they get back in and drive off; the
+   mission waits in Missionary either way. Queued until you're outside and free, so it never cuts into anything. */
+const GuardCut = {
+  queue() { Game.state.guard_arrive = true; },
+  free() { return Game.where === "outside" && !Game.busy && !Game.cut && !Game.opening && !Game.sleep && !Game.sit && !Game.build.on && !Mini.cur && !Raid.st().active
+    && $("phone").hidden && $("gtalk").hidden && !Merchant.talking() && !Game.player.down; },
+  tick(dt) {
+    if (Game.state?.guard_arrive && GuardCut.free()) { delete Game.state.guard_arrive; if (Story.st().offered.includes("guard_bunker")) GuardCut.start(); }
+    const G = GuardCut.g; if (!G || Game.cut) return;
+    if (G.leave != null) { G.leave += dt; const t = G.leave;   // back in, and away up the road
+      for (const n of G.men) { n.ch.root.visible = t < .9; if (t < .9) { const d = Math.atan2(G.car.position.x - n.x, G.car.position.z - n.z); n.dir = angTo(n.dir, d, .2); n.x += Math.sin(d) * dt * 2.4 * TILE; n.z += Math.cos(d) * dt * 2.4 * TILE; n.ch.root.position.set(n.x, 0, n.z); n.ch.root.rotation.y = n.dir; animateNPC(n, dt, true); } }
+      if (t > 1.2) { const u = t - 1.2; G.car.position.z = G.park.z - u * u * 1.6 * TILE; G.car.rotation.y = Math.PI * smoothstep(0, 1.6, u); if (Math.random() < dt * 14) FX.spawn(Game.scenes.outside.scene, G.car.position.clone().setY(.2), "dust"); }
+      if (t > 9) GuardCut.clear(); return; }
+    for (const n of G.men) { const P = Game.player, d = Math.atan2(P.x - n.x, P.z - n.z); n.dir = angTo(n.dir, d, 1 - Math.exp(-dt * 5)); n.ch.root.rotation.y = n.dir; animateNPC(n, dt, false); }
+  },
+  start() {
+    const A = Game.scenes.outside, F = FAC.allies, gx = (GATE.x + 1.5) * TILE; GuardCut.clear(); Game.busy = true; closePhone(); Gun.reset();
+    const car = meshNode("humvee", "satin"); car.add(contactShadow(2.6, 5)); A.scene.add(car);
+    const park = { x: gx - 4.2 * TILE, z: -4.4 * TILE }; car.position.set(park.x, 0, -34 * TILE);
+    const men = [F.haroldson, ...F.squad.slice(0, 2)].map((L, i) => { const n = makeNPC(Allies.look(L, i, i === 0), 0, 0); n.ch.root.visible = false;
+      const gun = Gun.make(F.weapon); n.ch.rig.HandR.add(gun); gun.position.set(0, -.02, .02); n.dir = 0;
+      n.from = { x: park.x + (i === 0 ? 1.3 : i === 1 ? -1.3 : 1.3) * TILE, z: park.z + (i === 2 ? -1.2 : .6) * TILE };
+      n.to = { x: gx + (i - 1) * 1.1 * TILE - (i === 0 ? .4 * TILE : 0), z: -(i === 0 ? 1.7 : 2.6) * TILE }; return n; });
+    GuardCut.g = { car, men, park };
+    Game.cut = { t: 0, skip: false, run: GuardCut.run, cam0: Game.camera.position.clone() };
+    $("game").classList.add("cine"); $("gcaption").textContent = "The National Guard"; $("gcaption").classList.add("show");
+  },
+  run(dt) {
+    const C = Game.cut, G = GuardCut.g, cam = Game.camera, A = Game.scenes.outside, gx = (GATE.x + 1.5) * TILE; C.t += dt; const t = C.skip ? 99 : C.t;
+    // 0-4 s: it comes down the road and brakes by the gate, nose dipping; 4-7 s: doors, out they get and walk up to the gate
+    const u = smoothstep(0, 4, t), z0 = -34 * TILE; G.car.position.z = lerp(z0, G.park.z, 1 - (1 - u) * (1 - u) * (1 - u));
+    G.car.rotation.x = t > 3.4 && t < 4.4 ? Math.sin((t - 3.4) / 1 * Math.PI) * .03 : 0; G.car.position.y = t < 4 ? Math.abs(Math.sin(t * 13)) * .02 * TILE : 0;
+    if (t < 4 && Math.random() < dt * 18) FX.spawn(A.scene, new THREE.Vector3(G.car.position.x + (Math.random() - .5) * 2 * TILE, .2, G.car.position.z - 2.4 * TILE), "dust");
+    G.men.forEach((n, i) => { const w = smoothstep(4.4 + i * .3, 6.6 + i * .3, t); n.ch.root.visible = t > 4.2 + i * .3;
+      const x = lerp(n.from.x, n.to.x, w), z = lerp(n.from.z, n.to.z, w), moving = w > 0 && w < 1;
+      if (moving) n.dir = Math.atan2(n.to.x - n.from.x, n.to.z - n.from.z); else if (w >= 1) n.dir = angTo(n.dir, 0, .1);
+      n.x = x; n.z = z; n.ch.root.position.set(x, 0, z); n.ch.root.rotation.y = n.dir; animateNPC(n, dt, moving); });
+    // the camera: low by the road watching it come, then round to the gate as they walk up
+    const a = smoothstep(3.2, 6.4, t), want = new THREE.Vector3(lerp(gx + 3.6 * TILE, gx + 4.6 * TILE, a), lerp(1.4, 1.9, a) * TILE, lerp(-7 * TILE, -4.6 * TILE, a));
+    if (t < .8) want.lerp(C.cam0, 1 - smoothstep(0, .8, t)); cam.position.copy(want);
+    const look = new THREE.Vector3(G.car.position.x, 1.2 * TILE, G.car.position.z).lerp(new THREE.Vector3(gx - 1.6 * TILE, 1.1 * TILE, -2.4 * TILE), a); cam.lookAt(look);
+    if (t > 7.4) GuardCut.end();
+  },
+  end() {
+    const G = GuardCut.g; for (const n of G.men) { n.x = n.to.x; n.z = n.to.z; n.ch.root.visible = true; n.ch.root.position.set(n.x, 0, n.z); }
+    G.car.position.set(G.park.x, 0, G.park.z); G.car.rotation.set(0, 0, 0);
+    Game.cut = null; Game.busy = false; Game.camInit = false; $("gcaption").classList.remove("show"); $("game").classList.remove("cine");
+    GuardCut.ask();
+  },
+  /* Haroldson asks you himself; the mission's own text stays vague */
+  ask() {
+    const F = FAC.allies, M = STORY.guard_bunker, me = { data: validate(Allies.look(F.haroldson, 0, true)), who: "Sgt. James Haroldson" }, L = text => ({ ...me, text });
+    const go = () => { GuardCut.g && (GuardCut.g.leave = 0); };
+    VN.say([L("You the one running this place? Sergeant James Haroldson, National Guard. Easy now, we're not here to take anything."),
+      L("Word in Ashby is you've got people who can handle themselves. That's rare these days. And I need it."),
+      L("There's a sealed bunker at the end of Fort Road. Four floors down, packed with the dead, and something on the bottom floor this country can't afford to lose."),
+      L("I've got good soldiers and not enough guns. We lead the way, you watch our backs, and the Guard pays its debts. We need you. You in?")],
+      { info: Story.rewardText(M), choices: [
+        { t: "WE'RE IN", cls: "gold", f: () => { Story.accept("guard_bunker"); VN.say([L("Good. Gear up and meet us at the end of Fort Road. Bring your best.")]); go(); } },
+        { t: "NOT YET", f: () => { VN.say([L("Then think it over. When you're ready, you know where to find us.")]); toast("New mission in Missionary: " + M.title); go(); } }] });
+  },
+  clear() { const G = GuardCut.g; if (!G) return; const A = Game.scenes.outside.scene; A.remove(G.car); for (const n of G.men) A.remove(n.ch.root); GuardCut.g = null; },
+};
+window.GuardCut = GuardCut;
 function buildGate(A) {
   const g = new THREE.Group(); g.position.set(GATE.x * TILE, 0, -.25 * TILE); A.root.add(g);
   const fr = new THREE.Group(), l = new THREE.Group(), r = new THREE.Group(), ls = new THREE.Group(), rs = new THREE.Group(); rs.scale.x = -1; l.add(ls); r.add(rs);
@@ -6181,10 +6293,10 @@ function gameFrame(now) {
   updateSitButton(); updateSleepButton(); Mini.update();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
   Visitors.tick(); updateNPCs(dt); Work.update(dt); if (!Game.opening) Raid.update(dt); Expedition.update(dt); Crowd.update(); Wildlife.update(dt); updateGateArrow(); Clock.tick();
-  Merchant.update(dt); Story.tick(); Groups.tick(); updateTV(dt, A);
+  Merchant.update(dt); GuardCut.tick(dt); Story.tick(); Groups.tick(); updateTV(dt, A);
   if (!$("phone").hidden && Phone.app === "navigation" && (Game.navT = (Game.navT || 0) + dt) > .25) { Game.navT = 0; navTick(); }
   $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on && !Game.busy && $("phone").hidden && $("gmenu").hidden && $("greport").hidden);
-  if (Game.opening) runOpening(dt); else if (Game.cut) WallCut.run(dt); else if (!Game.peek) followCamera(dt);
+  if (Game.opening) runOpening(dt); else if (Game.cut) (Game.cut.run || WallCut.run)(dt); else if (!Game.peek) followCamera(dt);
   // timed autosave
   if (Game.settings.enabled && now - Game.lastAuto > Game.settings.minutes * 60000 && !Game.busy) autosave();
   Game.renderer.render(Game.scene, Game.camera);
@@ -7778,7 +7890,7 @@ function buildBiolabFloor(x) {
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) near ||= open(x + dx, z + dz);
     if (!near) continue;
     const low = open(x, z - 1) || open(x - 1, z - 1) || open(x + 1, z - 1);
-    walls.box(x, x + 1, 0, (low ? .29 : 1) * 1.66, z, z + 1, skin.top, skin.side);
+    walls.box(x, x + 1, 0, (low ? .29 : 1) * 1.63, z, z + 1, skin.top, skin.side);   /* just under the skin's top layers, never level with them */
   }
   A.root.add(walls.mesh("satin"), glow.mesh("glow"));
   }
@@ -7817,12 +7929,13 @@ function buildBiolabFloor(x) {
       if (HS.objects[loot.model]?.screen) { n.add(tvScreen(HS.objects[loot.model].screen)); A.tvs = true; }
     }
     else {
-      hinge = new THREE.Group(); root.add(meshNode("loot_chest", "satin"), chestFront(loot.item));
-      hinge.position.set(0, .4 * TILE, -.31 * TILE); hinge.add(meshNode("loot_chest_lid", "satin")); root.add(hinge);
+      const kit = LAB.theme === "bunker" && hasMesh("bunker_chest") ? "bunker_chest" : "loot_chest";   /* the bunker's are olive footlockers */
+      hinge = new THREE.Group(); root.add(meshNode(kit, "satin"), chestFront(loot.item));
+      hinge.position.set(0, .4 * TILE, -.31 * TILE); hinge.add(meshNode(kit + "_lid", "satin")); root.add(hinge);
     }
     root.position.set(loot.at[0] * TILE, (loot.y || 0) * TILE, loot.at[1] * TILE);
     A.root.add(root);
-    const icon = itemSprite(loot.item), tall = ({ bowling_pin: 3.3, statue: 2.6, town_bread_rack: 1.7, town_timber_stack: 1.5, town_stew_pot: 1.7, radion: 1.05, tv: 2 }[loot.model] || 1) + (loot.y || 0);
+    const icon = itemSprite(loot.item), tall = ({ bowling_pin: 3.3, statue: 2.6, town_bread_rack: 1.7, town_timber_stack: 1.5, town_stew_pot: 1.7, radion: 1.05, tv: 2, us_flag: 1.95 }[loot.model] || 1) + (loot.y || 0);
     icon.position.set(root.position.x, tall * TILE, root.position.z); icon.userData.y = tall; A.root.add(icon);
     const [sw, sd] = loot.size || [1, 1], tile = [Math.floor(loot.at[0]), Math.floor(loot.at[1])], tiles = [];
     for (let i = 0; i < sw; i++) for (let j = 0; j < sd; j++) tiles.push(sw > 1 || sd > 1 ? [Math.floor(loot.at[0] - sw / 2 + .5) + i, Math.floor(loot.at[1] - sd / 2 + .5) + j] : tile);
@@ -7964,7 +8077,7 @@ function chestFront(id) {
     return t;
   })();
   const m = new THREE.Mesh(new THREE.PlaneGeometry(.46 * TILE, .28 * TILE), new THREE.MeshBasicMaterial({ map: tex, color: 0xe8e8e8 }));
-  m.position.set(0, .17 * TILE, .325 * TILE); return m;
+  m.position.set(0, .17 * TILE, .35 * TILE); return m;   /* clear of the chest's bands and plinth (front at .32), so they never fight */
 }
 function itemSprite(id) {
   const tex = itemSprites[id] ??= (() => {
@@ -8717,8 +8830,7 @@ function gunSvg(id, size = 26) {
   if (DATA.item_images[id]) return '<img class="pxgun" src="' + DATA.item_images[id] + '" width="' + size + '" height="' + size + '" alt="">';
   return gunDrawing(id); }
 const MOLOTOV_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M4 5.5h10l2-1.2h3.5v3.4H16L14 6.5z" transform="rotate(-20 12 6)" fill="#7a9a4a" stroke="#fff" stroke-width=".6"/><path d="M19.5 1.5c1.6 1 2 2.6.8 3.8-.4-1-1.2-1.4-1.8-1.2.6-.8.8-1.6 1-2.6z" fill="#ff8a1a" stroke="#ffd65a" stroke-width=".4"/></svg>';
-const ASSAULT_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1 4.6h3.6V3.4h4V2.6h7.4v1h2.4v.8H23v1.4h-5.2l-.4 1h-2.2l-.7 3.4h-2.4l.6-3.4h-1.4l-.9 3.6H8.6l.6-3.6H7l-1.7 2.3H3.2l1.2-2.3H1z" fill="#3f4a3a" stroke="#fff" stroke-width=".6" stroke-linejoin="round"/><path d="M9 2.6V1.6h4v1" fill="none" stroke="#fff" stroke-width=".6"/><path d="M10 4.2h5" stroke="#9cb08a" stroke-width="1"/></svg>';
-function gunDrawing(id) { return { molotov: MOLOTOV_SVG, rifle: RIFLE_SVG, assault_rifle: ASSAULT_SVG, revolver: REVOLVER_SVG, six_shooter: SIX_SHOOTER_SVG, golden_revolver: GOLDEN_REVOLVER_SVG }[id] || SHOTGUN_SVG; }
+function gunDrawing(id) { return { molotov: MOLOTOV_SVG, rifle: RIFLE_SVG, revolver: REVOLVER_SVG, six_shooter: SIX_SHOOTER_SVG, golden_revolver: GOLDEN_REVOLVER_SVG }[id] || SHOTGUN_SVG; }
 const NAV_REDIR = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 14V9a4 4 0 0 1 4-4h6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M10 2l3.5 3L10 8" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SHOTGUN_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1 4.5h15l1-1h6v2.2h-6.5l-1 1H9.5l-3.5 4H3.2l2.4-4H1z" fill="#3a3e46" stroke="#fff" stroke-width=".6"/><path d="M6 6.7l-2.8 4" stroke="#8a5a32" stroke-width="2.2" stroke-linecap="round"/></svg>';
 let navGlobeN = 0;   /* each icon has its own gradient: one inside a hidden pin wouldn't paint for the others */

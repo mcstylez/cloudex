@@ -374,8 +374,7 @@ def arch_glass(M, cx, at, z0, w, h, col, axis="y", pointed=False):
     pts = arch_pts(cx, z0, w, h, pointed, 12)
     bm = bmesh.new(); vs = [bm.verts.new((u, at, z) if axis == "y" else (at, u, z)) for u, z in pts]
     bm.faces.new(vs); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm2 = bm.copy(); bmesh.ops.reverse_faces(bm2, faces=bm2.faces)   # visible from both sides
-    M.add_bm(bm, col, glow=True, smooth=False); M.add_bm(bm2, col, glow=True, smooth=False)
+    M.add_bm(bm, col, glow=True, smooth=False)   # one face: the game draws both sides (a reversed copy on top would fight it)
 
 def wavy_cloth(M, origin, w, h, col, amp=.06, waves=1.5, axis="x", sag=0.0, nu=14, nv=6, colorfn=None):
     """A sheet of cloth (flag, canvas): a grid rippled with a sine wave, double-sided."""
@@ -392,11 +391,13 @@ def wavy_cloth(M, origin, w, h, col, amp=.06, waves=1.5, axis="x", sag=0.0, nu=1
     for j in range(nv):
         for i in range(nu):
             bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
-    bm2 = bm.copy(); bmesh.ops.reverse_faces(bm2, faces=bm2.faces)
-    M.add_bm(bm, col, colorfn=colorfn); M.add_bm(bm2, col, colorfn=colorfn)
+    M.add_bm(bm, col, colorfn=colorfn)   # one sheet: the game draws both sides
 
 def shingles(M, x0, x1, y0, y1, z0, z1, rows, cols_a, cols_b, slope_axis="x"):
-    """Rows of overlapping shingles on a roof slope from (x0, z0) up to (x1, z1) along x, running y0..y1 in depth."""
+    """Rows of overlapping shingles on a roof slope from (x0, z0) up to (x1, z1) along x, running y0..y1 in depth,
+    on a solid deck so nothing shows through the cracks between them."""
+    Ld, angd = math.hypot(x1 - x0, z1 - z0), math.degrees(math.atan2(z1 - z0, x1 - x0))
+    rbox(M, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2 - .02), (Ld + .04, y1 - y0, .06), "#2e2a26", 0, rot=(0, -angd, 0), segs=1)
     for r in range(rows):
         t0, t1 = r / rows, (r + 1.1) / rows
         xa, xb = x0 + (x1 - x0) * t0, x0 + (x1 - x0) * t1
@@ -842,11 +843,7 @@ def cabin_outside():
         vs = [bm.verts.new((0, y + (.03 if y == 0 else -.03), h)), bm.verts.new((w, y + (.03 if y == 0 else -.03), h)), bm.verts.new((w / 2, y + (.03 if y == 0 else -.03), ridge - .15))]
         bm.faces.new(vs)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        M.add_bm(bm, "#3a2414", smooth=False)
-        bm = bmesh.new()
-        vs = [bm.verts.new((0, y + (.03 if y == 0 else -.03), h)), bm.verts.new((w / 2, y + (.03 if y == 0 else -.03), ridge - .15)), bm.verts.new((w, y + (.03 if y == 0 else -.03), h))]
-        bm.faces.new(vs)
-        M.add_bm(bm, "#3a2414", smooth=False)
+        M.add_bm(bm, "#3a2414", smooth=False)   # one triangle: the game draws both sides
     # roof: two thick bevelled planes of overlapping shingle boards, a ridge cap
     run = w / 2 + .38
     slope = run / math.cos(math.radians(ang))
@@ -865,7 +862,7 @@ def cabin_outside():
                 wdt = .18 + .08 * hash2(int(yy * 50), rr); y1 = min(d + .26, yy + wdt)
                 if y1 - max(-.26, yy) > .04:
                     col = ["#5a3a26", "#6a4630", "#4e3220", "#735038", "#5e4028", "#664229"][int(hash2(int(yy * 37), rr * 7 + sg) * 6)]
-                    rbox(M, ((xa + xb) / 2, (max(-.26, yy) + y1) / 2, (za + zb) / 2 + .08 + (rr % 2) * .016), (L, y1 - max(-.26, yy) - .012, .03), col, 0, rot=(0, -a2, 0), segs=1)
+                    rbox(M, ((xa + xb) / 2, (max(-.26, yy) + y1) / 2, (za + zb) / 2 + .08 + (rr % 2) * .035), (L, y1 - max(-.26, yy) - .012, .03), col, 0, rot=(0, -a2, 0), segs=1)
                 yy += wdt
     cyl(M, (w / 2, -.3, ridge + .02), (w / 2, d + .3, ridge + .02), .09, "#3e2a1c", 10)
     # stone chimney rising from inside the walls through the roof
@@ -1025,9 +1022,7 @@ def sheet(M, fn, nu, nv, col, colorfn=None, both=True):
     for j in range(nv):
         for i in range(nu):
             bm.faces.new((g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]))
-    if both:
-        bm2 = bm.copy(); bmesh.ops.reverse_faces(bm2, faces=bm2.faces); M.add_bm(bm2, col, colorfn=colorfn)
-    M.add_bm(bm, col, colorfn=colorfn)
+    M.add_bm(bm, col, colorfn=colorfn)   # `both` is kept for callers: the game's material draws both sides of one sheet
 
 def ring(M, c, r, rad, col, n=24):
     tube(M, [(c[0] + math.cos(math.tau * k / n) * r, c[1] + math.sin(math.tau * k / n) * r, c[2]) for k in range(n + 1)], rad, col, res=1, bev_res=1)
@@ -1270,9 +1265,11 @@ def community_centre():
             j2 = (i2 + 1) % 3; bm.faces.new((a[i2], b[i2], b[j2], a[j2]))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         M.add_bm(bm, "#7a4a24", smooth=False, colorfn=lambda c, n: "#6a3e1c" if (c.y * 6) % 1 < .12 else "#7e4c26")
-    # roof: shingle rows down both slopes (ridge along x)
+    # roof: shingle rows down both slopes (ridge along x), on a solid deck so the sky never shows between them
     for sg in (-1, 1):
         y0 = D / 2 + sg * (D / 2 + .3)
+        Ld, angd = math.hypot(D / 2 - y0, ridge - H), math.degrees(math.atan2(ridge - H, abs(D / 2 - y0)))
+        rbox(M, (W / 2, (y0 + D / 2) / 2, (H + .02 + ridge) / 2 - .02), (W + .5, Ld + .06, .06), "#2c3e52", 0, rot=(-sg * angd, 0, 0), segs=1)
         for r in range(8):
             t0, t1 = r / 8, (r + 1.12) / 8
             ya, yb = y0 + (D / 2 - y0) * t0, y0 + (D / 2 - y0) * t1
@@ -3958,9 +3955,8 @@ def drape(M, x, out, yc, half, ztop, zbot, col, fold_col):
     for j in range(nv):
         for i in range(nu):
             bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
-    bm2 = bm.copy(); bmesh.ops.reverse_faces(bm2, faces=bm2.faces)
     fn = lambda c, n: fold_col if math.sin(((c.y - yc) / half * .5 + .5) * math.pi * 6 * 18 / 18) < -.3 else col
-    M.add_bm(bm, col, colorfn=fn); M.add_bm(bm2, col, colorfn=fn)
+    M.add_bm(bm, col, colorfn=fn)
 
 BIN_W, BIN_D, BIN_H = 7, 7, 2.4
 def brick_house_inside():
@@ -4805,7 +4801,7 @@ def poly(M, pts, col, glow=False):
     bm = bmesh.new(); vs = [bm.verts.new(p) for p in pts]; bm.faces.new(vs)
     M.add_bm(bm, col, glow, smooth=False)
 
-def prism(M, pts2, y0, y1, col, glow=False, axis="y"):
+def prism2(M, pts2, y0, y1, col, glow=False, axis="y"):
     """A flat shape in the x-z plane (pts2 = [(x, z)]) pushed out from y0 to y1."""
     bm = bmesh.new()
     a = [bm.verts.new((x, y0, z)) for x, z in pts2]; b = [bm.verts.new((x, y1, z)) for x, z in pts2]
@@ -4818,14 +4814,14 @@ def prism(M, pts2, y0, y1, col, glow=False, axis="y"):
 def trefoil(M, cx, cz, r, y, col_bg="#ffd21a", col_fg="#141414", glow=False):
     """The radiation warning sign on a front face at depth y (facing +y): a yellow disc, three black blades, a hub."""
     disc = [(cx + math.cos(a) * r, cz + math.sin(a) * r) for a in [k * math.tau / 32 for k in range(32)]]
-    prism(M, disc, y, y + .012, col_bg, glow)
+    prism2(M, disc, y, y + .012, col_bg, glow)
     for k in range(3):
         a0 = math.radians(90 + k * 120 - 30); a1 = math.radians(90 + k * 120 + 30)
         pts = [(cx + math.cos(a0 + (a1 - a0) * i / 8) * r * .86, cz + math.sin(a0 + (a1 - a0) * i / 8) * r * .86) for i in range(9)]
         pts += [(cx + math.cos(a1 - (a1 - a0) * i / 8) * r * .3, cz + math.sin(a1 - (a1 - a0) * i / 8) * r * .3) for i in range(9)]
-        prism(M, pts, y + .01, y + .02, col_fg)
+        prism2(M, pts, y + .01, y + .02, col_fg)
     hub = [(cx + math.cos(a) * r * .17, cz + math.sin(a) * r * .17) for a in [k * math.tau / 16 for k in range(16)]]
-    prism(M, hub, y + .01, y + .02, col_fg)
+    prism2(M, hub, y + .01, y + .02, col_fg)
 
 def mall_escalator():
     M = Model()
@@ -4982,7 +4978,7 @@ def mall_arcade(v):
     body, art, scr, mq = [("#5a3ab0", NEON_P, "#3a8aff", NEON_Y), ("#1a8a9a", NEON_Y, "#ff4a8a", NEON_C), ("#c0303a", NEON_C, "#5aff7a", NEON_P)][v]
     # an upright cabinet facing +y: side panels with art stripes, a glowing screen and marquee, a control panel
     for x in (-.36, .36):
-        prism(M, [(-.36, 0), (.32, 0), (.32, .85), (.18, 1.1), (.18, 1.7), (-.36, 1.7)], x - .03, x + .03, body) if False else None
+        prism2(M, [(-.36, 0), (.32, 0), (.32, .85), (.18, 1.1), (.18, 1.7), (-.36, 1.7)], x - .03, x + .03, body) if False else None
         bm = bmesh.new(); prof = [(-.36, 0), (.34, 0), (.34, .86), (.14, 1.12), (.2, 1.72), (-.36, 1.72)]
         a = [bm.verts.new((x - .025, y, z)) for y, z in prof]; b = [bm.verts.new((x + .025, y, z)) for y, z in prof]
         bm.faces.new(a); bm.faces.new(list(reversed(b)))
@@ -5212,7 +5208,7 @@ def gate_frame_stone():
         ell(M, (tx, 0, 4.55), (.09, .09, .09), "#ffffff", 12, 8)
         for sy in (-1, 1):                                    # banners, inside and outside
             rbox(M, (tx, sy * .64, 2.35), (.5, .03, .9), "#34c759", b=.02)
-            prism(M, [(tx - .25, 1.9), (tx + .25, 1.9), (tx, 1.72)], sy * .64 - .015, sy * .64 + .015, "#34c759")
+            prism2(M, [(tx - .25, 1.9), (tx + .25, 1.9), (tx, 1.72)], sy * .64 - .015, sy * .64 + .015, "#34c759")
             rbox(M, (tx, sy * .66, 2.5), (.2, .02, .2), "#ffffff", b=.02, rot=(0, 45, 0))
             rbox(M, (tx, sy * .65, 2.82), (.56, .04, .05), "#5a3a22", b=.01)
     # the arch: voussoirs round the opening, the keystone with a blue crest
@@ -5415,92 +5411,202 @@ def hazard(c, n):
 def bunker_light():
     """a caged strip light on a steel bracket, cold white (wall decor: on the wall line, front +y into the room)"""
     M = Model()
-    rbox(M, (0, .05, 1.28), (.62, .1, .16), STEEL_D, b=.03)
-    rbox(M, (0, .12, 1.28), (.52, .06, .08), "#eaf6ff", b=.025, glow=True)
+    rbox(M, (0, .16, 1.28), (.62, .1, .16), STEEL_D, b=.03)               # stands proud of the wall's front (y .1) so they never fight
+    rbox(M, (0, .225, 1.28), (.52, .06, .08), "#eaf6ff", b=.025, glow=True)
     for x in (-.24, -.08, .08, .24):
-        rbox(M, (x, .16, 1.28), (.015, .02, .14), STEEL_D, b=.004)
+        rbox(M, (x, .265, 1.28), (.015, .02, .14), STEEL_D, b=.004)
     return M
 
 def bunker_vent():
     M = Model()
-    rbox(M, (0, .04, .5), (.5, .08, .36), STEEL_D, b=.03)
+    rbox(M, (0, .13, .5), (.5, .08, .36), STEEL_D, b=.03)
     for k in range(5):
-        rbox(M, (0, .09, .38 + k * .06), (.44, .03, .02), "#9aa4ac", b=.006, rot=(30, 0, 0))
+        rbox(M, (0, .18, .38 + k * .06), (.44, .03, .02), "#9aa4ac", b=.006, rot=(30, 0, 0))
     return M
 
 def bunker_desk():
-    """a steel field desk with a green-screened terminal and a field telephone"""
+    """a steel field desk: drawers with chrome pulls, a glossy green-screen terminal, a gooseneck lamp, papers, a mug"""
     M = Model()
-    rbox(M, (0, -.05, .48), (.92, .58, .05), "#6c7660", b=.015)
-    for x in (-.4, .4):
-        rbox(M, (x, -.05, .23), (.08, .54, .46), STEEL_D, b=.015)
-    rbox(M, (.12, -.2, .68), (.36, .24, .3), "#c8c4b0", b=.04)
-    rbox(M, (.12, -.07, .69), (.28, .02, .2), "#3ad06a", b=.02, glow=True)
-    rbox(M, (-.25, .02, .54), (.22, .16, .08), "#3a4a2c", b=.02)
-    tube(M, [(-.32, .02, .6), (-.25, .05, .66), (-.18, .02, .6)], .02, "#1a1a1a", res=2, segs=6)
+    rbox(M, (0, -.06, .5), (.94, .6, .06), "#6c7a5c", b=.02)
+    rbox(M, (0, -.06, .53), (.9, .56, .01), "#8a9878", b=.004)                       # the glossy top inlay
+    rbox(M, (-.3, -.06, .25), (.3, .56, .46), "#5c6a4c", b=.03)                       # drawer pedestal
+    for k in range(3):
+        rbox(M, (-.3, .23, .1 + k * .15), (.26, .02, .12), "#6c7a5c", b=.012)
+        rbox(M, (-.3, .25, .12 + k * .15), (.1, .02, .02), "#d8dde2", b=.006)
+    for y in (-.32, .2):
+        rbox(M, (.42, y, .24), (.05, .05, .48), STEEL_D, b=.012)
+    rbox(M, (.12, -.2, .74), (.4, .3, .36), "#d6d2c2", b=.06, segs=3)                 # terminal
+    rbox(M, (.12, -.04, .76), (.3, .03, .24), "#123a1e", b=.03)
+    rbox(M, (.12, -.025, .76), (.26, .02, .2), "#3ad06a", b=.03, glow=True)
+    rbox(M, (.12, -.025, .82), (.22, .015, .05), "#b8ffd0", b=.01, glow=True)          # screen highlight
+    rbox(M, (.12, .1, .545), (.36, .14, .025), "#3a3a36", b=.008)                     # keyboard
+    cyl(M, (-.35, -.25, .53), (-.35, -.25, .56), .07, STEEL_D, segs=16)              # lamp
+    tube(M, [(-.35, -.25, .56), (-.36, -.2, .78), (-.28, -.05, .86)], .014, STEEL_D, res=2, segs=6)
+    cyl(M, (-.3, -.08, .86), (-.25, .02, .8), .08, "#34c759", segs=16, r2=.03)
+    rbox(M, (-.28, .12, .54), (.22, .28, .01), "#f6f2e6", b=.003, rot=(0, 0, 8))      # papers
+    cyl(M, (.4, .14, .53), (.4, .14, .62), .04, "#0288d1", segs=14)                    # mug
     return M
 
 def bunker_locker():
+    """a pair of glossy olive lockers: louvred doors, name plates, chrome handles, a padlock, a helmet on top"""
     M = Model()
+    rbox(M, (0, -.22, .05), (.9, .44, .1), STEEL_D, b=.02)
     for x in (-.22, .22):
-        rbox(M, (x, -.2, .8), (.42, .42, 1.58), GUARD_OD, b=.03)
-        for k in range(4):
-            rbox(M, (x, .02, 1.36 + k * .045), (.26, .02, .015), "#2a3420", b=.004)
-        rbox(M, (x + .14, .02, .85), (.03, .03, .12), "#c8ccd0", b=.008)
+        rbox(M, (x, -.22, .84), (.43, .42, 1.48), GUARD_OD, b=.035, segs=3)
+        rbox(M, (x - .12, -.005, .84), (.12, .012, 1.4), "#7a8a5a", b=.005)            # glossy highlight strip
+        for k in range(5):
+            rbox(M, (x, .0, 1.3 + k * .045), (.26, .03, .014), "#2e3820", b=.004)
+            rbox(M, (x, .0, .32 + k * .045), (.26, .03, .014), "#2e3820", b=.004)
+        rbox(M, (x, .0, 1.05), (.16, .015, .05), "#f6f2e6", b=.006)                   # name plate
+        rbox(M, (x + .14, .015, .84), (.035, .03, .16), "#e8eef2", b=.01)
+    rbox(M, (.36, .03, .78), (.05, .03, .06), "#f2c21a", b=.012)                        # padlock
+    ell(M, (-.18, -.2, 1.67), (.17, .19, .1), GUARD_OD, segs=18, rings=10)             # helmet on top
+    ell(M, (-.18, -.2, 1.6), (.19, .21, .025), "#3e4a2a", segs=18, rings=6)
     return M
 
 def bunker_bunk():
-    """a folding army cot with an olive blanket and a pillow, set along the wall"""
+    """an army cot: a steel frame, a striped mattress, a tightly folded olive blanket and a white pillow"""
     M = Model()
-    rbox(M, (0, -.05, .34), (.78, .86, .1), GUARD_OD, b=.04, cuts=2)
-    rbox(M, (0, -.32, .42), (.6, .22, .1), "#e8e4d4", b=.05)
-    for x in (-.36, .36):
+    for x in (-.38, .38):
+        cyl(M, (x, -.46, .34), (x, .36, .34), .03, STEEL_D, segs=10)
         for y in (-.44, .34):
-            cyl(M, (x, y, 0), (x, y, .3), .025, STEEL_D, segs=8)
+            cyl(M, (x, y, 0), (x, y, .34), .028, STEEL_D, segs=8)
+    rbox(M, (0, -.05, .38), (.74, .82, .1), "#e8e4d4", b=.04, cuts=3, colorfn=lambda c, n: "#c8d4e0" if int(c.x * 12 + 50) % 3 == 0 else "#e8e4d4")
+    rbox(M, (0, .14, .45), (.76, .4, .06), GUARD_OD, b=.025)                             # folded blanket
+    rbox(M, (0, .14, .485), (.7, .02, .012), "#f6f2e6", b=.004)
+    rbox(M, (0, -.34, .47), (.52, .2, .1), "#ffffff", b=.05, segs=3)                     # pillow
     return M
 
 def bunker_shelf():
-    M = Model()
-    for x in (-.42, .42):
-        rbox(M, (x, -.22, .85), (.05, .36, 1.7), STEEL_D, b=.01)
-    r = random.Random(7)
-    for z in (.12, .62, 1.12, 1.6):
-        rbox(M, (0, -.22, z), (.88, .38, .04), STEEL, b=.01)
-        for k in range(3):
-            if z < 1.6:
-                rbox(M, (-.28 + k * .28, -.22, z + .14), (.22, .26, .24), r.choice((GUARD_OD, "#6a5a3a", "#8a8a6a")), b=.03)
+    """a steel shelving unit stocked with ammo cans, stencilled crates and a jerrycan"""
+    M = Model(); r = random.Random(7)
+    for x in (-.43, .43):
+        for y in (-.38, -.06):
+            rbox(M, (x, y, .86), (.045, .045, 1.72), STEEL_D, b=.01)
+    for z in (.1, .62, 1.14, 1.66):
+        rbox(M, (0, -.22, z), (.9, .38, .035), STEEL, b=.01)
+        rbox(M, (0, -.03, z + .02), (.9, .015, .012), HAZ, b=.004)
+        if z > 1.6: continue
+        x = -.36
+        while x < .34:
+            kind = r.random(); w = .2 if kind < .5 else .26
+            if kind < .5:   # an ammo can with its handle
+                rbox(M, (x + w / 2, -.22, z + .13), (w - .02, .26, .22), GUARD_OD, b=.025)
+                rbox(M, (x + w / 2, -.22, z + .25), (w * .5, .04, .02), "#2e3820", b=.006)
+                rbox(M, (x + w / 2, -.09, z + .13), (w * .5, .01, .06), "#f2c21a", b=.004)
+            else:           # a stencilled crate
+                rbox(M, (x + w / 2, -.22, z + .14), (w - .02, .3, .25), "#9a7a4a", b=.02)
+                rbox(M, (x + w / 2, -.07, z + .14), (w * .55, .01, .05), "#2a2a26", b=.003)
+            x += w
     return M
 
 def bunker_rack():
-    """a steel weapons rack with three rifles standing in it"""
+    """a steel weapons rack: three rifles in padded cradles, a chain through the trigger guards, ammo cans below"""
     M = Model()
-    rbox(M, (0, -.25, .05), (.86, .36, .1), STEEL_D, b=.02)
-    rbox(M, (0, -.38, .8), (.86, .06, 1.5), STEEL, b=.02)
-    rbox(M, (0, -.2, .95), (.82, .08, .05), STEEL_D, b=.01)
+    rbox(M, (0, -.25, .06), (.88, .38, .12), STEEL_D, b=.02)
+    rbox(M, (0, -.4, .86), (.88, .06, 1.56), STEEL, b=.02)
+    rbox(M, (0, -.37, .86), (.8, .01, 1.46), "#9aa4ac", b=.004)
+    for z in (.5, 1.25):
+        rbox(M, (0, -.2, z), (.84, .1, .06), GUARD_OD, b=.02)
     for x in (-.28, 0, .28):
-        _rifle(M, x, -.24, .08, 6)
+        _rifle(M, x, -.24, .12, 6)
+    tube(M, [(-.4, -.13, .52), (0, -.1, .48), (.4, -.13, .52)], .012, "#c8ccd0", res=2, segs=6)
+    for x in (-.2, .2):
+        rbox(M, (x, .02, .1), (.24, .16, .18), GUARD_OD, b=.025)
+        rbox(M, (x, .02, .2), (.12, .04, .02), "#2e3820", b=.006)
     return M
 
 def bunker_console():
-    """a radar operator's console: slanted panel of lit buttons, a round scope glowing green"""
+    """a radar operator's console: a big round scope glowing green with its sweep, banks of lit buttons, a mic"""
     M = Model()
-    rbox(M, (0, -.15, .4), (.86, .6, .8), "#5a6650", b=.04)
-    rbox(M, (0, .02, .86), (.82, .4, .1), "#3a4436", b=.03, rot=(-25, 0, 0))
-    cyl(M, (-.18, .08, .9), (-.18, .12, .99), .13, "#1a2a1a", segs=24, bev=.02)
-    cyl(M, (-.18, .11, .97), (-.18, .13, 1.0), .11, "#4aff7a", segs=24, bev=.01, glow=True)
-    for i in range(6):
-        rbox(M, (.12 + (i % 3) * .1, .1, .88 + (i // 3) * .06), (.05, .03, .03), ("#ff4a3a", "#ffd23a", "#4ad0ff")[i % 3], b=.01, glow=True)
+    rbox(M, (0, -.15, .38), (.9, .6, .76), "#5a6650", b=.05, segs=3)
+    rbox(M, (-.3, .16, .4), (.2, .01, .6), "#7a8870", b=.006)                            # glossy edge
+    rbox(M, (0, -.02, .86), (.86, .44, .1), "#3a4436", b=.03, rot=(-25, 0, 0))
+    rbox(M, (0, -.32, 1.12), (.86, .12, .56), "#4a5644", b=.04)                           # back panel
+    cyl(M, (-.18, -.25, 1.16), (-.18, -.21, 1.16), .2, "#1a2a1a", segs=28, bev=.02)
+    cyl(M, (-.18, -.215, 1.16), (-.18, -.2, 1.16), .17, "#2aa04a", segs=28, bev=.01, glow=True)
+    rbox(M, (-.1, -.195, 1.2), (.17, .01, .02), "#c8ffd8", b=.004, rot=(0, 30, 0), glow=True)   # the sweep
+    for i in range(4):
+        ell(M, (-.25 + i * .05, -.19, 1.08 + (i % 2) * .09), (.012, .006, .012), "#d8ffe0", segs=6, rings=4, glow=True)
+    for i in range(8):
+        rbox(M, (.14 + (i % 4) * .08, -.2, 1.06 + (i // 4) * .1), (.05, .03, .05), ("#ff4a3a", "#ffd23a", "#4ad0ff", "#34c759")[i % 4], b=.012, glow=True)
+    for i in range(12):
+        rbox(M, (-.3 + (i % 6) * .12, .02 + (i // 6) * .1, .9 - (i // 6) * .05), (.08, .05, .02), "#d8dce0", b=.008, rot=(-25, 0, 0))
+    tube(M, [(.36, .08, .9), (.38, .12, 1.0), (.32, .1, 1.08)], .01, "#1a1a1a", res=2, segs=6)   # the mic
+    ell(M, (.32, .1, 1.09), (.03, .03, .035), "#2a2a2a", segs=10, rings=6)
     return M
 
 def bunker_tank():
-    """a containment cylinder: steel collars, sickly green fluid, something curled up in it"""
+    """a containment cylinder: glossy steel collars, pipes, sickly green fluid with bubbles, something curled up inside"""
+    M = Model(); r = random.Random(5)
+    rbox(M, (0, 0, .05), (.96, .96, .1), HAZ, b=.02, cuts=6, colorfn=hazard)
+    for z in (.1, 1.46):
+        cyl(M, (0, 0, z), (0, 0, z + .2), .44, STEEL_D, segs=32, bev=.06)
+        cyl(M, (0, 0, z + .17), (0, 0, z + .2), .42, STEEL_L, segs=32, bev=.01)
+    cyl(M, (0, 0, .3), (0, 0, 1.46), .38, "#5ad08a", segs=32)
+    cyl(M, (0, 0, .34), (0, 0, 1.42), .34, "#aef0c0", segs=28, glow=True)
+    rbox(M, (-.2, .3, .88), (.06, .02, .96), "#e8fff0", b=.01, rot=(0, 0, -30))               # glass highlight
+    blobs(M, [('BALL', (0, 0, .78), .24), ('BALL', (.06, .05, .98), .17), ('ELLIPSOID', (0, 0, .6), .2, (1, 1, 1.4))], "#b4485e", res=.04, colorfn=lambda p, _: FLESH[min(3, int(vnoise(p.x * 6, p.z * 6) * 4))])
+    for k in range(6):
+        ell(M, (r.uniform(-.2, .2), r.uniform(-.2, .2) + .1, r.uniform(.5, 1.35)), (.025,) * 3, "#e8fff0", segs=8, rings=5)
+    for a in (40, 140):
+        x, y = math.cos(math.radians(a)) * .42, math.sin(math.radians(a)) * .42 - .05
+        tube(M, [(x, y, 1.6), (x * 1.1, y - .2, 1.75), (x * 1.1, -.45, 1.75)], .035, STEEL, res=2, segs=8)
+    return M
+
+def bunker_crate():
+    """a military supply crate: olive slats, steel corners, rope handles, a white stencilled star"""
     M = Model()
-    for z in (.02, 1.46):
-        cyl(M, (0, 0, z), (0, 0, z + .2), .44, STEEL_D, segs=28, bev=.05)
-    cyl(M, (0, 0, .22), (0, 0, 1.46), .38, "#7ad89a", segs=28)
-    cyl(M, (0, 0, .26), (0, 0, 1.42), .32, "#aef0c0", segs=24)
-    blobs(M, [('BALL', (0, 0, .7), .22), ('BALL', (.05, .04, .9), .16), ('ELLIPSOID', (0, 0, .55), .2, (1, 1, 1.4))], "#b4485e", res=.04, colorfn=lambda p, _: FLESH[min(3, int(vnoise(p.x * 6, p.z * 6) * 4))])
-    rbox(M, (0, .42, .12), (.3, .06, .1), HAZ, b=.02, colorfn=hazard)
+    rbox(M, (0, 0, .3), (.82, .7, .58), GUARD_OD, b=.04, cuts=3, colorfn=lambda c, n: "#4e5c36" if int(c.z * 9) % 3 == 0 and abs(n.z) < .5 else GUARD_OD)
+    for x in (-.41, .41):
+        for y in (-.35, .35):
+            rbox(M, (x * .98, y * .98, .3), (.08, .08, .6), STEEL, b=.02)
+    rbox(M, (0, 0, .6), (.84, .72, .03), "#6c7a4a", b=.01)
+    star = [(math.cos(math.radians(90 + k * 36)) * (.13 if k % 2 == 0 else .05), math.sin(math.radians(90 + k * 36)) * (.13 if k % 2 == 0 else .05)) for k in range(10)]
+    bm = bmesh.new(); bm.faces.new([bm.verts.new((x, .36, .32 + y)) for x, y in star]); bmesh.ops.reverse_faces(bm, faces=bm.faces); M.add_bm(bm, "#f6f2e6", smooth=False)
+    for x in (-.42, .42):
+        tube(M, [(x, -.14, .42), (x * 1.08, 0, .36), (x, .14, .42)], .018, "#c8a870", res=2, segs=6)
+    return M
+
+def bunker_barrels():
+    """two glossy steel drums: one olive, one blue, with rolling hoops, bungs and a hazard band"""
+    M = Model()
+    for x, y, col in ((-.17, -.08, GUARD_OD), (.2, .14, "#1f5f9a")):
+        cyl(M, (x, y, 0), (x, y, .78), .2, col, segs=24, bev=.03)
+        for z in (.24, .52):
+            cyl(M, (x, y, z - .015), (x, y, z + .015), .208, STEEL_D, segs=24, bev=.005)
+        cyl(M, (x, y, .66), (x, y, .72), .21, HAZ, segs=24, bev=.005)
+        rbox(M, (x - .1, y - .12, .4), (.03, .01, .6), "#ffffff", b=.006)             # glossy highlight
+        cyl(M, (x + .08, y, .78), (x + .08, y, .8), .03, STEEL_L, segs=10)
+    return M
+
+def bunker_chest():
+    """the bunker's loot chest: an olive military footlocker with steel corners, rope handles and a hasp
+    (same size as loot_chest, the item label goes on its clean front at y .35)"""
+    M = Model()
+    rbox(M, (0, 0, .2), (.86, .6, .4), GUARD_OD, b=.05, segs=3)
+    rbox(M, (0, -.29, .2), (.82, .02, .36), "#6c7a4a", b=.008)                           # glossy back highlight band
+    rbox(M, (0, 0, .03), (.9, .64, .06), STEEL_D, b=.02, segs=2)
+    for x in (-.41, .41):
+        for y in (-.29, .29):
+            rbox(M, (x, y, .2), (.1, .07, .42), STEEL, b=.025)                              # corner caps
+    for x in (-.45, .45):
+        tube(M, [(x, -.12, .3), (x * 1.08, 0, .24), (x, .12, .3)], .02, "#c8a870", res=2, segs=6)
+    rbox(M, (0, .31, .37), (.14, .04, .1), STEEL_L, b=.02)                                # hasp
+    rbox(M, (0, .33, .34), (.06, .03, .06), HAZ, b=.012)
+    rbox(M, (0, 0, .405), (.8, .54, .01), "#1e2620", b=.004)
+    return M
+
+def bunker_chest_lid():
+    """its lid, hinged at the back top edge (the origin): flat and bevelled, steel rim, a white stencilled star"""
+    M = Model()
+    rbox(M, (0, .31, .07), (.9, .64, .13), GUARD_OD, b=.04, segs=3)
+    rbox(M, (0, .31, .02), (.92, .66, .04), STEEL_D, b=.015)
+    rbox(M, (0, .2, .137), (.7, .16, .006), "#8a9a6a", b=.003)                              # the glossy top highlight
+    star = [(math.cos(math.radians(90 + k * 36)) * (.12 if k % 2 == 0 else .046), math.sin(math.radians(90 + k * 36)) * (.12 if k % 2 == 0 else .046)) for k in range(10)]
+    bm = bmesh.new(); bm.faces.new([bm.verts.new((x, .36 + y, .14)) for x, y in star]); M.add_bm(bm, "#f6f2e6", smooth=False)
+    for x in (-.3, .3):
+        rbox(M, (x, .02, .07), (.1, .06, .12), STEEL, b=.02)                                 # hinges
     return M
 
 def bunker_flight():
@@ -5575,46 +5681,30 @@ def humvee():
     rbox(M, (0, -L / 2 + .2, 1.0), (.5, .3, .4), OLIVE_D, b=.04)                                     # a jerrycan on the back
     return M
 
-def _flag(M, colorfn, h=2.1, w=1.15, fh=.68, finial="#e6b52c"):
-    cyl(M, (0, 0, 0), (0, 0, .1), .2, STEEL_D, segs=20, bev=.03)
-    cyl(M, (0, 0, .1), (0, 0, h), .03, "#d8dce0", segs=10)
-    ell(M, (0, 0, h + .06), (.06, .06, .06), finial, segs=12, rings=8)
-    wavy_cloth(M, (.03, 0, h - fh - .04), w, fh, "#ffffff", amp=.08, waves=1.2, nu=46, nv=26, colorfn=colorfn)
+def _banner_rod(M, metal, tip):
+    """the hardware a wall banner hangs from (the banner itself is a picture the game lays on a cloth plane):
+    two wall brackets, a rod across, round finials and a tasselled cord. Back against the wall at y = 0."""
+    z, y = 1.53, .075
+    for x in (.12, .88):
+        rbox(M, (x, .012, z), (.07, .024, .12), metal, b=.01)              # wall plate
+        cyl(M, (x, .02, z), (x, y, z), .014, metal, segs=8)                 # arm
+        cyl(M, (x, y - .02, z), (x, y + .02, z), .034, metal, segs=12)      # ring round the rod
+    cyl(M, (.03, y, z), (.97, y, z), .02, metal, segs=12)
+    for x in (.02, .98):
+        ell(M, (x, y, z), (.04, .04, .04), tip, segs=14, rings=8)
+    for x0, x1 in ((.1, .3), (.9, .7)):   # the cord, looping up from the rod
+        tube(M, [(x0, y + .01, z), ((x0 + x1) / 2, y + .015, z + .13), (x1, y + .01, z)], .007, tip, res=6, segs=6, bev_res=1)
+    for x in (.05, .95):   # tassels
+        cyl(M, (x, y, z - .02), (x, y, z - .16), .012, tip, segs=6)
+        cyl(M, (x, y, z - .16), (x, y, z - .24), .024, tip, segs=8, r2=.03)
 
 def us_flag():
-    """Old Glory: thirteen stripes and the stars on blue, a little faded, on a pole with a gold eagle-ball finial"""
-    h, w, fh = 2.1, 1.15, .68
-    z0 = h - fh - .04
-    def fn(c, n):
-        u, v = (c.x - .03) / w, (c.z - z0) / fh
-        if u < .4 and v > 6 / 13:
-            i, j = int(u / .4 * 12), int((v - 6 / 13) / (7 / 13) * 9)
-            return "#f6f2e6" if (i + j) % 2 == 0 and i % 2 == 0 and 0 < i < 12 and 0 < j < 9 else "#2a3a7a"
-        return "#c8303a" if int(v * 13) % 2 == 0 else "#f6f2e6"
-    M = Model(); _flag(M, fn, h, w, fh)
-    return M
+    """Old Glory's wall hanging: a polished brass rod with gold finials (the flag is painted on in the game)"""
+    M = Model(); _banner_rod(M, "#c89a3a", "#f2c21a"); return M
 
 def guard_flag():
-    """the National Guard flag: olive field, white border, a gold star in a ring"""
-    h, w, fh = 2.1, 1.15, .68
-    z0 = h - fh - .04
-    star = [(math.cos(math.radians(90 + k * 36)) * (.5 if k % 2 == 0 else .2), math.sin(math.radians(90 + k * 36)) * (.5 if k % 2 == 0 else .2)) for k in range(10)]
-    def inside(px, py, poly):
-        out = False
-        for k in range(len(poly)):
-            (x1, y1), (x2, y2) = poly[k], poly[k - 1]
-            if (y1 > py) != (y2 > py) and px < (x2 - x1) * (py - y1) / (y2 - y1) + x1: out = not out
-        return out
-    def fn(c, n):
-        u, v = (c.x - .03) / w, (c.z - z0) / fh
-        if u < .04 or u > .96 or v < .07 or v > .93: return "#f6f2e6"
-        px, py = (u - .5) * w / fh * 2.2, (v - .5) * 2.2
-        r = math.hypot(px, py)
-        if inside(px, py, star): return "#f2c21a"
-        if .62 < r < .72: return "#f2c21a"
-        return GUARD_OD
-    M = Model(); _flag(M, fn, h, w, fh, finial="#c8ccd0")
-    return M
+    """the National Guard flag's wall hanging: a steel rod with silver finials (the flag is painted on in the game)"""
+    M = Model(); _banner_rod(M, "#8a9298", "#d8dce0"); return M
 
 def assault_rifle():
     """the bunker's assault rifle: a better tactical rifle (long axis down the hand rig's -y like the others):
@@ -5692,7 +5782,7 @@ def radar():
 BUNKER_BUILD = {"bunker_light": bunker_light, "bunker_vent": bunker_vent, "bunker_desk": bunker_desk, "bunker_locker": bunker_locker,
                 "bunker_bunk": bunker_bunk, "bunker_shelf": bunker_shelf, "bunker_rack": bunker_rack, "bunker_console": bunker_console,
                 "bunker_tank": bunker_tank, "bunker_flight": bunker_flight, "bunker_lift": bunker_lift, "humvee": humvee,
-                "us_flag": us_flag, "guard_flag": guard_flag, "assault_rifle": assault_rifle, "flesh_ball": flesh_ball, "radar": radar}
+                "us_flag": us_flag, "bunker_chest": bunker_chest, "bunker_chest_lid": bunker_chest_lid, "bunker_crate": bunker_crate, "bunker_barrels": bunker_barrels, "guard_flag": guard_flag, "assault_rifle": assault_rifle, "flesh_ball": flesh_ball, "radar": radar}
 
 DEF_BUILD = {"fence_stone": fence_stone, "fence_post_stone": fence_post_stone, "gate_frame_stone": gate_frame_stone, "gate_leaf_stone": gate_leaf_stone,
              "monolith": monolith, "turret_base": turret_base, "turret_head": turret_head, "turret_sandbags": turret_sandbags}

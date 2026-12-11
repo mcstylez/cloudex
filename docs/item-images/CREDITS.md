@@ -38,3 +38,4 @@ The background was removed and it was pixelated to 32 x 32 for the game (`tools/
 | jesus_statue | Small statue of Christ on the cross. | Unknown. | CC0 1.0 | [wikimedia](https://commons.wikimedia.org/w/index.php?curid=126259362) |
 | steel | Ingot | unknown | CC0 1.0 | [met](https://www.metmuseum.org/art/collection/search/325968) |
 | molotov | Molotov cocktail drawing, vintage illustration | unknown | CC0 1.0 | [rawpixel](https://www.rawpixel.com/image/6750655/image-public-domain-fire-vintage-illustration) |
+| assault_rifle | drawn for the game (tools/item_images/draw_assault_rifle.py) | | | |

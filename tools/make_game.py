@@ -249,8 +249,9 @@ OBJECTS["radion"] = {"name": "Radion", "tab": "items", "size": [1, 1], "where": 
                      "light": {"y": .5, "color": "#7dff7a", "energy": .9, "range": 3.5}}
 # from the National Guard bunker: Old Glory (unique, it hung in the briefing room), the Guard's own flag (the reward for
 # helping them) and the radar they came for (handed straight over, it never reaches home)
-OBJECTS["us_flag"] = {"name": "Old Glory", "tab": "items", "size": [1, 1], "where": "both", "centered": True, "unique": True, "model": "us_flag", "parts": []}
-OBJECTS["guard_flag"] = {"name": "National Guard flag", "tab": "items", "size": [1, 1], "where": "both", "centered": True, "model": "guard_flag", "parts": []}
+# wall banners: the model is the rod; the game paints the flag on (BANNERS in web/template.html)
+OBJECTS["us_flag"] = {"name": "Old Glory", "tab": "items", "size": [1, 1], "where": "inside", "mount": "wall", "unique": True, "model": "us_flag", "parts": []}
+OBJECTS["guard_flag"] = {"name": "National Guard flag", "tab": "items", "size": [1, 1], "where": "inside", "mount": "wall", "model": "guard_flag", "parts": []}
 OBJECTS["radar"] = {"name": "Military radar", "tab": "items", "size": [2, 2], "where": "outside", "centered": True, "model": "radar", "parts": [], "quest": True}
 OBJECTS["rug"] = {"name": "Rug", "tab": "items", "size": [3, 2], "where": "both", "floor": 1, "parts": []}
 # Seats (object footprint tiles, unrotated): where you sit, the seat height and the

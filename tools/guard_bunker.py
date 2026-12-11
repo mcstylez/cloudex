@@ -44,14 +44,14 @@ ROOMS = [
 ]
 # flesh grows over containment and seeps up and down from it
 FLESH = [0, 4, 18, 8]
-PROPS_FOR = {"bay": ["camp_crate", "camp_drums", "camp_crate"], "brief": ["bunker_desk", "bunker_locker"],
-             "barracks": ["bunker_bunk", "bunker_locker", "bunker_bunk"], "store": ["camp_crate", "bunker_shelf", "camp_drums"],
-             "armory": ["bunker_rack", "bunker_rack", "camp_crate"], "range": ["camp_crate", "camp_drums"],
-             "office": ["bunker_desk", "bunker_console", "bunker_locker"], "cells": ["bunker_tank", "camp_crate"],
+PROPS_FOR = {"bay": ["bunker_crate", "bunker_barrels", "bunker_crate"], "brief": ["bunker_desk", "bunker_locker"],
+             "barracks": ["bunker_bunk", "bunker_locker", "bunker_bunk"], "store": ["bunker_crate", "bunker_shelf", "bunker_barrels"],
+             "armory": ["bunker_rack", "bunker_rack", "bunker_crate"], "range": ["bunker_crate", "bunker_barrels"],
+             "office": ["bunker_desk", "bunker_console", "bunker_locker"], "cells": ["bunker_tank", "bunker_crate"],
              "lab": ["bunker_tank", "bunker_console", "bunker_desk"], "command": ["bunker_console", "bunker_console", "bunker_desk"]}
 
 LOOT = [
-    {"item": "us_flag", "qty": 1, "floor": 0, "at": [13.5, 6.5], "label": "TAKE OLD GLORY", "model": "us_flag", "key": "b_flag", "reach": 1.8},
+    {"item": "us_flag", "qty": 1, "floor": 0, "at": [13.5, 5.66], "corner": [1, 1], "label": "TAKE OLD GLORY", "model": "us_flag", "key": "b_flag", "reach": 1.9},  # on the briefing room's north wall, proud of its trim bands
     {"item": "gold", "qty": 12, "floor": 0, "at": [57.5, 17.5], "label": "TAKE GOLD", "key": "b_gold"},
     {"item": "assault_rifle", "qty": 1, "floor": 1, "at": [13.5, 6.5], "label": "TAKE THE ASSAULT RIFLE", "key": "b_rifle"},
     {"item": "cloth", "qty": 20, "floor": 1, "at": [57.5, 6.5], "label": "TAKE CLOTH", "key": "b_cloth"},
