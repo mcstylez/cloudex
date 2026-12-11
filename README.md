@@ -432,3 +432,22 @@ Your real gun stays holstered: the emote puts a copy of your weapon in your hand
   - a settler's weapon is just `arm` (`Arms.give` / `Arms.ofRec`; old saves' `rifle` flag still reads);
   - missions declare what they need: `map` (the place it puts on the map), `objective` (the loot key that completes it on the way home) and `items` (rewards besides gold), so the Starlit Dreams and Fort Road missions share one path, and Debug lists a trigger for every mission;
   - dungeon exits can wait on any loot key (`needs`) and use any model; `Expedition.bodies()` is everyone the infected target.
+
+## Main Quests and the Road Blockade (web)
+
+- **Main Quests:** story missions in a series (`series: "main"`) sit together at the top of **Missionary** under **Main Quests**, finished ones listed with a glossy green tick; side missions follow under **Missions**. Fort Road is the first.
+- **Road Blockade** (main quest): it arrives 5 days after Fort Road is done (`after: { id, days }`), when Sgt. Haroldson's humvee pulls up again with a new pitch. The mission text stays vague: Highway 9, north of Ashby, blocked by wrecks, "a few hundred" infected.
+- **The map** (`tools/road_blockade.py`, 44 x 172 tiles, outdoors): the highway on separate tiles (lanes, dashes, gravel shoulders, grass and dirt verges with flowers), a line of burnt-out and intact cars with three gaps, an improvised hut, a TV on the road, supply crates dotted along it, and an invisible wall past the cars so you can see a little way on down the road. The map view says about 250 infected; there are about 4,400 out there.
+- **The event** (`Blockade`, timings in `EX.road_blockade.event`):
+  - The road starts quiet. Cross the line near the cars and a cutscene shows the dead pouring through the gaps: **RETREAT!**
+  - Back at the Guard's sandbags, a bomber and two strike jets come in low. They radio the Guard for somewhere to land, and Haroldson says that if they can clear the road it may be safe.
+  - **The air strike** is a playable cutscene to the first track (`audio/mud-in-my-boots.mp3`). For two minutes thousands of infected flood down the road while the strike jets and the bomber bomb them. Every bomb shows a red circle with a glossy warning badge first. A blast throws the infected into the air, where they come down dead (charred near the middle), and leaves burning ground. Friendly fire is real.
+  - Then **the landing**: the bomber comes in over your heads and rolls down the road. Red chevrons mark the strip, and anyone on it gets flattened.
+  - Defend it (a green hull bar). The crew (Capt. Rosa Vance and Lt. Marcus Bell) then climb down and pick off what's left. They give you an exclusive **Barracks wall wrap** and **Barracks floor**.
+  - Wiped out, or the bomber overrun: back to the start of the flyover with the music from the top.
+  - **The boss:** the **Mega Flesh Roller** smashes through the cars to the second track (`audio/mud-in-my-boots-2.mp3`), with a health bar. It is a charging bull. It winds up behind a red arrow, charges dead straight a long way and barely steers, skids, then rolls back at you. It bounces off the wrecks, flattens whatever it rolls over and absorbs the infected it crushes. The Guard and the crew kite it from the side.
+  - When it dies it bursts, throwing about 50 infected out across the road, and drops an exclusive **Tumor wall wrap** and **Tumor floor**.
+  - The Guard do their own thing throughout: they hold their posts, dodge the bombs, the strip and the roller, and drop back when hurt.
+- **The crowd** (`Horde`): the infected are the game's own infected (`makeInfected`), baked once into a sprite atlas: 6 looks x 8 facings x 4 walk frames, from the gameplay camera's angle, plus a dead pose. They are drawn as one instanced billboard mesh and walk a shared flow map. The front ones turn into real infected as they come into range (48 at a time). Every death leaves a body on the road.
+- Exclusive decor (`"exclusive": true`) only shows in the build bar once you own it.
+- Models (`tools/blender/build_models.py`): `bomber` (with `bomber_prop`), `strike_jet`, `bomb`, `mega_roller`, the burnt and intact cars, the hut and the decor wraps. The aircraft have the same light painted-metal mottling as the log cabins.

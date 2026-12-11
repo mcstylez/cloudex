@@ -1057,7 +1057,7 @@ COMBAT = {
                       "roll": {"accel": 4.5, "steer": .9, "sway": 2.6, "radius": 1.25, "squish": 1.6, "squish_cd": 1.8, "infected_damage": 80, "absorb": 120, "bounce": .6}},
         # the Mega Flesh Roller (Road Blockade): a charging bull of a flesh ball. It winds up facing someone, charges dead
         # straight a long way, skids, then rolls back at them; hard to dodge, harder to stop. Health bar up top.
-        "megaroller": {"hp": 26000, "speed": 10.5, "damage": 45, "attack_every": 99, "reach": 2.4, "sight": 40, "scale": 1, "stagger": 0,
+        "megaroller": {"hp": 18000, "speed": 10.5, "damage": 45, "attack_every": 99, "reach": 2.4, "sight": 40, "scale": 1, "stagger": 0,
                        "roll": {"radius": 2.1, "wind": 1.3, "charge": 26, "accel": 9, "skid": 1.1, "back": 2.2, "back_speed": 4.2, "squish": 1.8, "squish_cd": 1.4,
                                 "infected_damage": 200, "absorb": 60, "bounce": .45, "burst": 50}},
         "beast": {"hp": 520, "speed": 1.25, "damage": 22, "attack_every": 1.5, "reach": 1.7, "sight": 9, "scale": 1, "stagger": .2},
@@ -1240,7 +1240,7 @@ EXPEDITIONS = {
 # the Road Blockade's event (web/template.html Blockade, Horde, Air): the horde that comes through the blockade, the air
 # strike that holds it and the landing. Times in seconds from the end of the retreat cutscene; places in tiles.
 EXPEDITIONS["road_blockade"]["event"] = {
-    "horde": {"total": 4200, "rate": [18, 60], "front": 48, "speed": 1.05, "promote": 11, "corpses": 900},
+    "horde": {"total": 4200, "rate": [18, 60], "front": 48, "speed": 1.7, "promote": 11, "corpses": 900},
     "strike": {"length": 118, "jets_every": [7, 11], "bomber_at": [34, 78], "warn": 2.2, "radius": 2.6, "damage": 70, "fling": [6, 11],
                "burn": {"radius": 1.6, "seconds": 7, "dps": 55}, "safe_z": 92},
     "landing": {"at": 118, "roll": 16, "strip": 2.6},

@@ -48,7 +48,7 @@ def build_cells():
                     c[z][x] = "d"
     for _ in range(26):   # a few trees out on the verges
         x, z = rng.randrange(7, W - 7), rng.randrange(WALL_Z + 2, D - 12)
-        if c[z][x] == "." and not (ROAD[0] - 3 <= x <= ROAD[1] + 3) and abs(z - LINE_Z) > 4 and not (95 <= z <= 106):
+        if c[z][x] == "." and not (ROAD[0] - 3 <= x <= ROAD[1] + 3) and abs(z - LINE_Z) > 4 and z < STOP_Z - 3:   # none where the bomber's wings pass
             c[z][x] = "T"
     return c
 

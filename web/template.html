@@ -176,6 +176,16 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
 .buildbar .bname { font-weight: 800; } .buildbar .bmsg { flex: 1 1 160px; color: #0b5a8e; font-weight: 600; } .buildbar .btn { padding: 7px 10px; }
 .gcaption { position: absolute; left: 0; right: 0; bottom: 12%; text-align: center; color: #fff; font-size: clamp(16px, 3vw, 28px); font-weight: 700; text-shadow: 0 2px 6px rgba(0,0,0,.6); opacity: 0; transition: opacity 1s; z-index: 3; pointer-events: none; }
 .gcaption.show { opacity: 1; }
+.gcaption.shout { bottom: 42%; font-size: clamp(34px, 8vw, 78px); letter-spacing: .06em; color: #fff; -webkit-text-stroke: 2px #b01810; text-shadow: 0 4px 0 #7a0a06, 0 8px 24px rgba(160,10,0,.6); transition: opacity .2s; animation: gshout .12s infinite alternate; }
+.gcaption.title { bottom: 40%; font-size: clamp(26px, 6vw, 54px); letter-spacing: .08em; -webkit-text-stroke: 1.5px #0288d1; text-shadow: 0 3px 0 #01579b, 0 6px 20px rgba(2,136,209,.5); transition: opacity .3s; }
+.gcaption.boss { bottom: 40%; font-size: clamp(30px, 7vw, 66px); letter-spacing: .05em; color: #ffe2dc; -webkit-text-stroke: 2px #8a1010; text-shadow: 0 4px 0 #500808, 0 0 30px rgba(255,60,40,.7); transition: opacity .4s; }
+@keyframes gshout { from { transform: translate(-2px, 1px) rotate(-1deg); } to { transform: translate(2px, -1px) rotate(1deg); } }
+.gboss { position: absolute; z-index: 3; pointer-events: none; top: calc(58px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); width: min(460px, calc(100% - 40px)); padding: 6px 10px 9px; border: 1px solid #fff; border-radius: 16px; background: linear-gradient(rgba(255,255,255,.82), rgba(205,233,239,.7)); backdrop-filter: blur(6px); box-shadow: 0 4px 16px #112a4060; text-align: center; }
+.gboss b { display: block; font: 800 13px/1.3 var(--font); letter-spacing: .12em; color: #164960; }
+.gboss span { display: block; height: 14px; margin-top: 4px; border-radius: 8px; background: rgba(4,40,58,.25); box-shadow: inset 0 1px 3px rgba(0,0,0,.35); overflow: hidden; }
+.gboss i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(#ff9a8a, #e0302a 55%, #a01810); box-shadow: inset 0 3px 0 rgba(255,255,255,.45); transition: width .15s; }
+.gboss.hull i { background: linear-gradient(#9af0b0, #34c759 55%, #1f8a3a); }
+#game:has(.gboss:not([hidden])) .glabobjective { top: calc(118px + env(safe-area-inset-top, 0px)); }
 .gtoast { position: absolute; left: 50%; top: 70px; transform: translateX(-50%) translateY(-8px); padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.92); border: 1px solid #8fcbeb; color: #0b5a8e; font-weight: 700; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; box-shadow: var(--aero-shadow); }
 .gtoast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .gfade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 5; }
@@ -338,6 +348,10 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
 .mfrom { color: #6a6a6a; font-size: 11px; } .mdesc { line-height: 1.35; } .mreward { font-weight: bold; color: #8a6200; } .mstatus { font-weight: bold; color: #c0392b; }
 .gfacts { display: flex; gap: 10px; font-weight: bold; color: #0b5a8e; } .gfacts span { display: inline-flex; align-items: center; gap: 3px; }
 .gloot { display: flex; gap: 6px; flex-wrap: wrap; } .gloot .nfact.gold { background: linear-gradient(#fff6c8, #ffd24a); border-color: #c89a10; }
+.igrouphd.main { color: #0b5a8e; } .mcard.main { border-color: #5ab8ff; background: linear-gradient(#ffffff, #eef8ff); } .mcard.main.new { border-color: #0288d1; box-shadow: 0 0 0 2px #5ab8ff40; } .mcard.main .mtop b { color: #0b5a8e; } .mcard.main .mstatus { color: #0288d1; }
+.mdone { display: flex; align-items: center; gap: 8px; padding: 7px 10px; margin-bottom: 6px; border: 1px solid #fff; border-radius: 9px; background: linear-gradient(#ffffffd0, #e4f4fbd0); color: #2a5a70; font-size: 13px; box-shadow: 0 1px 4px #0b3a5a20; }
+.mtick { width: 18px; height: 18px; border-radius: 50%; flex: none; background: radial-gradient(circle at 50% 30%, #c8f7d2, #34c759 55%, #1e9a3e); box-shadow: inset 0 1px 0 #fff8, 0 1px 2px #0004; position: relative; }
+.mtick::after { content: ""; position: absolute; left: 6px; top: 3px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(40deg); }
 .mcard.group .mtop b { color: #0b5a8e; } .mcard.group .mstatus { color: #0288d1; }
 .maccept { align-self: flex-end; border-radius: 8px; padding: 6px 16px; font: bold 14px var(--font); color: #fff; cursor: pointer; border: 1px solid #1c6a2c; background: linear-gradient(#8ee09a, #3aaa4a 50%, #2a9a3a 51%, #4aba5a); }
 .imcard { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-top: 1px solid #d9e6f0; background: linear-gradient(#fff, #f2f9ff); } .imcard:first-child { border-top: 0; }
@@ -732,6 +746,7 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
     <button class="gbtn" id="gMenu" type="button" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
   <div class="gsquad" id="gsquad" hidden></div>
   <div class="glabobjective" id="gLabObjective" hidden></div>
+  <div class="gboss" id="gBoss" hidden><b></b><span><i></i></span></div>
   <div class="joy" id="joy" aria-label="Move"><div class="joyknob" id="joyKnob"></div></div>
   <button class="gsit" id="gSit" type="button" hidden>SIT</button>
   <button class="gsit" id="gGate" type="button" hidden>GATE</button>
@@ -4870,6 +4885,8 @@ const Raid = {
     const floorY = Biolab.height(e.x, e.z);
     e.ring.position.y += floorY;
     if (e.kind === "fleshball") { Ball.update(e, dt, A, floorY); return; }
+    if (e.kind === "megaroller") { Roller.update(e, dt, A, floorY); return; }
+    if (e.fly) { Blockade.fly(e, dt, floorY); return; }   /* thrown out of the roller */
     if (!e.dead && Squish.run(e, dt)) { e.ch.root.position.y = floorY; return; }   /* flattened by the ball: can't move for a moment */
     if (e.dead && e.kind === "beast") { e.dead += dt; const u = Math.min(1, e.dead / 1.2); e.ch.body.scale.set(1 + u * .25, 1 - u * .7, 1 + u * .15); e.ch.root.position.y = floorY - (e.dead > 2 ? (e.dead - 2) * .3 : 0); return; }
     if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = floorY - (e.dead > 1.6 ? (e.dead - 1.6) * .4 : 0); return; }
@@ -5058,15 +5075,28 @@ const STORY = {
   guard_bunker: {
     title: "Fort Road", day: 7, reward: 30, items: { cooked_chicken: 15, guard_flag: 1 }, from: "Sgt. James Haroldson, National Guard", faction: "guard",
     desc: "The National Guard needs a hand with something down Fort Road.",
-    goal: "Meet the Guard at the end of Fort Road.", map: "guard_bunker", objective: "b_radar",
-    arrive: () => GuardCut.queue(),   /* they drive up to the gate and ask you themselves (GuardCut) */
+    goal: "Meet the Guard at the end of Fort Road.", map: "guard_bunker", objective: "b_radar", series: "main",
+    arrive: () => GuardCut.queue("guard_bunker"),   /* they drive up to the gate and ask you themselves (GuardCut) */
+  },
+  /* the Guard again, 5 days after Fort Road: Highway 9 north of Ashby is blocked solid and the dead have gathered at it.
+     What happens there (the horde, the air strike, the landing, the Mega Flesh Roller) isn't in the text. Done when the
+     Roller is down ("r_roller" goes into the expedition's taken list) and the squad gets home */
+  road_blockade: {
+    title: "Road Blockade", after: { id: "guard_bunker", days: 5 }, reward: 40, items: { cooked_chicken: 20 }, from: "Sgt. James Haroldson, National Guard", faction: "guard",
+    desc: "A road blockade north of Ashby, filled with burnt-out cars and some intact ones, has drawn the dead in. The Guard needs help cleaning it out.",
+    goal: "Meet the Guard on Highway 9, north of Ashby.", map: "road_blockade", objective: "r_roller", series: "main",
+    arrive: () => GuardCut.queue("road_blockade"),
   },
 };
+/* the Main Quests: the Guard's story, in order (listed first in Missionary) */
+const MAIN = Object.keys(STORY).filter(k => STORY[k].series === "main");
 const Story = {
   st() { const s = Game.state; s.story ??= { offered: [], active: [], done: [], failed: [], unseen: [], auto: [] }; return s.story; },
   offer(id) { const S = Story.st(), M = STORY[id]; if (!M || S.offered.includes(id) || S.active.includes(id)) return false;
     S.offered.push(id); S.unseen.push(id); if (M.arrive) M.arrive(); else toast("New mission in Missionary: " + M.title); if (!$("phone").hidden) drawPhone(); return true; },
-  tick() { if (!Game.state) return; const S = Story.st(); for (const [id, M] of Object.entries(STORY)) if (M.day && Clock.day() >= M.day && !S.auto.includes(id)) { S.auto.push(id); Story.offer(id); } },
+  /* day: offered from that day; after: { id, days } offered that many days after the mission id was completed */
+  due(M) { if (M.day) return Clock.day() >= M.day; const d = M.after && Story.st().done.find(q => q.id === M.after.id); return !!d && Clock.day() >= d.day + M.after.days; },
+  tick() { if (!Game.state) return; const S = Story.st(); for (const [id, M] of Object.entries(STORY)) if (!S.auto.includes(id) && Story.due(M)) { S.auto.push(id); Story.offer(id); } },
   accept(id) {
     const S = Story.st(), M = STORY[id]; if (!S.offered.includes(id)) return;
     if (M.raid && Raid.st().active) { toast("Deal with the raid that's on first"); return; }
@@ -5279,14 +5309,21 @@ function drawStory(pane) {
   const S = Story.st();
   const card = (id, kind) => { const M = STORY[id], c = el("div", "mcard " + kind), top = el("div", "mtop");
     top.append(el("b", null, M.title)); if (kind === "new" && S.unseen.includes(id)) top.append(el("span", "mnew", "NEW")); c.append(top);
-    c.append(el("div", "mfrom", M.from + (M.day ? "  ·  from day " + M.day : "")), el("div", "mdesc", M.desc));
+    c.append(el("div", "mfrom", M.from + (M.day && !M.series ? "  ·  from day " + M.day : "")), el("div", "mdesc", M.desc));
     const g = el("div", "mgoal"); g.append(el("b", null, "Goal: "), M.goal); c.append(g);
     c.append(el("div", "mreward", "Reward: " + Story.rewardText(M)));
     if (kind === "new") { const a = el("button", "maccept", "Accept"); a.type = "button"; a.onclick = () => Story.accept(id); c.append(a); }
     else c.append(el("div", "mstatus", M.raid ? Raider.status() : "On the map: " + Expedition.loc(M.map).name));
     return c; };
-  if (S.offered.length || S.active.length) { pane.append(el("div", "igrouphd", "Missions"));
-    S.offered.forEach(id => pane.append(card(id, "new"))); S.active.forEach(id => pane.append(card(id, "active"))); S.unseen = []; }
+  /* the Main Quests first: what's on, then a row per one already done (a glossy tick) */
+  const main = id => STORY[id]?.series === "main", done = MAIN.filter(id => S.done.some(q => q.id === id));
+  if (MAIN.some(id => S.offered.includes(id) || S.active.includes(id)) || done.length) { pane.append(el("div", "igrouphd main", "Main Quests"));
+    S.offered.filter(main).forEach(id => pane.append(card(id, "new main"))); S.active.filter(main).forEach(id => pane.append(card(id, "active main")));
+    for (const id of done) { const r = el("div", "mdone"); r.append(el("i", "mtick"), el("b", null, STORY[id].title)); pane.append(r); } }
+  const side = id => !main(id);
+  if (S.offered.some(side) || S.active.some(side)) { pane.append(el("div", "igrouphd", "Missions"));
+    S.offered.filter(side).forEach(id => pane.append(card(id, "new"))); S.active.filter(side).forEach(id => pane.append(card(id, "active"))); }
+  S.unseen = [];
   Groups.draw(pane);
 }
 
@@ -5983,11 +6020,11 @@ window.WallCut = WallCut;
    soldiers climb out and walk up, and he asks you himself (VN). Yes or not yet, they get back in and drive off; the
    mission waits in Missionary either way. Queued until you're outside and free, so it never cuts into anything. */
 const GuardCut = {
-  queue() { Game.state.guard_arrive = true; },
+  queue(id) { Game.state.guard_arrive = id; },
   free() { return Game.where === "outside" && !Game.busy && !Game.cut && !Game.opening && !Game.sleep && !Game.sit && !Game.build.on && !Mini.cur && !Raid.st().active
     && $("phone").hidden && $("gtalk").hidden && !Merchant.talking() && !Game.player.down; },
   tick(dt) {
-    if (Game.state?.guard_arrive && GuardCut.free()) { delete Game.state.guard_arrive; if (Story.st().offered.includes("guard_bunker")) GuardCut.start(); }
+    if (Game.state?.guard_arrive && GuardCut.free()) { const id = Game.state.guard_arrive === true ? "guard_bunker" : Game.state.guard_arrive; delete Game.state.guard_arrive; if (Story.st().offered.includes(id)) GuardCut.start(id); }
     const G = GuardCut.g; if (!G || Game.cut) return;
     if (G.leave != null) { G.leave += dt; const t = G.leave;   // back in, and away up the road
       for (const n of G.men) { n.ch.root.visible = t < .9; if (t < .9) { const d = Math.atan2(G.car.position.x - n.x, G.car.position.z - n.z); n.dir = angTo(n.dir, d, .2); n.x += Math.sin(d) * dt * 2.4 * TILE; n.z += Math.cos(d) * dt * 2.4 * TILE; n.ch.root.position.set(n.x, 0, n.z); n.ch.root.rotation.y = n.dir; animateNPC(n, dt, true); } }
@@ -5995,8 +6032,8 @@ const GuardCut = {
       if (t > 9) GuardCut.clear(); return; }
     for (const n of G.men) { const P = Game.player, d = Math.atan2(P.x - n.x, P.z - n.z); n.dir = angTo(n.dir, d, 1 - Math.exp(-dt * 5)); n.ch.root.rotation.y = n.dir; animateNPC(n, dt, false); }
   },
-  start() {
-    const A = Game.scenes.outside, F = FAC.allies, gx = (GATE.x + 1.5) * TILE; GuardCut.clear(); Game.busy = true; closePhone(); Gun.reset();
+  start(id = "guard_bunker") {
+    const A = Game.scenes.outside, F = FAC.allies, gx = (GATE.x + 1.5) * TILE; GuardCut.clear(); GuardCut.id = id; Game.busy = true; closePhone(); Gun.reset();
     const car = meshNode("humvee", "satin"); car.add(contactShadow(2.6, 5)); A.scene.add(car);
     const park = { x: gx - 4.2 * TILE, z: -4.4 * TILE }; car.position.set(park.x, 0, -34 * TILE);
     const men = [F.haroldson, ...F.squad.slice(0, 2)].map((L, i) => { const n = makeNPC(Allies.look(L, i, i === 0), 0, 0); n.ch.root.visible = false;
@@ -6029,16 +6066,24 @@ const GuardCut = {
     Game.cut = null; Game.busy = false; Game.camInit = false; $("gcaption").classList.remove("show"); $("game").classList.remove("cine");
     GuardCut.ask();
   },
-  /* Haroldson asks you himself; the mission's own text stays vague */
+  /* Haroldson asks you himself, a pitch per mission; the mission's own text stays vague */
+  PITCH: {
+    guard_bunker: { ask: ["You the one running this place? Sergeant James Haroldson, National Guard. Easy now, we're not here to take anything.",
+      "Word in Ashby is you've got people who can handle themselves. That's rare these days. And I need it.",
+      "There's a sealed bunker at the end of Fort Road. Four floors down, packed with the dead, and something on the bottom floor this country can't afford to lose.",
+      "I've got good soldiers and not enough guns. We lead the way, you watch our backs, and the Guard pays its debts. We need you. You in?"],
+      yes: "Good. Gear up and meet us at the end of Fort Road. Bring your best." },
+    road_blockade: { ask: ["Good to see you still standing. That radar you pulled out of Fort Road? It works. We've been listening.",
+      "Highway 9, north of Ashby. Somebody tried to block it off back at the start: cars, wrecks, whatever burned. It held, for a while.",
+      "Now the dead have piled up against it. A few hundred, last we counted. We need that road open, and we need it clean.",
+      "Same deal as before. We go in together, you watch our backs. You in?"],
+      yes: "Knew I could count on you. Highway 9, north of town. Bring everything you've got." },
+  },
   ask() {
-    const F = FAC.allies, M = STORY.guard_bunker, me = { data: validate(Allies.look(F.haroldson, 0, true)), who: "Sgt. James Haroldson" }, L = text => ({ ...me, text });
+    const F = FAC.allies, id = GuardCut.id || "guard_bunker", M = STORY[id], P = GuardCut.PITCH[id], me = { data: validate(Allies.look(F.haroldson, 0, true)), who: "Sgt. James Haroldson" }, L = text => ({ ...me, text });
     const go = () => { GuardCut.g && (GuardCut.g.leave = 0); };
-    VN.say([L("You the one running this place? Sergeant James Haroldson, National Guard. Easy now, we're not here to take anything."),
-      L("Word in Ashby is you've got people who can handle themselves. That's rare these days. And I need it."),
-      L("There's a sealed bunker at the end of Fort Road. Four floors down, packed with the dead, and something on the bottom floor this country can't afford to lose."),
-      L("I've got good soldiers and not enough guns. We lead the way, you watch our backs, and the Guard pays its debts. We need you. You in?")],
-      { info: Story.rewardText(M), choices: [
-        { t: "WE'RE IN", cls: "gold", f: () => { Story.accept("guard_bunker"); VN.say([L("Good. Gear up and meet us at the end of Fort Road. Bring your best.")]); go(); } },
+    VN.say(P.ask.map(L), { info: Story.rewardText(M), choices: [
+        { t: "WE'RE IN", cls: "gold", f: () => { Story.accept(id); VN.say([L(P.yes)]); go(); } },
         { t: "NOT YET", f: () => { VN.say([L("Then think it over. When you're ready, you know where to find us.")]); toast("New mission in Missionary: " + M.title); go(); } }] });
   },
   clear() { const G = GuardCut.g; if (!G) return; const A = Game.scenes.outside.scene; A.remove(G.car); for (const n of G.men) A.remove(n.ch.root); GuardCut.g = null; },
@@ -6293,13 +6338,13 @@ function gameFrame(now) {
   updateSitButton(); updateSleepButton(); Mini.update();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
   Visitors.tick(); updateNPCs(dt); Work.update(dt); if (!Game.opening) Raid.update(dt); Expedition.update(dt); Crowd.update(); Wildlife.update(dt); updateGateArrow(); Clock.tick();
-  Merchant.update(dt); GuardCut.tick(dt); Story.tick(); Groups.tick(); updateTV(dt, A);
+  Merchant.update(dt); GuardCut.tick(dt); Story.tick(); Blockade.update(dt); Groups.tick(); updateTV(dt, A);
   if (!$("phone").hidden && Phone.app === "navigation" && (Game.navT = (Game.navT || 0) + dt) > .25) { Game.navT = 0; navTick(); }
   $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on && !Game.busy && $("phone").hidden && $("gmenu").hidden && $("greport").hidden);
   if (Game.opening) runOpening(dt); else if (Game.cut) (Game.cut.run || WallCut.run)(dt); else if (!Game.peek) followCamera(dt);
   // timed autosave
   if (Game.settings.enabled && now - Game.lastAuto > Game.settings.minutes * 60000 && !Game.busy) autosave();
-  Game.renderer.render(Game.scene, Game.camera);
+  const shook = Blockade.preRender(); Game.renderer.render(Game.scene, Game.camera); Blockade.postRender(shook);
   Game.raf = requestAnimationFrame(gameFrame);
 }
 // infected on the map you're on (the raid outside, or out on an expedition)
@@ -6331,7 +6376,7 @@ function followCamera(dt) {
   else target = new THREE.Vector3(lerp(INS.w * TILE / 2, P.x, .35), .5, lerp(INS.d * TILE / 2, P.z, .35));
   const BC = Game.build.on && Game.build.cam, off = (Game.where !== "inside" ? CAM_OUT : CAM_IN).clone().multiplyScalar(BC ? BC.d : 1);
   if (BC) target = new THREE.Vector3(BC.x, .6, BC.z);
-  if (Game.where === "expedition" && Game.scenes.expedition?.lab) off.set(0, 6.2, 5.25);
+  if (Game.where === "expedition" && Game.scenes.expedition?.lab) off.set(0, 6.2, 5.25).multiplyScalar(Blockade.zoom());
   const want = target.clone().add(off);
   if (!Game.camInit) { cam.position.copy(want); Game.camInit = true; } else cam.position.lerp(want, 1 - Math.exp(-dt * 6));
   cam.lookAt(cam.position.clone().sub(off));
@@ -6578,6 +6623,7 @@ function buildTiles(cat) {
     const cur = Decor.st()[kind];
     out.push({ id: "decor_" + kind, name: kind === "wall" ? "Original walls" : "Original floor", svg: DECOR_SVG[kind], can: true, current: !cur, split: kind === "floor", info: "The room as built", go: () => Decor.apply(kind, null) });
     for (const [id, def] of Decor.items(kind)) { const n = Decor.owned(id), on = cur === def.design;
+      if (def.exclusive && !n && !on) continue;   /* earned on a mission, never sold: kept a surprise until then */
       out.push({ id, name: def.name, icon: objectThumb(id), count: n, can: on || n > 0, current: on, info: on ? "Up now" : n ? "Tap to put it up" : "Sold by the merchant", go: () => Decor.apply(kind, id) }); } }
   if (cat === "storage") for (const it of storageList()) out.push({ id: it.id, name: HS.objects[it.id].name + (it.where === "house" ? " (house)" : " (settlement)"), icon: objectThumb(it.id), count: it.n, can: true, info: "From storage",
     go: () => { const P = playerTile(); startGhost({ id: it.id, x: P[0], z: P[1] - 2, rot: 0, from: it.where }, null); } });
@@ -6620,7 +6666,7 @@ const Biolab = {
   record(x) {
     const A = Game.scenes.expedition;
     if (!A?.lab || x.leg !== "there") return;
-    const awake = Raid.here().map(e => ({ id: e.labId, kind: e.kind, hp: e.hp, x: e.x, z: e.z, hx: e.hx, hz: e.hz, guard: e.guard, leash: e.leash }));
+    const awake = Raid.here().filter(e => !e.road && !e.boss).map(e => ({ id: e.labId, kind: e.kind, hp: e.hp, x: e.x, z: e.z, hx: e.hx, hz: e.hz, guard: e.guard, leash: e.leash }));
     Biolab.state().rosters[A.floor] = awake.concat(A.dormant || []);
     Biolab.remaining(x);
   },
@@ -6649,7 +6695,7 @@ const Biolab = {
     const MAX = LAB.max_awake ?? DUNGEON.MAX, WAKE = LAB.wake ?? DUNGEON.WAKE;   /* a packed place wakes more of them, closer in */
     if (awake < MAX) A.dormant = A.dormant.filter(r => { if (awake >= MAX || !near(r.x, r.z, WAKE)) return true; Biolab.wakeOne(A, r); awake++; return false; });
     for (const e of Raid.here()) {
-      if (e.alert > 0 || e.kind === "beast" || e.kind === "fleshball" || near(e.x, e.z, DUNGEON.SLEEP)) continue;
+      if (e.alert > 0 || e.kind === "beast" || e.kind === "fleshball" || e.road || e.boss || near(e.x, e.z, DUNGEON.SLEEP)) continue;
       A.dormant.push({ id: e.labId, kind: e.kind, hp: e.hp, x: e.x, z: e.z, hx: e.hx, hz: e.hz, guard: e.guard, leash: e.leash });
       for (const o of [e.ch.root, e.ring]) o.parent?.remove(o);
       Raid.enemies.splice(Raid.enemies.indexOf(e), 1);
@@ -6794,11 +6840,12 @@ const Biolab = {
       if (i >= 0 && !lab.plasma.closed[i]) return { kind: "lab", action: "valve", valve: i, label: "CLOSE THE VALVE" };
     }
     for (const B of A.barricades || []) if (!Mall.smashed(B.i) && Biolab.near(p, Biolab.mid(B.b.tiles), 2.1)) return { kind: "lab", action: "smash", bar: B, label: B.b.label };
+    let best = null, bd = 1e9;   /* the nearest chest in reach, so loot lying close together picks the one you stand by */
     for (const [id, c] of A.chests) {
       if (c.open || !c.root.visible || c.rise > 0 || !Biolab.near(p, c.loot.at, c.reach || 1.3)) continue;
-      return { kind: "lab", action: "loot", loot: c.loot, label: c.loot.label };
+      const d = Math.hypot(p.x / TILE - c.loot.at[0], p.z / TILE - c.loot.at[1]); if (d < bd) { bd = d; best = c; }
     }
-    return null;
+    return best ? { kind: "lab", action: "loot", loot: best.loot, label: best.loot.label } : null;
   },
   act(x) {
     if (Game.busy || Expedition.ending) return;
@@ -7067,6 +7114,7 @@ const Biolab = {
     A.spit.push({ orb, sx: e.x, sz: e.z, tx: tgt.x, tz: tgt.z, y0: Biolab.height(e.x, e.z), y1: Biolab.height(tgt.x, tgt.z), dmg: stats.damage, time: 0 });
   },
   goalText(x) {
+    if (LAB.event && Blockade.live()) return Blockade.goalText(x);
     const A = Game.scenes.expedition, lab = Biolab.state(), f = A.floor, left = Raid.here().length + (A.dormant?.length || 0);
     if (LAB.id === "valley_biolab") {
       if (f === 2) return lab.rescued ? (lab.parted ? "Survivor found · She made her own way" : "Survivor found · Bring her home") : lab.breached ? (Biolab.beast() ? "Something guards the far office" : "Someone barricaded the far office") : "Find the survivor · Something is behind the flesh ward";
@@ -7204,7 +7252,7 @@ const Allies = {
       Allies.list.push(n);
     });
     Allies.arrive(A, at, back);
-    Allies.say(LAB.objective && !Biolab.hasLoot(x, LAB.objective) ? "On me. Stay tight, check your corners." : "Package secured. Let's get out of here.");
+    Allies.say(LAB.allies.free ? "Spread out and sweep north. Keep your eyes on those cars." : LAB.objective && !Biolab.hasLoot(x, LAB.objective) ? "On me. Stay tight, check your corners." : "Package secured. Let's get out of here.");
   },
   /* the gun goes in their hand here (Expedition.arm reads the settler's slot, they have none) */
   give(n) { const g = Gun.make(n.weapon); n.ch.rig.HandR.add(g); g.position.set(0, -.02, .02); n.gunModel = g; },
@@ -7220,7 +7268,7 @@ const Allies = {
   record(x) { x.allies = Object.fromEntries(Allies.list.map((n, i) => [i, Math.max(n.hp, n.down ? 0 : 1)])); },
   say(text) { const lead = Allies.list.find(n => n.lead); if (!lead || Game.t - (Allies.saidAt ?? -99) < 4) return; Allies.saidAt = Game.t; toast(lead.name.replace("Sgt. James ", "Sgt. ") + ": " + text); },
   hurt(n, dmg) {
-    if (n.down) return; n.hp = Math.max(0, n.hp - dmg); n.calm = 0;
+    if (n.down) return; if (LAB.allies?.free) dmg *= .6; n.hp = Math.max(0, n.hp - dmg); n.calm = 0;
     if (n.hp <= 0) { n.down = true; n.downT = 0; if (n.gunModel) n.gunModel.visible = false; toast(n.name + " is down!"); }
   },
   /* where the Guard is heading on this floor, in tiles */
@@ -7247,9 +7295,10 @@ const Allies = {
         continue;
       }
       n.calm += dt; if (n.calm > 4) n.hp = Math.min(n.max, n.hp + F.regen * dt);
-      if (Squish.run(n, dt) || Ball.dodge(A, n, dt)) continue;
+      if (Squish.run(n, dt) || Ball.dodge(A, n, dt) || Blockade.dodge(A, n, dt)) continue;
       let foe = null, fd = Gun.profile(n).range * TILE, moving = false, running = false;
       for (const e of Raid.here()) { const d = Math.hypot(e.x - n.x, e.z - n.z); if (d < fd && PathNav.clear(A, n.x, n.z, e.x, e.z)) { fd = d; foe = e; } }
+      if (LAB.allies.free) { Blockade.ally(A, n, dt, foe, fd); continue; }   /* their own posts round the fight (Road Blockade) */
       if (foe) {   /* a clear shot: stand and fire in bursts; too close, step back first */
         n.calm = 0; n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1 - Math.exp(-dt * 10)); n.cool -= dt;
         if (fd < 1.5 * TILE) { const sp = PathNav.away(A, n, foe.x, foe.z, 1.6); if (sp) { moving = PathNav.go(A, n, sp[0], sp[1], 2.8, dt); n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1); } }
@@ -7574,6 +7623,7 @@ const Expedition = {
       return Expedition.member(u, i, pos[u] || entry, A);
     });
     if (lab && LAB.allies) Allies.spawn(A, Biolab.entry(x), Biolab.floor(x) ? -1 : 1);
+    if (lab && LAB.event) Blockade.enter(A, x);
     const first = Expedition.party.find(n => n.uid === x.control && !n.down) || Expedition.up()[0];
     Expedition.control(first); Game.camInit = false;
     setArea("expedition");
@@ -7636,6 +7686,7 @@ const Expedition = {
     if (finished) showReport({ day: Clock.day(), title: Expedition.loc(x.loc).name, lines: finished });
   },
   record(x) {
+    if (Blockade.live()) Blockade.abort();
     x.pos = {}; x.hits = {}; x.control = Game.player.uid;
     for (const n of Expedition.party) {
       x.pos[n.uid] = [n.x / TILE, n.z / TILE]; x.hp[n.uid] = n.hp; x.hits[n.uid] = n.hits;
@@ -7647,6 +7698,7 @@ const Expedition = {
   clearScene() {
     for (const n of Expedition.party || []) n.ch.root.parent?.remove(n.ch.root);
     Expedition.party = [];
+    Blockade.leave();
     Allies.clear();
     Expedition.clearEnemies();
     $("gLabObjective").hidden = true;
@@ -7670,7 +7722,7 @@ const Expedition = {
     Expedition.record(x);
     const bonus = !failed && Biolab.active(x) ? (Biolab.recover(x), Biolab.reward(x)) : null;
     const quest = !failed && Story.check(x);
-    if (quest && LAB.allies) delete x.carry[LAB.loot.find(l => l.key === quest.objective).item];   /* the allies keep what they came for */
+    const kept = quest && LAB.allies && LAB.loot.find(l => l.key === quest.objective); if (kept) delete x.carry[kept.item];   /* the allies keep what they came for */
     if (failed) { x.carry = {}; x.taken = []; lines.push("Everyone went down at " + placeName(L) + ". They limp home with nothing."); }
     else {
       const recovered = Object.entries(x.carry).map(([id, qty]) => qty + " " + foodName(id, qty));
@@ -7718,7 +7770,7 @@ const Expedition = {
       if (n.down) { const root = n.ch.root; root.rotation.order = "YXZ"; root.position.set(n.x, .05 + Biolab.height(n.x, n.z), n.z); root.rotation.x = -Math.PI / 2; continue; }
       if (n.ctrl) continue;   // you're playing as them
       if (Squish.run(n, dt)) continue;
-      if (lab && Ball.dodge(A, n, dt)) continue;   // the flesh ball's coming: get out of its way
+      if (lab && (Ball.dodge(A, n, dt) || Blockade.dodge(A, n, dt))) continue;   // the flesh ball's coming: get out of its way
       let foe = null, fd = Gun.profile(n).range * TILE;
       for (const e of Raid.here()) {
         const d = Math.hypot(e.x - n.x, e.z - n.z);
@@ -7745,7 +7797,7 @@ const Expedition = {
     }
     if (Allies.list.length) Allies.update(A, dt);
     // all down: it's over. Gold in hand and everyone standing on the trail: time to go
-    const up = Expedition.up(); if (!up.length) { Expedition.finish(true); return; }
+    const up = Expedition.up(); if (!up.length) { if (Blockade.wipe()) return; Expedition.finish(true); return; }
     if (Game.player.down) Expedition.control(up[0]);
     if (!lab && S.looted && up.every(n => Math.hypot(n.x - XW.entry[0] * TILE, n.z - XW.entry[1] * TILE) < 1.6 * TILE)) Expedition.finish(false);
     if ((Expedition.sqT = (Expedition.sqT || 0) + dt) > .3) { Expedition.sqT = 0; Expedition.drawSquad(true); }
@@ -7759,7 +7811,7 @@ const Expedition = {
     FX.spawn(scene, tip.clone(), "smoke");
     for (let i = 0; i < 4; i++) { const a = Math.atan2(T.x - tip.x, T.z - tip.z) + (Math.random() - .5) * .2, end = new THREE.Vector3(tip.x + Math.sin(a) * (d + .3), .5 + Math.random() * .3, tip.z + Math.cos(a) * (d + .3));
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip.clone(), end]), new THREE.LineBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .9 })); scene.add(line); setTimeout(() => scene.remove(line), 90); }
-    const dmg = Gun.damage(S, d, n.uid) * (n.ally ? FAC.allies.damage : 1);
+    const dmg = Gun.damage(S, d, n.uid) * (n.ally ? n.dmgK ?? FAC.allies.damage : 1);
     if (T.heart) { Biolab.hitHeart(dmg); return; }
     T.hp -= dmg;
     T.stagger = INFECTED[T.kind].stagger; FX.spawn(scene, new THREE.Vector3(T.x, .6, T.z), "splat"); if (T.hp <= 0 && !T.dead) { T.dead = .001; T.ring.visible = false; return true; }
@@ -7768,7 +7820,7 @@ const Expedition = {
   drawSquad(soft) {
     const box = $("gsquad"); if (!box || !Expedition.viewing) return; const S = Expedition.locSt(Expedition.viewing.loc);
     if (soft && box.childElementCount) { for (const b of box.querySelectorAll(".sqm")) { const n = Expedition.party.find(q => q.uid === b.dataset.uid); if (!n) continue; b.querySelector("i").style.width = n.hp + "%"; b.classList.toggle("on", !!n.ctrl); b.classList.toggle("down", !!n.down); }
-      const g = box.querySelector(".sqgold"); if (g) g.classList.toggle("done", !!S.looted); const z = box.querySelector(".sqinf b"); if (z) z.textContent = Raid.enemies.filter(e => e.area === "expedition" && !e.dead).length; return; }
+      const g = box.querySelector(".sqgold"); if (g) g.classList.toggle("done", !!S.looted); const z = box.querySelector(".sqinf b"); if (z) z.textContent = (Raid.enemies.filter(e => e.area === "expedition" && !e.dead).length + (Blockade.live() ? Horde.n : 0)); return; }
     box.innerHTML = "";
     for (const n of Expedition.party) { const b = el("button", "sqm" + (n.ctrl ? " on" : "") + (n.down ? " down" : "")); b.type = "button"; b.dataset.uid = n.uid; b.title = Expedition.name(n.uid);
       const im = el("img"); im.src = characterPortrait(n.uid); im.alt = ""; const hp = el("span", "sqhp"), f = el("i"); f.style.width = n.hp + "%"; hp.append(f); b.append(im, hp);
@@ -7776,11 +7828,859 @@ const Expedition = {
       gb.onclick = e => { e.stopPropagation(); Expedition.swapPicker(n.uid); }; b.append(gb);
       b.onclick = () => Expedition.control(n); box.append(b); }
     const gold = el("span", "sqgold" + (S.looted ? " done" : "")), gi = el("img"); gi.src = resThumb("gold"); gi.alt = "Gold"; gold.append(gi); gold.insertAdjacentHTML("beforeend", '<svg class="sqtick" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" fill="#34c759" stroke="#fff"/><path d="M4.5 8l2.4 2.4 4.6-5" stroke="#fff" stroke-width="2" fill="none"/></svg>'); box.append(gold);
-    const inf = el("span", "sqinf"); inf.innerHTML = '<svg viewBox="0 0 16 16" width="18" height="18"><circle cx="8" cy="8" r="6.5" fill="#8ad06a" stroke="#2a6a2a"/><circle cx="6" cy="7" r="1.1" fill="#fff"/><circle cx="10" cy="7" r="1.1" fill="#fff"/><path d="M5.5 11h5" stroke="#2a6a2a" stroke-width="1.2"/></svg><b>' + Raid.enemies.filter(e => e.area === "expedition" && !e.dead).length + "</b>"; box.append(inf);
+    const inf = el("span", "sqinf"); inf.innerHTML = '<svg viewBox="0 0 16 16" width="18" height="18"><circle cx="8" cy="8" r="6.5" fill="#8ad06a" stroke="#2a6a2a"/><circle cx="6" cy="7" r="1.1" fill="#fff"/><circle cx="10" cy="7" r="1.1" fill="#fff"/><path d="M5.5 11h5" stroke="#2a6a2a" stroke-width="1.2"/></svg><b>' + (Raid.enemies.filter(e => e.area === "expedition" && !e.dead).length + (Blockade.live() ? Horde.n : 0)) + "</b>"; box.append(inf);
     const home = el("button", "sqhome"); home.type = "button"; home.title = "Back to the settlement"; home.setAttribute("aria-label", "Back to the settlement"); home.innerHTML = ICON_SVG.house.replace('width="16" height="16"', 'width="22" height="22"'); home.onclick = () => Expedition.unwatch(); box.append(home);
   },
 };
 window.Expedition = Expedition;
+// ======================================================================
+// Road Blockade (EX.road_blockade, LAB.event): Highway 9 north of Ashby. Walk it with the squad and the Guard (who do
+// their own thing); cross trigger_z and the Guard sounds the retreat as the dead pour through the blockade in their
+// thousands. A bomber and two strike jets radio in for somewhere to land: hold the road while they bomb it (friendly
+// fire and all), keep clear of the bomber as it lands, defend it until the crew climb down and pick off what's left.
+// Then the Mega Flesh Roller comes through the cars. Music: two tracks (audio/, next to the page).
+//   Music     the soundtrack (HTMLAudio; the page serves the files)
+//   Horde     thousands of the infected as impostors: the game's own infected, baked once into a sprite atlas
+//             (6 looks x 8 facings x 4 walk frames, from the gameplay camera's angle) and drawn as one instanced
+//             billboard mesh; the front ones are swapped for real infected (makeInfected) as they come in range
+//   Air       strike jets, the bomber, bombs with a warning on the ground first, explosions, burning ground
+//   Roller    the boss: a charging bull of a flesh ball
+//   Blockade  the director: phases, cutscenes, the Guard's minds, retries, the HUD
+// ======================================================================
+const TRACKS = { strike: "audio/mud-in-my-boots.mp3", boss: "audio/mud-in-my-boots-2.mp3" };
+const Music = {
+  el: null, src: null, vol: .8,
+  play(src) {
+    if (Music.src === src && Music.el) { Music.el.play().catch(() => {}); return; }
+    Music.stop(0); const a = new Audio(src); a.loop = true; a.volume = 0; a.preload = "auto";
+    Music.el = a; Music.src = src; a.play().catch(() => {}); Music.fade(a, Music.vol, 700);
+  },
+  restart() { const a = Music.el; if (!a) return; clearInterval(a._fade); a.currentTime = 0; a.volume = Music.vol; a.play().catch(() => {}); },
+  fade(a, to, ms, done) { clearInterval(a._fade); const v0 = a.volume, t0 = performance.now();
+    a._fade = setInterval(() => { const u = Math.min(1, (performance.now() - t0) / ms); a.volume = clamp(v0 + (to - v0) * u, 0, 1); if (u >= 1) { clearInterval(a._fade); done && done(); } }, 40); },
+  stop(ms = 900) { const a = Music.el; if (!a) return; Music.el = null; Music.src = null; if (!ms) { clearInterval(a._fade); a.pause(); return; } Music.fade(a, 0, ms, () => a.pause()); },
+};
+window.Music = Music;
+
+const HORDE_VS = `attribute vec4 iA; attribute vec4 iB; attribute vec2 iC;
+  uniform vec2 uQuad; uniform float uCy; uniform vec2 uGrid; varying vec2 vUv; varying float vD; varying float vK;
+  void main() {
+    vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+    float s = iC.x, r = iB.w; vec2 p = position.xy * uQuad * s; p = vec2(p.x * cos(r) - p.y * sin(r), p.x * sin(r) + p.y * cos(r));
+    vec3 wp = iA.xyz + vec3(0.0, uCy * s, 0.0) + right * p.x + up * p.y; vec4 mv = viewMatrix * vec4(wp, 1.0); gl_Position = projectionMatrix * mv;
+    float psi = atan(cameraPosition.x - iA.x, cameraPosition.z - iA.z), d = mod(floor((iA.w - psi) / 0.78539816 + 0.5), 8.0);
+    vec2 uv = position.xy + 0.5; vUv = vec2((d * 4.0 + floor(iB.x) + uv.x) / uGrid.x, (iB.y + uv.y) / uGrid.y); vD = -mv.z; vK = iC.y; }`;
+const CORPSE_VS = `attribute vec4 iA; attribute vec4 iB; uniform vec2 uFlat; uniform vec2 uGrid; varying vec2 vUv; varying float vD; varying float vK;
+  void main() {
+    float h = iA.w; vec2 p = position.xy * uFlat * iB.z; if (iB.y > 0.5) p.x = -p.x;
+    vec3 wp = vec3(iA.x + p.x * cos(h) - p.y * sin(h), iA.y, iA.z - p.x * sin(h) - p.y * cos(h)); vec4 mv = viewMatrix * vec4(wp, 1.0); gl_Position = projectionMatrix * mv;
+    vec2 uv = position.xy + 0.5; if (iB.y > 0.5) uv.x = 1.0 - uv.x; vUv = vec2((iB.x + uv.x) / uGrid.x, (6.0 + uv.y) / uGrid.y); vD = -mv.z; vK = iB.w; }`;
+const HORDE_FS = `uniform sampler2D uMap; uniform vec3 uTint; uniform vec3 uFogC; uniform vec2 uFog; varying vec2 vUv; varying float vD; varying float vK;
+  void main() { vec4 t = texture2D(uMap, vUv); if (t.a < 0.5) discard; vec3 c = t.rgb / t.a * uTint;
+    c = mix(c, c * vec3(0.24, 0.2, 0.18), vK); gl_FragColor = vec4(mix(c, uFogC, smoothstep(uFog.x, uFog.y, vD)), 1.0); }`;
+const Horde = {
+  V: 6, CW: 80, CH: 108, COLS: 32, ROWS: 7, N: 5400, NC: 1400,
+  /* the atlas: the game's own infected (makeInfected), posed with its walk and shamble, shot from the gameplay camera's
+     angle at 8 facings x 4 walk frames; the last row is each one lying dead, shot from straight above */
+  bake() {
+    if (Horde.tex) return;
+    const R = Game.renderer, W = Horde.COLS * Horde.CW, H = Horde.ROWS * Horde.CH;
+    const rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, format: THREE.RGBAFormat });
+    const sc = new THREE.Scene(), kinds = ["standard", "standard", "standard", "sprinter", "standard", "standard"], dt0 = DAY_TINT.value.clone(); DAY_TINT.value.set(1, 1, 1);
+    const prevT = R.getRenderTarget(), cc = new THREE.Color(), ca = R.getClearAlpha(); R.getClearColor(cc);
+    const looks = kinds.map(k => { const e = makeInfected(0, 0, "expedition", k); e.ch.root.parent?.remove(e.ch.root); e.ring.parent?.remove(e.ring); return e; });
+    let Hm = 0; for (const e of looks) { sc.add(e.ch.root); animatePlayer(e, 0, false); Hm = Math.max(Hm, new THREE.Box3().setFromObject(e.ch.root).getSize(new THREE.Vector3()).y); sc.remove(e.ch.root); }
+    const h = Hm * 1.34, w = h * Horde.CW / Horde.CH, cy = Hm * .5, view = new THREE.Vector3(0, 6.2, 5.25).normalize();
+    const cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, .1, 40); cam.position.set(0, cy, 0).addScaledVector(view, 15); cam.lookAt(0, cy, 0);
+    const top = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, .1, 40); top.position.set(0, 15, 0); top.up.set(0, 0, -1); top.lookAt(0, 0, 0);
+    R.setClearColor(0x000000, 0); rt.scissorTest = false; rt.viewport.set(0, 0, W, H); R.setRenderTarget(rt); R.clear();
+    const shot = (col, row, c) => { rt.viewport.set(col * Horde.CW, row * Horde.CH, Horde.CW, Horde.CH); rt.scissor.copy(rt.viewport); rt.scissorTest = true; R.setRenderTarget(rt); R.render(sc, c); };
+    looks.forEach((e, v) => {
+      sc.add(e.ch.root); e.x = e.z = 0; e.stagger = 0; e.lunge = 0; e.run = 0;
+      for (let d = 0; d < 8; d++) for (let f = 0; f < 4; f++) {
+        e.dir = d * Math.PI / 4; e.walk = 1; e.t = f * Math.PI / 2 + .35; animatePlayer(e, 0, true, false); Raid.shamble(e);
+        e.ch.root.updateMatrixWorld(true); shot(d * 4 + f, v, cam);
+      }
+      /* dead, on its back, from above; its middle on the origin */
+      e.walk = 0; animatePlayer(e, 0, false); const r = e.ch.root; r.rotation.order = "YXZ"; r.rotation.set(-Math.PI / 2, 0, 0); r.position.set(0, .06, Hm * .5);
+      const rg = e.ch.rig; rg.ShoulderL.rotation.z += .6; rg.ShoulderR.rotation.z -= .6; rg.Head.rotation.y += .5;
+      r.updateMatrixWorld(true); shot(v, 6, top); sc.remove(r);
+    });
+    rt.scissorTest = false; rt.viewport.set(0, 0, W, H); R.setRenderTarget(prevT); R.setClearColor(cc, ca); DAY_TINT.value.copy(dt0);
+    Horde.tex = rt.texture; Horde.rt = rt; Horde.quad = [w, h]; Horde.cy = cy;
+  },
+  mat(vs, flat) {
+    return new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: HORDE_FS, side: THREE.DoubleSide,
+      uniforms: { uMap: { value: Horde.tex }, uTint: DAY_TINT, uFogC: { value: new THREE.Color(0xbfe9ff) }, uFog: { value: new THREE.Vector2(30, 75) },
+        uQuad: { value: new THREE.Vector2(...Horde.quad) }, uFlat: { value: new THREE.Vector2(Horde.quad[0] * .95, Horde.quad[1] * .95) }, uCy: { value: Horde.cy }, uGrid: { value: new THREE.Vector2(Horde.COLS, Horde.ROWS) } },
+      ...(flat ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 } : {}) });
+  },
+  mesh(n, vs, flat, attrs) {
+    const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1);
+    g.index = q.index; g.setAttribute("position", q.getAttribute("position"));
+    const out = {};
+    for (const [k, size] of attrs) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); out[k] = a; }
+    g.instanceCount = 0; const m = new THREE.Mesh(g, Horde.mat(vs, flat)); m.frustumCulled = false; m.renderOrder = flat ? -1 : 0;
+    return { m, g, a: out };
+  },
+  /* the scene's crowd: walkers (and flyers) as billboards, the dead as flat sprites on the road */
+  setup(A) {
+    Horde.bake(); Horde.A = A; const N = Horde.N, NC = Horde.NC;
+    if (!A.horde) {
+      const H = A.horde = { walk: Horde.mesh(N, HORDE_VS, false, [["iA", 4], ["iB", 4], ["iC", 2]]), dead: Horde.mesh(NC, CORPSE_VS, true, [["iA", 4], ["iB", 4]]) };
+      A.root.add(H.walk.m, H.dead.m);
+      if (A.scene.fog) { for (const M of [H.walk.m, H.dead.m]) { M.material.uniforms.uFogC.value.copy(A.scene.fog.color); M.material.uniforms.uFog.value.set(A.scene.fog.near, A.scene.fog.far); } }
+    }
+    const f = k => new Float32Array(N);
+    Object.assign(Horde, { n: 0, x: f(), z: f(), y: f(), h: f(), ph: f(), sp: f(), v: new Uint8Array(N), st: new Uint8Array(N), jx: f(), jz: f(), s: f(),
+      vx: f(), vz: f(), vy: f(), roll: f(), rs: f(), k: f(), wt: f(), cn: 0, cx: new Float32Array(NC), cz: new Float32Array(NC), ch: new Float32Array(NC), cv: new Uint8Array(NC), cm: new Uint8Array(NC), ck: new Float32Array(NC), cs: new Float32Array(NC), cnext: 0 });
+    Horde.opened = []; Horde.grid(A); Horde.flowAt = -9; Horde.seen = 0; Horde.killed = 0;
+  },
+  /* where they can walk: the map's own cells, not the invisible wall (they come from beyond it). The wrecks at the line
+     they climb over (2: slow going, up on the roofs); anything else is solid (1) */
+  grid(A) {
+    const W = LAB.w, D = LAB.d, cells = LAB.floors[0].cells, solid = new Uint8Array(W * D);
+    for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (Town.SOLID.includes(cells[z][x])) solid[z * W + x] = 1;
+    for (const [key, x, z, turns, w, d] of LAB.floors[0].props) { const ew = turns % 2 ? d : w, ed = turns % 2 ? w : d, car = /car|van|stack|truck|bus/.test(key) && z < (LAB.line_z ?? 0) + 6 ? 2 : 1;
+      for (let i = 0; i < ew; i++) for (let j = 0; j < ed; j++) solid[(z + j) * W + x + i] = car; }
+    Horde.W = W; Horde.D = D; Horde.solid = solid; Horde.dist = new Float32Array(W * D).fill(1e9); Horde.occ = new Uint16Array(W * D);
+  },
+  /* breaches and the parked bomber change the ground: copy what's blocked now (except the invisible wall) */
+  sync(A) { const W = Horde.W; for (const k of A.blocked) { const [x, z] = k.split(",").map(Number); if (z >= (LAB.wall_z ?? 0) && !Horde.solid[z * W + x]) Horde.solid[z * W + x] = 1; } for (const [x, z] of Horde.opened || []) Horde.solid[z * W + x] = 0; },
+  free(tx, tz) { return tx >= 0 && tz >= 0 && tx < Horde.W && tz < Horde.D && Horde.solid[tz * Horde.W + tx] !== 1; },
+  add(x, z, st = 0) {
+    if (Horde.n >= Horde.N) return -1; const i = Horde.n++;
+    Horde.x[i] = x; Horde.z[i] = z; Horde.y[i] = 0; Horde.h[i] = Math.PI + (Math.random() - .5) * .6; Horde.ph[i] = Math.random() * 4; Horde.v[i] = Math.floor(Math.random() * Horde.V);
+    Horde.sp[i] = (.85 + Math.random() * .4) * (Horde.v[i] === 3 ? 1.35 : 1); Horde.st[i] = st; Horde.jx[i] = (Math.random() - .5) * .7; Horde.jz[i] = (Math.random() - .5) * .7;
+    Horde.s[i] = .92 + Math.random() * .16; Horde.k[i] = 0; Horde.wt[i] = Math.random() * 3; Horde.roll[i] = 0;
+    return i;
+  },
+  kill(i) { const j = --Horde.n; for (const a of ["x", "z", "y", "h", "ph", "sp", "v", "st", "jx", "jz", "s", "vx", "vz", "vy", "roll", "rs", "k", "wt"]) Horde[a][i] = Horde[a][j]; },
+  corpse(x, z, h, v, dark) {
+    const i = Horde.cnext; Horde.cnext = (Horde.cnext + 1) % Horde.NC; Horde.cn = Math.min(Horde.NC, Horde.cn + 1);
+    Horde.cx[i] = x; Horde.cz[i] = z; Horde.ch[i] = h; Horde.cv[i] = v ?? Math.floor(Math.random() * Horde.V); Horde.cm[i] = Math.random() < .5 ? 1 : 0; Horde.ck[i] = dark || 0; Horde.cs[i] = .9 + Math.random() * .2;
+  },
+  /* the way to whoever they're after: a walk out from the targets over the open cells, redone twice a second */
+  flow(targets) {
+    if (Game.t - Horde.flowAt < .5) return; Horde.flowAt = Game.t;
+    const W = Horde.W, D = Horde.D, d = Horde.dist, q = new Int32Array(W * D); let qn = 0; d.fill(1e9);
+    for (const [tx, tz] of targets) { const i = tz * W + tx; if (tx >= 0 && tz >= 0 && tx < W && tz < D && d[i] > 0) { d[i] = 0; q[qn++] = i; } }
+    for (let h = 0; h < qn; h++) { const i = q[h], x = i % W, nd = d[i] + 1;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < W * D && Horde.solid[j] !== 1 && d[j] > nd) { d[j] = nd; q[qn++] = j; } }
+  },
+  /* one step for everyone: down the flow map, slowed by the crowd ahead; the front ones turn real (promote) */
+  update(A, dt, o) {
+    const T = TILE, W = Horde.W, d = Horde.dist, occ = Horde.occ; occ.fill(0);
+    for (let i = 0; i < Horde.n; i++) if (!Horde.st[i] || Horde.st[i] === 1) { const c = Math.floor(Horde.z[i] / T) * W + Math.floor(Horde.x[i] / T); if (c >= 0 && c < occ.length && occ[c] < 60000) occ[c]++; }
+    let real = o.real;
+    for (let i = 0; i < Horde.n; i++) {
+      const st = Horde.st[i];
+      if (st === 2) {   /* thrown by a blast: up, tumbling, and down dead */
+        Horde.vy[i] -= 22 * dt; Horde.x[i] += Horde.vx[i] * dt; Horde.z[i] += Horde.vz[i] * dt; Horde.y[i] += Horde.vy[i] * dt; Horde.roll[i] += Horde.rs[i] * dt;
+        if (Horde.y[i] <= 0 && Horde.vy[i] < 0) { if (Math.random() < .35) FX.spawn(A.scene, new THREE.Vector3(Horde.x[i], .2, Horde.z[i]), "splat"); Horde.corpse(Horde.x[i], Horde.z[i], Math.random() * 6.28, Horde.v[i], Horde.k[i]); Horde.kill(i); i--; }
+        continue;
+      }
+      if (st === 3) {   /* milling about beyond the blockade before it starts */
+        if ((Horde.wt[i] -= dt) <= 0) { Horde.wt[i] = 2 + Math.random() * 4; Horde.h[i] = Math.random() * 6.28; Horde.sp[i] = Math.random() < .5 ? 0 : .3 + Math.random() * .3; }
+        const nx = Horde.x[i] + Math.sin(Horde.h[i]) * Horde.sp[i] * dt, nz = Horde.z[i] + Math.cos(Horde.h[i]) * Horde.sp[i] * dt;
+        if (Horde.free(Math.floor(nx / T), Math.floor(nz / T)) && nz < o.mill * T && nz > .5 * T) { Horde.x[i] = nx; Horde.z[i] = nz; } else Horde.h[i] += Math.PI;
+        Horde.ph[i] = (Horde.ph[i] + dt * Horde.sp[i] * 5) % 4; continue;
+      }
+      const cx = Math.floor(Horde.x[i] / T), cz = Math.floor(Horde.z[i] / T), c = cz * W + cx, here = d[c] ?? 1e9;
+      if (here <= o.promote && real < o.cap) { o.promote1(Horde.x[i], Horde.z[i], Horde.h[i]); real++; Horde.kill(i); i--; continue; }
+      let best = -1, bd = here;
+      for (const [dx, dz, k] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [1, 1, .4], [1, -1, .4], [-1, 1, .4], [-1, -1, .4]]) {
+        const tx = cx + dx, tz = cz + dz; if (!Horde.free(tx, tz) || (dx && dz && (!Horde.free(cx + dx, cz) || !Horde.free(cx, cz + dz)))) continue;
+        const v = d[tz * W + tx] + k + occ[tz * W + tx] * .12; if (v < bd) { bd = v; best = tz * W + tx; }
+      }
+      let mv = 0;
+      if (best >= 0 && here > o.hold) {
+        const gx = (best % W + .5 + Horde.jx[i]) * T, gz = (Math.floor(best / W) + .5 + Horde.jz[i]) * T, dx = gx - Horde.x[i], dz = gz - Horde.z[i], L = Math.hypot(dx, dz) || 1;
+        const crowd = occ[best] > 3 ? Math.max(.25, 1 - (occ[best] - 3) * .18) : 1, sp = Horde.sp[i] * o.speed * crowd * (Horde.solid[c] === 2 ? .55 : 1) * T;
+        const nx = Horde.x[i] + dx / L * sp * dt, nz = Horde.z[i] + dz / L * sp * dt;
+        if (Horde.free(Math.floor(nx / T), Math.floor(nz / T))) { Horde.x[i] = nx; Horde.z[i] = nz; mv = sp; }
+        Horde.h[i] = angTo(Horde.h[i], Math.atan2(dx, dz), 1 - Math.exp(-dt * 6));
+      } else if (!Horde.free(cx, cz)) { Horde.z[i] += T * dt; }   /* caught inside something: drift out */
+      Horde.ph[i] = (Horde.ph[i] + dt * (mv ? 3.2 + mv * 1.6 : .4)) % 4;
+      Horde.y[i] = lerp(Horde.y[i], Horde.solid[c] === 2 ? .8 * T : 0, 1 - Math.exp(-dt * 5));   /* up over the wrecks */
+    }
+  },
+  /* a blast: the ones near it go up and come down dead, the inner ones charred */
+  blast(x, z, R, power) {
+    let n = 0;
+    for (let i = 0; i < Horde.n; i++) {
+      if (Horde.st[i] === 2) continue; const dx = Horde.x[i] - x, dz = Horde.z[i] - z, dd = Math.hypot(dx, dz); if (dd > R) continue;
+      const k = 1 - dd / R, out = (2 + k * 5) * power, a = Math.atan2(dx, dz) + (Math.random() - .5) * .6;
+      Horde.st[i] = 2; Horde.vy[i] = (6 + Math.random() * 5 * k + 4 * k) * 1.3 * power; Horde.vx[i] = Math.sin(a) * out; Horde.vz[i] = Math.cos(a) * out;
+      Horde.rs[i] = (Math.random() - .5) * 16; Horde.k[i] = k > .45 ? .85 : k > .2 ? .4 : 0; Horde.y[i] = .01; n++;
+    }
+    Horde.killed += n; return n;
+  },
+  /* a real one thrown (it was killed in the open): it becomes a flyer like the rest */
+  fling(x, z, cx, cz, R) { const i = Horde.add(x, z, 2); if (i < 0) return; const dx = x - cx, dz = z - cz, dd = Math.hypot(dx, dz) || 1, k = clamp(1 - dd / R, 0, 1);
+    Horde.vy[i] = (7 + k * 7) * 1.2; Horde.vx[i] = dx / dd * (2 + k * 5); Horde.vz[i] = dz / dd * (2 + k * 5); Horde.rs[i] = (Math.random() - .5) * 16; Horde.k[i] = k > .45 ? .85 : .3; Horde.y[i] = .01; },
+  draw(A) {
+    const H = A.horde; if (!H) return;
+    const a = H.walk.a, A4 = a.iA.array, B4 = a.iB.array, C2 = a.iC.array; let m = 0;
+    for (let i = 0; i < Horde.n; i++) {
+      const fly = Horde.st[i] === 2;
+      A4[m * 4] = Horde.x[i]; A4[m * 4 + 1] = Horde.y[i] + (fly ? -Horde.quad[1] * .25 : 0); A4[m * 4 + 2] = Horde.z[i]; A4[m * 4 + 3] = Horde.h[i];
+      B4[m * 4] = fly ? 0 : Horde.ph[i]; B4[m * 4 + 1] = Horde.v[i]; B4[m * 4 + 2] = 0; B4[m * 4 + 3] = fly ? Horde.roll[i] : 0;
+      C2[m * 2] = Horde.s[i]; C2[m * 2 + 1] = fly ? Horde.k[i] * .6 : 0; m++;
+    }
+    H.walk.g.instanceCount = m; for (const k of ["iA", "iB", "iC"]) { a[k].needsUpdate = true; a[k].updateRange = { offset: 0, count: m * a[k].itemSize }; }
+    const c = H.dead.a, CA = c.iA.array, CB2 = c.iB.array;
+    if (Horde.cDirty !== Horde.cnext + Horde.cn * 7) { Horde.cDirty = Horde.cnext + Horde.cn * 7;
+      for (let i = 0; i < Horde.cn; i++) { CA[i * 4] = Horde.cx[i]; CA[i * 4 + 1] = .03 + (i % 7) * .002; CA[i * 4 + 2] = Horde.cz[i]; CA[i * 4 + 3] = Horde.ch[i];
+        CB2[i * 4] = Horde.cv[i]; CB2[i * 4 + 1] = Horde.cm[i]; CB2[i * 4 + 2] = Horde.cs[i]; CB2[i * 4 + 3] = Horde.ck[i]; }
+      H.dead.g.instanceCount = Horde.cn; c.iA.needsUpdate = true; c.iB.needsUpdate = true; }
+  },
+  clear(A) { Horde.n = 0; Horde.cn = 0; Horde.cnext = 0; Horde.cDirty = -1; if (A?.horde) { A.horde.walk.g.instanceCount = 0; A.horde.dead.g.instanceCount = 0; } },
+};
+window.Horde = Horde;
+/* ---- big effects: soft sprites (flashes, fireballs, smoke), shock rings */
+const Boom = {
+  list: [],
+  sprite(scene, pos, o) {
+    const tint = o.add ? 1 : DAY_TINT.value.x, m = new THREE.SpriteMaterial({ map: fireSprite(), color: new THREE.Color(o.col).multiplyScalar(tint), transparent: true, depthWrite: false,
+      blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending, opacity: o.op ?? 1 });
+    const s = new THREE.Sprite(m); s.position.copy(pos); s.scale.setScalar(o.s0); s.renderOrder = o.add ? 6 : 5; scene.add(s);
+    Boom.list.push({ o: s, scene, t: 0, life: o.life, s0: o.s0, s1: o.s1, op: o.op ?? 1, v: o.v || new THREE.Vector3(), drag: o.drag ?? 1.2, rise: o.rise || 0 }); return s;
+  },
+  ring(scene, x, z, r0, r1, life, col = 0xffffff) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(.8, 1, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, .06, z); m.scale.setScalar(r0); scene.add(m);
+    Boom.list.push({ o: m, scene, t: 0, life, s0: r0, s1: r1, op: .85, v: new THREE.Vector3(), drag: 0, rise: 0, ring: true });
+  },
+  update(dt) {
+    Boom.list = Boom.list.filter(p => {
+      p.t += dt; const u = Math.min(1, p.t / p.life), e = 1 - Math.pow(1 - u, 3);
+      p.o.scale.setScalar(p.s0 + (p.s1 - p.s0) * e); if (p.ring) p.o.scale.z = 1;
+      p.o.material.opacity = p.op * (u < .15 ? 1 : 1 - (u - .15) / .85);
+      p.v.y += p.rise * dt; p.v.multiplyScalar(Math.exp(-p.drag * dt)); p.o.position.addScaledVector(p.v, dt);
+      if (u < 1 && p.scene === Game.scene) return true;
+      p.scene.remove(p.o); p.o.material.dispose(); return false;
+    });
+  },
+  clear() { for (const p of Boom.list) { p.scene.remove(p.o); p.o.material.dispose(); } Boom.list = []; },
+};
+
+/* ---- the sky over the road: strike jets and the bomber, their bombs (a red warning on the ground first), the blasts,
+   the burning ground they leave, and the bomber's landing */
+const Air = {
+  jets: [], bombs: [], warns: [], pending: [], burns: [], scorches: [], planes: [],
+  CX: 22,   /* the middle of the runway, in tiles */
+  plane(kind) {
+    const g = new THREE.Group(), body = meshNode(kind, "satin"); g.add(body); g.rotation.order = "YXZ"; g.rotation.y = Math.PI;
+    g.props = [];
+    if (kind === "bomber") for (const x of [-8.8, -4.6, 4.6, 8.8]) { const p = meshNode("bomber_prop", "satin"); p.position.set(x * TILE, 3.65 * TILE, 3.14 * TILE); p.rotation.z = Math.random() * 3; body.add(p); g.props.push(p); }
+    const sh = contactShadow(kind === "bomber" ? 26 : 9, kind === "bomber" ? 20 : 12); sh.material.opacity = 0; g.shadow = sh;
+    return g;
+  },
+  add(A, kind, o) { const g = Air.plane(kind); A.scene.add(g); A.scene.add(g.shadow); const P = { g, kind, ...o }; Air.planes.push(P); return P; },
+  /* a straight run north up the road: x, height and speed in tiles; drops: [{x, z}] targets it releases over */
+  run(A, kind, x, alt, speed, zFrom, t0, drops = [], fall = 1.1) {
+    const P = Air.add(A, kind, { x, alt, speed, zFrom, t0, zTo: -70 });
+    for (const d of drops) { const rel = t0 + (zFrom - d.z - (kind === "bomber" ? 3 : 1.2)) / speed; Air.pending.push({ x: d.x, z: d.z, rel, at: rel + fall, from: P, made: false, R: d.R }); }
+    return P;
+  },
+  warn(A, x, z, R, at) {
+    const g = new THREE.Group(), T = TILE;
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(R * T, 40), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .22, depthWrite: false }));
+    const edge = new THREE.Mesh(new THREE.RingGeometry(R * T * .92, R * T, 48), new THREE.MeshBasicMaterial({ color: 0xff3a30, transparent: true, opacity: .95, depthWrite: false }));
+    const inner = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, depthWrite: false }));
+    for (const m of [disc, edge, inner]) { m.rotation.x = -Math.PI / 2; m.renderOrder = 3; g.add(m); }
+    disc.position.y = .05; edge.position.y = .06; inner.position.y = .07;
+    const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: Air.warnIcon(), transparent: true, depthWrite: false })); icon.scale.setScalar(.9 * T); icon.position.y = 1.1 * T; icon.renderOrder = 7; g.add(icon);
+    g.position.set(x * T, 0, z * T); A.scene.add(g);
+    const w = { g, inner, disc, icon, x: x * T, z: z * T, R: R * T, at, t0: Game.t }; Air.warns.push(w); return w;
+  },
+  /* a glossy red warning badge with a white "!" */
+  warnIcon() {
+    if (Air.icon) return Air.icon;
+    const c = document.createElement("canvas"); c.width = c.height = 96; const g = c.getContext("2d");
+    const gr = g.createRadialGradient(48, 38, 4, 48, 48, 44); gr.addColorStop(0, "#ff9a8a"); gr.addColorStop(.55, "#e8302a"); gr.addColorStop(1, "#a0140e");
+    g.fillStyle = gr; g.beginPath(); g.arc(48, 48, 42, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = "#fff"; g.stroke();
+    g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.ellipse(48, 30, 28, 13, 0, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.beginPath(); g.roundRect(42, 20, 12, 36, 6); g.fill(); g.beginPath(); g.arc(48, 70, 7, 0, 7); g.fill();
+    return (Air.icon = new THREE.CanvasTexture(c));
+  },
+  /* the strip the bomber lands on: red chevrons streaming north, so everyone gets off it */
+  strip(A, on) {
+    if (!on) { if (Air.stripM) { A.scene.remove(Air.stripM); Air.stripM = null; } return; }
+    if (Air.stripM) return; const [x0, x1] = [Air.CX - Air.half, Air.CX + Air.half], z0 = (LAB.stop_z ?? 68) - 2, z1 = LAB.d + 2;
+    const c = document.createElement("canvas"); c.width = 64; c.height = 64; const g = c.getContext("2d");
+    g.fillStyle = "rgba(255,40,30,.28)"; g.fillRect(0, 0, 64, 64); g.fillStyle = "rgba(255,60,40,.85)";
+    g.beginPath(); g.moveTo(8, 44); g.lineTo(32, 18); g.lineTo(56, 44); g.lineTo(56, 56); g.lineTo(32, 30); g.lineTo(8, 56); g.closePath(); g.fill();
+    g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(0, 0, 4, 64); g.fillRect(60, 0, 4, 64);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, (z1 - z0) / (x1 - x0));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) * TILE, (z1 - z0) * TILE), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2 * TILE, .045, (z0 + z1) / 2 * TILE); m.renderOrder = 2; A.scene.add(m); Air.stripM = m;
+  },
+  scorch(A, x, z, R) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(R, 28), new THREE.MeshBasicMaterial({ map: fireSprite(), color: 0x140a06, transparent: true, opacity: .78, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.rotation.z = Math.random() * 6; m.position.set(x, .025 + Air.scorches.length % 9 * .002, z); m.renderOrder = 1; A.scene.add(m); Air.scorches.push(m);
+    if (Air.scorches.length > 70) A.scene.remove(Air.scorches.shift());
+  },
+  /* a bomb lands: a flash, a fireball and smoke, dirt and stones, a shock ring, a scorch, fire for a few seconds.
+     The dead near it go up in the air and come down dead; anyone else in it gets hurt (friendly fire too) */
+  boom(A, x, z, cfg, safe) {
+    const T = TILE, R = cfg.radius * T, sc = A.scene, at = new THREE.Vector3(x, .4, z);
+    Boom.sprite(sc, at.clone().setY(1.2), { col: "#fff4d0", add: true, s0: .6 * T, s1: R * 3.4, life: .32 });
+    for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, r = Math.random() * R * .45;
+      Boom.sprite(sc, new THREE.Vector3(x + Math.sin(a) * r, (.4 + Math.random()) * T, z + Math.cos(a) * r), { col: pick(["#ffd070", "#ff9a3a", "#ff6a1a", "#ffb050"]), add: true, s0: 1.2 * T, s1: (2.6 + Math.random() * 1.6) * T, life: .6 + Math.random() * .5, v: new THREE.Vector3((Math.random() - .5) * 3, 3 + Math.random() * 5, (Math.random() - .5) * 3), rise: 2 }); }
+    for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, r = Math.random() * R * .6;
+      Boom.sprite(sc, new THREE.Vector3(x + Math.sin(a) * r, (.8 + Math.random() * 1.4) * T, z + Math.cos(a) * r), { col: pick(["#3e3a36", "#55504a", "#2e2b29"]), op: .72, s0: 1.6 * T, s1: (5 + Math.random() * 3) * T, life: 2.6 + Math.random() * 1.6, v: new THREE.Vector3((Math.random() - .5) * 2.4, 1.5 + Math.random() * 2.5, (Math.random() - .5) * 2.4), rise: .5, drag: .6 }); }
+    Boom.ring(sc, x, z, .4 * T, R * 2.1, .55);
+    for (let i = 0; i < 4; i++) { FX.spawn(sc, at.clone(), "dirt"); FX.spawn(sc, at.clone(), "rock"); }
+    Air.scorch(A, x, z, R * .95);
+    if (cfg.burn) { Fire.smash({ scene: sc, cfg: { radius: cfg.burn.radius, seconds: cfg.burn.seconds, dps: cfg.burn.dps }, tx: x, tz: z, area: "expedition", by: null });
+      Air.burns.push({ x, z, R: cfg.burn.radius * T, until: Game.t + cfg.burn.seconds }); }
+    const P = Game.player, d0 = Math.hypot(P.x - x, P.z - z); Blockade.B.shake = Math.max(Blockade.B.shake, clamp(1.25 - d0 / (26 * T), .12, 1));
+    Horde.blast(x, z, R, 1);
+    for (const e of Raid.here()) { const d = Math.hypot(e.x - x, e.z - z); if (d > R * 1.25 || e.boss) continue;
+      if (d < R) { Horde.fling(e.x, e.z, x, z, R); Blockade.drop(e); }
+      else { e.hp -= cfg.damage * .5; e.stagger = 1; if (e.hp <= 0 && !e.dead) { e.dead = .001; e.ring.visible = false; } } }
+    if (safe) return;
+    for (const n of Expedition.bodies().slice()) { const d = Math.hypot(n.x - x, n.z - z); if (d > R) continue;
+      Blockade.hurt(n, cfg.damage * (1 - .6 * d / R)); const k = .5 * T / Math.max(d, .2), nx = n.x + (n.x - x) * k, nz = n.z + (n.z - z) * k;
+      if (walkable(nx, nz, A.blocked, "expedition")) { n.x = nx; n.z = nz; } if (n.ctrl) Raid.hurtT = .6; }
+  },
+  update(A, dt) {
+    const T = TILE, now = Game.t;
+    for (const p of Air.pending) if (!p.made && now >= p.at - Blockade.E.strike.warn) { p.made = true; p.w = Air.warn(A, p.x, p.z, p.R ?? Blockade.E.strike.radius, p.at); }
+    /* planes on their runs: straight up the road, banking a little, props spinning, shadows sweeping the ground */
+    Air.planes = Air.planes.filter(P => {
+      if (P.landing) return true;
+      const z = P.zFrom - (now - P.t0) * P.speed, g = P.g; if (now < P.t0) { g.visible = false; g.shadow.visible = false; return true; }
+      g.visible = true; g.shadow.visible = true; g.position.set((P.x + Math.sin(now * .7 + P.x) * .4) * T, P.alt * T, z * T); g.rotation.z = Math.sin(now * 1.3 + P.x) * .06; g.rotation.x = 0;
+      for (const pr of g.props) pr.rotation.z += dt * 38;
+      g.shadow.position.set(g.position.x + P.alt * .35 * T, .015, g.position.z + P.alt * .2 * T); g.shadow.material.opacity = clamp(1 - P.alt / 30, .15, .6);
+      if (P.kind === "strike_jet" && Math.random() < dt * 20) FX.spawn(A.scene, new THREE.Vector3(g.position.x, g.position.y, g.position.z + 6.4 * T), "smoke");
+      if (z > P.zTo) return true; A.scene.remove(g); A.scene.remove(g.shadow); return false;
+    });
+    /* releases: a bomb leaves the plane as it passes over and falls to the mark */
+    for (const p of Air.pending) if (!p.dropped && now >= p.rel) { p.dropped = true; const g = p.from.g, m = meshNode("bomb", "satin"); m.scale.setScalar(p.from.kind === "bomber" ? 1.15 : 1);
+      const from = g.visible ? g.position.clone().add(new THREE.Vector3(0, -.6 * T, 0)) : new THREE.Vector3(p.x * T, 14 * T, (p.z + 3) * T); m.position.copy(from); A.scene.add(m);
+      Air.bombs.push({ m, from, to: new THREE.Vector3(p.x * T, 0, p.z * T), t0: now, F: Math.max(.3, p.at - now), p }); }
+    Air.pending = Air.pending.filter(p => !p.dropped);
+    Air.bombs = Air.bombs.filter(b => {
+      const u = Math.min(1, (now - b.t0) / b.F), pos = new THREE.Vector3().lerpVectors(b.from, b.to, u); pos.y = b.from.y * (1 - u * u);
+      const vel = new THREE.Vector3((b.to.x - b.from.x) / b.F, -2 * b.from.y * u / b.F, (b.to.z - b.from.z) / b.F);
+      b.m.position.copy(pos); b.m.lookAt(pos.clone().sub(vel));
+      if (u < 1) return true;
+      A.scene.remove(b.m); b.p.done = true; Air.boom(A, b.to.x, b.to.z, { ...Blockade.E.strike, radius: b.p.R ?? Blockade.E.strike.radius }); return false;
+    });
+    Air.warns = Air.warns.filter(w => {
+      const left = w.at - now, u = clamp(left / Math.max(.1, w.at - w.t0), 0, 1);
+      w.inner.scale.setScalar(Math.max(.05, u) * w.R); w.disc.material.opacity = .16 + .14 * (.5 + .5 * Math.sin(now * 18));
+      w.icon.position.y = (1.1 + Math.sin(now * 6) * .08) * T;
+      if (left > -.05) return true; A.scene.remove(w.g); return false;
+    });
+    Air.burns = Air.burns.filter(b => now < b.until);
+    if (Air.stripM) { Air.stripM.material.map.offset.y -= dt * 1.6; Air.stripM.material.opacity = .75 + .25 * Math.sin(now * 8); }
+  },
+  /* where a warning (or a burning patch) puts n: the point to run to, or null */
+  danger(n, pad = .7) {
+    for (const w of Air.warns) { const d = Math.hypot(n.x - w.x, n.z - w.z); if (d < w.R + pad * TILE) return [w.x, w.z, w.R + 1.4 * TILE]; }
+    for (const b of Air.burns) { const d = Math.hypot(n.x - b.x, n.z - b.z); if (d < b.R + .3 * TILE) return [b.x, b.z, b.R + 1 * TILE]; }
+    return null;
+  },
+  clear(A) {
+    for (const P of Air.planes) { A.scene.remove(P.g); A.scene.remove(P.g.shadow); }
+    for (const b of Air.bombs) A.scene.remove(b.m); for (const w of Air.warns) A.scene.remove(w.g); for (const s of Air.scorches) A.scene.remove(s);
+    Air.strip(A, false); Object.assign(Air, { jets: [], bombs: [], warns: [], pending: [], burns: [], scorches: [], planes: [] }); Boom.clear();
+    for (const p of Fire.patches) p.scene.remove(p.g); Fire.patches = [];
+  },
+};
+window.Air = Air;
+/* ---- the Mega Flesh Roller: a charging bull of a flesh ball. It winds up facing someone (a red arrow on the road
+   shows where it's going), charges dead straight a long way, skids, then rolls back at them; it bounces off the
+   wrecks and the bomber. It flattens whatever it rolls over and takes in the infected it crushes. */
+const Roller = {
+  find() { return Raid.here().find(e => e.kind === "megaroller"); },
+  arrowTex() {
+    if (Roller.tex) return Roller.tex;
+    const c = document.createElement("canvas"); c.width = 64; c.height = 64; const g = c.getContext("2d");
+    g.fillStyle = "rgba(255,40,30,.25)"; g.fillRect(0, 0, 64, 64); g.fillStyle = "rgba(255,70,50,.9)";
+    g.beginPath(); g.moveTo(6, 14); g.lineTo(32, 40); g.lineTo(58, 14); g.lineTo(58, 26); g.lineTo(32, 52); g.lineTo(6, 26); g.closePath(); g.fill();
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return (Roller.tex = t);
+  },
+  make(x, z) {
+    const S = INFECTED.megaroller, R = S.roll.radius * TILE, A = Game.scenes.expedition, root = new THREE.Group(), body = new THREE.Group();
+    body.add(meshNode("mega_roller", "satin")); body.position.y = R; root.add(body);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireSprite(), color: 0xff6a3a, transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.scale.setScalar(R * 3.3); halo.position.y = R; root.add(halo);
+    const sh = contactShadow(S.roll.radius * 2.3, S.roll.radius * 2.3); sh.material.opacity = .9; root.add(sh);
+    A.scene.add(root);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(R * .97, R * 1.08, 56), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; A.scene.add(ring);
+    const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, .5);
+    const arrow = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: Roller.arrowTex(), transparent: true, depthWrite: false })); arrow.renderOrder = 2; arrow.visible = false; A.scene.add(arrow);
+    return { area: "expedition", kind: "megaroller", boss: true, ch: { root, body, setEyes() {} }, halo, arrow, x, z, vx: 0, vz: 0, dir: Math.PI, head: Math.PI, bh: 0, sp: 0,
+      mode: "charge", mt: 0, left: 18 * TILE, bumps: 0, t: 0, hp: S.hp, atk: 1, ring, dead: 0, stagger: 0, walk: 0, run: 0, seed: 3, alert: 99 };
+  },
+  update(e, dt, A, floorY) {
+    const S = INFECTED.megaroller, Q = S.roll, T = TILE, R = Q.radius * T, body = e.ch.body, B = Blockade.B;
+    e.ring.visible = !e.dead; e.ch.root.position.set(e.x, floorY, e.z); e.ring.position.set(e.x, floorY + .03, e.z);
+    if (e.dead) { Blockade.bossDead(e, dt); return; }
+    e.t += dt; const k0 = 1 + Math.sin(e.t * 5.2) * .025;
+    body.scale.set(k0, 2 - k0, k0); e.halo.material.opacity = .22 + .12 * Math.sin(e.t * 7); e.halo.scale.setScalar(R * (3.1 + Math.sin(e.t * 7) * .2));
+    Blockade.bar("MEGA FLESH ROLLER", e.hp / S.hp);
+    if (e.scripted) { e.arrow.visible = false; return; }
+    if (Game.busy) { e.arrow.visible = false; return; }
+    let tgt = null, best = Infinity;
+    for (const n of Expedition.bodies()) { const d = Math.hypot(n.x - e.x, n.z - e.z) * (n.ctrl ? .75 : 1); if (d < best) { best = d; tgt = n; } }
+    const want = tgt ? Math.atan2(tgt.x - e.x, tgt.z - e.z) : e.head;
+    e.mt += dt; e.arrow.visible = false;
+    if (e.mode === "wind") {   /* winding up: it turns to face them, shuddering, the arrow out in front */
+      e.sp = Math.max(0, e.sp - 16 * T * dt); e.head = angTo(e.head, want, 1 - Math.exp(-dt * 3.2));
+      body.position.x = Math.sin(e.t * 47) * .05 * T; body.position.z = Math.cos(e.t * 39) * .05 * T;
+      const L = Q.charge * T * .8; e.arrow.visible = true; e.arrow.position.set(e.x, .055, e.z); e.arrow.rotation.y = e.head; e.arrow.scale.set(R * 1.8, 1, L);
+      e.arrow.material.map.repeat.set(1, L / (R * 1.8)); e.arrow.material.map.offset.y += dt * 2.4; e.arrow.material.opacity = .55 + .45 * Math.abs(Math.sin(e.t * 9));
+      if (Math.random() < dt * 8) FX.spawn(A.scene, new THREE.Vector3(e.x + (Math.random() - .5) * R, .2, e.z + (Math.random() - .5) * R), "dust");
+      if (e.mt > Q.wind) { e.mode = "charge"; e.mt = 0; e.left = Q.charge * T; e.bumps = 0; body.position.x = body.position.z = 0; B.shake = Math.max(B.shake, .35); }
+    } else if (e.mode === "charge") {   /* dead ahead, faster and faster; it barely steers */
+      e.sp = Math.min(S.speed * T, e.sp + Q.accel * T * dt); e.head = angTo(e.head, want, 1 - Math.exp(-dt * .2));
+      if (e.left <= 0) { e.mode = "skid"; e.mt = 0; e.sp0 = e.sp; }
+    } else if (e.mode === "skid") {   /* digging in, sliding on */
+      e.sp = Math.max(0, e.sp - (e.sp0 || S.speed * T) / Q.skid * dt);
+      if (Math.random() < dt * 30) FX.spawn(A.scene, new THREE.Vector3(e.x - Math.sin(e.head) * R * .8, .15, e.z - Math.cos(e.head) * R * .8), "dust");
+      if (e.mt > Q.skid) { e.mode = "back"; e.mt = 0; e.bh = e.head + Math.PI; }
+    } else {   /* and back it comes, curling round at whoever's nearest */
+      e.sp = Math.min(Q.back_speed * T, e.sp + Q.accel * T * .5 * dt); e.bh = angTo(e.bh, want, 1 - Math.exp(-dt * .9));
+      if (e.mt > Q.back) { e.mode = "wind"; e.mt = 0; }
+    }
+    const h = e.mode === "back" ? e.bh : e.head; e.vx = Math.sin(h) * e.sp; e.vz = Math.cos(h) * e.sp; e.dir = h;
+    /* roll on, bouncing off what it hits (tested at its edge) */
+    const free = (x, z) => walkable(x, z, A.blocked, "expedition"), nx = e.x + e.vx * dt, nz = e.z + e.vz * dt, ex = Math.sign(e.vx) * R * .82, ez = Math.sign(e.vz) * R * .82;
+    let hit = false;
+    if (e.sp > 1.5 * T && Blockade.plough(A, nx + Math.sin(h) * R * .3, nz + Math.cos(h) * R * .3, R * .95, e.vx, e.vz)) { B.shake = Math.max(B.shake, .7); e.sp *= .82; }   /* cars: straight through them */
+    if (free(nx + ex, e.z) && free(nx + ex, e.z + R * .55) && free(nx + ex, e.z - R * .55)) e.x = nx; else { hit = true; if (e.mode === "back") e.bh = -e.bh; else e.head = -e.head; }
+    if (free(e.x, nz + ez) && free(e.x + R * .55, nz + ez) && free(e.x - R * .55, nz + ez)) e.z = nz; else { hit = true; if (e.mode === "back") e.bh = Math.PI - e.bh; else e.head = Math.PI - e.head; }
+    if (hit && e.sp > 2 * T) {
+      for (let i = 0; i < 6; i++) FX.spawn(A.scene, new THREE.Vector3(e.x + Math.sin(h) * R, .4 + Math.random() * R, e.z + Math.cos(h) * R), i % 2 ? "dust" : "rock");
+      B.shake = Math.max(B.shake, clamp(e.sp / (S.speed * T), .2, .8)); e.sp *= Q.bounce; e.bumps++; if (e.mode === "charge" && e.bumps > 3) { e.mode = "skid"; e.mt = 0; e.sp0 = e.sp; }
+    }
+    const moved = e.sp * dt; if (e.mode === "charge") e.left -= moved;
+    if (moved > 1e-4) { const axis = new THREE.Vector3(e.vz, 0, -e.vx).normalize(); body.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, moved / R)); }
+    if (e.sp > 3 * T && Math.random() < dt * 24) FX.spawn(A.scene, new THREE.Vector3(e.x - Math.sin(h) * R * .9 + (Math.random() - .5) * R, .15, e.z - Math.cos(h) * R * .9), Math.random() < .3 ? "splat" : "dust");
+    /* rolling over things: hurt and flatten them; the infected it crushes it takes in */
+    if (e.sp < .8 * T) return;
+    const hitR = R + .25 * T;
+    for (const n of Expedition.bodies().slice()) if (Math.hypot(n.x - e.x, n.z - e.z) < hitR && Game.t > (n.squishAt ?? -9)) {
+      n.squishAt = Game.t + Q.squish_cd; Blockade.hurt(n, S.damage); Squish.hit(n, Q.squish); FX.spawn(A.scene, new THREE.Vector3(n.x, .5, n.z), "splat");
+      const side = (e.vx * (n.z - e.z) - e.vz * (n.x - e.x)) > 0 ? 1 : -1, sp = e.sp || 1, px = n.x - e.vz / sp * side * .9 * T, pz = n.z + e.vx / sp * side * .9 * T;
+      if (walkable(px, pz, A.blocked, "expedition")) { n.x = px; n.z = pz; } if (n.ctrl) { Raid.hurtT = .6; B.shake = Math.max(B.shake, .7); }
+    }
+    for (const o of Raid.here()) if (o !== e && !o.dead && !o.fly && Math.hypot(o.x - e.x, o.z - e.z) < hitR && Game.t > (o.squishAt ?? -9)) {
+      o.squishAt = Game.t + Q.squish_cd; o.hp -= Q.infected_damage; Squish.hit(o, Q.squish); FX.spawn(A.scene, new THREE.Vector3(o.x, .5, o.z), "splat");
+      if (o.hp <= 0) { o.dead = .001; o.ring.visible = false; e.hp = Math.min(S.hp, e.hp + Q.absorb); }
+    }
+  },
+};
+window.Roller = Roller;
+/* ---- the director. Phases: explore -> (cut) retreat -> (cut + radio) strike -> landing -> defend -> pilots -> reward
+   -> lull -> (cut) boss -> done. Wiped out (or the bomber overrun) during the air strike: back to the start of the
+   flyover with the music from the top; during the boss: back to its entrance. lab.road keeps the stage between visits
+   (0: nothing yet, 1: the bomber's down and the barracks wraps given, 2: the roller's dead). */
+const uni = (a, b) => a + Math.random() * (b - a);
+const Blockade = {
+  B: { shake: 0, zoom: 1, zoomTo: 1 }, E: null,
+  st() { const lab = Biolab.state(); return (lab.road ??= { stage: 0 }); },
+  live() { const A = Blockade.B.A; return !!A && A === Game.scenes.expedition && Game.where === "expedition"; },
+  busy() { return Blockade.live() && !["explore", "wait", "done"].includes(Blockade.B.phase); },
+  count() { const A = Blockade.B.A; return Raid.enemies.filter(e => e.area === "expedition" && !e.dead).length + (A?.dormant?.length || 0) + (Blockade.live() ? Horde.n : 0); },
+  /* ---- in and out */
+  enter(A, x) {
+    if (!LAB.event) return; const E = Blockade.E = LAB.event, s = Blockade.st(), T = TILE;
+    Air.half = E.landing.strip; A.road = true; Horde.setup(A);
+    Blockade.B = { A, x, phase: "explore", t: 0, shake: 0, zoom: 1, zoomTo: 1, spawned: 0, acc: 0, debris: [], said: {} };
+    if (s.breach) Blockade.breach(A, true);
+    if (s.stage >= 2) { Blockade.go("done"); return; }
+    if (s.stage === 1) { Blockade.go("wait"); return; }
+    for (let k = 0, tries = 0; k < 600 && tries < 4000; tries++) {   /* the crowd milling behind the wall, seen down the road */
+      const x0 = uni(6, 38), z0 = uni(1, LAB.wall_z - 1); if (!Horde.free(Math.floor(x0), Math.floor(z0))) continue; Horde.add(x0 * T, z0 * T, 3); k++; }
+    Blockade.B.spawned = 600;
+  },
+  leave() {
+    const B = Blockade.B, A = B.A; Music.stop(600); if (!A) { Blockade.B = { shake: 0, zoom: 1, zoomTo: 1 }; return; }
+    Air.clear(A); Horde.clear(A); for (const d of B.debris || []) A.scene.remove(d.m); if (B.lp) { A.scene.remove(B.lp.g); A.scene.remove(B.lp.g.shadow); }
+    const R = Roller.find(); if (R) { R.arrow.parent?.remove(R.arrow); }
+    $("gBoss").hidden = true; $("gcaption").classList.remove("show", "shout"); $("game").classList.remove("cine");
+    if (Game.cut?.road) Game.cut = null;
+    Blockade.B = { shake: 0, zoom: 1, zoomTo: 1 };
+  },
+  /* walked out mid-event: it'll start again from the last stage next time */
+  abort() { if (Blockade.busy()) toast("The Guard pulls back. The road will still be there."); },
+  go(ph) { const B = Blockade.B; B.phase = ph; B.t = 0; B.zoomTo = ["strike", "landing", "defend", "pilots"].includes(ph) ? 1.45 : ph === "boss" ? 1.35 : ph === "retreat" ? 1.2 : 1; },
+  /* ---- the people */
+  look(L, i) {
+    return { uid: "pilot_" + i, name: L.name, gender: L.gender, traits: [], body: { height: i ? 1 : 0, width: 0 },
+      features: { head: { color: L.skin }, hair: { color: L.hair }, eyebrows: { color: L.hair }, hat: { id: "hat_cap", color: "#34465a" },
+        top: { id: "top_bomber", color: "#7a4a2a", color2: "#e8dcc0" }, bottom: { id: "bottom_trousers", color: "#4a5560" } } };
+  },
+  sgt() { const F = FAC.allies; return { data: validate(Allies.look(F.haroldson, 0, true)), who: F.haroldson.name }; },
+  pilot(i) { const L = FAC.allies.pilots[i]; return { data: validate(Blockade.look(L, i)), who: L.name }; },
+  hurt(n, dmg) { Expedition.hurtMember(n, dmg); },
+  drop(e) { for (const o of [e.ch.root, e.ring]) o.parent?.remove(o); const i = Raid.enemies.indexOf(e); if (i >= 0) Raid.enemies.splice(i, 1); },
+  promote(x, z, h) {
+    const e = makeInfected(x, z, "expedition", Math.random() < .15 ? "sprinter" : "standard");
+    Object.assign(e, { horde: true, road: true, alert: 99, dir: h, hx: x, hz: z, labId: -1, ang: Math.random() * 6.28 }); Raid.enemies.push(e); return e;
+  },
+  /* a big caption: a shout (red, shaking) or a title */
+  shout(text, ms = 2200, cls = "shout") {
+    const c = $("gcaption"); c.textContent = text; c.classList.remove("shout", "title"); c.classList.add("show", cls);
+    clearTimeout(Blockade.capT); Blockade.capT = setTimeout(() => c.classList.remove("show", "shout", "title"), ms);
+  },
+  bar(name, u, kind = "boss") {
+    const b = $("gBoss"); Blockade.B.barAt = Game.t; b.hidden = false; b.className = "gboss " + kind;
+    const nm = b.querySelector("b"), f = b.querySelector("i"); if (nm.textContent !== name) nm.textContent = name; f.style.width = Math.max(0, u * 100).toFixed(1) + "%";
+  },
+  /* where each of the Guard (and the crew) wants to be: they do their own thing, round the fight, not round you */
+  post(n, A) {
+    const B = Blockade.B, P = Game.player, T = TILE, k = Math.max(0, Allies.list.indexOf(n)), ph = B.phase;
+    const nests = [[12.5, 99], [16.2, 101.5], [27.8, 101.5], [31.5, 99]], plane = [[17.2, 72], [26.8, 72], [17.2, 86], [26.8, 86]], pil = [[25.8, 76.5], [18.2, 76.5]];
+    let p, R = Roller.find(); if (R?.dead) R = null;
+    if (ph === "explore") p = [22 + (k - 1.5) * 3.4, clamp(P.z / T - 5 - (k % 2) * 1.5, LAB.line_z + 6, LAB.d - 4)];
+    else if (["retreat", "flyover", "strike", "landing"].includes(ph)) p = nests[k % 4];
+    else if (["defend", "pilots", "reward", "lull"].includes(ph)) p = n.pilot ? pil[k - 4] ?? pil[0] : plane[k % 4];
+    else if (R) {   /* kiting the roller: out to its side, well clear of where it's pointing */
+      const a = R.dir + (k % 2 ? 1 : -1) * (Math.PI / 2 + (k > 1 ? .55 : 0)), r = 8.5 + (k % 3);
+      p = [clamp(R.x / T + Math.sin(a) * r, 7, 37), clamp(R.z / T + Math.cos(a) * r, LAB.line_z + 5, LAB.d - 3)];
+    } else { const a = P.dir + Math.PI + (k - 2) * .5; p = [P.x / T + Math.sin(a) * 2.4, P.z / T + Math.cos(a) * 2.4]; }
+    if (n.hp < n.max * .35 && !R) p = [p[0], Math.min(LAB.d - 3, p[1] + 6)];   /* hurt: drop back a little */
+    return [p[0] * T, p[1] * T];
+  },
+  /* one of the Guard (or the crew) in free mode: to their post, shooting what's in reach on the way */
+  ally(A, n, dt, foe, fd) {
+    const T = TILE, [px, pz] = Blockade.post(n, A), d = Math.hypot(px - n.x, pz - n.z); let moving = false, running = false;
+    if (d > .7 * T) { running = d > 3 * T || !foe; moving = PathNav.go(A, n, px, pz, running ? 4.9 : 2.6, dt); }
+    if (foe) {
+      n.calm = 0; n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), moving ? 1 : 1 - Math.exp(-dt * 10));
+      if (!moving && fd < 1.5 * T) { const sp = PathNav.away(A, n, foe.x, foe.z, 1.6); if (sp) { moving = PathNav.go(A, n, sp[0], sp[1], 2.8, dt); n.dir = Math.atan2(foe.x - n.x, foe.z - n.z); } }
+      animatePlayer(n, dt, moving, running && moving); const r = n.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55);
+      if (!running && (n.cool -= dt) <= 0) { n.burst = (n.burst || 0) + 1; n.cool = n.pilot ? Gun.npcGap(n.weapon) * .8 : n.burst % 4 ? Gun.npcGap(n.weapon) : 1 + Math.random() * .5; Expedition.shoot(n, foe, fd, A.scene); }
+      return;
+    }
+    if (!moving) n.dir = angTo(n.dir, Math.PI, 1 - Math.exp(-dt * 3));
+    animatePlayer(n, dt, moving, running);
+  },
+  /* out of the way of the roller's charge, a bomb's red circle, burning ground and the landing bomber */
+  dodge(A, n, dt) {
+    const B = Blockade.B, T = TILE; if (!Blockade.live() || n.ctrl) return false;
+    let to = null; const R = Roller.find();
+    if (R && !R.dead && !R.scripted && (R.sp > 1.5 * T || R.mode === "wind")) {
+      const vx = Math.sin(R.dir), vz = Math.cos(R.dir), dx = n.x - R.x, dz = n.z - R.z, d = Math.hypot(dx, dz) || 1, along = dx * vx + dz * vz;
+      if (d < (R.mode === "wind" ? 12 : 9) * T && along / d > .3) { let px = dx - along * vx, pz = dz - along * vz, pl = Math.hypot(px, pz);
+        if (pl < .01) { px = -vz; pz = vx; pl = 1; } if (pl < 3.4 * T) to = [n.x + px / pl * 3.6 * T, n.z + pz / pl * 3.6 * T]; }
+    }
+    const w = !to && Air.danger(n); if (w) { const [wx, wz, r] = w, dx = n.x - wx, dz = n.z - wz, d = Math.hypot(dx, dz) || 1; to = [wx + dx / d * r, wz + dz / d * r]; }
+    if (!to && B.phase === "landing" && Math.abs(n.x - Air.CX * T) < (Air.half + 1) * T && n.z > (LAB.stop_z - 1) * T)
+      to = [(n.x < Air.CX * T ? Air.CX - Air.half - 2.4 : Air.CX + Air.half + 2.4) * T, n.z];
+    if (!to) return false;
+    const moving = PathNav.go(A, n, to[0], to[1], 5.4, dt); animatePlayer(n, dt, moving, true); return moving;
+  },
+  /* ---- the wrecks at the line: the roller comes through them (scaled away, thrown as loose cars) */
+  index(A, key, x, z, yaw, parts) { (A.inst ??= []).push({ key, x, z, yaw, parts }); },
+  CARS: /car|van|stack|truck|bus/,
+  /* one wreck knocked away: its instance scaled to nothing, a loose copy thrown along (vx, vz), its cells opened */
+  smashProp(A, k, vx, vz, quiet) {
+    const B = Blockade.B, T = TILE, [key, x, z, turns, w, d] = LAB.floors[0].props[k], ew = turns % 2 ? d : w, ed = turns % 2 ? w : d, cx = x + ew / 2, cz = z + ed / 2;
+    (B.smashed ??= new Set()); if (B.smashed.has(k)) return false; B.smashed.add(k);
+    const it = (A.inst || []).find(q => q.key === key && Math.abs(q.x - cx) < .01 && Math.abs(q.z - cz) < .01), z0 = new THREE.Matrix4().makeScale(0, 0, 0);
+    if (it) { for (const { set, i } of it.parts) { set.setMatrixAt(i, z0); set.instanceMatrix.needsUpdate = true; }
+      if (!quiet) { const m = meshNode(key, "satin"); m.position.set(it.x * T, 0, it.z * T); m.rotation.y = it.yaw; A.scene.add(m);
+        B.debris.push({ m, vx: vx + uni(-2, 2), vz: vz + uni(-2, 2), vy: uni(5, 9), sx: uni(-3, 3), sz: uni(-4, 4), t: 0 });
+        for (let n = 0; n < 6; n++) FX.spawn(A.scene, new THREE.Vector3(it.x * T + uni(-1, 1) * T, uni(.3, 1.2) * T, it.z * T + uni(-1, 1) * T), n % 2 ? "dust" : "rock"); } }
+    Horde.opened ??= [];
+    for (let i = 0; i < ew; i++) for (let j = 0; j < ed; j++) { A.blocked.delete((x + i) + "," + (z + j)); Horde.opened.push([x + i, z + j]); if (Horde.solid) Horde.solid[(z + j) * Horde.W + x + i] = 0; }
+    A.flow = null; return true;
+  },
+  /* the roller ploughing on: any wreck in its way at (px, pz), radius r (world units) */
+  plough(A, px, pz, r, vx, vz) {
+    const T = TILE; let n = 0;
+    LAB.floors[0].props.forEach(([key, x, z, turns, w, d], k) => { if (!Blockade.CARS.test(key)) return; const ew = turns % 2 ? d : w, ed = turns % 2 ? w : d;
+      const qx = clamp(px / T, x, x + ew), qz = clamp(pz / T, z, z + ed); if (Math.hypot(qx - px / T, qz - pz / T) < r / T && Blockade.smashProp(A, k, vx * .8, vz * .8)) n++; });
+    return n;
+  },
+  breach(A, quiet) {
+    const s = Blockade.st(); s.breach = true;
+    LAB.floors[0].props.forEach(([key, x, z, turns, w, d], k) => { const ew = turns % 2 ? d : w, ed = turns % 2 ? w : d, cx = x + ew / 2, cz = z + ed / 2;
+      if (Blockade.CARS.test(key) && cx > 17.6 && cx < 26.4 && cz > LAB.line_z - .5 && cz < LAB.line_z + 5) Blockade.smashProp(A, k, (cx < Air.CX ? -1 : 1) * uni(3, 7), uni(4, 9), quiet); });
+    for (let x = 18; x <= 26; x++) for (let z = LAB.wall_z; z < LAB.line_z; z++) A.blocked.delete(x + "," + z);   /* and the strip of the wall behind them */
+    Horde.sync(A); A.flow = null;
+  },
+  /* ---- cutscenes (Game.cut with road: true) */
+  cut(run, len) { Game.busy = true; Gun.reset(); Game.cut = { t: 0, road: true, len, run, cam0: Game.camera.position.clone(), look0: Game.player.ch.root.position.clone() }; $("game").classList.add("cine"); },
+  endCut() { Game.cut = null; Game.busy = false; Game.camInit = false; $("game").classList.remove("cine"); },
+  camTo(pos, look, k) { const C = Game.cut, cam = Game.camera; cam.position.copy(C.cam0).lerp(pos, k); cam.lookAt(C.look0.clone().lerp(look, k)); },
+  /* the Guard sees what's coming through the cars */
+  retreatCut() {
+    const T = TILE; Blockade.go("retreatCut");
+    for (let i = 0; i < Horde.n; i++) if (Horde.st[i] === 3) Horde.st[i] = 0;
+    Blockade.cut(dt => {
+      const C = Game.cut; C.t += dt; const t = C.t, P = Game.player, k = smoothstep(0, 1.8, t) * (1 - smoothstep(4.6, 5.6, t));
+      Blockade.camTo(new THREE.Vector3(Air.CX * T, 9 * T, (LAB.line_z + 15) * T), new THREE.Vector3(Air.CX * T, 0, (LAB.line_z - 3) * T), k);
+      if (t > 1.2 && !C.s1) { C.s1 = 1; Blockade.B.shake = .4; Blockade.surge(500); }
+      if (t > 2.6 && !C.s2) { C.s2 = 1; Blockade.shout("RETREAT!", 2200); Blockade.B.shake = .6; }
+      if (t > 5.8) { Blockade.endCut(); Blockade.go("retreat"); Allies.saidAt = -99; Allies.say("Fall back! Fall back to the trucks!"); }
+    }, 5.8);
+  },
+  surge(n, z0a = 1, z0b = LAB.wall_z) { const T = TILE; for (let k = 0, tries = 0; k < n && tries < n * 6; tries++) { const x0 = uni(6, 38), z0 = uni(z0a, z0b); if (!Horde.free(Math.floor(x0), Math.floor(z0))) continue; Horde.add(x0 * T, z0 * T, 0); k++; } Blockade.B.spawned += n; },
+  /* a bomber and two strike jets come in low over the squad; the radio. This is where a retry starts. */
+  flyoverCut(retry) {
+    const T = TILE, B = Blockade.B, A = B.A; Blockade.go("flyover"); B.freeze = false;
+    if (retry) Music.restart(); Music.play(TRACKS.strike); if (retry) Music.restart();
+    const bomber = Air.run(A, "bomber", Air.CX, 10, 15, LAB.d + 50, Game.t + .6), j1 = Air.run(A, "strike_jet", Air.CX - 7, 7.5, 24, LAB.d + 60, Game.t + 1.4), j2 = Air.run(A, "strike_jet", Air.CX + 7, 7.5, 24, LAB.d + 60, Game.t + 1.6);
+    Blockade.cut(dt => {
+      const C = Game.cut; C.t += dt; const t = C.t, by = bomber.g.position, k = smoothstep(0, 1.2, t);
+      const pos = new THREE.Vector3(Air.CX * T + 3 * T, 1.6 * T, (LAB.retreat[0][1] - 3) * T), look = by.z > 0 && t > .7 ? by.clone() : new THREE.Vector3(Air.CX * T, 4 * T, (LAB.d + 10) * T);
+      Blockade.camTo(pos, look, k);
+      if (Math.abs(by.z - pos.z) < 5 * T && !C.s1) { C.s1 = 1; B.shake = .9; }
+      if (t > 8.5) { Blockade.endCut(); Blockade.radio(); }
+    }, 8.5);
+    void j1; void j2;
+  },
+  radio() {
+    const S = Blockade.sgt(), V = Blockade.pilot(0), L = (who, text) => ({ ...who, text }); Game.busy = true; Blockade.B.freeze = true;
+    VN.say([L(V, "Guard ground unit, this is Heavy Two-One. One bomber, two strike jets, and we're flying on fumes. We need somewhere to put her down, over."),
+      L(S, "Heavy Two-One, Guard. The only strip for fifty miles is the highway under you, and it's crawling."),
+      L(V, "Then we'll clear it for you. Keep your heads down and stay off the red circles."),
+      L(S, "If we can clear out this road it may be safe. You heard the lady! Hold this line!")],
+      { onDone: () => { Game.busy = false; Blockade.B.freeze = false; Blockade.surge(450, LAB.line_z + 6, LAB.line_z + 34); Blockade.go("strike"); const B = Blockade.B; B.nextJet = 3; B.bombed = []; Blockade.shout("HOLD THE LINE", 1800, "title"); } });
+  },
+  /* ---- the strike: the horde pours through, jets and the bomber hit it */
+  spawn(dt, rate) {
+    const B = Blockade.B, H = Blockade.E.horde, T = TILE; B.acc += rate * dt;
+    while (B.acc >= 1 && B.spawned < H.total) { B.acc--; for (let tries = 0; tries < 8; tries++) { const x0 = uni(6, 38), z0 = uni(1, LAB.wall_z - 1); if (!Horde.free(Math.floor(x0), Math.floor(z0))) continue; Horde.add(x0 * T, z0 * T, 0); B.spawned++; break; } }
+  },
+  targets(n, R) {
+    const T = TILE, S = Blockade.E.strike, c = [];
+    for (let k = 0; k < 90 && Horde.n; k++) { const i = Math.floor(Math.random() * Horde.n); if (Horde.st[i] === 0 && Horde.z[i] > (LAB.line_z + 2) * T && Horde.z[i] < S.safe_z * T) c.push([Horde.x[i] / T, Horde.z[i] / T]); }
+    for (const e of Raid.here()) if (!e.boss && e.z < S.safe_z * T) c.push([e.x / T, e.z / T]);
+    c.sort((a, b) => b[1] - a[1]); const out = [];
+    for (const p of c) { if (out.length >= n) break; if (Math.random() < .35 || out.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < R * 1.7)) continue; out.push(p); }
+    while (out.length < n) out.push([Air.CX + uni(-7, 7), uni(LAB.line_z + 6, S.safe_z - 4)]);
+    return out.map(([x, z]) => ({ x, z }));
+  },
+  jetRun() { const A = Blockade.B.A, x = uni(15, 29); Air.run(A, "strike_jet", x, 7, 34, LAB.d + 30, Game.t, Blockade.targets(3 + (Math.random() < .5), Blockade.E.strike.radius), .9); },
+  bomberRun() {
+    const A = Blockade.B.A, S = Blockade.E.strike, drops = [];
+    for (let z = S.safe_z - 3, i = 0; z > LAB.line_z + 3; z -= 5, i++) drops.push({ x: Air.CX + (i % 2 ? -3.4 : 3.4) + uni(-1, 1), z: z + uni(-1, 1), R: S.radius * 1.15 });
+    Air.run(A, "bomber", Air.CX, 12, 16, LAB.d + 40, Game.t, drops, 1.5); Allies.saidAt = -99; Allies.say("Heavy's coming round! Get back from the circles!");
+  },
+  strike(dt) {
+    const B = Blockade.B, S = Blockade.E.strike, H = Blockade.E.horde, u = Math.min(1, B.t / S.length);
+    Blockade.spawn(dt, lerp(H.rate[0], H.rate[1], u));
+    if (B.t >= B.nextJet) { B.nextJet = B.t + uni(...S.jets_every); Blockade.jetRun(); }
+    S.bomber_at.forEach((at, i) => { if (!B.bombed[i] && B.t >= at) { B.bombed[i] = 1; Blockade.bomberRun(); } });
+    if (B.t > 20 && !B.said.jets && Horde.killed > 50) { B.said.jets = 1; Allies.saidAt = -99; Allies.say("Splash! Keep 'em coming, Two-One!"); }
+    if (B.t >= S.length) Blockade.landing0();
+  },
+  /* ---- the landing: in from the south over everyone's heads and down the road; anything on the strip gets flattened */
+  landing0() {
+    const B = Blockade.B, A = B.A; Blockade.go("landing"); Air.strip(A, true); B.lp = Air.add(A, "bomber", { landing: true }); B.lp.g.position.set(Air.CX * TILE, 14 * TILE, 280 * TILE);
+    Blockade.shout("CLEAR THE RUNWAY!", 2600); Allies.saidAt = -99; Allies.say("She's coming in! Off the road, now!");
+  },
+  landing(dt) {
+    const B = Blockade.B, A = B.A, T = TILE, g = B.lp.g, ap = 12, roll = Blockade.E.landing.roll, z0 = 280, zT = 152, zEnd = LAB.stop_z + 10.9, t = B.t;
+    Blockade.spawn(dt, Blockade.E.horde.rate[1] * .4);
+    let z, alt, sp;
+    if (t < ap) { const u = t / ap; z = lerp(z0, zT, u); alt = 14 * Math.pow(1 - u, 1.5); sp = (z0 - zT) / ap; g.rotation.x = -.07 * (1 - u) - .02; }
+    else { const u = Math.min(1, (t - ap) / roll); z = lerp(zT, zEnd, 1 - (1 - u) * (1 - u)); alt = 0; sp = (zT - zEnd) * 2 * (1 - u) / roll; g.rotation.x = 0;
+      if (!B.touch) { B.touch = 1; B.shake = .9; for (let i = 0; i < 16; i++) FX.spawn(A.scene, new THREE.Vector3((Air.CX + uni(-4, 4)) * T, .3, (z + uni(-3, 6)) * T), "dust"); } }
+    g.position.set(Air.CX * T, alt * T, z * T); for (const p of g.props) p.rotation.z += dt * (8 + sp * 1.4);
+    g.shadow.visible = true; g.shadow.position.set(g.position.x + alt * .35 * T, .015, g.position.z + alt * .2 * T); g.shadow.material.opacity = clamp(.6 - alt / 30, .15, .6);
+    if (alt < .1 && sp > 2 && Math.random() < dt * 30) FX.spawn(A.scene, new THREE.Vector3((Air.CX + (Math.random() < .5 ? -2.6 : 2.6)) * T, .2, (z + 2) * T), Math.random() < .3 ? "smoke" : "dust");
+    if (alt < 1.6) {   /* the strip: whatever's on it under the plane */
+      const zs = z * T, hw = Air.half * T, inBox = (x, zz) => Math.abs(x - Air.CX * T) < hw && Math.abs(zz - zs) < 11 * T;
+      for (const n of Expedition.bodies().slice()) if (inBox(n.x, n.z)) { Blockade.hurt(n, 999); n.x = (n.x < Air.CX * T ? Air.CX - Air.half - .9 : Air.CX + Air.half + .9) * T; if (n.ctrl) { B.shake = 1; Raid.hurtT = .8; } toast((n.name || Expedition.name(n.uid)) + " was hit by the bomber!"); }
+      for (const e of Raid.here()) if (!e.boss && inBox(e.x, e.z)) { Horde.fling(e.x, e.z, Air.CX * T, zs - 12 * T, 14 * T); Blockade.drop(e); }
+      for (let i = 0; i < Horde.n; i++) if (Horde.st[i] !== 2 && inBox(Horde.x[i], Horde.z[i])) { Horde.st[i] = 2; Horde.vx[i] = Math.sign(Horde.x[i] - Air.CX * T || 1) * uni(4, 8); Horde.vz[i] = -uni(2, 5); Horde.vy[i] = uni(4, 8); Horde.rs[i] = uni(-12, 12); Horde.k[i] = .2; Horde.y[i] = .01; Horde.killed++; }
+    }
+    if (t >= ap + roll) Blockade.park();
+  },
+  /* the parked bomber goes see-through while you're under its wings, so it doesn't hide the fight */
+  fadeMat() {
+    if (Blockade.fm) return Blockade.fm; const base = vcMat("satin");
+    return (Blockade.fm = new THREE.ShaderMaterial({ uniforms: { lightDir: { value: LIGHT_DIR }, dayTint: DAY_TINT, uA: { value: 1 } }, vertexShader: base.vertexShader,
+      fragmentShader: "uniform float uA;\n" + base.fragmentShader.replace("gl_FragColor = vec4(c, 1.0);", "gl_FragColor = vec4(c, uA);"), side: THREE.DoubleSide, transparent: true }));
+  },
+  hullCells() { const c = []; for (let z = LAB.stop_z; z <= LAB.stop_z + 21; z++) for (let x = Air.CX - 2; x < Air.CX + 2; x++) c.push([x, z]); return c; },
+  park() {
+    const B = Blockade.B, A = B.A; Air.strip(A, false); B.parked = true; B.hull = B.hull0 = 1100;
+    const fm = Blockade.fadeMat(); fm.uniforms.uA.value = 1; B.lp.g.traverse(o => { if (o.isMesh && o.material === vcMat("satin")) o.material = fm; });
+    for (const [x, z] of Blockade.hullCells()) A.blocked.add(x + "," + z); Horde.sync(A); A.flow = null;
+    B.ring = []; for (let z = LAB.stop_z - 1; z <= LAB.stop_z + 22; z++) B.ring.push([Air.CX - 3, z], [Air.CX + 2, z]);
+    Blockade.go("defend"); Blockade.shout("PROTECT THE BOMBER", 2200, "title"); Allies.saidAt = -99; Allies.say("She's down! Circle the plane, nothing touches it!");
+  },
+  defend(dt) {
+    const B = Blockade.B; Blockade.spawn(dt, Blockade.E.horde.rate[1] * .5);
+    if (B.t > 35) Blockade.pilots0();
+  },
+  /* the infected tearing at the bomber */
+  hullHits(dt) {
+    const B = Blockade.B, T = TILE, x0 = (Air.CX - 2) * T, x1 = (Air.CX + 2) * T, z0 = LAB.stop_z * T, z1 = (LAB.stop_z + 22) * T;
+    for (const e of Raid.here()) { if (e.boss) continue; const dx = Math.max(x0 - e.x, 0, e.x - x1), dz = Math.max(z0 - e.z, 0, e.z - z1); if (Math.hypot(dx, dz) > 1 * T) continue;
+      e.hullAtk = (e.hullAtk ?? .6) - dt; if (e.hullAtk > 0) continue; const S = INFECTED[e.kind]; e.hullAtk = S.attack_every; e.lunge = 1; B.hull -= S.damage;
+      FX.spawn(B.A.scene, new THREE.Vector3(clamp(e.x, x0, x1), .9, clamp(e.z, z0, z1)), "dust"); }
+    Blockade.bar("HEAVY TWO-ONE", B.hull / B.hull0, "hull");
+    if (B.hull <= 0) Blockade.fail("The bomber was overrun");
+  },
+  /* the crew climb down and pick off what's left */
+  pilots0() {
+    const B = Blockade.B, A = B.A, F = FAC.allies, T = TILE; Blockade.go("pilots"); B.spawned = Blockade.E.horde.total;
+    F.pilots.forEach((L, i) => { const n = makeNPC(Blockade.look(L, i), 0, 0, A.scene);
+      Object.assign(n, { ally: true, pilot: true, uid: "pilot_" + i, idx: Expedition.party.length + Allies.list.length, name: L.name, lead: false, hp: F.pilot_hp, max: F.pilot_hp, weapon: "rifle", gun: true, cool: .4 + i * .5, calm: 0, downT: 0, dmgK: F.pilot_damage, down: false, snipe: 1 + i * .6 });
+      Allies.give(n); n.x = (Air.CX + 2.9 + i * .9) * T; n.z = (LAB.stop_z + 5 + i) * T; n.dir = Math.PI / 2; Allies.list.push(n); animatePlayer(n, 0, false); });
+    Blockade.shout("THE CREW", 1800, "title"); toast(F.pilots[0].name + ": Pick your targets. We'll take the far ones.");
+  },
+  pilots(dt) {
+    const B = Blockade.B, A = B.A, T = TILE;
+    for (const n of Allies.list) { if (!n.pilot || n.down) continue; if ((n.snipe -= dt) > 0) continue; n.snipe = uni(.7, 1.2);
+      let best = -1, bd = 30 * T; for (let k = 0; k < 60 && Horde.n; k++) { const i = Math.floor(Math.random() * Horde.n); if (Horde.st[i] === 2) continue; const d = Math.hypot(Horde.x[i] - n.x, Horde.z[i] - n.z); if (d < bd) { bd = d; best = i; } }
+      if (best < 0) continue; const tip = new THREE.Vector3(); n.gunModel.userData.tip.getWorldPosition(tip); n.dir = Math.atan2(Horde.x[best] - n.x, Horde.z[best] - n.z);
+      const end = new THREE.Vector3(Horde.x[best], .7, Horde.z[best]), line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip, end]), new THREE.LineBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .9 }));
+      A.scene.add(line); setTimeout(() => A.scene.remove(line), 90); FX.spawn(A.scene, end, "splat");
+      Horde.corpse(Horde.x[best], Horde.z[best], Math.random() * 6.28, Horde.v[best], 0); Horde.kill(best); Horde.killed++; }
+    const real = Raid.here().filter(e => e.road && !e.boss);
+    if (B.t > 30) { for (let i = Horde.n - 1; i >= 0; i--) { if (Horde.st[i] === 2) continue; Horde.corpse(Horde.x[i], Horde.z[i], Math.random() * 6.28, Horde.v[i], 0); Horde.kill(i); } for (const e of real) { e.dead = .001; e.ring.visible = false; } }
+    if (B.t > 4 && !Horde.n && !real.length) Blockade.reward();
+  },
+  reward() {
+    const B = Blockade.B; Blockade.go("reward"); Game.busy = true; B.freeze = true; const V = Blockade.pilot(0), M = Blockade.pilot(1), S = Blockade.sgt(), L = (w, text) => ({ ...w, text });
+    VN.say([L(V, "That's the last of them. Heavy Two-One is down in one piece, and that's on you."),
+      L(M, "We hauled a whole barracks fit-out across the country with nobody to give it to. It's yours. Walls and floors, like the real thing."),
+      L(S, "Good work, all of you. Catch your breath. This road isn't done with us yet.")],
+      { info: "Barracks wall wrap · Barracks floor", onDone: () => {
+        Work.add("wall_barracks", 1); Work.add("floor_barracks", 1); Blockade.st().stage = 1; toast("+1 Barracks wall wrap, +1 Barracks floor (in storage)");
+        Game.busy = false; B.freeze = false; Blockade.go("lull"); } });
+  },
+  /* ---- the boss */
+  bossIntro() {
+    const B = Blockade.B, A = B.A, T = TILE; Blockade.go("bossIntro"); Music.stop(1400);
+    Blockade.cut(dt => {
+      const C = Game.cut; C.t += dt; const t = C.t, k = smoothstep(0, 1.6, t) * (1 - smoothstep(7.4, 8.4, t));
+      Blockade.camTo(new THREE.Vector3(Air.CX * T + 5 * T, 6 * T, (LAB.line_z + 17) * T), new THREE.Vector3(Air.CX * T, 1.5 * T, (LAB.line_z + 2) * T), k);
+      if (t < 3) { B.shake = Math.max(B.shake, t * .15); if (Math.random() < dt * 10) FX.spawn(A.scene, new THREE.Vector3((Air.CX + uni(-5, 5)) * T, .4, (LAB.line_z + uni(0, 4)) * T), "dust"); }
+      if (t > 3 && !C.s1) { C.s1 = 1; B.shake = 1; Blockade.breach(A); const e = Roller.make(Air.CX * T, (LAB.line_z - 4) * T); e.scripted = true; e.dir = e.head = 0; Raid.enemies.push(e); B.boss = e; Music.play(TRACKS.boss);
+        for (let i = 0; i < 18; i++) FX.spawn(A.scene, new THREE.Vector3((Air.CX + uni(-4, 4)) * T, uni(.3, 2) * T, (LAB.line_z + uni(0, 4)) * T), i % 3 ? "dust" : "rock"); }
+      const e = B.boss; if (e && e.scripted) { const nz = Math.min((LAB.line_z + 9) * T, e.z + 7 * T * dt), mv = nz - e.z; e.z = nz; if (mv > 0) e.ch.body.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), mv / (INFECTED.megaroller.roll.radius * T)); }
+      if (t > 4.2 && !C.s2) { C.s2 = 1; Blockade.shout("MEGA FLESH ROLLER", 3000, "boss"); }
+      if (t > 8.4) { Blockade.endCut(); if (B.boss) { B.boss.scripted = false; B.boss.mode = "wind"; B.boss.mt = 0; } Blockade.go("boss"); Allies.saidAt = -99; Allies.say("Spread out! Don't let that thing roll over you!"); }
+    }, 8.4);
+  },
+  /* it bursts: a swell, a blast of flesh, fifty of the infected thrown out of it, the tumor wraps left behind */
+  bossDead(e, dt) {
+    const B = Blockade.B, A = B.A, T = TILE, R = INFECTED.megaroller.roll.radius * T, body = e.ch.body; e.arrow.visible = false; e.ring.visible = false;
+    e.dead += dt; const u = Math.min(1, e.dead / .6);
+    if (e.dead < .6) { const k = 1 + u * .35 + Math.sin(e.dead * 60) * .04; body.scale.setScalar(k); B.shake = Math.max(B.shake, .4); return; }
+    if (!e.burst) { e.burst = true; body.visible = false; e.halo.visible = false; B.shake = 1.2;
+      Boom.sprite(A.scene, new THREE.Vector3(e.x, R, e.z), { col: "#ffd0b0", add: true, s0: R, s1: R * 5, life: .4 });
+      for (let i = 0; i < 14; i++) Boom.sprite(A.scene, new THREE.Vector3(e.x + uni(-R, R), uni(.3, 2) * R, e.z + uni(-R, R)), { col: pick(["#a82a2a", "#c8504a", "#7a1a20"]), op: .85, s0: R * .6, s1: R * uni(1.4, 2.4), life: uni(.8, 1.4), v: new THREE.Vector3(uni(-4, 4), uni(2, 6), uni(-4, 4)), rise: -6 });
+      Boom.ring(A.scene, e.x, e.z, R * .5, R * 4, .7, 0xff8a8a);
+      for (let i = 0; i < 24; i++) FX.spawn(A.scene, new THREE.Vector3(e.x + uni(-R, R), uni(.2, 2) * R, e.z + uni(-R, R)), "splat");
+      for (let i = 0; i < 8; i++) Air.scorch(A, e.x + uni(-R, R), e.z + uni(-R, R), R * uni(.5, .9));
+      const n = INFECTED.megaroller.roll.burst; for (let k = 0, tries = 0; k < n && tries < n * 8; tries++) {
+        const a = Math.random() * 6.28, r = uni(3, 9) * T, tx = e.x + Math.sin(a) * r, tz = e.z + Math.cos(a) * r; if (!walkable(tx, tz, A.blocked, "expedition")) continue;
+        const o = makeInfected(e.x, e.z, "expedition", Math.random() < .2 ? "sprinter" : "standard"); Object.assign(o, { road: true, horde: true, alert: 99, hx: tx, hz: tz, labId: -1, stagger: 1,
+          fly: { x0: e.x, z0: e.z, x1: tx, z1: tz, t: 0, T: uni(.8, 1.4), h: uni(2.5, 5.5), spin: uni(-12, 12) } }); Raid.enemies.push(o); k++; }
+      ["wall_tumor", "floor_tumor"].forEach((item, i) => {   /* on open road, clear of the cars */
+        let cx = e.x / T + (i ? 2 : -2), cz = e.z / T + 1.5;
+        for (let r = 0; r < 6 && !walkable(cx * T, cz * T, A.blocked, "expedition"); r++) for (const [dx, dz] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (walkable((cx + dx) * T, (cz + dz) * T, A.blocked, "expedition")) { cx += dx; cz += dz; break; }
+        Blockade.chest(A, item, cx, cz); });
+      const x = Expedition.viewing; (x.taken ??= []).includes("r_roller") || x.taken.push("r_roller"); Blockade.st().stage = 2;
+      Allies.saidAt = -99; Allies.say("It's down! It's... oh, hell. Here they come!"); Blockade.shout("ROLLER DOWN", 2000, "title"); Blockade.go("done"); Expedition.banner();
+    }
+    if (e.dead > 3.2) e.dead = 3.6;   /* gone (Raid.update takes it away) */
+  },
+  /* a pick-up left on the road: a crate with the item floating over it, rising out of the ground */
+  chest(A, item, x, z) {
+    const T = TILE, root = new THREE.Group(), key = "r_" + item; if (A.chests.has(key)) return;
+    root.add(meshNode(hasMesh("supply_crate") ? "supply_crate" : "loot_chest", "satin")); root.position.set(x * T, 0, z * T); A.root.add(root);
+    const icon = itemSprite(item); icon.position.set(x * T, 1.2 * T, z * T); icon.userData.y = 1.2; A.root.add(icon);
+    const tile = [Math.floor(x), Math.floor(z)], loot = { item, qty: 1, floor: 0, at: [x, z], label: "TAKE THE " + HS.objects[item].name.toUpperCase(), key };
+    A.chests.set(key, { root, lid: null, icon, loot, tile, tiles: [tile], reach: 1.4, open: false, rise: 1, gone: 0 }); Biolab.refresh(A, Expedition.viewing);
+  },
+  /* thrown out of the roller: an arc through the air, tumbling, then on their feet and coming */
+  fly(e, dt, floorY) {
+    const f = e.fly, r = e.ch.root; f.t += dt; const u = Math.min(1, f.t / f.T);
+    e.x = lerp(f.x0, f.x1, u); e.z = lerp(f.z0, f.z1, u); r.rotation.order = "YXZ"; r.position.set(e.x, floorY + Math.sin(u * Math.PI) * f.h * TILE, e.z); r.rotation.x = f.spin * f.t * (1 - u); e.ring.visible = false;
+    if (u >= 1) { delete e.fly; r.rotation.x = 0; e.stagger = 1.2; FX.spawn(Game.scene, new THREE.Vector3(e.x, .3, e.z), "splat"); }
+  },
+  /* ---- failing: everyone down, or the bomber overrun. Back to the flyover (or the roller's entrance) */
+  wipe() { if (!Blockade.busy() || Blockade.B.retrying) return false; Blockade.fail("Everyone went down"); return true; },
+  async fail(why) {
+    const B = Blockade.B, A = B.A, T = TILE; if (B.retrying) return; B.retrying = true; const boss = ["lull", "bossIntro", "boss"].includes(B.phase);
+    Game.busy = true; toast(why + ". Again!"); await fade(true, 700);
+    Air.clear(A); for (const e of Raid.enemies.filter(e => e.area === "expedition" && (e.road || e.boss))) { e.arrow?.parent?.remove(e.arrow); Blockade.drop(e); }
+    Horde.n = 0; if (B.lp && !boss) { A.scene.remove(B.lp.g); A.scene.remove(B.lp.g.shadow); B.lp = null; B.parked = false; for (const [x, z] of Blockade.hullCells()) A.blocked.delete(x + "," + z); Horde.grid(A); if (Blockade.st().breach) Blockade.breach(A, true); }
+    if (!boss) Allies.list = Allies.list.filter(n => { if (!n.pilot) return true; n.ch.root.parent?.remove(n.ch.root); return false; });
+    const spots = boss ? [[22, 92], [19, 94], [25, 94], [22, 96]] : LAB.retreat.concat([[16.2, 103], [27.8, 103]]);
+    [...Expedition.party, ...Allies.list].forEach((n, i) => { const s = spots[i % spots.length]; n.down = false; n.hp = n.ally ? n.max : 100; n.x = (s[0] + (i >= spots.length ? .8 : 0)) * T; n.z = (s[1] + 1) * T; n.dir = Math.PI; n.path = null;
+      n.ch.root.rotation.x = 0; if (n.gunModel) n.gunModel.visible = !n.ctrl; animatePlayer(n, 0, false); });
+    Expedition.control(Expedition.party.find(n => n.uid === Game.player.uid) || Expedition.party[0]); Expedition.drawSquad(); Game.camInit = false; A.flow = null;
+    B.retrying = false; B.spawned = 0; B.acc = 0; await fade(false, 600); Game.busy = false;
+    if (boss) { Music.stop(300); Blockade.bossIntro(); } else { Blockade.surge(400); Blockade.flyoverCut(true); }
+  },
+  /* ---- every frame */
+  update(dt) {
+    if (!Blockade.live()) return;
+    const B = Blockade.B, A = B.A, E = Blockade.E, T = TILE, P = Game.player, ph = B.phase; if (!B.retrying) B.t += dt;
+    Boom.update(dt); Air.update(A, dt);
+    B.debris = B.debris.filter(d => { d.t += dt; if (d.t > 2.5) return true; d.vy -= 20 * dt; d.m.position.x += d.vx * dt; d.m.position.z += d.vz * dt; d.m.position.y = Math.max(0, d.m.position.y + d.vy * dt);
+      d.m.rotation.x += d.sx * dt; d.m.rotation.z += d.sz * dt; if (d.m.position.y <= 0 && d.vy < 0) { d.vy = -d.vy * .25; d.vx *= .5; d.vz *= .5; d.sx *= .4; d.sz *= .4; FX.spawn(A.scene, d.m.position.clone().setY(.3), "dust"); } return true; });
+    if (!Game.busy && !B.retrying) {
+      if (ph === "explore" && Expedition.up().some(n => n.z < LAB.trigger_z * T)) Blockade.retreatCut();
+      else if (ph === "explore" && P.z < (LAB.trigger_z + 22) * T && !B.said.near) { B.said.near = 1; Allies.saidAt = -99; Allies.say("That's the blockade up ahead. Stay sharp, nice and slow."); }
+      else if (ph === "retreat") { Blockade.spawn(dt, E.horde.rate[0] * .5); if (P.z > (LAB.retreat[0][1] - 6) * T || B.t > 30) Blockade.flyoverCut(); }
+      else if (ph === "strike") Blockade.strike(dt);
+      else if (ph === "landing") Blockade.landing(dt);
+      else if (ph === "defend") Blockade.defend(dt);
+      else if (ph === "pilots") Blockade.pilots(dt);
+      else if (ph === "lull" && B.t > 7) Blockade.bossIntro();
+      else if (ph === "wait" && P.z < (LAB.trigger_z + 30) * T) Blockade.bossIntro();
+      if ((ph === "defend" || ph === "pilots") && B.parked) Blockade.hullHits(dt);
+    }
+    if (B.lp && B.parked) { for (const p of B.lp.g.props) p.rotation.z += dt * (ph === "defend" ? 6 : 1.5);
+      const fm = Blockade.fadeMat(), under = Math.abs(P.x / T - Air.CX) < 14.5 && P.z / T > LAB.stop_z - 2 && P.z / T < LAB.stop_z + 25 && !Game.cut;
+      fm.uniforms.uA.value = lerp(fm.uniforms.uA.value, under ? .28 : 1, 1 - Math.exp(-dt * 6)); fm.depthWrite = fm.uniforms.uA.value > .97; }
+    /* the crowd */
+    if (!B.freeze) {
+      const ph2 = B.phase, flowing = !["explore", "wait", "done", "lull"].includes(ph2) || Horde.n;
+      if (flowing && ph2 !== "explore") { const t = Expedition.bodies().map(n => [Math.floor(n.x / T), Math.floor(n.z / T)]); if (B.parked && B.ring) t.push(...B.ring); Horde.flow(t); }
+      const real = Raid.here().filter(e => e.road).length, H = E.horde;
+      Horde.update(A, dt, { real, cap: H.front, promote: H.promote, hold: H.promote, speed: H.speed, mill: LAB.wall_z - 1, promote1: Blockade.promote });
+    }
+    Horde.draw(A);
+    if ((B.demoteT = (B.demoteT || 0) - dt) <= 0) { B.demoteT = 1;   /* one stuck somewhere it can't walk: back into the crowd (it keeps a real one's place otherwise) */
+      for (const e of Raid.here()) if (e.road && !e.fly && !walkable(e.x, e.z, A.blocked, "expedition")) { Blockade.drop(e); Horde.add(e.x, e.z, 0); } }
+    /* the dead stay on the road */
+    for (const e of Raid.enemies) if (e.area === "expedition" && e.dead > 1.3 && e.dead < 3 && !e.boss && !e.corpsed) { e.corpsed = true; Horde.corpse(e.x, e.z, e.dir || 0, Math.floor(Math.random() * Horde.V), 0); e.dead = 9; }
+    B.shake = Math.max(0, B.shake - dt * 1.4); B.zoom = lerp(B.zoom, B.zoomTo, 1 - Math.exp(-dt * 1.2));
+    if (B.barAt !== Game.t) $("gBoss").hidden = true;
+  },
+  /* the camera: shaken by blasts, pulled back while the horde's on the road */
+  zoom() { return Blockade.live() ? Blockade.B.zoom : 1; },
+  preRender() { const s = Blockade.live() ? Blockade.B.shake : 0; if (s < .01) return null; const o = new THREE.Vector3(uni(-1, 1), uni(-1, 1), uni(-1, 1)).multiplyScalar(s * .18 * TILE); Game.camera.position.add(o); return o; },
+  postRender(o) { if (o) Game.camera.position.sub(o); },
+  goalText(x) {
+    const B = Blockade.B, n = Blockade.count(), inf = " · " + n.toLocaleString() + " infected", R = Roller.find();
+    switch (B.phase) {
+      case "explore": return "Sweep Highway 9 with the Guard" + inf;
+      case "retreatCut": case "retreat": return "Fall back to the Guard line!" + inf;
+      case "flyover": case "strike": return "Hold the road · Stay out of the red circles" + inf;
+      case "landing": return "Clear the runway!" + inf;
+      case "defend": return "Defend the bomber · " + Math.max(0, Math.ceil(B.hull / B.hull0 * 100)) + "%" + inf;
+      case "pilots": case "reward": return "The crew are clearing the road" + inf;
+      case "lull": case "wait": return "Something's moving behind the cars";
+      case "bossIntro": case "boss": return "Bring down the Mega Flesh Roller" + (R && !R.dead ? " · " + Math.ceil(R.hp / INFECTED.megaroller.hp * 100) + "%" : "") + inf;
+      default: return (Biolab.hasLoot(x, "r_wall_tumor") && Biolab.hasLoot(x, "r_floor_tumor") ? "Road clear · Extract at the south end" : "Road clear · Grab the tumor wraps, then extract south") + inf;
+    }
+  },
+};
+window.Blockade = Blockade;
 
 // ---- weapon slots: you and every settler have one. Take a weapon out and it goes into storage;
 // put one in from storage. Settlers on an expedition (or you, while leading one) can't swap.
@@ -7905,11 +8805,11 @@ function buildBiolabFloor(x) {
       pit.rotation.x = -Math.PI / 2; pit.position.set(at[0] * TILE, -H * TILE + .01, at[1] * TILE); A.root.add(pit);
     }
   }
-  for (const [key, x, z, turns, w, d, corner] of plan.props) {
+  for (const [key, x, z, turns, w, d, corner, skew] of plan.props) {
     const ew = turns % 2 ? d : w, ed = turns % 2 ? w : d, cx = x + ew / 2, cz = z + ed / 2, yaw = turns * Math.PI / 2;
     let ox = cx, oz = cz;   /* a model made from its corner (home furniture): its origin goes where that corner lands */
     if (corner) { const c = Math.cos(yaw), sn = Math.sin(yaw); ox = cx - (w / 2 * c + d / 2 * sn); oz = cz - (-w / 2 * sn + d / 2 * c); }
-    instance(key, ox, oz, yaw);
+    instance(key, ox, oz, yaw + (skew || 0));   /* skew: a wreck left at an angle (the look only, it still fills its cells) */
     if (mall) Mall.prop(A, key, cx, cz, yaw, ox, oz);
     for (let i = 0; i < ew; i++) for (let j = 0; j < ed; j++) A.blocked.add((x + i) + "," + (z + j));
   }
@@ -8033,6 +8933,7 @@ function buildBiolabFloor(x) {
     A.plasmaMesh.count = 0; A.plasmaMesh.frustumCulled = false; A.plasmaMesh.renderOrder = 3; A.root.add(A.plasmaMesh);
   }
   for (const [key, transforms] of batches) {
+    const sets = [];
     for (const part of meshGeos(key)) {
       const set = new THREE.InstancedMesh(part.geo, vcMat(part.glow ? "glow" : "satin"), transforms.length);   /* everything in the lab is glossy */
       const transform = new THREE.Object3D();
@@ -8043,8 +8944,9 @@ function buildBiolabFloor(x) {
         set.setMatrixAt(i, transform.matrix);
       });
       set.frustumCulled = false;
-      A.root.add(set);
+      A.root.add(set); sets.push(set);
     }
+    if (town) transforms.forEach(([x, z, yaw], i) => Blockade.index(A, key, x, z, yaw, sets.map(set => ({ set, i }))));   /* the road's wrecks can be knocked away */
   }
   Biolab.refresh(A, x);
   return A;
@@ -8261,19 +9163,23 @@ function makeStatue() {
 const Town = {
   SOLID: "#XTF",
   /* the highway through a town: its first and last lanes (x, in cells) */
-  hw() { return LAB.id === "ashby" ? [29, 34] : [50, 55]; },
+  hw() { return LAB.hw || (LAB.id === "ashby" ? [29, 34] : [50, 55]); },
   /* the made ground: roads, pavements and building floors, a tile a cell. Each different look (a road lane with
      its markings, a kerb on one side, a plank pattern...) is drawn once into a small atlas and every cell that looks
      like that shares it, so the ground repeats crisply up close and is lit like everything else (dark at night).
      Grass, dirt and the ground under walls, fences and barricades is left to the grass plane underneath */
   floor(cells) {
     const W = cells[0].length, D = cells.length, at = (x, z) => cells[z]?.[x] ?? "T", road = c => c === "=", hc = (x, z, k = 0) => hashF(x * 3 + k * 17 + 1, z * 7 + k * 5 + 2);
-    const [h0, h1] = Town.hw(), ashby = LAB.id === "ashby", keys = new Map(), quads = [];
+    const [h0, h1] = Town.hw(), ashby = LAB.id === "ashby", keys = new Map(), quads = [], mid = Math.floor((h0 + h1) / 2), wide = h1 - h0 >= 7, road2 = LAB.town === "road";
+    const soft = c => c === "." || c === "T";   /* the open highway: the verges are grass and dirt tiles too, not one big plane */
     for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
       const c = at(x, z), k = hc(x, z); let key;
       if (c === "=") { const main = x >= h0 && x <= h1, side = ashby && z >= 37 && z <= 39, cross = main && side;
-        const m = main && !cross ? (x === h0 + 2 ? "Y1" : x === h0 + 3 ? "Y2" : x === h0 ? "E1" : x === h1 ? "E2" : "") : side && !main && z === 38 && x % 3 !== 0 ? "D" : "";
+        const m = main && !cross ? (x === mid ? "Y1" : x === mid + 1 ? "Y2" : x === h0 ? "E1" : x === h1 ? "E2" : wide && x === h0 + 1 && z % 4 < 2 ? "W" : wide && x === h1 - 1 && z % 4 < 2 ? "V" : "") : side && !main && z === 38 && x % 3 !== 0 ? "D" : "";
         key = "=" + m + (k > .93 ? "c" : Math.floor(k * 3)); }
+      else if (road2 && c === "_") key = "s" + (road(at(x + 1, z)) ? 1 : 0) + (road(at(x - 1, z)) ? 1 : 0) + Math.floor(k * 3);   /* a gravel shoulder */
+      else if (road2 && soft(c)) key = "v" + Math.floor(k * 4) + (k > .9 ? "f" : "");
+      else if (road2 && c === "d") key = "d" + (soft(at(x + 1, z)) ? 1 : 0) + (soft(at(x - 1, z)) ? 1 : 0) + (soft(at(x, z + 1)) ? 1 : 0) + (soft(at(x, z - 1)) ? 1 : 0) + Math.floor(k * 3);
       else if (c === "_" || c === "g") key = c + (road(at(x + 1, z)) ? 1 : 0) + (road(at(x - 1, z)) ? 1 : 0) + (road(at(x, z + 1)) ? 1 : 0) + (road(at(x, z - 1)) ? 1 : 0) + Math.floor(k * 3) + (c === "g" && k > .8 ? "s" : "");
       else if (c === ",") key = "," + (x % 4);
       else if (c === ":") key = ":";
@@ -8295,6 +9201,7 @@ const Town = {
         g.fillStyle = "#f2c230"; if (key.includes("Y1")) g.fillRect(px - 6, 0, 4, px); if (key.includes("Y2")) g.fillRect(2, 0, 4, px);   /* the double yellow */
         g.fillStyle = "#e8e8e4"; if (key.includes("E1")) g.fillRect(4, 0, 2, px); if (key.includes("E2")) g.fillRect(px - 6, 0, 2, px);
         if (key.includes("D")) g.fillRect(0, 14, px, 4);
+        if (key.includes("W")) g.fillRect(px - 3, 2, 3, px - 4); if (key.includes("V")) g.fillRect(0, 2, 3, px - 4);   /* the white lane dashes */
         if (key.includes("c")) { g.strokeStyle = "rgba(20,20,22,.6)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(3, 6); g.lineTo(17, 16); g.lineTo(30, 24); g.stroke(); }
       } else if (c === "_" || c === "g") {
         g.fillStyle = c === "g" ? pick(["#c8c6c0", "#c2c0ba", "#cccac4"], v) : pick(["#c8c4bc", "#d0ccc4", "#c4c0b8"], v); g.fillRect(0, 0, px, px);
@@ -8303,6 +9210,21 @@ const Town = {
         if (key.includes("s")) { g.fillStyle = "rgba(30,30,40,.25)"; g.beginPath(); g.ellipse(16, 16, 11, 7, v, 0, 7); g.fill(); }
         g.fillStyle = "#8a8680"; const kb = key.slice(1, 5);   /* the kerb, along the road side */
         if (kb[0] === "1") g.fillRect(px - 4, 0, 4, px); if (kb[1] === "1") g.fillRect(0, 0, 4, px); if (kb[2] === "1") g.fillRect(0, px - 4, px, 4); if (kb[3] === "1") g.fillRect(0, 0, px, 4);
+      } else if (c === "s") {   /* gravel: grey-brown, stones picked out, a white edge line along the road */
+        g.fillStyle = pick(["#a8a090", "#a29a8a", "#aea696"], v); g.fillRect(0, 0, px, px);
+        for (let i = 0; i < 26; i++) { g.fillStyle = ["#8a8272", "#c4bcac", "#968e7e", "#7a7466"][i % 4]; g.fillRect(h(v, i, 1) * 30, h(v, i, 2) * 30, 1 + (i % 3 === 0), 1 + (i % 2)); }
+        g.fillStyle = "#5a5c60"; if (key[1] === "1") g.fillRect(px - 3, 0, 3, px); if (key[2] === "1") g.fillRect(0, 0, 3, px);
+      } else if (c === "v" || c === "d") {   /* grass (lit: a touch brighter than the plane beyond, so they meet evenly) and bare dirt */
+        const dirt = c === "d";
+        g.fillStyle = dirt ? pick(["#a07c56", "#9a7650", "#a8845c"], v) : pick(["#88d86a", "#84d466", "#8cdc6e", "#82d064"], v); g.fillRect(0, 0, px, px);
+        for (let i = 0; i < (dirt ? 18 : 40); i++) { const x2 = h(v, i, 1) * 31, y2 = h(v, i, 2) * 31;
+          if (dirt) { g.fillStyle = i % 3 ? "rgba(70,46,24,.35)" : "rgba(255,240,210,.35)"; g.fillRect(x2, y2, 2, 1 + (i % 2)); }
+          else { g.fillStyle = i % 3 ? "#76c25a" : "#a2e482"; g.fillRect(x2, y2, 1, 2 + (i % 2)); } }
+        if (key.includes("f")) for (let i = 0; i < 3; i++) { g.fillStyle = ["#ffffff", "#ffe36a", "#ff9ad0"][(v + i) % 3]; g.fillRect(4 + h(v, i, 3) * 22, 4 + h(v, i, 4) * 22, 2, 2); }
+        if (dirt) { g.fillStyle = "#84d466"; const e = key.slice(1, 5);   /* grass creeping in at the edges */
+          for (let i = 0; i < 12; i++) { const t2 = h(v, i, 5) * 30, d2 = h(v, i, 6) * 3;
+            if (e[0] === "1") g.fillRect(px - 2 - d2, t2, 2 + d2, 2); if (e[1] === "1") g.fillRect(0, t2, 2 + d2, 2);
+            if (e[2] === "1") g.fillRect(t2, px - 2 - d2, 2, 2 + d2); if (e[3] === "1") g.fillRect(t2, 0, 2, 2 + d2); } }
       } else if (c === ",") {
         const xo = +key[1];
         for (let i = 0; i < 4; i++) { g.fillStyle = pick(["#a87444", "#9a6a3c", "#b07c4a", "#946438"], xo + i * 3); g.fillRect(0, i * 8, px, 8); g.fillStyle = "rgba(60,30,10,.35)"; g.fillRect(((xo + i * 7) % 4) * 8, i * 8, 2, 8); g.fillRect(0, i * 8, px, 1); }
@@ -8440,7 +9362,7 @@ const Town = {
   },
   dress(A, plan, instance) {
     const cells = plan.cells, W = cells[0].length, D = cells.length, at = (x, z) => cells[z]?.[x] ?? "T";
-    for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (Town.SOLID.includes(at(x, z))) A.blocked.add(x + "," + z);
+    for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (Town.SOLID.includes(at(x, z)) || z < (LAB.wall_z ?? 0)) A.blocked.add(x + "," + z);   /* north of wall_z: an invisible wall, the road beyond only to look at */
     A.root.add(Town.floor(cells));
     /* the land round about: grass to the horizon, the highway running on south, woods all round */
     const gt = grassTexture(); gt.repeat.set(60, 60);   /* the same grass as the settlement, a tile of it every few cells */
@@ -8454,6 +9376,7 @@ const Town = {
       const inside = x >= 0 && z >= 0 && x < W && z < D, c = inside ? at(x, z) : null, k = hashF(x * 7 + 3, z * 11 + 1);
       if (inside ? c !== "T" || k > .62 || (lane(x) && (!ashby || z > 60)) : (lane(x) && (!ashby || z >= D)) || k > .5) continue;
       if (inside && (z === 1 || z === 2) && x > 0 && x < W - 1) { if (k > .35) continue; }
+      if (LAB.town === "road" && (inside ? (x <= 2 || x >= W - 3) && k > .3 : x < -3 || x > W + 2 || z < -8 || z > D + 4 || k > .3)) continue;   /* the long highway: the woods thin out away from the road (a lot of trees otherwise) */
       instance("tree" + Math.floor(hashF(z, x * 3) * 3), x + .5 + (hashF(x, z * 3) - .5) * .5, z + .5 + (hashF(z * 3, x) - .5) * .5, k * 6.28);
     }
     /* the barricades: one piece a cell, turned along the line it makes */
