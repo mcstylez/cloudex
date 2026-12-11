@@ -110,6 +110,21 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 .gsit { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); min-width: 92px; height: 56px; border-radius: 28px; font-family: var(--font); font-weight: 800; font-size: 15px; color: #fff; cursor: pointer;
   border: 1px solid #1c8a3c; background: linear-gradient(#aef3be, #55d675 47%, #2db552 53%, #5bd97b); box-shadow: 0 4px 12px rgba(20,100,50,.4), inset 0 1px 0 rgba(255,255,255,.9); text-shadow: 0 1px 1px rgba(0,80,30,.55); }
 .gsit[hidden] { display: none !important; }
+/* the emote wheel: a frosted-glass disc of glossy bubbles round a centre that names the one you're on */
+.ewheel { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; background: radial-gradient(circle, rgba(10,40,80,.18), rgba(10,40,80,.38)); }
+.ewheel[hidden] { display: none !important; }
+.ewdisc { position: relative; width: min(330px, 86vw); aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(255,255,255,.9);
+  background: radial-gradient(circle at 50% 18%, rgba(255,255,255,.75), rgba(255,255,255,0) 46%), radial-gradient(circle, rgba(174,230,251,.55), rgba(90,184,255,.42) 70%, rgba(2,136,209,.45));
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 10px 34px rgba(0,50,110,.45), inset 0 1px 0 #fff; }
+.ewbtn { position: absolute; width: 23%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); padding: 0; cursor: pointer; display: grid; place-items: center;
+  border: 1px solid #0a72b8; background: radial-gradient(circle at 50% 26%, rgba(255,255,255,.95) 0 20%, rgba(255,255,255,0) 50%), radial-gradient(circle at 50% 78%, #6ccaff, #0288d1 74%);
+  box-shadow: 0 4px 10px rgba(0,60,120,.4), inset 0 -3px 6px rgba(0,40,100,.25); transition: transform .12s; }
+.ewbtn.main { border-color: #1c8a3c; background: radial-gradient(circle at 50% 26%, rgba(255,255,255,.95) 0 20%, rgba(255,255,255,0) 50%), radial-gradient(circle at 50% 78%, #7ce896, #2db552 74%); box-shadow: 0 4px 10px rgba(20,100,50,.4), inset 0 -3px 6px rgba(0,80,30,.25); }
+.ewbtn:hover, .ewbtn:focus-visible, .ewbtn.on { transform: translate(-50%, -50%) scale(1.13); outline: none; box-shadow: 0 0 0 3px #fff, 0 6px 16px rgba(0,60,120,.5); }
+.ewbtn svg { width: 62%; height: 62%; filter: drop-shadow(0 1px 1px rgba(0,40,90,.5)); }
+.ewbtn.gun::after { content: ""; position: absolute; right: 4%; bottom: 4%; width: 26%; aspect-ratio: 1; border-radius: 50%; border: 1px solid #fff; background: radial-gradient(circle at 50% 30%, #fff 0 18%, rgba(255,255,255,0) 50%), #34c759; }
+.ewmid { position: absolute; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; text-align: center; padding: 6px; box-sizing: border-box;
+  font: 800 13px/1.15 var(--font); color: #0a4a7a; background: radial-gradient(circle at 50% 22%, #fff 0 30%, rgba(255,255,255,.75) 70%); border: 1px solid #fff; box-shadow: inset 0 -4px 10px rgba(2,136,209,.25), 0 2px 8px rgba(0,60,120,.25); }
 .garrow { position: absolute; z-index: 3; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 900 24px var(--font); color: #7a2a00; background: radial-gradient(circle at 50% 30%, #fff6a0, #ffc81a 60%, #e08a00); border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.4); pointer-events: none; }
 .garrow[hidden] { display: none !important; } .garrow b { position: relative; z-index: 1; }
 .garrowtip { position: absolute; inset: -9px; pointer-events: none; } .garrowtip::after { content: ""; position: absolute; right: -4px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-left: 11px solid #e08a00; }
@@ -728,6 +743,7 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
   <div class="gtoast" id="gtoast" role="status"></div>
   <div class="phone" id="phone" hidden><div class="iphone" id="iphone"><span class="ispk"></span><div class="iscreen" id="phoneScreen"></div><button class="ihomebtn" id="phoneHome" type="button" aria-label="Home button"></button></div></div>
   <div class="gmenu" id="gmenu" hidden></div>
+  <div class="ewheel" id="gemote" hidden aria-label="Emotes"><div class="ewdisc" id="gemoteDisc"><div class="ewmid" id="gemoteMid"></div></div></div>
   <dialog class="gmenu" id="gtrade" aria-labelledby="gTradeTitle"></dialog>
   <div class="ghurt" id="ghurt"></div>
   <div class="gfade" id="gfade"></div>
@@ -3021,9 +3037,11 @@ function initGameRenderer() {
   const joy = $("joy"), knob = $("joyKnob"); let jid = null;
   const jmove = e => { const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R2 = r.width / 2; let dx = (e.clientX - cx) / R2, dy = (e.clientY - cy) / R2; const L = Math.hypot(dx, dy); if (L > 1) { dx /= L; dy /= L; }
     Game.joy = { x: dx, y: dy }; knob.style.transform = `translate(${dx * R2 * .55}px, ${dy * R2 * .55}px)`; };
-  joy.addEventListener("pointerdown", e => { jid = e.pointerId; joy.setPointerCapture(jid); jmove(e); });
-  joy.addEventListener("pointermove", e => { if (e.pointerId === jid) jmove(e); });
-  const jend = e => { if (e.pointerId !== jid) return; jid = null; Game.joy = { x: 0, y: 0 }; knob.style.transform = ""; };
+  let tapEnd = 0, tapDown = 0, tapMoved = 0;   // tap the stick twice for the emote wheel
+  joy.addEventListener("pointerdown", e => { if (performance.now() - tapEnd < 340) { tapEnd = 0; Game.joy = { x: 0, y: 0 }; knob.style.transform = ""; Emote.open(); return; }
+    tapDown = performance.now(); tapMoved = 0; jid = e.pointerId; joy.setPointerCapture(jid); jmove(e); });
+  joy.addEventListener("pointermove", e => { if (e.pointerId === jid) { jmove(e); tapMoved = Math.max(tapMoved, Math.hypot(Game.joy.x, Game.joy.y)); } });
+  const jend = e => { if (e.pointerId !== jid) return; jid = null; tapEnd = performance.now() - tapDown < 260 && tapMoved < .6 ? performance.now() : 0; Game.joy = { x: 0, y: 0 }; knob.style.transform = ""; };
   joy.addEventListener("pointerup", jend); joy.addEventListener("pointercancel", jend);
   { const gv = $("gameView"), ptrs = new Map(); let moved = 0, pinch = 0;
     const dist = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -3042,7 +3060,9 @@ function initGameRenderer() {
   $("phone").addEventListener("click", e => { if (e.target.id === "phone") closePhone(); });
   addEventListener("keydown", e => { if (Game.on && VN.on() && (e.key === "Enter" || e.key === " ") && !(e.target && e.target.closest && e.target.closest("button,input,textarea"))) { e.preventDefault(); VN.next(); return; } }, true);
   addEventListener("keydown", e => { if (!Game.on || Merchant.talking() || Game.build.ghost) return;
-    if (e.key.toLowerCase() === "e") startSit(); if (e.key.toLowerCase() === "z") startSleep(); });
+    if (e.key.toLowerCase() === "e") startSit(); if (e.key.toLowerCase() === "z") startSleep();
+    if (!$("gemote").hidden) { const n = +e.key; if (n >= 1 && n <= EMOTES.length) { Emote.close(); Emote.start(EMOTES[n - 1].id); } if (e.key === "Escape") Emote.close(); }
+    if (e.key.toLowerCase() === "g" && !e.repeat && !(e.target && e.target.closest && e.target.closest("input,textarea,select"))) Emote.toggle(); });
   $("gSleep").onclick = () => startSleep();
   $("gWork").onclick = () => Mini.start();
   addEventListener("keydown", e => { if (!Game.on || $("gtrade").open) return; if (!Mini.cur && !$("gmini").hidden && (e.key === " " || e.key === "Enter")) { e.preventDefault(); $("gmini").hidden = true; return; }
@@ -5399,8 +5419,8 @@ const Gun = {
     return best; },
   update(dt) {
     const P = Game.player; if (!P || !Gun.model) return; const S = Gun.profile(P), r = P.ch.rig, R = k => r[k].userData.rest;
-    const ok = Game.where !== "inside" && (Game.where !== "expedition" ? !!Arms.of(Game.state.player) : Game.player.gun && !Game.player.down) && !Game.sit && !Game.sleep && !Mini.cur && !Game.busy && !Merchant.talking();
-    if (!ok) { if (Gun.state !== "holstered") Gun.reset(); return; }
+    const ok = Game.where !== "inside" && (Game.where !== "expedition" ? !!Arms.of(Game.state.player) : Game.player.gun && !Game.player.down) && !Game.sit && !Game.sleep && !Mini.cur && !Game.busy && !Merchant.talking() && !Emote.cur;
+    if (!ok) { if (Gun.state !== "holstered" && !Emote.cur) Gun.reset(); return; }
     Gun.target = Gun.pickTarget(); Gun.t += dt; Gun.gap -= dt; Gun.recoil = Math.max(0, Gun.recoil - dt * 6);
     if (Gun.target) Gun.idle = 0; else Gun.idle += dt;
     if (Gun.state === "holstered" && Gun.target) { Gun.state = "drawing"; Gun.t = 0; }
@@ -5632,6 +5652,7 @@ function updateNPCs(dt) {
     let moving = false;
     if (n.hold > Game.t) { const P = Game.player; n.dir = angTo(n.dir, Math.atan2(P.x - n.x, P.z - n.z), 1 - Math.exp(-dt * 6)); animateNPC(n, dt, false); continue; }   // stopped to talk to you
     if (n.walkIn) { moving = npcWalk(n, dt, 1.8, true); if (!moving) n.walkIn = false; }
+    else if (Emote.npcDrive(n, dt)) continue;   // dancing along with you
     else if (Defense.drive(n, dt)) continue;   // armed: defending the settlement
     else if (Defense.flee(n, dt)) continue;   // unarmed, and infected inside the fence: run from them
     else if (Work.drive(n, dt)) continue;   // at work (moves and animates them itself)
@@ -5965,6 +5986,153 @@ function peekVisitor(n, line, merchant = false) {
   openGateTalk(line, merchant);
 }
 function endPeek() { Game.peek = false; Game.camInit = false; }
+// ======================================================================
+// Emotes: G on a keyboard, or tap the stick twice, opens a wheel of eight. Wave, Cheer, the Desert dance (settlers
+// nearby may come and dance along for a bit; out on a mission two of the squad do), a weapon flip that works with
+// whatever you carry, and four idle poses with your weapon. Moving (or trouble) ends one.
+// ======================================================================
+const EMOTES = [
+  { id: "wave", name: "Wave", len: 2.6 }, { id: "cheer", name: "Cheer", len: 2.4 }, { id: "dance", name: "Desert dance", loop: true, main: true },
+  { id: "flip", name: "Weapon flip", len: 3.2, gun: true }, { id: "shoulder", name: "Shoulder arms", loop: true, gun: true }, { id: "guard", name: "On guard", loop: true, gun: true },
+  { id: "ready", name: "Low ready", loop: true, gun: true }, { id: "inspect", name: "Inspect", loop: true, gun: true }];
+const EMOTE_SVG = {
+  wave: '<svg viewBox="0 0 32 32"><path d="M11 27c-3-3-5-7-5-10l2-1 3 4V8a1.6 1.6 0 013.2 0v7V5.5a1.6 1.6 0 013.2 0V15V7a1.6 1.6 0 013.2 0v9-6a1.6 1.6 0 013.2 0v10c0 4-3 8-7 8z" fill="#fff"/><path d="M25 4c2 1 3 3 3 5M27 2c2 1.4 3.4 3.6 3.4 6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
+  cheer: '<svg viewBox="0 0 32 32"><circle cx="16" cy="9" r="3.6" fill="#fff"/><path d="M16 13v8M16 21l-4 8M16 21l4 8M16 15L8 6M16 15l8-9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M5 3l1 2M27 3l-1 2M3 9h2M29 9h-2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  dance: '<svg viewBox="0 0 32 32"><path d="M12 24V8l14-3v15" stroke="#fff" stroke-width="2.4" fill="none" stroke-linejoin="round"/><ellipse cx="9" cy="24" rx="4" ry="3" fill="#fff"/><ellipse cx="23" cy="21" rx="4" ry="3" fill="#fff"/><path d="M12 12l14-3" stroke="#fff" stroke-width="2.4"/></svg>',
+  flip: '<svg viewBox="0 0 32 32"><path d="M9 15h11l1-2h3v4l-2 1v2h-3l-1 5h-4l1-5H9z" fill="#fff"/><path d="M6 10a12 12 0 0120-2M26 22a12 12 0 01-20 2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M26 4v5h-5M6 28v-5h5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  shoulder: '<svg viewBox="0 0 32 32"><circle cx="13" cy="9" r="3.4" fill="#fff"/><path d="M13 13v9M13 22l-3 7M13 22l3 7M13 15l5 0 0-4" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 21L27 3" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+  guard: '<svg viewBox="0 0 32 32"><circle cx="16" cy="7" r="3.4" fill="#fff"/><path d="M16 11v10M16 21l-3 8M16 21l3 8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M8 22L25 9" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M16 13l-5 6M16 13l5 1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  ready: '<svg viewBox="0 0 32 32"><circle cx="11" cy="7" r="3.4" fill="#fff"/><path d="M11 11v10M11 21l-3 8M11 21l3 8M11 13l6 4" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M13 14l15 10" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M22 4h6M22 8h4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  inspect: '<svg viewBox="0 0 32 32"><path d="M4 14h12l1-2h3v4l-2 1v2h-3l-1 4H10l1-4H4z" fill="#fff"/><circle cx="23" cy="20" r="5" stroke="#fff" stroke-width="2.4" fill="rgba(255,255,255,.25)"/><path d="M26.5 23.5l3.5 3.5" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+};
+// the Desert dance, 16 beats a round: each arm in turn goes out front, palm turned up, to the other shoulder,
+// behind the head, to the other hip, to the back pocket; a hip wiggle; a hop and a quarter turn. [shoulder x, inward, elbow, twist]
+const DD_BEAT = .42, DD_ARM = { down: [0, 0, 0, 0], fwd: [-1.5, .1, 0, 0], up: [-1.5, .1, 0, 1.5], cross: [-1.35, 1.0, -1.9, 0], head: [-2.7, -.35, -1.9, 0], hip: [-.45, .55, -1.2, 0], back: [.45, -.2, -.9, 0] };
+const DD_SEQ = ["fwd", "up", "cross", "head", "hip", "back"];
+const Emote = {
+  cur: null, props: {},
+  // set one arm relative to its rest: sx forward/up (negative), inward (towards the middle), elbow bend, twist
+  arm(r, side, sx, inw, el, tw = 0, k = 1) { const S = r["Shoulder" + side], E = r["Elbow" + side], U = r["UpperArm" + side], sg = side === "R" ? 1 : -1, R = S.userData.rest;
+    S.rotation.set(R.x + sx * k, R.y, R.z + inw * sg * k); E.rotation.x = E.userData.rest.x + el * k; U.rotation.y = U.userData.rest.y + tw * sg * k; },
+  // the pose for an emote at time t on a character (the player, a settler or one of the squad). Returns the extra turn.
+  apply(ch, id, t, len) {
+    const r = ch.rig, R = n => r[n].userData.rest, k = len ? smoothstep(0, .3, t) * (1 - smoothstep(len - .35, len, t)) : smoothstep(0, .3, t), b = Math.sin(t * 2.2);
+    if (id === "wave") { const w = Math.sin(t * 9); Emote.arm(r, "R", -2.45, -.45 + w * .25, -.55 + w * .3, 0, k); r.Head.rotation.z = R("Head").z + .12 * k; r.Chest.rotation.z = R("Chest").z + .05 * k; return 0; }
+    if (id === "cheer") { const w = Math.sin(t * 11); Emote.arm(r, "R", -2.8 + w * .2, -.35, -.3, 0, k); Emote.arm(r, "L", -2.8 - w * .2, -.35, -.3, 0, k); r.Hips.position.y = r.Hips.userData.restPos.y + Math.abs(Math.sin(t * 6)) * .1 * k; r.Head.rotation.x = R("Head").x - .2 * k; return 0; }
+    if (id === "dance") return Emote.dance(r, t, k);
+    if (id === "flip") return Emote.flipPose(ch, t, len);
+    const breathe = b * .03;
+    if (id === "shoulder") { Emote.arm(r, "R", -.25 + breathe, .05, -2.55, 0, k); r.HandR.rotation.x = R("HandR").x - 1.1 * k; r.HandR.rotation.z = R("HandR").z - .3 * k; Emote.arm(r, "L", .05 + breathe, 0, -.1, 0, k); r.Head.rotation.y = R("Head").y + Math.sin(t * .6) * .35 * k; r.Chest.rotation.y = R("Chest").y - .12 * k; return 0; }
+    if (id === "guard") { Emote.arm(r, "R", -.65 + breathe, .5, -1.05, 0, k); Emote.arm(r, "L", -1.2 + breathe, .7, -1.25, 0, k); r.HandR.rotation.z = R("HandR").z + .9 * k; r.Chest.rotation.y = R("Chest").y + .15 * k; r.Head.rotation.y = R("Head").y + Math.sin(t * .5) * .2 * k; return 0; }
+    if (id === "ready") { Emote.arm(r, "R", -.95 + breathe, 0, -.15, 0, k); Emote.arm(r, "L", -1.05 + breathe, .55, -.4, 0, k); r.Chest.rotation.x = R("Chest").x + .08 * k; r.Head.rotation.y = R("Head").y + Math.sin(t * .8) * .5 * k; return 0; }
+    if (id === "inspect") { Emote.arm(r, "R", -1.2 + breathe, .45, -1.15, 0, k); Emote.arm(r, "L", -.95 + breathe, .5, -1.3, 0, k); r.HandR.rotation.y = R("HandR").y + Math.sin(t * .9) * 1.1 * k; r.HandR.rotation.z = R("HandR").z + .4 * k;
+      r.Head.rotation.x = R("Head").x + .32 * k; r.Head.rotation.y = R("Head").y - .15 * k + Math.sin(t * .9) * .08 * k; return 0; }
+    return 0;
+  },
+  dance(r, t, k) {
+    const round = 16 * DD_BEAT, cyc = Math.floor(t / round), p = (t % round) / DD_BEAT, R = n => r[n].userData.rest;
+    ["R", "L"].forEach((side, sd) => {
+      const kk = Math.floor((p - sd) / 2), at = Math.min(5, kk);
+      const prev = at < 0 ? (cyc ? "back" : "down") : at === 0 ? (cyc ? "back" : "down") : DD_SEQ[at - 1], cur = at < 0 ? prev : DD_SEQ[at];
+      const u = at < 0 ? 1 : smoothstep(0, .45, p - (2 * at + sd)), A = DD_ARM[prev], B = DD_ARM[cur], m = i => lerp(A[i], B[i], u);
+      Emote.arm(r, side, m(0), m(1), m(2), m(3), k);
+    });
+    const wig = p >= 12 && p < 15 ? Math.sin((p - 12) * Math.PI * 2) : 0, hop = p >= 15 ? Math.sin((p - 15) * Math.PI) : 0;
+    r.Hips.rotation.z = R("Hips").z + wig * .2 * k; r.Hips.rotation.y = R("Hips").y + wig * .25 * k; r.Chest.rotation.z = R("Chest").z - wig * .14 * k;
+    r.Hips.position.y = r.Hips.userData.restPos.y + (Math.abs(Math.sin(p * Math.PI)) * .025 + hop * .14) * k;
+    r.Head.rotation.z = R("Head").z + Math.sin(p * Math.PI) * .06 * k;
+    return -Math.PI / 2 * (cyc + smoothstep(15, 16, p));
+  },
+  // the weapon flip: hold it out, toss it up spinning, catch it, twirl it round the trigger finger, lower it
+  flipPose(ch, t, len) {
+    const r = ch.rig, u = t / len, g = Emote.cur && Emote.cur.prop, long = g && !SIXGUNS.includes(g.userData.kind) && g.userData.kind !== "molotov";
+    const hold = u < .15 ? smoothstep(0, .15, u) : u > .9 ? 1 - smoothstep(.9, 1, u) : 1;
+    let sx = -.85, el = -.85;
+    if (u > .15 && u < .22) { const d = Math.sin((u - .15) / .07 * Math.PI); sx += .25 * d; el += .2 * d; }
+    if (u >= .22 && u < .66) { sx = -1.05; el = -.6; r.Head.rotation.x = r.Head.userData.rest.x - .45 * Math.sin((u - .22) / .44 * Math.PI); }
+    Emote.arm(r, "R", sx, .25, el, 0, hold); Emote.arm(r, "L", -.25, .1, -.3, 0, hold);
+    if (!g) return 0;
+    const C = Emote.cur;
+    if (u >= .22 && u < .66) {
+      if (g.parent !== ch.root) { ch.root.attach(g); C.from = g.position.clone(); C.rot = g.rotation.clone(); }
+      const f = (u - .22) / .44, up = (long ? 1.35 : 1.15) / ch.root.scale.y;
+      g.position.set(C.from.x, C.from.y + up * 4 * f * (1 - f), C.from.z); g.rotation.set(C.rot.x - f * Math.PI * (long ? 4 : 6), C.rot.y, C.rot.z);
+    } else {
+      if (g.parent !== r.HandR) { r.HandR.add(g); g.position.set(0, -.02, .02); }
+      const tw = u >= .66 && u < .9 ? (u - .66) / .24 : 0;
+      g.rotation.set(-Math.PI * 2 * (long ? 2 : 3) * (1 - Math.pow(1 - tw, 2)), 0, 0);
+    }
+    return 0;
+  },
+  weapon() { const P = Game.player, w = Expedition.viewing ? P.weapon : Arms.of(Game.state.player); return Arms.kinds.includes(w) ? w : "shotgun"; },
+  prop(kind) { if (!Emote.props[kind]) Emote.props[kind] = Gun.make(kind); const g = Emote.props[kind]; g.visible = true; g.position.set(0, -.02, .02); g.rotation.set(0, 0, 0); return g; },
+  why() { if (Game.busy || Game.sit || Game.sleep || Mini.cur || Game.build.on || Game.opening || Game.cut || Merchant.talking()) return "Not now"; if (Game.player.down) return "Not now"; if (Gun.pickTarget()) return "Not with trouble about"; return ""; },
+  start(id) {
+    const E = EMOTES.find(e => e.id === id), P = Game.player; if (!E || !P) return; const why = Emote.why(); if (why) { toast(why); return; }
+    if (Emote.cur) Emote.stop();
+    if (Gun.state !== "holstered") Gun.reset();
+    const C = Emote.cur = { id, t: 0, len: E.len || 0, loop: !!E.loop, prop: null };
+    if (E.gun) { if (Gun.model) Gun.model.visible = false; if (P.gunModel) { C.gmVis = P.gunModel.visible; P.gunModel.visible = false; } C.prop = Emote.prop(Emote.weapon()); P.ch.rig.HandR.add(C.prop); }
+    if (id === "dance") Emote.invite();
+  },
+  stop() { const C = Emote.cur, P = Game.player; if (!C) return; Emote.cur = null;
+    if (C.prop && C.prop.parent) C.prop.parent.remove(C.prop);
+    if (C.turn && P) { P.dir += C.turn; P.ch.root.rotation.y = P.dir; }
+    if (P && P.gunModel && C.gmVis !== undefined) P.gunModel.visible = C.gmVis; Gun.reset(); },
+  update(dt, moving) {
+    const C = Emote.cur, P = Game.player; if (!C) return;
+    if (moving || Emote.why()) { Emote.stop(); return; }
+    C.t += dt; if (!C.loop && C.t >= C.len) { Emote.stop(); return; }
+    C.turn = Emote.apply(P.ch, C.id, C.t, C.loop ? 0 : C.len); P.ch.root.rotation.y = P.dir + C.turn;
+  },
+  // the Desert dance is catching: at home, settlers outside near you may come over and join in for a bit;
+  // out on a mission, two of the squad do
+  invite() {
+    const P = Game.player, joined = [], A = Game.scenes[Game.where], blocked = A.blocked || areaBlocked(Game.where);
+    const spot = i => { const side = i % 2 ? 1 : -1, row = Math.floor(i / 2);   // beside and a little behind you; failing that, anywhere round you that's free
+      for (const a of [.75 + row * .55, 1.6, .3, 2.4].map(x => P.dir + Math.PI + side * x)) for (const d of [1.6 + row * .5, 1.2]) { const x = P.x + Math.sin(a) * d * TILE, z = P.z + Math.cos(a) * d * TILE;
+        if (walkable(x, z, blocked, A.where) && (Game.where !== "expedition" || PathNav.clear(A, P.x, P.z, x, z))) return { x, z }; }
+      return null; };
+    if (Game.where === "expedition" && Expedition.viewing) {
+      const mates = Expedition.up().filter(n => !n.ctrl).sort(() => Math.random() - .5).slice(0, 2);
+      mates.forEach((n, i) => { n.dance = { delay: .3 + Math.random() * 1.2, spot: spot(i), left: 6 + Math.random() * 6, t: 0 }; joined.push(Expedition.name(n.uid)); });
+    } else if (Game.where === "outside") {
+      const near = Game.npcs.filter(n => { const r = Settlement.find(n.uid); return r && !n.convo && !n.walkIn && !((r.injury || 0) > 0) && Social.awake(r) && n.ch.root.parent === Game.scene && Math.hypot(n.x - P.x, n.z - P.z) < 12 * TILE; })
+        .sort(() => Math.random() - .5);
+      let go = near.filter(() => Math.random() < .5).slice(0, 4); if (!go.length && near.length && Math.random() < .8) go = [near[0]];   // usually someone joins in
+      go.forEach((n, i) => { n.dance = { delay: .4 + Math.random() * 2, spot: spot(i), left: 5 + Math.random() * 7, t: 0 }; joined.push(Work.name(Settlement.find(n.uid))); });
+    }
+    if (joined.length) setTimeout(() => toast(joined.length > 1 ? joined.slice(0, -1).join(", ") + " and " + joined[joined.length - 1] + " join in" : joined[0] + " joins in"), 900);
+  },
+  npcDrive(n, dt) {
+    const D = n.dance; if (!D) return false;
+    if (Raid.here().length && Game.where !== "expedition" || n.down) { n.dance = null; return false; }
+    if (D.delay > 0) { D.delay -= dt; return false; }
+    const dancing = Emote.cur && Emote.cur.id === "dance"; D.left -= dt; if (!dancing) D.left = Math.min(D.left, D.stopped = (D.stopped ?? 1.2) - dt);
+    if (D.left <= 0) { if (D.turn) n.dir += D.turn; n.dance = null; n.target = null; return false; }
+    const r = Settlement.find(n.uid); if (r) r.activity = "Doing the Desert dance";
+    if (!D.there && D.spot && Math.hypot(D.spot.x - n.x, D.spot.z - n.z) > .25 * TILE && D.t < 5) { D.t += dt; let moving;
+      if (Game.where === "expedition") { const A = Game.scenes.expedition, dx = D.spot.x - n.x, dz = D.spot.z - n.z, L = Math.hypot(dx, dz), st = Math.min(L, 3 * dt), nx = n.x + dx / L * st, nz = n.z + dz / L * st;
+        moving = walkable(nx, nz, A.blocked, A.where); if (moving) { n.x = nx; n.z = nz; n.dir = angTo(n.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * 8)); } }
+      else { n.target = D.spot; moving = npcWalk(n, dt, NPC_WALK * 1.4); }
+      if (moving) { animatePlayer(n, dt, true, false); return true; } }
+    D.there = true; n.target = null;
+    const P = Game.player; n.dir = angTo(n.dir, P.dir, 1 - Math.exp(-dt * 6));
+    animatePlayer(n, dt, false, false);
+    const t = dancing ? Emote.cur.t : (D.own = (D.own ?? 0) + dt);
+    D.turn = Emote.dance(n.ch.rig, t, 1); n.ch.root.rotation.y = n.dir + D.turn; return true;
+  },
+  // the wheel
+  open() { if (Emote.why()) { toast(Emote.why()); return; } const W = $("gemote"), disc = $("gemoteDisc"), mid = $("gemoteMid");
+    if (!disc.querySelector(".ewbtn")) EMOTES.forEach((E, i) => { const a = i / EMOTES.length * Math.PI * 2 - Math.PI / 2, b = el("button", "ewbtn" + (E.main ? " main" : "") + (E.gun ? " gun" : ""));
+      b.type = "button"; b.title = E.name + " (" + (i + 1) + ")"; b.setAttribute("aria-label", E.name); b.innerHTML = EMOTE_SVG[E.id]; b.style.left = (50 + Math.cos(a) * 37) + "%"; b.style.top = (50 + Math.sin(a) * 37) + "%";
+      const show = () => { mid.textContent = E.name; disc.querySelectorAll(".ewbtn").forEach(x => x.classList.toggle("on", x === b)); };
+      b.onpointerenter = show; b.onfocus = show; b.onclick = e => { e.stopPropagation(); Emote.close(); Emote.start(E.id); }; disc.append(b); });
+    mid.textContent = "Emotes"; disc.querySelectorAll(".ewbtn").forEach(x => x.classList.remove("on")); W.hidden = false; W.onclick = e => { if (e.target === W) Emote.close(); }; },
+  close() { $("gemote").hidden = true; },
+  toggle() { if ($("gemote").hidden) Emote.open(); else Emote.close(); },
+};
+window.Emote = Emote;
 function gameFrame(now) {
   if (!Game.on) return;
   const dt = Math.min(.1, (now - Game.last) / 1000); Game.last = now; Game.t += dt;
@@ -5996,6 +6164,7 @@ function gameFrame(now) {
     }
   }
   if (!sitting) animatePlayer(P, dt, moving || !!(Game.opening && Game.opening.walking) || !!(Game.cut && Game.cut.walking), running);
+  if (!sitting) Emote.update(dt, moving); else if (Emote.cur) Emote.stop();
   Gun.update(dt); Fire.update(dt);
   updateSitButton(); updateSleepButton(); Mini.update();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
@@ -7256,6 +7425,7 @@ const Expedition = {
         if (moving) n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1);   // keep the gun on them
         animatePlayer(n, dt, moving, running); const r = n.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55);
         if (n.cool <= 0) { n.cool = (FIRE_GAP[n.weapon] || 1.4) + Math.random() * .6; Expedition.shoot(n, foe, fd); } continue; }
+      if (!foe && Emote.npcDrive(n, dt)) continue;   // two of the squad dance along with you
       if (foe && !n.gun && fd < 2.6 * TILE) { const sp = PathNav.away(A, n, foe.x, foe.z, 2.5); if (sp) { moving = PathNav.go(A, n, sp[0], sp[1], 3.6, dt); running = true; } }   // unarmed: get away
       if (!moving && !running) { const [gx, gz] = Expedition.goal(n), d = Math.hypot(gx - n.x, gz - n.z), lead = Game.t - (Game.player.ranAt ?? -9) < .6;
         const far = d > 1.6 * TILE || (lead && d > .7 * TILE); running = far; moving = PathNav.go(A, n, gx, gz, far ? (lead ? 5.8 : 5.2) : 2.8, dt); }   // run to keep up, and whenever you run
