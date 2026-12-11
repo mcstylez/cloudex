@@ -5102,7 +5102,7 @@ const Story = {
     if (M.raid && Raid.st().active) { toast("Deal with the raid that's on first"); return; }
     S.offered = S.offered.filter(x => x !== id); S.unseen = S.unseen.filter(x => x !== id); S.active.push(id);
     Settlement.get().log.push({ day: Clock.day(), text: "Mission accepted: " + M.title + "." }); closePhone();
-    if (M.map) { Game.state["shown_" + M.map] = true; toast("New on the map: " + Expedition.loc(M.map).name); }   /* the place it's at goes on the map */
+    if (M.map) { Game.state["shown_" + M.map] = Game.state.nav_focus = M.map; toast("New on the map: " + Expedition.loc(M.map).name); }   /* the place it's at goes on the map */
     if (M.start) M.start(); else if (M.raid) Raider.launch();
   },
   /* an expedition that brings home a mission's objective (a loot key) completes it; returns the item to hand over, if any */
@@ -5308,11 +5308,12 @@ window.Groups = Groups;
 function drawStory(pane) {
   const S = Story.st();
   const card = (id, kind) => { const M = STORY[id], c = el("div", "mcard " + kind), top = el("div", "mtop");
-    top.append(el("b", null, M.title)); if (kind === "new" && S.unseen.includes(id)) top.append(el("span", "mnew", "NEW")); c.append(top);
+    const isNew = kind.split(" ")[0] === "new";
+    top.append(el("b", null, M.title)); if (isNew && S.unseen.includes(id)) top.append(el("span", "mnew", "NEW")); c.append(top);
     c.append(el("div", "mfrom", M.from + (M.day && !M.series ? "  ·  from day " + M.day : "")), el("div", "mdesc", M.desc));
     const g = el("div", "mgoal"); g.append(el("b", null, "Goal: "), M.goal); c.append(g);
     c.append(el("div", "mreward", "Reward: " + Story.rewardText(M)));
-    if (kind === "new") { const a = el("button", "maccept", "Accept"); a.type = "button"; a.onclick = () => Story.accept(id); c.append(a); }
+    if (isNew) { const a = el("button", "maccept", "Accept"); a.type = "button"; a.onclick = () => Story.accept(id); c.append(a); }
     else c.append(el("div", "mstatus", M.raid ? Raider.status() : "On the map: " + Expedition.loc(M.map).name));
     return c; };
   /* the Main Quests first: what's on, then a row per one already done (a glossy tick) */
@@ -9740,6 +9741,7 @@ const NAV_ICON = {
   lodge: '<path d="M-7 1l7-6 7 6v6h-14z" fill="#a8743e" stroke="#5a3418" stroke-width="1"/><path d="M-8 1.5l8-7 8 7" fill="none" stroke="#3a5a2a" stroke-width="1.8" stroke-linecap="round"/><rect x="-4.5" y="2.5" width="3" height="2.6" fill="#ffe08a" stroke="#5a3418" stroke-width=".5"/><path d="M1.5 7V3h3v4" fill="#3a2414"/><path d="M-3 -6.5l-1.4-2.4M-3 -6.5l1.4-2.4M3 -6.5l1.4-2.4M3 -6.5l-1.4-2.4" stroke="#8a5a32" stroke-width=".9" stroke-linecap="round"/>',
   town: '<path d="M-9 7V0h5v7z" fill="#f2c8a0" stroke="#8a4a2a" stroke-width=".8"/><path d="M4 7V-1h5v8z" fill="#7ac8d8" stroke="#2a6a7a" stroke-width=".8"/><path d="M-4 7V-3l4-5 4 5V7z" fill="#efe6d4" stroke="#6a4a3e" stroke-width=".9"/><path d="M0-8v-3M-1.4-10h2.8" stroke="#e6a91c" stroke-width="1.1" stroke-linecap="round"/><path d="M-1.3 7V3.4a1.3 1.3 0 0 1 2.6 0V7" fill="#6a4a3e"/><path d="M-8-1.5h4M5-2.5h3" stroke="#d8303a" stroke-width="1.4"/>',
   bunker: '<path d="M-9.5 7c0-7 4-11 9.5-11s9.5 4 9.5 11z" fill="#7a9a5a" stroke="#3a5a2a" stroke-width=".9"/><path d="M-5 7V1.5h10V7z" fill="#9aa4ae" stroke="#4a545e" stroke-width=".9"/><path d="M-5 3.2h10M-5 5h10" stroke="#ffcc22" stroke-width=".8" stroke-dasharray="1.2 1.2"/><path d="M-1.6-3.6l1.6-1 1.6 1-.6 1.8h-2z" fill="#fff"/>',
+  road: '<path d="M-2.2-8h4.4L9 8.5H-9z" fill="#5a5e66" stroke="#2e3238" stroke-width=".8" stroke-linejoin="round"/><path d="M0-6.6v2M0-2.6v2.4M0 1.8v2.8" stroke="#ffcc22" stroke-width="1.1" stroke-linecap="round"/><path d="M-8.2 3.2h16.4v2.6H-8.2z" fill="#fff" stroke="#c62828" stroke-width=".8"/><path d="M-6.4 3.2l-1.8 2.6M-2.6 3.2l-1.8 2.6M1.2 3.2l-1.8 2.6M5 3.2l-1.8 2.6M8.2 3.6l-1.5 2.2" stroke="#e53935" stroke-width="1.3"/><path d="M-6.6 0.2h4.6l.9 1.6h-6.4z" fill="#3a2e28"/><path d="M2.2 0.4h4.4l.8 1.4H1.4z" fill="#3a2e28"/><path d="M-5.6-.4h2.6M3-.2h2.6" stroke="#8a4a2a" stroke-width=".9" stroke-linecap="round"/>',
   mall: '<path d="M-9 7V-2.5L0-6.5 9-2.5V7z" fill="#f4eefa" stroke="#7a4ac0" stroke-width=".9" stroke-linejoin="round"/><path d="M-9-1h18" stroke="#ff4fd8" stroke-width="1.5"/><path d="M-9 1.4h18" stroke="#3fe8ff" stroke-width="1.1"/><path d="M-2.4 7V3.6h4.8V7z" fill="#5a3a9a"/><path d="M0-5.2l.8 1.6 1.7.2-1.3 1.1.4 1.7L0-1.4l-1.5.8.4-1.7-1.3-1.1 1.7-.2z" fill="#ffe14a"/><path d="M-7 7V4.5M7 7V4.5" stroke="#2e9440" stroke-width=".9"/><path d="M-8.6 4.6c.8-1 2.4-1 3.2 0M5.4 4.6c.8-1 2.4-1 3.2 0" stroke="#3aa84a" stroke-width=".9" fill="none" stroke-linecap="round"/>',
   camp: '<path d="M-9 7V-4M9 7V-4M-2 7V-4" stroke="#7a828a" stroke-width="1.3" stroke-linecap="round"/><path d="M-9-4H9" stroke="#7a828a" stroke-width=".9"/><path d="M-9 1l5-5M-9 7l11-11M-5 7l11-11M-1 7l10-10M3 7l6-6M-9-4l11 11M-5-4l11 11M-1-4l10 10M3-4l6 6" stroke="#aab4bc" stroke-width=".5"/><path d="M-9-5.5l1.2 1L-6.6-5.5l1.2 1-1.2 1M0-5.5l1.2 1L2.4-5.5l1.2 1" stroke="#5a6066" stroke-width=".6" fill="none"/><path d="M-6 7L0-1.5 6 7z" fill="#6a7a42" stroke="#3a4428" stroke-width=".9" stroke-linejoin="round"/><path d="M0-1.5L-1.6 7h3.2z" fill="#2a3018"/><circle cx="5.6" cy="-7" r="3" fill="#fff" stroke="#c8302a" stroke-width=".7"/><path d="M5.6-8.8v3.6M3.8-7h3.6" stroke="#e0302a" stroke-width="1.3"/>',
   hut: '<path d="M-7 7V0l7-6 7 6v7z" fill="#b8b4ac" stroke="#5a5650" stroke-width="1"/><path d="M-8 .5l8-7 8 7" fill="none" stroke="#c8503a" stroke-width="1.8" stroke-linecap="round"/><path d="M-1.6 7V2.6h3.2V7" fill="#5a3418"/><path d="M-5 3h2M3 3h2M-5 5h2M3 5h2" stroke="#8a867e" stroke-width=".7"/><path d="M-8-2l3-5 2 2.6" fill="#fff" stroke="#c8d8e4" stroke-width=".5"/>',
@@ -10014,6 +10016,7 @@ function navTick() { for (const b of document.querySelectorAll(".nxbar i")) { co
 const phaseIcons = n => { let s = ""; for (let i = 0; i < Math.min(n, 9); i++) s += PHASES[i % PHASES.length][0] === "night" ? '<svg viewBox="0 0 12 12" width="13" height="13"><path d="M7.5 1.5a4.5 4.5 0 1 0 3 7.5 3.6 3.6 0 0 1-3-7.5z" fill="#ffe680" stroke="#c8a020" stroke-width=".8"/></svg>' : '<svg viewBox="0 0 12 12" width="13" height="13"><circle cx="6" cy="6" r="3.2" fill="#ffc81a" stroke="#e08a00" stroke-width=".8"/></svg>'; return s; };
 function drawNavigation(pane) {
   const N = NavMap; if (!N.el) N.build(); pane.classList.add("nmpane"); pane.append(N.el); N.dirty = true; N.start();
+  const nf = Game.state.nav_focus; if (nf) { delete Game.state.nav_focus; requestAnimationFrame(() => N.select(nf)); }   /* a mission just put this place on the map: open on it */
   const box = N.sheetIn, keep = N.sheetScroll || 0; box.innerHTML = ""; N.sheet.classList.toggle("sel", !!Phone.navSel);
   const S = Expedition.st(), me = Game.state.player, L = Phone.navSel && Expedition.loc(Phone.navSel);
   N.sheet.classList.toggle("empty", !L && !S.list.length);
@@ -10110,7 +10113,7 @@ function drawDebug(pane) {
       const x = { id: "x" + (++S.made), loc: L.id, members: sv.map(r => r.uid), supplies: {}, leg: "there", start: a, arrive: a, waitTill: a + 99, carry: {}, hurt: {}, hp: {} };
       S.list.push(x); spawnResidents(); Expedition.watch(x); return "Debug: leading the party at the infected cabin"; }),
     act("Reset places", () => { Expedition.st().locs = {}; return "Places restocked"; })]);
-  group("Missions", [...Object.entries(STORY).map(([id, M]) => act("Trigger: " + M.title, () => { const S = Story.st(); if (S.active.includes(id)) return "Already on"; if (!Story.offer(id)) return "Already waiting in Missionary"; return M.title + " is in Missionary"; })),
+  group("Missions", [...Object.entries(STORY).map(([id, M]) => act("Trigger: " + M.title, () => { const S = Story.st(); if (S.active.includes(id)) return "Already on"; if (!Story.offer(id)) return "Already waiting in Missionary"; if (M.arrive) { closePhone(); return M.title + ": someone's coming to the gate"; } return M.title + " is in Missionary"; })),
     act("Raider status", () => Raider.status()),
     act("Trigger: Group Activity", () => { const g = Groups.make(); return g.name + " (" + g.size + ") in Missionary"; }),
     act("Human raid now", () => { if (Raid.st().active) return "A raid is already on"; Gang.start(); return "Raiders on the north road"; })]);
