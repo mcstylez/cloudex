@@ -5750,37 +5750,6 @@ def bunker_lift():
     ell(M, (.6, -.72, 1.04), (.05, .03, .05), "#e0413a", glow=True)
     return M
 
-def humvee():
-    """the Guard's humvee: wide and low, olive drab, slab sides, a gun ring on the roof, a white star on the bonnet (front +y)"""
-    M = Model(); Wd, L = 2.1, 4.5
-    def paint(c, n):
-        return "#6e7a52" if n.z > .6 and vnoise(c.x * 2, c.y * 2) > .55 else GUARD_OD   # dust on the flat tops
-    rbox(M, (0, 0, .62), (Wd, L, .46), GUARD_OD, b=.1, segs=2, cuts=4, colorfn=paint)                 # the body tub
-    rbox(M, (0, L / 2 - .75, .92), (Wd * .96, 1.3, .2), GUARD_OD, b=.08, cuts=3, colorfn=paint, rot=(-6, 0, 0))   # the bonnet
-    rbox(M, (0, -.35, 1.25), (Wd * .92, 2.3, .62), GUARD_OD, b=.08, cuts=3, colorfn=paint)            # the cabin
-    rbox(M, (0, .82, 1.3), (Wd * .8, .05, .4), "#4a6a7e", b=.02, rot=(-12, 0, 0))                     # windscreen
-    for sx in (-1, 1):
-        for y in (.25, -.65):
-            rbox(M, (sx * Wd * .465, y, 1.33), (.04, .7, .3), "#4a6a7e", b=.01)
-        for sy in (-1, 1):
-            y = sy * 1.45
-            cyl(M, (sx * .82, y, .48), (sx * 1.08, y, .48), .48, "#1a1a1c", 24, bev=.08)
-            cyl(M, (sx * 1.06, y, .48), (sx * 1.1, y, .48), .24, "#3a4430", 16, bev=.02)
-        rbox(M, (sx * .62, L / 2 + .01, .82), (.26, .05, .16), "#f4ecc0", b=.04, glow=True)
-        rbox(M, (sx * .7, -L / 2 - .01, .78), (.18, .05, .12), "#c8282a", b=.03)
-    rbox(M, (0, L / 2 + .04, .66), (Wd * .7, .06, .3), "#2a2c26", b=.02)                             # the grille
-    for k in range(6):
-        rbox(M, (-.45 + k * .18, L / 2 + .08, .66), (.04, .03, .24), "#4a4c44", b=.01)
-    rbox(M, (0, L / 2 + .12, .42), (Wd * .98, .14, .18), "#2a2c26", b=.04)                           # bumper
-    cyl(M, (0, -.45, 1.56), (0, -.45, 1.68), .5, "#3a4430", segs=28, bev=.03)                        # the gun ring
-    rbox(M, (0, -.2, 1.85), (.14, .5, .14), "#2a2c2e", b=.03)
-    cyl(M, (0, .05, 1.85), (0, .75, 1.85), .035, "#1a1a1c", segs=10)
-    rbox(M, (0, -.45, 1.85), (.5, .08, .36), "#3a4430", b=.03)                                       # the gun shield
-    star = [(math.cos(math.radians(90 + k * 36)) * (.32 if k % 2 == 0 else .13), math.sin(math.radians(90 + k * 36)) * (.32 if k % 2 == 0 else .13)) for k in range(10)]
-    bm = bmesh.new(); bm.faces.new([bm.verts.new((x, y + L / 2 - .78, 1.11)) for x, y in star]); M.add_bm(bm, "#ecece0", smooth=False)   # flat on the bonnet
-    rbox(M, (0, -L / 2 + .2, 1.0), (.5, .3, .4), OLIVE_D, b=.04)                                     # a jerrycan on the back
-    return M
-
 def _banner_rod(M, metal, tip):
     """the hardware a wall banner hangs from (the banner itself is a picture the game lays on a cloth plane):
     two wall brackets, a rod across, round finials and a tasselled cord. Back against the wall at y = 0."""
@@ -5881,7 +5850,7 @@ def radar():
 
 BUNKER_BUILD = {"bunker_light": bunker_light, "bunker_vent": bunker_vent, "bunker_desk": bunker_desk, "bunker_locker": bunker_locker,
                 "bunker_bunk": bunker_bunk, "bunker_shelf": bunker_shelf, "bunker_rack": bunker_rack, "bunker_console": bunker_console,
-                "bunker_tank": bunker_tank, "bunker_flight": bunker_flight, "bunker_lift": bunker_lift, "humvee": humvee,
+                "bunker_tank": bunker_tank, "bunker_flight": bunker_flight, "bunker_lift": bunker_lift, "humvee": lambda: humvee(),
                 "us_flag": us_flag, "bunker_chest": bunker_chest, "bunker_chest_lid": bunker_chest_lid, "bunker_crate": bunker_crate, "bunker_barrels": bunker_barrels, "guard_flag": guard_flag, "assault_rifle": assault_rifle, "flesh_ball": flesh_ball, "radar": radar}
 
 DEF_BUILD = {"fence_stone": fence_stone, "fence_post_stone": fence_post_stone, "gate_frame_stone": gate_frame_stone, "gate_leaf_stone": gate_leaf_stone,
@@ -6337,9 +6306,321 @@ def mega_roller():
         tube(M, pts, .045, "#4a1426", segs=6)
     return M
 
+# ---------------------------------------------------------------- the Guard's vehicles: humvee, APC, tank
+# Painted like the aircraft and the log cabins: a few close shades from soft noise on fine triangles, here in a
+# three-tone woodland camouflage (olive drab, field green, earth brown, a few black flecks), dust on the low parts
+# and paler, sun-faded flat tops.
+CAMO = ("#56643c", "#3e4c2c", "#6e5a3c", "#26291f")
+def _camo(k=0, scale=.85, dust=.7, base=CAMO):
+    def pal(c): return [_shade(c, f) for f in (.94, .97, 1.0, 1.03, 1.06)]
+    P = [pal(c) for c in base]; DUST = pal("#8a7e5e")
+    def fn(c, n):
+        a = vnoise(c.x * scale + 11 + k, c.y * scale * .8 + c.z * scale * .7 + k)
+        b = vnoise(c.x * scale * 1.2 - 7 + k, c.y * scale + c.z * scale * .9 + 5)
+        d = vnoise(c.x * scale * 2.4 + 3, c.y * scale * 2.2 - c.z * scale * 2 + k)
+        g = .7 * vnoise(c.x * 1.3 + 3.1, c.y * 1.1 + c.z) + .3 * vnoise(c.x * 4.1, c.y * 3.7 + c.z * 3.3)
+        i = 1 if a > .6 else 2 if b > .7 else 3 if d > .82 else 0
+        col = P[i][min(4, int(g * 5.4))]
+        if c.z < dust and n.z < .7 and vnoise(c.x * 2.1, c.y * 1.6 + c.z * 4) > .35 + c.z * .5: col = DUST[min(4, int(g * 5.4))]
+        if n.z > .75: col = _shade(col, 1.06)
+        return col
+    return fn
+
+def _tyre(M, x, y, z, r, w, side, lugs=22, rim="#4a5638"):
+    """A big off-road tyre: chunky tread blocks round the rubber, a stepped olive rim with its bolt ring and hub."""
+    cyl(M, (x - w / 2, y, z), (x + w / 2, y, z), r * .93, "#1c1c1e", 28, bev=r * .16)
+    for k in range(lugs):
+        a = math.tau * k / lugs
+        for s in (-1, 1):
+            rbox(M, (x + s * w * .24, y + math.cos(a) * r * .93, z + math.sin(a) * r * .93), (w * .42, r * .2, r * .16), "#242426", b=0, segs=1,
+                 rot=(math.degrees(a + (s * .12)) - 90, 0, 0))
+    x0 = x + side * w / 2
+    cyl(M, (x0 - side * .02, y, z), (x0 + side * .02, y, z), r * .6, rim, 22, bev=.025)
+    cyl(M, (x0 + side * .015, y, z), (x0 + side * .05, y, z), r * .42, _shade(rim, 1.12), 20, bev=.02)
+    for k in range(8):
+        a = math.tau * k / 8
+        cyl(M, (x0 + side * .04, y + math.cos(a) * r * .3, z + math.sin(a) * r * .3), (x0 + side * .07, y + math.cos(a) * r * .3, z + math.sin(a) * r * .3), .028, "#2a2e26", 6, bev=0)
+    cyl(M, (x0 + side * .04, y, z), (x0 + side * .1, y, z), r * .16, "#3a4030", 14, bev=.02)
+
+def _star_decal(M, x, cy, cz, r, out, ring=True):
+    """A white star (in a ring) painted on a side."""
+    if ring:
+        side_decal(M, [(cy + math.cos(a) * r * 1.05, cz + math.sin(a) * r * 1.05) for a in (math.tau * k / 28 for k in range(28))], x, "#e8e8dc", out)
+        side_decal(M, [(cy + math.cos(a) * r * .92, cz + math.sin(a) * r * .92) for a in (math.tau * k / 28 for k in range(28))], x + out * .004, CAMO[0], out)
+    side_decal(M, [(cy + px, cz + py) for px, py in _star(0, 0, r * .86)], x + out * .008, "#e8e8dc", out)
+
+def _m2(M, x, y, z, rot=0):
+    """A heavy machine gun on a pintle: receiver, perforated barrel jacket, spade grips and an ammo can."""
+    G, GD = "#2a2c2e", "#1a1b1c"
+    rbox(M, (x, y, z), (.16, .55, .18), G, b=.03)
+    cyl(M, (x, y + .27, z + .02), (x, y + .62, z + .02), .055, GD, 12, bev=.01)
+    for k in range(5): cyl(M, (x, y + .3 + k * .065, z + .02), (x, y + .32 + k * .065, z + .02), .062, "#3a3c3e", 12, bev=0)
+    cyl(M, (x, y + .62, z + .02), (x, y + 1.18, z + .02), .03, GD, 10, bev=0)
+    cyl(M, (x, y + 1.14, z + .02), (x, y + 1.22, z + .02), .045, G, 10, bev=.01)
+    for s in (-1, 1): rbox(M, (x + s * .06, y - .33, z), (.03, .12, .1), GD, b=.012)
+    rbox(M, (x - .17, y + .02, z - .05), (.16, .28, .2), "#4a5638", b=.02)
+    cyl(M, (x, y - .05, z - .1), (x, y - .05, z - .42), .04, G, 10, bev=.01)
+
+def humvee():
+    """The Guard's humvee, remodelled: a wide, low four-door hardtop with a slantback, its body drawn from the side
+    view and bevelled round; a long flat bonnet with the grille slots and round headlights in square pods, bulging
+    wheel-arch flares, big lugged tyres on olive rims, door seams, handles and windows, a gunner's ring on the roof
+    with a three-plate shield and a heavy machine gun, whip antennas, jerrycans, tail lights and a white star.
+    Woodland camouflage, dusty low down. Origin on the ground under its middle; front +y. About 2.2 x 4.7 tiles."""
+    M = Model(); P = _camo(0); PD = _camo(4, base=("#4a5634", "#36422a", "#5e4e34", "#222419"))
+    HW = .98
+    # the hull: a narrow tub between the wheels (they stand out under the flares), dark chassis under it
+    side_body(M, [(-2.3, .45), (2.2, .45), (2.32, .62), (2.32, 1.02), (-2.34, 1.02)], .82, CAMO[0], bev=.08, colorfn=P, dense=.42)
+    rbox(M, (0, 0, .36), (1.2, 3.9, .22), "#22241e", b=.05)                                                     # chassis rails, axles
+    for y in (1.62, -1.62): cyl(M, (-.8, y, .5), (.8, y, .5), .09, "#2a2c26", 10)
+    # the bonnet: full width over the front wheels, sloping down to the grille
+    side_body(M, [(.74, .96), (2.3, .96), (2.36, 1.08), (2.22, 1.17), (.74, 1.3)], 1.08, CAMO[0], bev=.07, colorfn=P, dense=.42)
+    for k in range(5):   # the vent louvres on the bonnet
+        rbox(M, (0, 1.2 + k * .14, 1.26 - k * .019), (.7, .05, .03), "#3a4428", b=.012, rot=(5, 0, 0))
+    # the cabin and slantback: the roof a little narrower than the body (tumblehome)
+    side_body(M, [(-2.34, .98), (.8, .98), (.8, 1.28), (.46, 1.82), (-1.45, 1.86), (-2.3, 1.42)], HW, CAMO[0], bev=.06,
+              taper=lambda z: 1 - max(0, z - 1.3) * .12, colorfn=P, dense=.42)
+    # wheel-arch flares: thick bands round each wheel, out past the body
+    for sy in (-1, 1):
+        y = sy * 1.62
+        for sx in (-1, 1):
+            band = _arc(y, .5, .74, 0, math.pi, 14) + list(reversed(_arc(y, .5, .6, 0, math.pi, 14)))
+            side_body(M, [(a, b) for a, b in band], .2, CAMO[1], bev=.03, segs=2, at=sx * .98, colorfn=PD, dense=.42)
+            _tyre(M, sx * .9, y, .5, .52, .36, sx)
+    # glass: the split windscreen leaning back, and the door windows on each side
+    for sx in (-1, 1):
+        rbox(M, (sx * .44, .64, 1.555), (.78, .03, .6), "#4a6a7e", b=.02, rot=(34, 0, 0))
+        rbox(M, (sx * .44, .645, 1.56), (.72, .02, .52), "#6a90a8", b=.01, rot=(34, 0, 0))
+        rbox(M, (0, .64, 1.555), (.06, .05, .62), CAMO[0], b=.015, rot=(34, 0, 0))
+        x = sx * (HW * (1 - .1 * .12) + .006)
+        for y0, y1 in ((.32, -.42), (-.62, -1.3)):
+            side_decal(M, [(y0, 1.36), (y1, 1.36), (y1, 1.72), (y0 - .08, 1.72)], x, "#4a6a7e", sx)
+            side_decal(M, [(y0 - .06, 1.6), (y0 - .28, 1.6), (y0 - .3, 1.7), (y0 - .08, 1.7)], x + sx * .003, "#8ab4cc", sx)
+        xd = sx * (HW + .006)
+        for yy in (.5, -.52, -1.42):   # door seams
+            side_decal(M, [(yy + .015, .58), (yy - .015, .58), (yy - .015, 1.3), (yy + .015, 1.3)], xd, "#2e3622", sx)
+        side_decal(M, [(.5, 1.29), (-1.42, 1.29), (-1.42, 1.31), (.5, 1.31)], xd, "#2e3622", sx)
+        for yy in (-.3, -1.22):   # handles
+            rbox(M, (sx * (HW + .03), yy, 1.2), (.04, .16, .04), "#2a2c26", b=.012)
+        rbox(M, (sx * 1.2, .62, 1.52), (.05, .16, .24), "#2a2c26", b=.02)                                       # mirrors
+        cyl(M, (sx * 1.0, .66, 1.42), (sx * 1.18, .64, 1.5), .015, "#2a2c26", 6, bev=0)
+        _star_decal(M, sx * (HW + .01), -.05, .78, .17, sx, ring=False)
+        # the front: a square pod with a round headlight, an amber marker, tow shackle
+        rbox(M, (sx * .76, 2.33, .86), (.3, .06, .26), "#2a2c24", b=.03)
+        cyl(M, (sx * .76, 2.34, .86), (sx * .76, 2.38, .86), .1, "#f4ecc0", 16, bev=.01, glow=True)
+        rbox(M, (sx * .42, 2.36, .74), (.1, .03, .06), "#ffb020", b=.01, glow=True)
+        cyl(M, (sx * .55, 2.52, .52), (sx * .55, 2.52, .6), .07, "#3a3c36", 12, bev=.01)
+        # the back: tail lights, a jerrycan rack
+        rbox(M, (sx * .78, -2.35, .86), (.16, .04, .22), "#2a2c24", b=.02)
+        rbox(M, (sx * .78, -2.37, .92), (.1, .03, .07), "#c8282a", b=.01, glow=True)
+        rbox(M, (sx * .45, -2.47, 1.0), (.22, .14, .34), "#4a5634", b=.03)
+        rbox(M, (sx * .45, -2.47, 1.19), (.08, .06, .05), "#2a2c26", b=.01)
+        # whip antennas from the back corners, leaning back
+        cyl(M, (sx * .82, -2.2, 1.42), (sx * .82, -2.2, 1.56), .04, "#2a2c26", 8)
+        cyl(M, (sx * .82, -2.2, 1.56), (sx * .86, -2.85, 3.3), .009, "#1a1a1c", 5, bev=0)
+    rbox(M, (0, 2.33, .86), (.86, .06, .28), "#2a2c24", b=.02)                                                   # the grille
+    for k in range(9): rbox(M, (-.36 + k * .09, 2.365, .86), (.035, .02, .22), "#14150f", b=.005)
+    rbox(M, (0, 2.5, .55), (2.0, .2, .22), "#2e3226", b=.05)                                                     # heavy bumper
+    for k in range(4): rbox(M, (-.6 + k * .4, 2.61, .55), (.22, .02, .05), "#e8e8dc" if k % 2 else "#2e3226", b=.005)   # unit markings
+    rbox(M, (0, -2.42, .55), (1.9, .14, .2), "#2e3226", b=.04)
+    # the star on the bonnet
+    bm = bmesh.new(); bm.faces.new([bm.verts.new((x, y + 1.55, 1.16 - (y + 1.55 - 1.55) * .14 + .02)) for x, y in _star(0, 0, .3)]); M.add_bm(bm, "#e8e8dc", smooth=False)
+    # the gunner's ring, shield and gun
+    cyl(M, (0, -.5, 1.82), (0, -.5, 1.98), .56, "#3e4a2c", 30, bev=.04)
+    cyl(M, (0, -.5, 1.97), (0, -.5, 2.0), .5, "#26291f", 30, bev=0)
+    rbox(M, (0, -.12, 2.28), (.95, .06, .52), CAMO[0], b=.03, colorfn=P, cuts=2)
+    for sx in (-1, 1):
+        rbox(M, (sx * .62, -.32, 2.24), (.06, .5, .46), CAMO[0], b=.03, colorfn=P, rot=(0, 0, sx * 38), cuts=2)
+        rbox(M, (sx * .22, -.08, 2.36), (.18, .04, .1), "#4a6a7e", b=.01)
+    _m2(M, 0, -.45, 2.3)
+    # roof racks and a tarp bundle on the slantback
+    rbox(M, (0, -1.8, 1.66), (1.3, .62, .12), "#6e6448", b=.05, rot=(-28, 0, 0))
+    for sx in (-1, 1): tube(M, [(sx * .6, -1.42, 1.86), (sx * .6, -1.9, 1.62)], .02, "#2a2c26", res=2, segs=6, bev_res=1)
+    return M
+
+def apc():
+    """An eight-wheeled armoured personnel carrier: a long angular hull with a sharply sloped glacis and trim vane,
+    V-shaped belly, sides that lean in up top, sponsons with stowage bins over the four axles, big lugged tyres,
+    a small turret with a 30 mm cannon and smoke dischargers, vision blocks, hatches, headlight guards, a rear
+    ramp with its door, tow cables, antennas, stars on the sides. Woodland camouflage; origin on the ground under
+    its middle, front +y. About 2.8 x 7.2 tiles."""
+    M = Model(); P = _camo(2, scale=.7); PD = _camo(5, scale=.7, base=("#4a5634", "#36422a", "#5e4e34", "#222419"))
+    def lean(z): return .78 + .22 * min(1, max(0, (z - .62) / .5)) - max(0, z - 1.55) * .28
+    side_body(M, [(-3.5, .62), (2.7, .62), (3.62, 1.32), (3.55, 1.48), (2.0, 2.06), (-3.45, 2.08), (-3.58, 1.86)], 1.3, CAMO[0], bev=.08,
+              taper=lean, colorfn=P, dense=.5)
+    rbox(M, (0, -.2, .5), (1.4, 5.4, .2), "#22241e", b=.05)
+    plate(M, [(-1.12, 3.5), (1.12, 3.5), (1.1, 3.42), (-1.1, 3.42)], 1.22, 1.6, CAMO[1], bev=.02, colorfn=PD)          # trim vane
+    AX = (2.45, 1.05, -.75, -2.15)
+    for sx in (-1, 1):
+        # sponsons over the wheels, with bins on top
+        side_body(M, [(-3.0, 1.22), (3.0, 1.22), (3.25, 1.36), (-3.1, 1.36)], .2, CAMO[0], bev=.03, at=sx * 1.3, colorfn=P, dense=.5)
+        for k, (y0, y1) in enumerate(((2.8, 1.75), (1.55, .3), (-.1, -1.4), (-1.6, -2.85))):
+            rbox(M, (sx * 1.32, (y0 + y1) / 2, 1.52), (.32, abs(y0 - y1) - .06, .3), CAMO[k % 2], b=.035, colorfn=P if k % 2 == 0 else PD, cuts=1)
+            rbox(M, (sx * 1.49, (y0 + y1) / 2, 1.58), (.02, .08, .06), "#2a2c26", b=.008)
+        for y in AX: _tyre(M, sx * 1.12, y, .58, .58, .42, sx, lugs=24)
+        # vision blocks and the side door / firing ports
+        for y in (2.05, 1.1, -.2, -1.5):
+            side_decal(M, [(y + .14, 1.72), (y - .14, 1.72), (y - .14, 1.8), (y + .14, 1.8)], sx * (1.3 * lean(1.76) + .006), "#5a86a0", sx)
+        _star_decal(M, sx * (1.3 * lean(1.15) + .01), -.4, 1.0, .26, sx)
+        side_decal(M, [(-2.6, .78), (-3.2, .78), (-3.2, .84), (-2.6, .84)], sx * (1.3 * lean(.81) + .006), "#e8e8dc", sx)
+        tube(M, [(sx * 1.05, 3.0, 2.0), (sx * 1.08, 1.0, 2.04), (sx * 1.08, -1.0, 2.04), (sx * 1.04, -3.0, 2.0)], .025, "#3a3c36", res=3, segs=6, bev_res=1)   # tow cable
+        # headlights in their wire guards, on the glacis
+        cyl(M, (sx * .95, 3.32, 1.44), (sx * .95, 3.46, 1.44), .1, "#2a2c24", 14, bev=.02)
+        cyl(M, (sx * .95, 3.46, 1.44), (sx * .95, 3.48, 1.44), .08, "#f4ecc0", 14, bev=0, glow=True)
+        for dx in (-.1, 0, .1): tube(M, [(sx * .95 + dx, 3.3, 1.58), (sx * .95 + dx, 3.56, 1.5), (sx * .95 + dx, 3.56, 1.34)], .008, "#2a2c26", res=2, segs=5, bev_res=1)
+        rbox(M, (sx * .7, 2.98, .86), (.2, .16, .14), "#2e3226", b=.03)                                            # tow hooks
+        cyl(M, (sx * .7 - .06, 3.06, .86), (sx * .7 + .06, 3.06, .86), .07, "#3a3c36", 12, bev=.01)
+        cyl(M, (sx * .7, -3.55, .95), (sx * .7, -3.65, .95), .06, "#c8282a", 10, bev=.01, glow=True)              # tail lights
+        cyl(M, (sx * .9, -3.0, 2.08), (sx * .9, -3.0, 2.2), .04, "#2a2c26", 8)                                    # antennas
+        cyl(M, (sx * .9, -3.0, 2.2), (sx * .95, -3.6, 4.2), .01, "#1a1a1c", 5, bev=0)
+    # the driver's hatch and periscopes up front, troop hatches on the roof
+    cyl(M, (-.55, 1.85, 2.06), (-.55, 1.85, 2.13), .3, CAMO[1], 22, bev=.03)
+    for k in range(3): rbox(M, (-.55 + (k - 1) * .18, 2.13, 2.05), (.12, .08, .08), "#5a86a0", b=.01, rot=(-30, 0, 0))
+    for x, y in ((-.5, -1.6), (.5, -1.6), (-.5, -2.6), (.5, -2.6)):
+        cyl(M, (x, y, 2.08), (x, y, 2.13), .26, CAMO[1], 20, bev=.02); rbox(M, (x, y - .2, 2.14), (.18, .06, .04), "#2a2c26", b=.01)
+    # rear ramp and its door
+    rbox(M, (0, -3.53, 1.3), (1.9, .05, 1.2), CAMO[1], b=.02, colorfn=PD, cuts=2)
+    rbox(M, (.45, -3.56, 1.35), (.55, .03, .9), CAMO[0], b=.015, colorfn=P)
+    rbox(M, (.2, -3.59, 1.35), (.04, .03, .14), "#2a2c26", b=.008)
+    for k in range(3): rbox(M, (-.55, -3.58, .85 + k * .3), (.36, .05, .04), "#2a2c26", b=.01)                   # steps
+    # the turret: base ring, angled box, cannon with its mantlet, smoke dischargers, sight
+    cyl(M, (.25, .35, 2.06), (.25, .35, 2.2), .72, CAMO[1], 30, bev=.04)
+    side_body(M, [(-.45, 2.18), (.85, 2.18), (1.15, 2.4), (.95, 2.72), (-.35, 2.72), (-.6, 2.45)], .58, CAMO[0], bev=.06, at=.25,
+              taper=lambda z: 1 - max(0, z - 2.45) * .5, colorfn=P, dense=.42)
+    rbox(M, (.25, 1.18, 2.46), (.42, .2, .3), "#3a4428", b=.05)
+    cyl(M, (.25, 1.25, 2.46), (.25, 3.6, 2.46), .055, "#2a2c2e", 14, bev=.01)
+    cyl(M, (.25, 1.6, 2.46), (.25, 2.2, 2.46), .085, "#3a4428", 14, bev=.02)
+    cyl(M, (.25, 3.5, 2.46), (.25, 3.72, 2.46), .08, "#2a2c2e", 12, bev=.02)
+    rbox(M, (-.18, .9, 2.82), (.26, .34, .2), "#2a2c2e", b=.04); rbox(M, (-.18, 1.08, 2.82), (.18, .02, .12), "#5ab8ff", b=.01, glow=True)
+    _m2(M, .55, .2, 2.86)
+    for sx in (-1, 1):
+        for k in range(3):
+            cyl(M, (.25 + sx * .62, .9 - k * .14, 2.5), (.25 + sx * .82, 1.1 - k * .14, 2.62), .05, "#2a2c26", 10, bev=.01)
+        _star_decal(M, .25 + sx * (.58 * (1 - .05) + .01), .2, 2.48, .14, sx, ring=False)
+    return M
+
+def _track(M, side_x, w, path, shoe=.22, col="#2a2a2a", pad="#3e3c3a"):
+    """A tank track: steel shoes with rubber pads laid round a closed path (y, z) in the side plane, each
+    turned to follow it, with a guide horn on each."""
+    seg = []; L = 0
+    for i in range(len(path)):
+        a, b = path[i], path[(i + 1) % len(path)]; d = math.hypot(b[0] - a[0], b[1] - a[1]); seg.append((a, b, d, L)); L += d
+    n = int(L / shoe); step = L / n
+    for k in range(n):
+        s = k * step
+        for a, b, d, l0 in seg:
+            if l0 <= s < l0 + d or (a, b, d, l0) == seg[-1]:
+                u = (s - l0) / d if d else 0; y, z = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u
+                ang = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])); break
+        # outward normal of a clockwise loop (seen from +x, y right, z up) is the direction turned right
+        rbox(M, (side_x, y, z), (w, step * .86, .07), col, b=0, segs=1, rot=(ang, 0, 0))
+        nz = math.cos(math.radians(ang)); ny = -math.sin(math.radians(ang))
+        rbox(M, (side_x, y + ny * .045, z + nz * .045), (w * .7, step * .5, .03), pad, b=0, segs=1, rot=(ang, 0, 0))
+
+def tank():
+    """A main battle tank: a long, low hull with a sloped glacis, wide tracks of individual shoes running round
+    seven road wheels, a toothed drive sprocket and an idler, return rollers, side skirts with their panel lines,
+    a big angular turret with a long gun (thermal sleeve, bore evacuator, muzzle), commander's cupola with a
+    machine gun, sights, smoke dischargers, a stowage basket of bags and cans at the back, engine deck grilles,
+    tow cables, headlights, antennas and white stars. Woodland camouflage; origin on the ground under the hull's
+    middle, front +y. About 3.5 x 7.8 tiles, the gun reaching out to 10 tiles in front."""
+    M = Model(); P = _camo(7, scale=.6); PD = _camo(9, scale=.6, base=("#4a5634", "#36422a", "#5e4e34", "#222419"))
+    TX, TW = 1.42, .62           # track centre and width
+    RW = (2.85, 1.9, .95, 0, -.95, -1.9, -2.85)
+    # the lower hull between the tracks, and the upper hull out over them (the fenders)
+    side_body(M, [(-3.75, .55), (3.05, .55), (3.8, 1.05), (3.8, 1.2), (-3.85, 1.2)], 1.05, CAMO[0], bev=.06, colorfn=P, dense=.55)
+    side_body(M, [(-3.9, 1.18), (3.95, 1.18), (3.95, 1.26), (2.75, 1.58), (-3.8, 1.6), (-3.95, 1.45)], 1.76, CAMO[0], bev=.06, colorfn=P, dense=.55)
+    for sx in (-1, 1):
+        x = sx * TX
+        # running gear: road wheels (doubled), idler, sprocket, return rollers
+        for y in RW:
+            for dx in (-.17, .17):
+                cyl(M, (x + dx - .1, y, .46), (x + dx + .1, y, .46), .4, "#3e4a2c", 22, bev=.04)
+                cyl(M, (x + dx - .11, y, .46), (x + dx + .11, y, .46), .3, "#2e3622", 18, bev=.02)
+            cyl(M, (x + sx * .3, y, .46), (x + sx * .34, y, .46), .1, "#2a2c26", 10, bev=.01)
+        for dx in (-.17, .17):
+            cyl(M, (x + dx - .09, 3.62, .78), (x + dx + .09, 3.62, .78), .34, "#3e4a2c", 20, bev=.03)
+        cyl(M, (x - .26, -3.62, .8), (x + .26, -3.62, .8), .3, "#2e3226", 18, bev=.02)
+        for k in range(12):   # the sprocket's teeth
+            a = math.tau * k / 12
+            rbox(M, (x, -3.62 + math.cos(a) * .4, .8 + math.sin(a) * .4), (.42, .1, .12), "#3a3e32", b=.02, segs=1, rot=(math.degrees(a) - 90, 0, 0))
+        for y in (2.0, 0, -2.0): cyl(M, (x - .12, y, 1.05), (x + .12, y, 1.05), .12, "#2a2c26", 12, bev=.02)
+        # the track: along the ground, up round the idler, back along the top, round the sprocket
+        # the track, clockwise seen from the side: back along the ground, up round the sprocket, forward along the
+        # top over the return rollers, down round the idler
+        loop = [(3.1, .06), (-3.1, .06)]
+        loop += [(-3.62 + math.cos(a) * .46, .8 + math.sin(a) * .46) for a in (math.radians(250 - 160 * k / 9) for k in range(10))]
+        loop += [(-2.0, 1.21), (0, 1.2), (2.0, 1.21)]
+        loop += [(3.62 + math.cos(a) * .44, .78 + math.sin(a) * .44) for a in (math.radians(90 - 150 * k / 9) for k in range(10))]
+        _track(M, x, TW, loop)
+        # the side skirt over the top of the track, in panels, with a bolted edge
+        for k in range(6):
+            y0 = 3.45 - k * 1.2
+            side_body(M, [(y0, .72), (y0 - 1.16, .72), (y0 - 1.16, 1.24), (y0, 1.24)] if k else [(y0 + .25, .95), (y0 - 1.16, .72), (y0 - 1.16, 1.24), (y0 + .4, 1.24)],
+                      .035, CAMO[k % 3 == 1], bev=.015, segs=1, at=sx * 1.8, colorfn=P if k % 2 == 0 else PD, dense=.5)
+            for j in range(4): cyl(M, (sx * 1.83, y0 - .15 - j * .28, 1.16), (sx * 1.85, y0 - .15 - j * .28, 1.16), .02, "#2a2c26", 6, bev=0)
+        _star_decal(M, sx * 1.84, .4, .98, .17, sx)
+        side_decal(M, [(-1.6, .86), (-2.6, .86), (-2.6, .92), (-1.6, .92)], sx * 1.84, "#e8e8dc", sx)
+        # headlights with guards, tow cable along the fender, tow hooks at the back
+        cyl(M, (sx * 1.25, 3.3, 1.42), (sx * 1.25, 3.46, 1.4), .09, "#2a2c24", 14, bev=.02)
+        cyl(M, (sx * 1.25, 3.46, 1.4), (sx * 1.25, 3.48, 1.4), .07, "#f4ecc0", 14, bev=0, glow=True)
+        for dx in (-.09, .09): tube(M, [(sx * 1.25 + dx, 3.28, 1.56), (sx * 1.25 + dx, 3.56, 1.48), (sx * 1.25 + dx, 3.56, 1.3)], .008, "#2a2c26", res=2, segs=5, bev_res=1)
+        tube(M, [(sx * 1.6, 2.6, 1.3), (sx * 1.62, 0, 1.31), (sx * 1.6, -2.8, 1.3), (sx * 1.3, -3.3, 1.34)], .03, "#3a3c36", res=3, segs=6, bev_res=1)
+        rbox(M, (sx * .75, -3.92, .9), (.22, .12, .16), "#2e3226", b=.03)
+        cyl(M, (sx * 1.3, -3.9, 1.32), (sx * 1.3, -3.96, 1.32), .06, "#c8282a", 10, bev=.01, glow=True)
+    # the engine deck: grilles and access panels behind the turret
+    for k in range(9): rbox(M, (0, -1.85 - k * .17, 1.6), (2.1, .07, .03), "#2a3020", b=.01)
+    for sx in (-1, 1): rbox(M, (sx * 1.2, -2.45, 1.6), (.6, 1.6, .02), "#3a4428", b=.01)
+    # the driver's hatch and periscopes
+    cyl(M, (0, 2.35, 1.45), (0, 2.35, 1.53), .3, CAMO[1], 22, bev=.03)
+    for k in range(3): rbox(M, ((k - 1) * .17, 2.62, 1.48), (.11, .07, .08), "#5a86a0", b=.01, rot=(-30, 0, 0))
+    # the turret
+    TZ0, TZ1 = 1.6, 2.32
+    cyl(M, (0, -.2, 1.56), (0, -.2, 1.68), 1.25, CAMO[1], 36, bev=.04)
+    tur = [(0, 1.95), (.75, 1.6), (1.38, .85), (1.48, -.4), (1.32, -1.75), (.9, -2.05), (-.9, -2.05), (-1.32, -1.75), (-1.48, -.4), (-1.38, .85), (-.75, 1.6)]
+    plate(M, tur, TZ0, TZ1 - .1, CAMO[0], bev=.09, colorfn=P, dense=.5)
+    plate(M, [(x * .92, y * .95 - .05) for x, y in tur], TZ1 - .12, TZ1, CAMO[0], bev=.05, colorfn=P, dense=.5)
+    # the mantlet and the long gun
+    rbox(M, (0, 1.85, 1.98), (.62, .45, .46), "#4a5634", b=.08, colorfn=PD)
+    cyl(M, (0, 2.0, 1.98), (0, 3.6, 1.98), .13, "#3e4a2c", 18, bev=.02)
+    for k in range(3): cyl(M, (0, 2.3 + k * .55, 1.98), (0, 2.34 + k * .55, 1.98), .14, "#2e3622", 18, bev=0)
+    cyl(M, (0, 3.6, 1.98), (0, 4.4, 1.98), .2, "#3e4a2c", 20, bev=.06)
+    cyl(M, (0, 4.4, 1.98), (0, 6.7, 1.98), .11, "#3e4a2c", 16, bev=.02)
+    cyl(M, (0, 6.6, 1.98), (0, 6.85, 1.98), .14, "#2e3226", 16, bev=.03)
+    cyl(M, (0, 6.85, 1.98), (0, 6.87, 1.98), .08, "#101010", 12, bev=0)
+    # the gunner's sight, the commander's cupola with its gun and periscopes, the loader's hatch
+    rbox(M, (.75, 1.05, TZ1 + .12), (.42, .55, .3), "#3a4428", b=.06); rbox(M, (.75, 1.33, TZ1 + .14), (.3, .02, .16), "#5ab8ff", b=.01, glow=True)
+    cyl(M, (-.6, -.5, TZ1), (-.6, -.5, TZ1 + .28), .42, CAMO[1], 26, bev=.05)
+    for k in range(6):
+        a = math.tau * k / 6
+        rbox(M, (-.6 + math.cos(a) * .4, -.5 + math.sin(a) * .4, TZ1 + .18), (.1, .1, .08), "#5a86a0", b=.01, rot=(0, 0, math.degrees(a)))
+    cyl(M, (-.6, -.5, TZ1 + .28), (-.6, -.5, TZ1 + .34), .36, "#3e4a2c", 24, bev=.02)
+    _m2(M, -.6, -.3, TZ1 + .62)
+    cyl(M, (.55, -.7, TZ1), (.55, -.7, TZ1 + .07), .3, CAMO[1], 22, bev=.02)
+    # smoke dischargers, antennas, a wind sensor
+    for sx in (-1, 1):
+        for k in range(4):
+            cyl(M, (sx * (1.1 + k * .06), .95 - k * .12, TZ1 - .02), (sx * (1.25 + k * .06), 1.15 - k * .12, TZ1 + .1), .055, "#2a2c26", 10, bev=.01)
+        cyl(M, (sx * .9, -1.85, TZ1), (sx * .9, -1.85, TZ1 + .14), .05, "#2a2c26", 8)
+        cyl(M, (sx * .9, -1.85, TZ1 + .14), (sx * .95, -2.5, TZ1 + 2.2), .01, "#1a1a1c", 5, bev=0)
+        side_decal(M, [(y, z) for y, z in [(.1, TZ0 + .2), (-.9, TZ0 + .2), (-.9, TZ0 + .26), (.1, TZ0 + .26)]], sx * (1.48 + .09), "#2a3020", sx)
+        _star_decal(M, sx * (1.49 + .08), -1.05, TZ0 + .32, .17, sx, ring=False)
+    cyl(M, (.3, -1.6, TZ1), (.3, -1.6, TZ1 + .5), .025, "#2a2c26", 6)
+    rbox(M, (.3, -1.6, TZ1 + .52), (.12, .04, .06), "#2a2c26", b=.01)
+    # the stowage basket at the back of the turret: a rail frame, bags, a box and a jerrycan
+    for z in (TZ0 + .1, TZ1 + .1):
+        tube(M, [(-1.25, -1.95, z), (-1.3, -2.75, z), (1.3, -2.75, z), (1.25, -1.95, z)], .025, "#2a2c26", res=2, segs=6, bev_res=1)
+    for x in (-1.3, -.45, .45, 1.3): cyl(M, (x, -2.75, TZ0 + .1), (x, -2.75, TZ1 + .1), .025, "#2a2c26", 6, bev=0)
+    rng = random.Random(31)
+    for x in (-.95, -.3, .35, .95):
+        ell(M, (x, -2.38, TZ0 + .38), (.3, .3, .26), rng.choice(("#6e6448", "#5e5a3c", "#4a5634")), segs=14, rings=8)
+    rbox(M, (.35, -2.4, TZ1 + .02), (.5, .4, .24), "#4a5634", b=.04)
+    return M
+
+
 ROAD_BUILD = {"burnt_car0": lambda: burnt_car(1, "#9a3a2e"), "burnt_car1": lambda: burnt_car(2, "#3a5a8a"), "burnt_van": burnt_van, "burnt_stack": burnt_stack,
               "road_hut": road_hut, "road_generator": road_generator, "supply_crate": supply_crate, "bomber": bomber, "bomber_prop": bomber_prop,
-              "strike_jet": strike_jet, "bomb": bomb, "mega_roller": mega_roller}
+              "strike_jet": strike_jet, "bomb": bomb, "mega_roller": mega_roller, "apc": apc, "tank": tank}
 
 
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_trophy": deer_trophy, "radio": radio, "lantern": lantern,

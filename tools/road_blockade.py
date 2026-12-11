@@ -132,6 +132,9 @@ def build_props():
             m = burnt(rng) if rng.random() < burnt_share else intact(rng)
             if put(m, x, z, turns, 2, 4, rng.uniform(-.35, .35)):
                 n -= 1
+    # the Guard's armour, parked on the verges behind their checkpoint, facing the blockade: the trucks they fall back to
+    assert put("tank", 8, 106, 0, 4, 8, -.06)
+    assert put("apc", 31, 107, 0, 3, 8, .05)
     scatter(LINE_Z + 6, 44, 34, .7)
     scatter(44, 62, 28, .5)
     scatter(66, 92, 12, .3, strip=True)

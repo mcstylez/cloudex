@@ -5082,7 +5082,7 @@ const STORY = {
      What happens there (the horde, the air strike, the landing, the Mega Flesh Roller) isn't in the text. Done when the
      Roller is down ("r_roller" goes into the expedition's taken list) and the squad gets home */
   road_blockade: {
-    title: "Road Blockade", after: { id: "guard_bunker", days: 5 }, reward: 40, items: { cooked_chicken: 20 }, from: "Sgt. James Haroldson, National Guard", faction: "guard",
+    title: "Road Blockade", after: { id: "guard_bunker", days: 5 }, reward: 0, items: { cooked_chicken: 20 }, from: "Sgt. James Haroldson, National Guard", faction: "guard",
     desc: "A road blockade north of Ashby, filled with burnt-out cars and some intact ones, has drawn the dead in. The Guard needs help cleaning it out.",
     goal: "Meet the Guard on Highway 9, north of Ashby.", map: "road_blockade", objective: "r_roller", series: "main",
     arrive: () => GuardCut.queue("road_blockade"),
@@ -7849,18 +7849,31 @@ window.Expedition = Expedition;
 //   Blockade  the director: phases, cutscenes, the Guard's minds, retries, the HUD
 // ======================================================================
 const TRACKS = { strike: "audio/mud-in-my-boots.mp3", boss: "audio/mud-in-my-boots-2.mp3" };
+/* Music: one <audio> per track, kept and reused. Phones (Safari above all) only let a page start audio from inside a
+   tap, and the tracks start from the game loop, so on the road the first tap plays each track silently and pauses it
+   again (that unlocks it for later), and a track that was still refused starts on the next tap. Volume fades where
+   the browser allows it (iOS ignores volume, so there it simply starts and stops). */
 const Music = {
-  el: null, src: null, vol: .8,
+  els: {}, el: null, src: null, vol: .8, want: false, unlocked: {},
+  get(src) { let a = Music.els[src]; if (!a) { a = Music.els[src] = new Audio(src); a.loop = true; a.preload = "auto"; } return a; },
+  unlock() { for (const src of Object.values(TRACKS)) { if (Music.unlocked[src]) continue; const a = Music.get(src); Music.unlocked[src] = true; if (a === Music.el) continue;
+      a.muted = true; const p = a.play(); if (p) p.then(() => { if (a !== Music.el) a.pause(); a.muted = false; }).catch(() => { a.muted = false; Music.unlocked[src] = false; }); else { a.pause(); a.muted = false; } } },
+  /* every tap / key: unlock the tracks while on the road, and start one the browser refused before */
+  gesture() { if (typeof Blockade !== "undefined" && Blockade.live()) Music.unlock(); const a = Music.el; if (Music.want && a && a.paused) Music.start(a); },
+  start(a) { a.muted = false; const p = a.play(); Music.want = true; if (p) p.then(() => { if (Music.el === a) Music.want = false; }).catch(() => {}); else Music.want = false; },
   play(src) {
-    if (Music.src === src && Music.el) { Music.el.play().catch(() => {}); return; }
-    Music.stop(0); const a = new Audio(src); a.loop = true; a.volume = 0; a.preload = "auto";
-    Music.el = a; Music.src = src; a.play().catch(() => {}); Music.fade(a, Music.vol, 700);
+    const a = Music.get(src); if (Music.el && Music.el !== a) Music.stop(0);
+    if (Music.el === a && !a.paused) { Music.fade(a, Music.vol, 400); return; }
+    Music.el = a; Music.src = src; clearInterval(a._fade); a.volume = 0; Music.start(a); Music.fade(a, Music.vol, 700);
   },
-  restart() { const a = Music.el; if (!a) return; clearInterval(a._fade); a.currentTime = 0; a.volume = Music.vol; a.play().catch(() => {}); },
+  restart() { const a = Music.el; if (!a) return; clearInterval(a._fade); try { a.currentTime = 0; } catch (e) {} a.volume = Music.vol; Music.start(a); },
   fade(a, to, ms, done) { clearInterval(a._fade); const v0 = a.volume, t0 = performance.now();
     a._fade = setInterval(() => { const u = Math.min(1, (performance.now() - t0) / ms); a.volume = clamp(v0 + (to - v0) * u, 0, 1); if (u >= 1) { clearInterval(a._fade); done && done(); } }, 40); },
-  stop(ms = 900) { const a = Music.el; if (!a) return; Music.el = null; Music.src = null; if (!ms) { clearInterval(a._fade); a.pause(); return; } Music.fade(a, 0, ms, () => a.pause()); },
+  stop(ms = 900) { const a = Music.el; Music.want = false; if (!a) return; Music.el = null; Music.src = null;
+    const off = () => { if (Music.el !== a) { a.pause(); try { a.currentTime = 0; } catch (e) {} } };
+    if (!ms) { clearInterval(a._fade); off(); return; } Music.fade(a, 0, ms, off); },
 };
+for (const ev of ["pointerdown", "touchend", "keydown"]) document.addEventListener(ev, () => Music.gesture(), true);
 window.Music = Music;
 
 const HORDE_VS = `attribute vec4 iA; attribute vec4 iB; attribute vec2 iC;
@@ -8432,7 +8445,7 @@ const Blockade = {
   /* a bomber and two strike jets come in low over the squad; the radio. This is where a retry starts. */
   flyoverCut(retry) {
     const T = TILE, B = Blockade.B, A = B.A; Blockade.go("flyover"); B.freeze = false;
-    if (retry) Music.restart(); Music.play(TRACKS.strike); if (retry) Music.restart();
+    Music.play(TRACKS.strike); if (retry) Music.restart();
     const bomber = Air.run(A, "bomber", Air.CX, 10, 15, LAB.d + 50, Game.t + .6), j1 = Air.run(A, "strike_jet", Air.CX - 7, 7.5, 24, LAB.d + 60, Game.t + 1.4), j2 = Air.run(A, "strike_jet", Air.CX + 7, 7.5, 24, LAB.d + 60, Game.t + 1.6);
     Blockade.cut(dt => {
       const C = Game.cut; C.t += dt; const t = C.t, by = bomber.g.position, k = smoothstep(0, 1.2, t);
@@ -8449,7 +8462,7 @@ const Blockade = {
       L(S, "Heavy Two-One, Guard. The only strip for fifty miles is the highway under you, and it's crawling."),
       L(V, "Then we'll clear it for you. Keep your heads down and stay off the red circles."),
       L(S, "If we can clear out this road it may be safe. You heard the lady! Hold this line!")],
-      { onDone: () => { Game.busy = false; Blockade.B.freeze = false; Blockade.surge(450, LAB.line_z + 6, LAB.line_z + 34); Blockade.go("strike"); const B = Blockade.B; B.nextJet = 3; B.bombed = []; Blockade.shout("HOLD THE LINE", 1800, "title"); } });
+      { onDone: () => { Game.busy = false; Blockade.B.freeze = false; Factions.meet("airforce"); Blockade.surge(450, LAB.line_z + 6, LAB.line_z + 34); Blockade.go("strike"); const B = Blockade.B; B.nextJet = 3; B.bombed = []; Blockade.shout("HOLD THE LINE", 1800, "title"); } });
   },
   /* ---- the strike: the horde pours through, jets and the bomber hit it */
   spawn(dt, rate) {
@@ -10577,6 +10590,7 @@ const FAC = HS.factions;
 const FAC_ICON = {
   star: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2.5l2.8 6.3 6.7.6-5.1 4.5 1.6 6.7L12 17.1l-6 3.5 1.6-6.7-5.1-4.5 6.7-.6z" fill="#fff" stroke="rgba(0,0,0,.3)" stroke-width=".8"/></svg>',
   skull: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3c-5 0-8 3.3-8 7.5 0 2.6 1.3 4.3 3 5.3V19h2v-2h2v2h2v-2h2v2h2v-3.2c1.7-1 3-2.7 3-5.3C20 6.3 17 3 12 3z" fill="#fff"/><circle cx="8.8" cy="11" r="2" fill="#5a2a1e"/><circle cx="15.2" cy="11" r="2" fill="#5a2a1e"/></svg>',
+  wings: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 9.5c-2.6-2.4-6.4-3.4-10.5-3 1 1.2 2.2 1.9 3.6 2.2-1 .2-1.9.6-2.6 1.2 1.6.6 3.3.8 5 .5-.8.6-1.3 1.3-1.6 2.1 2.4-.1 4.4-1 6.1-2.4 1.7 1.4 3.7 2.3 6.1 2.4-.3-.8-.8-1.5-1.6-2.1 1.7.3 3.4.1 5-.5-.7-.6-1.6-1-2.6-1.2 1.4-.3 2.6-1 3.6-2.2-4.1-.4-7.9.6-10.5 3z" fill="#fff"/><circle cx="12" cy="11.2" r="2.3" fill="#fff" stroke="rgba(0,0,0,.3)" stroke-width=".8"/><path d="M12 9.9l.4.9 1 .1-.7.6.2 1-.9-.5-.9.5.2-1-.7-.6 1-.1z" fill="#2a6ab0"/></svg>',
   boot: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 3h6v9l6 3c1.3.6 2 1.6 2 3v1H4V3z" fill="#fff"/><path d="M4 20h17" stroke="rgba(0,0,0,.3)" stroke-width="1.6"/></svg>',
 };
 const Factions = {
@@ -10584,16 +10598,20 @@ const Factions = {
   get(id) { return Factions.st()[id] ?? 0; },
   def(id) { return FAC.list.find(f => f.id === id); },
   change(id, by) { const s = Factions.st(); s[id] = clamp(Math.round(s[id] + by), -100, 100); },
+  /* some only show once you've met them (the Air Force, on the Road Blockade) */
+  known(f) { return !f.hidden || (Game.state.factions_met || []).includes(f.id); },
+  meet(id) { const f = Factions.def(id), met = Game.state.factions_met ??= []; if (!f || met.includes(id)) return; met.push(id); Factions.st()[id] = f.goodwill;
+    toast("New faction: " + f.name + " +" + f.goodwill); },
   band(v) { let b = FAC.bands[0]; for (const x of FAC.bands) if (v >= x[0]) b = x; return b; },
   /* Oral's Factions tab: an emblem, who leads them, and a bar from -100 to +100 with the band (Hostile / Neutral / Ally) */
   page(left, page) {
     left.append(el("div", "oname", "Factions"));
-    const box = el("div", "obox"); box.append(el("div", "odark", FAC.list.length + " factions known"));
+    const box = el("div", "obox"); const list = FAC.list.filter(Factions.known); box.append(el("div", "odark", list.length + " factions known"));
     for (const [lo, name, col] of FAC.bands) { const r = el("div", "ostat"); const sw = el("span"); sw.innerHTML = '<i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;background:' + col + '"></i>' + name;
       r.append(sw, el("b", null, (lo > -100 ? "from " + (lo > 0 ? "+" : "") + lo : "-100"))); box.append(r); }
     left.append(box);
     page.append(el("div", "osec", "Relations"));
-    for (const f of FAC.list) {
+    for (const f of list) {
       const v = Factions.get(f.id), [, band, col] = Factions.band(v), row = el("div", "ofac"), em = el("div", "ofacem");
       em.style.background = f.color; em.innerHTML = FAC_ICON[f.icon] || FAC_ICON.star;
       const info = el("div", "ofacinfo"); info.append(el("b", null, f.name), el("small", null, f.leader), el("small", null, f.about));

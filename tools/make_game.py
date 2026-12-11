@@ -522,7 +522,9 @@ for i in range(900):                     # the forest beyond the wall
 # a glade round the monolith and a cleared approach to the gate (filtered afterwards, so the random stream is unchanged)
 MONO_X, MONO_Z = 4, -27
 def in_glade(x, z): return (x - MONO_X) ** 2 + (z - MONO_Z) ** 2 < 8 ** 2
-trees[inner:] = [t for t in trees[inner:] if not in_glade(t[0], t[1]) and not (21 < t[0] < 36 and -12 < t[1] < 0)]
+# the Guard's humvee drives down to the gate along x ~21.3 (GuardCut in the web game): a lane kept clear for it
+def in_lane(x, z): return 17.6 < x < 25.2 and z < 0
+trees[inner:] = [t for t in trees[inner:] if not in_glade(t[0], t[1]) and not (21 < t[0] < 36 and -12 < t[1] < 0) and not in_lane(t[0], t[1])]
 
 # ------------------------------------------------------------ the wild forest beyond (own random stream, so
 # nothing above moves). An invisible border far out; meadows where deer and cattle graze; trees in between.
@@ -540,7 +542,7 @@ for i in range(5200):
     if any((x - m[0]) ** 2 + (z - m[1]) ** 2 < m[2] ** 2 for m in MEADOWS): continue
     if RW.random() > (.55 if x < BORDER[0] or z < BORDER[1] or x > BORDER[2] or z > BORDER[3] else .32): continue   # thicker past the border
     WILD_TREES.append([round(x, 2), round(z, 2), RW.randrange(3), round(RW.uniform(.9, 1.6), 2)])
-WILD_TREES = [t for t in WILD_TREES if not in_glade(t[0], t[1])]
+WILD_TREES = [t for t in WILD_TREES if not in_glade(t[0], t[1]) and not in_lane(t[0], t[1])]
 WILD = {"border": BORDER, "meadows": MEADOWS, "trees": WILD_TREES,
         # herds graze in the meadows; a herd comes back the morning after it's hunted down
         "animals": {"deer": {"name": "Deer", "hp": 40, "meat": [4, 6], "herds": 4, "size": [2, 4], "walk": 1.3, "run": 5.6, "shy": 4.5, "hips": [[.12, .3], [.12, -.3]], "hip_y": .8, "head": [0, .98, .44], "graze": .95},
@@ -1260,6 +1262,9 @@ FACTIONS = {
          "about": "Armed bands working the highway. They come for whatever a settlement has the most of."},
         {"id": "drifters", "name": "Drifters", "leader": "Buck", "goodwill": -20, "color": "#c08a3a", "icon": "boot",
          "about": "Loners and small camps out in the woods. Some trade; most just want to be left alone."},
+        # met on the Road Blockade: the bomber and strike jets radio in. Hidden from Oral's Factions tab until then.
+        {"id": "airforce", "name": "Air Force", "leader": "Capt. Rosa Vance", "goodwill": 25, "color": "#2a6ab0", "icon": "wings", "hidden": True,
+         "about": "A heavy bomber and two strike jets, still flying out of somewhere. Short on fuel and runway, never on nerve."},
     ],
     "allies": {
         "haroldson": {"name": "Sgt. James Haroldson", "gender": "male", "rank": "Sgt.", "skin": "#c8946a", "hair": "#6a4a2a", "lead": True},
