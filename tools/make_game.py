@@ -19,6 +19,7 @@ from ashby_town import ASHBY
 from starlit_mall import MALL
 from guard_bunker import BUNKER
 from quarantine_camp import CAMP
+from road_blockade import ROAD_BLOCKADE
 
 root = pathlib.Path(__file__).resolve().parent.parent
 R = random.Random(7)
@@ -1054,6 +1055,11 @@ COMBAT = {
         # whatever it goes over (allies, the squad and other infected alike), steering badly and swaying off course
         "fleshball": {"hp": 9000, "speed": 3.4, "damage": 30, "attack_every": 99, "reach": 1.6, "sight": 14, "scale": 1, "stagger": 0,
                       "roll": {"accel": 4.5, "steer": .9, "sway": 2.6, "radius": 1.25, "squish": 1.6, "squish_cd": 1.8, "infected_damage": 80, "absorb": 120, "bounce": .6}},
+        # the Mega Flesh Roller (Road Blockade): a charging bull of a flesh ball. It winds up facing someone, charges dead
+        # straight a long way, skids, then rolls back at them; hard to dodge, harder to stop. Health bar up top.
+        "megaroller": {"hp": 26000, "speed": 10.5, "damage": 45, "attack_every": 99, "reach": 2.4, "sight": 40, "scale": 1, "stagger": 0,
+                       "roll": {"radius": 2.1, "wind": 1.3, "charge": 26, "accel": 9, "skid": 1.1, "back": 2.2, "back_speed": 4.2, "squish": 1.8, "squish_cd": 1.4,
+                                "infected_damage": 200, "absorb": 60, "bounce": .45, "burst": 50}},
         "beast": {"hp": 520, "speed": 1.25, "damage": 22, "attack_every": 1.5, "reach": 1.7, "sight": 9, "scale": 1, "stagger": .2},
     },
     "steal": .25,                                             # food the infected eat if they're left at the gate overnight
@@ -1207,6 +1213,13 @@ EXPEDITIONS = {
              scene="starlit_mall", once=True, unveil={"story": "starlit"},
              about="A 1980s shopping mall at the end of Starlit Drive. The neon never went off, and neither did the shoppers."),
         # on the map once you take Sgt. Haroldson's mission (day 7, or from the debug menu)
+        # Highway 9 north of Ashby: on the map once you take the Guard's "Road Blockade" (5 days after Fort Road).
+        # The map counts the few hundred placed there; the thousands behind the blockade aren't on anyone's map.
+        _loc(id="road_blockade", name="Road blockade", icon="road", x=24930, y=16100,
+             infected=len(ROAD_BLOCKADE["floors"][0]["enemies"]),
+             loot={l["item"]: [l["qty"], l["qty"]] for l in ROAD_BLOCKADE["loot"]},
+             scene="road_blockade", once=True, unveil={"story": "road_blockade"},
+             about="Highway 9 north of Ashby, jammed solid with burnt-out cars. The dead have gathered round it."),
         _loc(id="guard_bunker", name="Secret bunker", icon="bunker", x=26550, y=17650,
              infected=sum(len(floor["enemies"]) for floor in BUNKER["floors"]),
              loot={l["item"]: [l["qty"], l["qty"]] for l in BUNKER["loot"] if l["item"] != "radar"},
@@ -1222,6 +1235,16 @@ EXPEDITIONS = {
     "quarantine_camp": CAMP,
     "starlit_mall": MALL,
     "guard_bunker": BUNKER,
+    "road_blockade": ROAD_BLOCKADE,
+}
+# the Road Blockade's event (web/template.html Blockade, Horde, Air): the horde that comes through the blockade, the air
+# strike that holds it and the landing. Times in seconds from the end of the retreat cutscene; places in tiles.
+EXPEDITIONS["road_blockade"]["event"] = {
+    "horde": {"total": 4200, "rate": [18, 60], "front": 48, "speed": 1.05, "promote": 11, "corpses": 900},
+    "strike": {"length": 118, "jets_every": [7, 11], "bomber_at": [34, 78], "warn": 2.2, "radius": 2.6, "damage": 70, "fling": [6, 11],
+               "burn": {"radius": 1.6, "seconds": 7, "dps": 55}, "safe_z": 92},
+    "landing": {"at": 118, "roll": 16, "strip": 2.6},
+    "pilots_rounds": 26,
 }
 
 # Factions: the other groups out there and how they feel about you, -100 (at war) to +100 (sworn allies). Shown in the
@@ -1244,6 +1267,10 @@ FACTIONS = {
                   {"name": "Spc. Kowalski", "gender": "female", "skin": "#f0c8a8", "hair": "#c89a52"},
                   {"name": "Pfc. Reyes", "gender": "male", "skin": "#8a5a3a", "hair": "#1a120c"}],
         "hp": 220, "regen": 6, "get_up": 12, "weapon": "assault_rifle", "lead_by": 6, "damage": .5,   # they back you up: half damage
+        # the bomber's crew (Road Blockade): they climb down once it's landed and pick off what's left; crack shots
+        "pilots": [{"name": "Capt. Rosa Vance", "gender": "female", "skin": "#d8a882", "hair": "#3a2418", "role": "Pilot"},
+                   {"name": "Lt. Marcus Bell", "gender": "male", "skin": "#7a4e32", "hair": "#141010", "role": "Co-pilot"}],
+        "pilot_hp": 260, "pilot_damage": 1.4,
     },
 }
 
@@ -1274,6 +1301,13 @@ for d, n in (("stripe", "Aqua stripe"), ("trellis", "Sage trellis"), ("bubbles",
 for d, n in (("chequer", "Chequer tiles"), ("parquet", "Oak parquet"), ("hex", "Terracotta hex"), ("carpet", "Aqua carpet")):
     DECOR["floor_" + d] = {"name": n + " floor", "tab": "items", "size": [1, 1], "where": "inside", "decor": "floor", "design": d, "model": "swatch_floor_" + d, "parts": []}
 WORK["build_cats"] += [["furniture", "Furniture"], ["decor", "Decor"]]
+# exclusive designs: never sold, only earned (Road Blockade): the pilots' barracks set, the Mega Flesh Roller's tumour set
+EXCLUSIVE_DECOR = {
+    "wall_barracks": {"name": "Barracks wall wrap", "tab": "items", "size": [1, 1], "where": "inside", "decor": "wall", "design": "barracks", "model": "swatch_wall_barracks", "parts": [], "exclusive": True},
+    "floor_barracks": {"name": "Barracks floor wrap", "tab": "items", "size": [1, 1], "where": "inside", "decor": "floor", "design": "barracks", "model": "swatch_floor_barracks", "parts": [], "exclusive": True},
+    "wall_tumor": {"name": "Tumor wall wrap", "tab": "items", "size": [1, 1], "where": "inside", "decor": "wall", "design": "tumor", "model": "swatch_wall_tumor", "parts": [], "exclusive": True},
+    "floor_tumor": {"name": "Tumor floor wrap", "tab": "items", "size": [1, 1], "where": "inside", "decor": "floor", "design": "tumor", "model": "swatch_floor_tumor", "parts": [], "exclusive": True},
+}
 
 CABIN_ROOM = {"w": IN_W, "d": IN_D, "door_x": 2.5, "room": "cabin_inside", "door_in": "door", "door_out": "door", "beds": 2, "bg": "#241a14", "decor": "cabin", "mount_off": .06}
 HOUSES = {
@@ -1318,7 +1352,7 @@ out = {
     "groups": GROUPS,
     "factions": FACTIONS,
     "expeditions": EXPEDITIONS,
-    "objects": {**OBJECTS, **BLUEPRINTS, **DECOR},
+    "objects": {**OBJECTS, **BLUEPRINTS, **DECOR, **EXCLUSIVE_DECOR},
     "cabin_outside": cabin_outside(),
     "cabin_inside": cabin_inside(),
     "door": door(),

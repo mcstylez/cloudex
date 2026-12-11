@@ -81,7 +81,14 @@ class Model:
                 ids.append(part["verts"][key])
             part["i"] += [ids[0], ids[2], ids[1]]
 
-    def add_bm(self, bm, color, glow=False, smooth=True, colorfn=None):
+    def add_bm(self, bm, color, glow=False, smooth=True, colorfn=None, dense=None):
+        if dense:   # fine enough triangles for a painted texture to show (like the cabin's logs)
+            bmesh.ops.triangulate(bm, faces=bm.faces)
+            for _ in range(7):
+                long = [e for e in bm.edges if e.calc_length() > dense]
+                if not long: break
+                bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
+                bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
         for f in bm.faces:
             f.smooth = smooth
         me = bpy.data.meshes.new("t")
@@ -4357,7 +4364,56 @@ def paper_pine(L, H, r):
     T = {"#9a6a3a": _box(0, L, 0, .14, 0, .03) + _box(0, L, H - .08, H, 0, .045)}
     return P, T, "#b07a40"
 
-PAPERS = {"stripe": paper_stripe, "trellis": paper_trellis, "bubbles": paper_bubbles, "pine": paper_pine}
+def paper_barracks(L, H, r):
+    """Barracks: olive-painted cinder blocks over a darker dado with a white stencil line, stencilled stars,
+    a steel rail at shoulder height and a duct band along the top."""
+    P = {}; add = lambda c, p: P.setdefault(c, []).append(p)
+    add("#3a4228", _rect(0, L, 0, H, .001))                                   # the mortar
+    bw, bh, v, row = .4, .2, .9, 0
+    while v < H - .12:
+        u = -bw / 2 if row % 2 else 0
+        while u < L:
+            add(r.choice(["#6a7a48", "#64744a", "#6e7e4c", "#687848"]), _rect(u + .012, u + bw - .012, v + .012, v + bh - .012, .003))
+            add("#7e8e5a", _rect(u + .02, u + bw - .02, v + bh - .045, v + bh - .02, .004))   # the lit top edge of each block
+            u += bw
+        v += bh; row += 1
+    add("#4a5636", _rect(0, L, 0, .9, .003))                                   # the dado
+    add("#f2f0e4", _rect(0, L, .78, .81, .004))                                # its white stencil line
+    u = .75
+    while u < L - .3:   # stencilled stars on the blocks
+        add("#e8ecd8", [(u + .13 * math.cos(math.radians(90 + k * 36)) * (1 if k % 2 == 0 else .42), .005, 1.45 + .13 * math.sin(math.radians(90 + k * 36)) * (1 if k % 2 == 0 else .42)) for k in range(10)])
+        u += 1.5
+    T = {"#2e3424": _box(0, L, 0, .14, 0, .03), "#9aa4ac": _box(0, L, 1.18, 1.23, 0, .045), "#56643c": _box(0, L, H - .16, H, 0, .05)}
+    return P, T, "#56643c"
+
+def paper_tumor(L, H, r):
+    """The Mega Flesh Roller's hide: mottled pink flesh, swollen lumps with wet highlights, dark veins
+    branching up the wall and pale pustules, over a dark red skirting."""
+    P = {}; add = lambda c, p: P.setdefault(c, []).append(p)
+    s = .12
+    for i in range(int(L / s) + 1):
+        for j in range(int(H / s) + 1):
+            w = vnoise(i * .35 + 3, j * .35)
+            add(("#b84a66", "#c45672", "#cf6580", "#d97590")[min(3, int(w * 4))], _rect(i * s, (i + 1) * s, j * s, (j + 1) * s, .001))
+    for _ in range(int(L * H * 7)):   # lumps
+        cu, cv, rr = r.uniform(0, L), r.uniform(.15, H), r.uniform(.04, .14)
+        add(r.choice(["#e88aa0", "#a43a58", "#f0a0b4"]), _ngon(cu, cv, rr, rr * r.uniform(.7, 1), .003, 12))
+        add("#ffd8e2", _ngon(cu - rr * .3, cv + rr * .35, rr * .22, rr * .16, .004, 8))
+    for _ in range(int(L * 2.2)):   # veins: wandering lines that fork
+        u, v, a = r.uniform(0, L), 0.1, r.uniform(-.4, .4) + math.pi / 2
+        for k in range(int(H / .06)):
+            nu, nv = u + math.cos(a) * .06, v + math.sin(a) * .06; w = .014 * (1 - k * .04 / H)
+            if w <= .003: break
+            add("#5a1428", [(u - w, .0045, v), (u + w, .0045, v), (nu + w, .0045, nv), (nu - w, .0045, nv)])
+            u, v, a = nu, nv, a + r.uniform(-.35, .35)
+            if v > H: break
+    for _ in range(int(L * 6)):   # pustules
+        cu, cv = r.uniform(0, L), r.uniform(.2, H - .1)
+        add("#f4e07a", _ngon(cu, cv, .025, .025, .005, 8))
+    T = {"#5a1428": _box(0, L, 0, .14, 0, .03), "#7a2238": _box(0, L, H - .08, H, 0, .045)}
+    return P, T, "#8a2a44"
+
+PAPERS = {"stripe": paper_stripe, "trellis": paper_trellis, "bubbles": paper_bubbles, "pine": paper_pine, "barracks": paper_barracks, "tumor": paper_tumor}
 
 def wallpaper(design, room):
     """The room's walls built in one design: solid walls (the room's own walls are hidden while it's up)
@@ -4460,7 +4516,51 @@ def floor_carpet(w, d, r):
     add("#aee6fb", [(cx + .5 * math.cos(math.tau * k / 48), cy + .5 * math.sin(math.tau * k / 48), .0058) for k in range(48)])
     return P
 
-FLOORS = {"chequer": floor_chequer, "parquet": floor_parquet, "hex": floor_hex, "carpet": floor_carpet}
+def floor_barracks(w, d, r):
+    """Barracks floor: steel diamond plate in panels, an olive border and a white stencilled walkway line."""
+    P = {}; add = lambda c, p: P.setdefault(c, []).append(p)
+    add("#6a7076", [(0, 0, .003), (w, 0, .003), (w, d, .003), (0, d, .003)])
+    s = 1.0
+    for i in range(int(w / s) + 1):
+        for j in range(int(d / s) + 1):
+            x, y = i * s, j * s; col = r.choice(["#9aa2aa", "#a2aab2", "#96a0a8"])
+            add(col, [(x + .01, y + .01, .005), (x + s - .01, y + .01, .005), (x + s - .01, y + s - .01, .005), (x + .01, y + s - .01, .005)])
+            for a in range(8):   # the raised diamonds, in alternating directions
+                for b in range(8):
+                    cx, cy = x + (a + .5) * s / 8, y + (b + .5) * s / 8; l, t = .045, .012
+                    if (a + b) % 2: add("#c4ccd4", [(cx - l, cy - t, .0065), (cx + t, cy - l, .0065), (cx + l, cy + t, .0065), (cx - t, cy + l, .0065)])
+                    else: add("#c4ccd4", [(cx - t, cy - l, .0065), (cx + l, cy - t, .0065), (cx + t, cy + l, .0065), (cx - l, cy + t, .0065)])
+            add("#5a6068", [(x + .08, y + .08, .006), (x + .12, y + .08, .006), (x + .12, y + .12, .006), (x + .08, y + .12, .006)])   # a rivet
+    m, b = .1, .14
+    for (x0, y0, x1, y1) in ((m, m, w - m, m + b), (m, d - m - b, w - m, d - m), (m, m, m + b, d - m), (w - m - b, m, w - m, d - m)):
+        add("#56643c", [(x0, y0, .007), (x1, y0, .007), (x1, y1, .007), (x0, y1, .007)])
+    add("#f2f0e4", [(w / 2 - .03, .4, .0075), (w / 2 + .03, .4, .0075), (w / 2 + .03, d - .4, .0075), (w / 2 - .03, d - .4, .0075)])
+    return P
+
+def floor_tumor(w, d, r):
+    """Flesh underfoot: mottled pink, swollen lumps with a wet shine, veins running across, the odd pustule."""
+    P = {}; add = lambda c, p: P.setdefault(c, []).append(p)
+    s = .14
+    for i in range(int(w / s) + 1):
+        for j in range(int(d / s) + 1):
+            v = vnoise(i * .4, j * .4 + 7)
+            add(("#a83c5a", "#b84a66", "#c45672", "#d06682")[min(3, int(v * 4))], [(i * s, j * s, .004), ((i + 1) * s, j * s, .004), ((i + 1) * s, (j + 1) * s, .004), (i * s, (j + 1) * s, .004)])
+    for _ in range(int(w * d * 5)):
+        cx, cy, rr = r.uniform(0, w), r.uniform(0, d), r.uniform(.06, .2)
+        add(r.choice(["#e88aa0", "#9a3250", "#f0a0b4"]), [(cx + rr * math.cos(math.tau * k / 12), cy + rr * .8 * math.sin(math.tau * k / 12), .006) for k in range(12)])
+        add("#ffd8e2", [(cx - rr * .3 + rr * .25 * math.cos(math.tau * k / 8), cy + rr * .3 + rr * .18 * math.sin(math.tau * k / 8), .0068) for k in range(8)])
+    for _ in range(int(w * 2)):
+        x, y, a = r.uniform(0, w), r.uniform(0, d), r.uniform(0, math.tau)
+        for k in range(30):
+            nx, ny = x + math.cos(a) * .08, y + math.sin(a) * .08; t = .016
+            add("#5a1428", [(x - t * math.sin(a), y + t * math.cos(a), .0072), (x + t * math.sin(a), y - t * math.cos(a), .0072), (nx + t * math.sin(a), ny - t * math.cos(a), .0072), (nx - t * math.sin(a), ny + t * math.cos(a), .0072)])
+            x, y, a = nx, ny, a + r.uniform(-.4, .4)
+    for _ in range(int(w * d * 2)):
+        cx, cy = r.uniform(0, w), r.uniform(0, d)
+        add("#f4e07a", [(cx + .03 * math.cos(math.tau * k / 8), cy + .03 * math.sin(math.tau * k / 8), .0078) for k in range(8)])
+    return P
+
+FLOORS = {"chequer": floor_chequer, "parquet": floor_parquet, "hex": floor_hex, "carpet": floor_carpet, "barracks": floor_barracks, "tumor": floor_tumor}
 
 def floor_skin(design, room):
     M = Model(); Rm = ROOMS[room]; w, d = Rm["w"], Rm["d"] + .12
@@ -5795,6 +5895,453 @@ MALL_BUILD = {"mall_escalator": mall_escalator, "mall_palm": mall_palm, "mall_pa
               **{"mall_barricade%d" % v: (lambda v=v: mall_barricade(v)) for v in range(3)}, "radion": radion}
 
 
+# ---------------------------------------------------------------- Road Blockade: Highway 9's jam, the air strike, the horde
+def _slab(M, pts, z0, z1, col, colorfn=None, glow=False):
+    """A flat shape in the x-y plane (pts = [(x, y)]) from height z0 to z1."""
+    bm = bmesh.new()
+    a = [bm.verts.new((x, y, z0)) for x, y in pts]; b = [bm.verts.new((x, y, z1)) for x, y in pts]
+    bm.faces.new(list(reversed(a))); bm.faces.new(b)
+    for k in range(len(pts)):
+        j = (k + 1) % len(pts); bm.faces.new((a[k], a[j], b[j], b[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    M.add_bm(bm, col, glow, smooth=False, colorfn=colorfn)
+
+def _star(cx, cy, r, inner=.4, rot=90):
+    return [(cx + math.cos(math.radians(rot + k * 36)) * r * (1 if k % 2 == 0 else inner), cy + math.sin(math.radians(rot + k * 36)) * r * (1 if k % 2 == 0 else inner)) for k in range(10)]
+
+def _ngon2(cx, cy, r, n=20): return [(cx + math.cos(math.tau * k / n) * r, cy + math.sin(math.tau * k / n) * r) for k in range(n)]
+
+# ---- shaping helpers: real silhouettes instead of stacked boxes
+def side_body(M, pts, half, col, bev=.07, segs=3, taper=None, colorfn=None, glow=False, at=0.0, dense=None):
+    """A body drawn as its side view (pts = [(y, z)] going round the outline) pushed out across the width
+    (x from at - half to at + half), every sharp edge bevelled round. taper(z) -> width factor (tumblehome)."""
+    bm = bmesh.new()
+    def w(z): return half * (taper(z) if taper else 1)
+    a = [bm.verts.new((at - w(z), y, z)) for y, z in pts]; b = [bm.verts.new((at + w(z), y, z)) for y, z in pts]
+    bm.faces.new(a); bm.faces.new(list(reversed(b)))
+    for k in range(len(pts)):
+        j = (k + 1) % len(pts); bm.faces.new((a[k], b[k], b[j], a[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if bev:
+        edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(25)]
+        bmesh.ops.bevel(bm, geom=edges, offset=bev, segments=segs, profile=.5, affect='EDGES', clamp_overlap=True)
+    M.add_bm(bm, col, glow, smooth=True, colorfn=colorfn, dense=dense)
+
+def loft(M, secs, col, segs=28, colorfn=None, glow=False, power=2.0, dense=None):
+    """A smooth body through cross-sections along y: secs = [(y, cx, cz, rx, rz)] (rounded-rectangle sections
+    when power > 2). The ends are closed."""
+    bm = bmesh.new(); rings = []
+    def sp(v, p): return math.copysign(abs(v) ** (2 / p), v)
+    for s in secs:
+        y, cx, cz, rx, rz = s[:5]; p = s[5] if len(s) > 5 else power
+        rings.append([bm.verts.new((cx + sp(math.cos(math.tau * k / segs), p) * rx, y, cz + sp(math.sin(math.tau * k / segs), p) * rz)) for k in range(segs)])
+    for i in range(len(rings) - 1):
+        for k in range(segs):
+            j = (k + 1) % segs; bm.faces.new((rings[i][k], rings[i][j], rings[i + 1][j], rings[i + 1][k]))
+    for r in (rings[0], rings[-1]):
+        c = bm.verts.new(sum((v.co for v in r), Vector()) / segs)
+        for k in range(segs): bm.faces.new((c, r[(k + 1) % segs], r[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    M.add_bm(bm, col, glow, smooth=True, colorfn=colorfn, dense=dense)
+
+def plate(M, pts, z0, z1, col, bev=.05, colorfn=None, glow=False, dense=None):
+    """A flat shape in plan (pts = [(x, y)]) from z0 to z1 with its rim bevelled round: wings, fins laid flat."""
+    bm = bmesh.new()
+    a = [bm.verts.new((x, y, z0)) for x, y in pts]; b = [bm.verts.new((x, y, z1)) for x, y in pts]
+    bm.faces.new(list(reversed(a))); bm.faces.new(b)
+    for k in range(len(pts)):
+        j = (k + 1) % len(pts); bm.faces.new((a[k], a[j], b[j], b[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if bev:
+        edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(25)]
+        bmesh.ops.bevel(bm, geom=edges, offset=bev, segments=2, profile=.5, affect='EDGES', clamp_overlap=True)
+    M.add_bm(bm, col, glow, smooth=True, colorfn=colorfn, dense=dense)
+
+def side_decal(M, pts, x, col, out=1):
+    """A flat painted shape on a side (pts = [(y, z)]), facing out (+x when out > 0)."""
+    bm = bmesh.new(); vs = [bm.verts.new((x, y, z)) for y, z in pts]
+    bm.faces.new(vs if out > 0 else list(reversed(vs))); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f in bm.faces:
+        if f.normal.x * out < 0: f.normal_flip()
+    M.add_bm(bm, col, smooth=False)
+
+def _arc(cy, cz, r, a0, a1, n=10): return [(cy + math.cos(a) * r, cz + math.sin(a) * r) for a in (a0 + (a1 - a0) * k / n for k in range(n + 1))]
+
+CHAR, CHAR2, ASH, RUST, RUST2, HOLE = "#2f2d2b", "#3a3734", "#5c5852", "#8a4e2e", "#a8653a", "#141312"
+
+def charred(k, remnant=None):
+    """Burnt paint in the game's flat style: charcoal, with pale ash settled on the flat tops."""
+    def fn(c, n):
+        if n.z > .55: return ASH if vnoise(c.x * 1.4 + k, c.y * 1.2) > .5 else CHAR2
+        return CHAR if vnoise(c.x * .9 + k, c.y * .7 + c.z) < .55 else CHAR2
+    return fn
+
+def _blob(cy, cz, ry, rz, k, n=14, rough=.28):
+    """An irregular painted patch (rust, soot) in a side's y-z plane."""
+    r = _rng(k); return [(cy + math.cos(a) * ry * (1 + r.uniform(-rough, rough)), cz + math.sin(a) * rz * (1 + r.uniform(-rough, rough))) for a in (math.tau * i / n for i in range(n))]
+
+def _rust_and_soot(M, k, half, arches, windows=(), remnant=None, low=.3, high=.6):
+    """Rust creeping out from each wheel arch on both sides: one ragged band round the arch, wider over the
+    top where the water sat, in a muted brown that sits into the char."""
+    r = _rng(k)
+    for sx in (-1, 1):
+        x = sx * (half + .006)
+        for wy, wz, wr in arches:
+            ph, n = r.uniform(0, 6), 18
+            outer = [(wy + math.cos(a) * rr, wz + math.sin(a) * rr) for a, rr in
+                     ((math.pi * i / n, wr + .05 + .1 * math.sin(math.pi * i / n) + .04 * math.sin(i * 1.7 + ph)) for i in range(n + 1))]
+            side_decal(M, outer + list(reversed(_arc(wy, wz, wr - .01, 0, math.pi, n))), x, "#5e3824", sx)
+
+def _wheel(M, x, y, z, r, rim_only, side):
+    if rim_only:   # the tyre burnt away: a bare steel rim, sitting low
+        cyl(M, (x - side * .08, y, z), (x + side * .08, y, z), r * .8, "#5a554e", 22, bev=.05)
+        cyl(M, (x + side * .06, y, z), (x + side * .09, y, z), r * .45, "#7e786c", 16, bev=.02)
+        cyl(M, (x + side * .085, y, z), (x + side * .1, y, z), r * .14, "#4a463e", 10, bev=.01)
+    else:
+        cyl(M, (x - side * .09, y, z), (x + side * .09, y, z), r, "#1a1a1c", 22, bev=.06)
+        cyl(M, (x + side * .08, y, z), (x + side * .1, y, z), r * .5, "#8a8a86", 14, bev=.01)
+
+def burnt_car(k, remnant):
+    """A sedan burnt out in the jam: the same family as the town's cars, but a real sedan outline (long bonnet,
+    raked windscreen, a boot) gone to charcoal. No glass: the cabin is a black shell seen through bare pillars,
+    soot streaked up from the holes, rust eating out from the arches, the bonnet buckled into a peak, the roof
+    sagging, sat low on bare rims."""
+    M = Model(subtle=.04); r = _rng(k + 40); half = .74; fn = charred(k)
+    body = [(-1.74, .2), (1.74, .2), (1.8, .44), (1.72, .64), (.66, .74), (-1.0, .74), (-1.66, .72), (-1.78, .5)]
+    side_body(M, body, half, CHAR, bev=.09, colorfn=fn)
+    cab = [(.66, .72), (.1, 1.14), (-.6, 1.15), (-1.0, .72)]
+    side_body(M, [(y, z - .02) for y, z in cab], half * .86, HOLE, bev=.04, taper=lambda z: 1 - (z - .7) * .3)   # the gutted cabin
+    sag = r.uniform(.05, .11)
+    side_body(M, [(.16, 1.13 - sag * .4), (-.62, 1.14 - sag * .2), (-.62, 1.2 - sag * .2), (.16, 1.19 - sag * .4)], half * .76, CHAR2, bev=.02, colorfn=fn)   # the roof
+    for sx in (-1, 1):   # the pillars, all that's left of the glasshouse
+        xw = sx * half * .74
+        tube(M, [(xw * 1.08, .64, .76), (xw, .14, 1.15)], .045, CHAR2, res=1, segs=6, bev_res=1)
+        tube(M, [(xw * 1.08, -.22, .76), (xw, -.24, 1.16)], .04, CHAR2, res=1, segs=6, bev_res=1)
+        tube(M, [(xw * 1.08, -.98, .76), (xw, -.6, 1.16)], .05, CHAR2, res=1, segs=6, bev_res=1)
+        for wy in (1.12, -1.12):   # dark wheel arches round bare rims
+            side_decal(M, _arc(wy, .2, .42, 0, math.pi, 14), sx * (half + .004), HOLE, sx)
+            _wheel(M, sx * (half - .1), wy, .24, .34, True, sx)
+        rbox(M, (sx * .5, 1.79, .56), (.3, .06, .14), HOLE, b=.03)            # empty headlights
+        rbox(M, (sx * .52, -1.8, .58), (.28, .06, .12), "#5a2a24", b=.03)     # cracked tail lights
+    _rust_and_soot(M, k, half, [(1.12, .2, .42), (-1.12, .2, .42)])
+    side_body(M, [(.7, .74), (1.2, .86), (1.7, .66), (1.7, .7), (1.2, .9), (.7, .78)], half * .94, CHAR2, bev=.015, colorfn=fn)   # the bonnet, buckled up into a peak
+    side_body(M, [(-1.02, .74), (-1.6, .73), (-1.6, .77), (-1.02, .78)], half * .94, CHAR2, bev=.015, colorfn=fn)                 # the boot lid
+    for sy in (-1, 1):
+        rbox(M, (0, sy * 1.84, .34), (half * 1.94, .12, .14), "#6e6a62", b=.05, rot=(0, sy * r.uniform(3, 7), 0))   # bumpers, drooping
+    for _ in range(2):   # ash on the road round it
+        ell(M, (r.uniform(-.9, .9), r.uniform(-1.8, 1.8), .0), (r.uniform(.25, .4), r.uniform(.25, .45), .006), "#3e3a36", segs=12, rings=4)
+    return M
+
+def burnt_van():
+    """A panel van burnt out: a tall box body with a short snout and cab, no glass, the side door gone (lying
+    beside it), rust round the arches and soot up the sides, in the same flat style."""
+    M = Model(subtle=.04); half = .8; fn = charred(9)
+    body = [(-1.86, .24), (1.86, .24), (1.92, .5), (1.86, .86), (1.42, .96), (1.02, 1.62), (.9, 1.76), (-1.86, 1.76), (-1.9, .5)]
+    side_body(M, body, half, CHAR, bev=.11, colorfn=fn)
+    for sx in (-1, 1):
+        side_decal(M, [(1.3, 1.02), (.98, 1.54), (.55, 1.54), (.55, 1.02)], sx * (half + .006), HOLE, sx)   # cab windows, empty
+        for wy in (1.2, -1.2):
+            side_decal(M, _arc(wy, .24, .42, 0, math.pi, 14), sx * (half + .004), HOLE, sx)
+            _wheel(M, sx * (half - .1), wy, .28, .34, True, sx)
+    _rust_and_soot(M, 9, half, [(1.2, .24, .42), (-1.2, .24, .42)])
+    side_decal(M, [(.35, .32), (-.95, .32), (-.95, 1.5), (.35, 1.5)], half + .009, HOLE, 1)        # the side doorway
+    p0, p1 = Vector((1.42, .96)), Vector((1.02, 1.62)); d = p1 - p0; nrm = Vector((d.y, -d.x)).normalized() * .012
+    q = [p0 + d * t + nrm for t in (.14, .9)]
+    bm = bmesh.new(); vs = [bm.verts.new((x, q[i].x, q[i].y)) for i, x in ((0, -half + .14), (0, half - .14), (1, half - .14), (1, -half + .14))]
+    bm.faces.new(vs); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f in bm.faces:
+        if f.normal.y < 0: f.normal_flip()
+    M.add_bm(bm, HOLE, smooth=False)                                                              # the windscreen hole
+    rbox(M, (0, 1.95, .36), (half * 1.94, .12, .15), "#6e6a62", b=.05)
+    rbox(M, (half + .35, -.3, .05), (.08, 1.3, 1.15), CHAR2, b=.04, colorfn=fn, rot=(0, 82, 3))  # the sliding door, fallen
+    return M
+
+def burnt_stack():
+    """Two wrecks, one shoved up on top of the other at an angle: the blockade's walls (front +y)."""
+    M = burnt_car(3, "#9a3a2e")
+    top = burnt_car(11, "#3a5a8a")
+    rot = Matrix.Translation((.08, .25, .8)) @ Matrix.Rotation(math.radians(-12), 4, 'Y') @ Matrix.Rotation(math.radians(8), 4, 'Z') @ Matrix.Rotation(math.radians(-5), 4, 'X')
+    nm = rot.to_3x3()
+    for glow, part in top.parts.items():   # stored in game axes, scaled ints: (x, z, y) * 2000, normals * 127
+        dst = M.parts.setdefault(glow, {"verts": {}, "p": [], "n": [], "c": [], "i": [], "pal": []})
+        base = len(dst["p"]) // 3
+        for i in range(0, len(part["p"]), 3):
+            v = rot @ Vector((part["p"][i] / 2000, part["p"][i + 2] / 2000, part["p"][i + 1] / 2000))
+            dst["p"] += [round(v.x * 2000), round(v.z * 2000), round(v.y * 2000)]
+            n = (nm @ Vector((part["n"][i] / 127, part["n"][i + 2] / 127, part["n"][i + 1] / 127))).normalized()
+            dst["n"] += [round(n.x * 127), round(n.z * 127), round(n.y * 127)]
+        for ci in part["c"]:
+            col = part["pal"][ci]
+            if col not in dst["pal"]: dst["pal"].append(col)
+            dst["c"].append(dst["pal"].index(col))
+        dst["i"] += [i + base for i in part["i"]]
+    return M
+
+def road_hut():
+    """A survivor's hut on the verge, 4 x 3: a frame of posts, walls of rusty corrugated sheet, plywood and a car
+    door, a blue tarp roof roped down, pallets for a floor, a stove pipe, crates and a camp chair (front +y open)."""
+    M = Model(); r = _rng(5); W2, D2, H = 1.85, 1.3, 1.7
+    def corr(base):
+        def fn(c, n):
+            k = int((c.x + c.y) * 16) % 2
+            v = vnoise(c.x * 3 + 4, c.z * 3 + c.y)
+            col = base if v < .55 else "#8a4a26" if v > .75 else "#9a8a72"
+            return _shade(col, .86 if k else 1.0)
+        return fn
+    for x, y in ((-W2, -D2), (W2, -D2), (-W2, D2), (W2, D2), (0, -D2)):
+        rbox(M, (x, y, H / 2), (.12, .12, H + .1), "#6a4a2a", b=.02)
+    for sx in (-1, 1):   # side walls: corrugated sheet, rusting
+        for k, yy in enumerate((-.7, .2, .9)):
+            rbox(M, (sx * W2, yy, .75 + (k % 2) * .05), (.04, .95, 1.35), "#a8a8a0", b=.01, cuts=6, colorfn=corr(r.choice(["#a8a8a0", "#8e9290"])), rot=(r.uniform(-3, 3), 0, 0))
+    for k, xx in enumerate((-1.3, -.4, .5, 1.35)):   # the back wall
+        rbox(M, (xx, -D2, .78), (.95, .04, 1.4), "#a8a8a0", b=.01, cuts=6, colorfn=corr(r.choice(["#a8a8a0", "#9aa0a4", "#c0a070"])), rot=(0, r.uniform(-3, 3), 0))
+    rbox(M, (-1.25, D2, .55), (1.1, .05, 1.0), "#c8a878", b=.02, cuts=3, colorfn=grain("#c8a878", "#a88a5a", "#d8bc8c"))   # plywood front left
+    rbox(M, (-1.25, D2 + .03, .62), (.7, .02, .08), "#c8302a", b=.005, rot=(0, 35, 0))   # a red X sprayed on it
+    rbox(M, (-1.25, D2 + .03, .62), (.7, .02, .08), "#c8302a", b=.005, rot=(0, -35, 0))
+    rbox(M, (1.3, D2, .52), (1.0, .08, .8), "#3a5a7a", b=.05, rot=(0, 0, 4))             # a car door for the front right
+    rbox(M, (1.3, D2 + .045, .72), (.7, .02, .3), "#4a6a7e", b=.01, rot=(0, 0, 4))
+    def tarp(u, v):   # the tarp roof, sagging between the posts, overhanging the front
+        x = -W2 - .2 + u * (W2 * 2 + .4); y = -D2 - .2 + v * (D2 * 2 + .6)
+        return (x, y, H + .08 - math.sin(u * math.pi) * .04 - math.sin(v * math.pi) * .14 + (y - D2) * -.06 + math.sin(u * 9 + v * 4) * .015)
+    sheet(M, tarp, 22, 16, "#2a6ab8", colorfn=lambda c, n: "#3a7ac8" if vnoise(c.x * 2, c.y * 2) > .6 else "#2a6ab8")
+    for x in (-W2, W2):
+        tube(M, [(x - .1, -D2 - .2, H + .1), (x, 0, H + .1), (x + .05, D2 + .3, H + .05), (x + .1, D2 + .5, .05)], .015, "#d8c898", res=2, segs=5, bev_res=1)
+    for i in range(3):   # pallets
+        for j in range(2):
+            x, y = -1.2 + i * 1.2, -.6 + j * 1.1
+            for k in range(5):
+                rbox(M, (x, y - .4 + k * .2, .08), (1.05, .14, .03), "#b89060", b=.01)
+            for k in (-1, 1):
+                rbox(M, (x + k * .45, y, .04), (.1, 1.0, .07), "#9a7448", b=.01)
+    cyl(M, (1.4, -1.0, .1), (1.4, -1.0, .6), .2, "#3a3a3c", 14)                           # a stove, its pipe out through the roof
+    cyl(M, (1.4, -1.0, .6), (1.4, -1.0, H + .5), .06, "#5a5a5c", 10)
+    cyl(M, (1.4, -1.0, H + .5), (1.4, -1.0, H + .56), .11, "#4a4a4c", 10)
+    rbox(M, (-1.3, -.7, .45), (.7, .5, .5), "#8a6a3a", b=.03, cuts=2, colorfn=grain("#8a6a3a", "#6a4a24", "#a8844e"))   # crates and a bedroll
+    rbox(M, (-1.2, -.7, .82), (.5, .4, .25), "#6a7a48", b=.04)
+    ell(M, (.2, -.8, .25), (.55, .3, .12), "#4a6a3a", segs=12, rings=6)
+    rbox(M, (2.3, .9, .3), (.55, .45, .45), "#6a7a48", b=.03)                              # outside: a crate, a jerrycan, a camp chair
+    rbox(M, (2.35, .2, .2), (.2, .3, .38), "#c8302a", b=.04)
+    for sx in (-1, 1):
+        cyl(M, (1.0 + sx * .2, 2.0, 0), (1.0 - sx * .2, 1.7, .45), .015, "#3a3a3c", 6)
+    rbox(M, (1.0, 1.85, .42), (.45, .35, .04), "#2a6ab8", b=.01, rot=(-8, 0, 0))
+    return M
+
+def road_generator():
+    """A petrol generator in a yellow tube frame, its cable coiled across the road to the TV (1 x 1, centred)."""
+    M = Model()
+    for sx in (-1, 1):
+        tube(M, [(sx * .28, -.22, .04), (sx * .28, -.22, .5), (sx * .28, .22, .5), (sx * .28, .22, .04), (sx * .28, -.22, .04)], .02, "#2a2a2c", res=2, segs=6, bev_res=1)
+    rbox(M, (0, 0, .2), (.48, .38, .26), "#e8b020", b=.04)
+    rbox(M, (0, 0, .37), (.5, .4, .14), "#f2c42a", b=.05)
+    rbox(M, (.1, .0, .46), (.2, .22, .06), "#ffd860", b=.03)    # the shine on the tank
+    cyl(M, (-.12, .0, .44), (-.12, .0, .5), .04, "#2a2a2c", 10)
+    rbox(M, (0, .2, .18), (.3, .02, .14), "#2a2a2c", b=.01)
+    for k in range(7):
+        ring(M, (.15 + k * .005, .32, .02 + k * .012), .12, .012, "#1a1a1c", n=14)
+    tube(M, [(.15, .2, .2), (.3, .35, .06), (.45, .5, .02), (.5, .7, .02)], .014, "#1a1a1c", res=3, segs=5, bev_res=1)
+    return M
+
+def supply_crate():
+    """An airdropped supply crate: olive plywood strapped with white bands, steel corners, a stencilled star,
+    its parachute heaped behind it (1 x 1, centred)."""
+    M = Model()
+    rbox(M, (0, 0, .3), (.82, .7, .6), GUARD_OD, b=.04, cuts=3, colorfn=grain(GUARD_OD, "#4a5632", "#66744a"))
+    rbox(M, (0, 0, .61), (.86, .74, .05), "#4a5632", b=.02)
+    rbox(M, (-.12, -.08, .64), (.4, .3, .01), "#7e8e5a", b=.005)      # the glossy highlight on the lid
+    for x in (-.25, .25):
+        rbox(M, (x, 0, .32), (.07, .72, .64), "#e8e4d4", b=.01)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            rbox(M, (sx * .41, sy * .35, .3), (.06, .06, .64), STEEL, b=.015)
+    _slab(M, [(x, y) for x, y in _star(0, 0, .1)], .3, .31, "#f4f2e8")
+    prism2(M, [(x, z) for x, z in _star(0, .32, .1)], .352, .356, "#f4f2e8")
+    blobs(M, [('BALL', (r_x, -.55 + r_y, .12), .22) for r_x, r_y in ((-.25, 0), (0, -.1), (.25, .02), (-.05, .1), (.15, -.2))], "#e8e4d4", res=.03,
+          colorfn=lambda c, n: "#c8302a" if vnoise(c.x * 6, c.y * 6) > .7 else "#e8e4d4")
+    for x in (-.3, .3):
+        tube(M, [(x, -.36, .5), (x * 1.2, -.55, .3), (x * 1.4, -.7, .1)], .008, "#d8c898", res=2, segs=4, bev_res=1)
+    return M
+
+AIR, AIR_U, AIR_D, GLASS, FRAME = "#7e8a6a", "#b8c0aa", "#5e6a4e", "#4a6a7e", "#5a6650"
+def _air_skin(top, under, sheen, panel=1.25, grime=None):
+    """Painted metal, textured like the cabin's logs (a few close shades from soft noise, painted per corner on
+    fine triangles): the paint mottled light and dark, faded paler on the top surfaces, thin darker panel seams
+    across the fuselage and along the wings, rivet-dark flecks, and soot streaks trailing back from the engines."""
+    def pal(base):
+        return [_shade(base, f) for f in (.94, .97, 1.0, 1.03, 1.06)]
+    P_top, P_under, P_sheen = pal(top), pal(under), pal(sheen)
+    def fn(c, n):
+        g = .75 * vnoise(c.x * .55 + 3.1, c.y * .45 + c.z * .4) + .25 * vnoise(c.x * 1.4, c.y * 1.2 + c.z * 1.1)
+        P = P_under if n.z < -.45 else P_top
+        col = P[min(4, int(g * 5.4))]
+        if panel and (abs(((c.y + 50) % panel) - panel / 2) < .028 or (n.z > .5 and abs(((c.x + 50) % (panel * 1.6)) - panel * .8) < .03)):
+            col = _shade(col, .9)   # panel seams
+        if grime and grime(c, n): col = _shade(col, .8 if vnoise(c.x * 3, c.y * 1.2) > .45 else .87)
+        return col
+    return fn
+
+def _roundel(M, cx, cy, z, r, up=True):
+    _slab(M, _ngon2(cx, cy, r, 28), z, z + .02, "#2a4a8a")
+    _slab(M, _star(cx, cy, r * .9), z + .02, z + .035, "#f4f4f0")
+
+def bomber():
+    """The heavy bomber that lands on Highway 9: a long lofted fuselage that swells from a glazed nose and
+    sweeps up into the tail, tapered high wings 28 tiles across with four engines in smooth nacelles (their
+    propellers are bomber_prop, spun by the game), a tall rounded fin, cockpit glass, gear down, white stars.
+    Olive drab, pale underneath, in the game's soft flat style. Origin on the ground under the middle of the
+    fuselage; front +y."""
+    M = Model(); zc = 2.6; skin = _air_skin(AIR, AIR_U, "#8c987a", panel=1.4,
+        grime=lambda c, n: c.y < -.2 and c.y > -3.4 and n.z > .2 and abs(c.z - (zc + 1.9)) < .3 and any(abs(abs(c.x) - e) < .28 + (-c.y) * .05 for e in (4.6, 8.8)))
+    loft(M, [(10.9, 0, zc - .35, .2, .2), (10.6, 0, zc - .3, .72, .66), (10.0, 0, zc - .2, 1.12, 1.06), (9.0, 0, zc - .05, 1.42, 1.38),
+             (7.6, 0, zc, 1.55, 1.52, 2.3), (2.0, 0, zc, 1.6, 1.55, 2.4), (-3.5, 0, zc + .1, 1.55, 1.5, 2.3), (-6.5, 0, zc + .55, 1.18, 1.12),
+             (-9.0, 0, zc + 1.2, .66, .7), (-11.2, 0, zc + 1.75, .22, .26)], AIR, segs=32, colorfn=skin, dense=.75)
+    ell(M, (0, 10.35, zc - .32), (.86, .62, .72), GLASS, segs=24, rings=14)                                # the glazed nose
+    loft(M, [(8.9, 0, zc + 1.05, .02, .02), (8.6, 0, zc + 1.2, .9, .32), (7.6, 0, zc + 1.42, 1.05, .32), (7.0, 0, zc + 1.48, .95, .26), (6.7, 0, zc + 1.48, .02, .02)], GLASS, segs=20)   # the cockpit canopy
+    for x in (-.5, 0, .5):
+        tube(M, [(x * .9, 8.75, zc + 1.22), (x, 8.0, zc + 1.62), (x, 7.0, zc + 1.66)], .03, FRAME, res=4, segs=6, bev_res=1)
+    for sx in (-1, 1):
+        for k in range(6):
+            ell(M, (sx * 1.56, 4.6 - k * 1.5, zc + .35), (.03, .2, .2), "#3a4a56", segs=12, rings=6)       # portholes
+        for k in range(3):   # cockpit side windows
+            side_decal(M, [(8.5 - k * .55, zc + .7), (8.05 - k * .55, zc + .7), (8.05 - k * .55, zc + 1.05), (8.4 - k * .55, zc + 1.05)], sx * (1.51 - k * .015), GLASS, sx)
+    # the fin: a thick rounded plate, swept back
+    side_body(M, [(-7.6, zc + 1.2), (-11.0, zc + 1.6), (-11.9, zc + 6.6), (-10.6, zc + 6.7)], .2, AIR, bev=.16, segs=3, colorfn=skin, dense=.75)
+    side_body(M, [(-11.1, zc + 5.9), (-11.95, zc + 6.6), (-10.6, zc + 6.7), (-10.4, zc + 6.1)], .22, "#c8302a", bev=.12, segs=3)   # its red tip
+    plate(M, [(0, -9.0), (5.6, -10.4), (5.6, -11.4), (0, -11.6), (-5.6, -11.4), (-5.6, -10.4)], zc + 1.7, zc + 1.95, AIR, bev=.1, colorfn=skin, dense=.75)   # tailplane
+    WZ = zc + 1.4
+    wing = [(0, 2.4), (14, 1.25), (14.2, .9), (14, -.55), (0, -1.5), (-14, -.55), (-14.2, .9), (-14, 1.25)]
+    plate(M, wing, WZ, WZ + .5, AIR, bev=.2, colorfn=skin, dense=.75)                                                      # the wing, tapered
+    for sx in (-1, 1):
+        plate(M, [(sx * 12.9, 1.44), (sx * 14, 1.25), (sx * 14.2, .9), (sx * 14, -.55), (sx * 12.9, -.6)], WZ - .01, WZ + .51, "#c8302a", bev=.18)
+        for ex in (4.6, 8.8):   # the engines: smooth nacelles slung under the wing, with exhaust stubs
+            x = sx * ex
+            loft(M, [(3.0, x, WZ - .35, .5, .5), (2.4, x, WZ - .35, .66, .66), (0, x, WZ - .3, .62, .62), (-1.8, x, WZ - .1, .34, .3)], AIR, segs=24, colorfn=skin, dense=.75)
+            cyl(M, (x, 3.02, WZ - .35), (x, 3.12, WZ - .35), .5, "#3a3e40", segs=20, bev=.04)
+            cyl(M, (x + sx * .55, 0, WZ - .5), (x + sx * .75, -.6, WZ - .55), .1, "#2a2a2c", segs=8)
+        _roundel(M, sx * 10.6, .5, WZ + .5, 1.05)
+        side_decal(M, [(y + 2.0, z + zc + .3) for y, z in _ngon2(0, 0, .75, 28)], sx * 1.63, "#2a4a8a", sx)     # stars on the sides
+        side_decal(M, [(y + 2.0, z + zc + .3) for y, z in _star(0, 0, .67)], sx * 1.645, "#f4f4f0", sx)
+        loft(M, [(2.0, sx * 1.4, zc - 1.0, .02, .02), (1.7, sx * 1.4, zc - 1.0, .48, .55), (-1.4, sx * 1.4, zc - 1.0, .5, .58), (-1.8, sx * 1.4, zc - 1.0, .02, .02)], AIR, segs=20, colorfn=skin, dense=.75)   # gear blisters
+        for y in (-.6, 1.0):   # the main wheels on their legs
+            cyl(M, (sx * 1.55, y, zc - 1.3), (sx * 1.55, y, .55), .09, "#4a4e52", 10)
+            cyl(M, (sx * 1.25, y, .5), (sx * 1.85, y, .5), .5, "#1a1a1c", 22, bev=.1)
+            cyl(M, (sx * 1.83, y, .5), (sx * 1.88, y, .5), .24, "#8a8e92", 14, bev=.02)
+    side_decal(M, [(6.5, zc - .9), (5.5, zc - .9), (5.5, zc + .5), (6.5, zc + .5)], -1.6, AIR_D, -1)             # the crew door (left)
+    side_decal(M, [(6.4, zc - .2), (6.1, zc - .2), (6.1, zc - .1), (6.4, zc - .1)], -1.605, "#f2c21a", -1)
+    rbox(M, (0, -1.0, zc - 1.52), (1.4, 4.6, .06), "#4a5440", b=.02)                                            # bomb bay doors
+    cyl(M, (0, 8.0, zc - 1.1), (0, 8.0, .45), .09, "#4a4e52", 10)                                                # the nose gear
+    cyl(M, (-.25, 8.0, .4), (.25, 8.0, .4), .4, "#1a1a1c", 18, bev=.08)
+    return M
+
+def bomber_prop():
+    """A four-bladed propeller with a spinner, in the x-z plane facing +y (the game spins it round y)."""
+    M = Model()
+    loft(M, [(.75, 0, 0, .02, .02), (.55, 0, 0, .22, .22), (.15, 0, 0, .32, .32), (0, 0, 0, .32, .32)], "#e8e4d4", segs=18)
+    for k in range(4):
+        a = math.radians(45 + k * 90)
+        rbox(M, (math.cos(a) * .95, 0, math.sin(a) * .95), (1.55, .07, .24), "#2a2c2e", b=.035, rot=(12, -math.degrees(a), 0))
+        rbox(M, (math.cos(a) * 1.66, .01, math.sin(a) * 1.66), (.2, .08, .25), "#f2c21a", b=.035, rot=(12, -math.degrees(a), 0))
+    return M
+
+def strike_jet():
+    """A strike jet: a lofted fuselage from a needle nose to twin exhausts, a glass bubble canopy, cheek
+    intakes, cropped delta wings 10 tiles across, twin canted fins, bombs under the wings and a glowing
+    exhaust. Grey, pale beneath, blue roundels, in the game's soft flat style. Built level, centred; front +y."""
+    M = Model(); J, JD, JU = "#98a4b0", "#7a8692", "#c8d0d8"; skin = _air_skin(J, JU, "#a8b4c0", panel=0,
+        grime=lambda c, n: c.y < -5.0 and n.y < .5); skinD = _air_skin(JD, JU, "#8a96a2", panel=0)
+    loft(M, [(7.4, 0, -.05, .04, .04), (6.4, 0, 0, .3, .28), (4.6, 0, .05, .6, .55), (2.6, 0, .05, .78, .66), (0, 0, 0, .95, .62, 2.6),
+             (-3.6, 0, 0, 1.15, .6, 2.8), (-5.6, 0, 0, 1.05, .52, 2.8), (-6.2, 0, 0, .9, .46, 2.8)], J, segs=30, colorfn=skin, dense=.5)
+    loft(M, [(4.2, 0, .45, .02, .02), (3.8, 0, .55, .42, .32), (2.6, 0, .68, .5, .42), (1.4, 0, .62, .42, .3), (.6, 0, .5, .02, .02)], GLASS, segs=22)   # the canopy
+    ell(M, (-.15, 3.0, 1.02), (.14, .55, .04), "#b8e4ff", segs=12, rings=6)                                     # a glint on it
+    for sx in (-1, 1):
+        loft(M, [(1.9, sx * .95, -.12, .3, .36, 3), (1.0, sx * .98, -.12, .36, .4, 3), (-2.4, sx * .9, -.05, .3, .36, 3)], JD, segs=20, colorfn=skinD, dense=.5)   # the cheek intakes
+        cyl(M, (sx * .95, 1.92, -.12), (sx * .95, 1.95, -.12), .26, "#2a2e32", segs=16, bev=.02)
+        plate(M, [(sx * .8, 2.0), (sx * 4.9, -2.7), (sx * 5.0, -3.5), (sx * .8, -3.9)], -.12, .06, J, bev=.07, colorfn=skin, dense=.5)
+        plate(M, [(sx * .8, -4.4), (sx * 2.7, -5.8), (sx * 2.7, -6.35), (sx * .8, -6.2)], -.06, .06, J, bev=.05, colorfn=skin, dense=.5)
+        side_body(M, [(-3.9, .3), (-6.3, .4), (-6.7, 2.6), (-5.8, 2.6)], .07, JD, bev=.05, at=sx * .62, colorfn=skinD, dense=.5)   # the twin fins
+        for bx in (2.2, 3.5):   # bombs on pylons
+            rbox(M, (sx * bx, -1.6, -.28), (.08, .8, .24), JD, b=.03)
+            loft(M, [(-2.4, sx * bx, -.52, .02, .02), (-2.2, sx * bx, -.52, .16, .16), (-1.0, sx * bx, -.52, .16, .16), (-.7, sx * bx, -.52, .03, .03)], "#5e6a4e", segs=14)
+            cyl(M, (sx * bx, -1.15, -.52), (sx * bx, -1.0, -.52), .165, "#f2c21a", segs=14, bev=0)
+        _roundel(M, sx * 3.3, -2.5, .06, .5)
+        cyl(M, (sx * .45, -6.15, 0), (sx * .45, -6.4, 0), .36, "#3a3e42", segs=18, bev=.04)
+        ell(M, (sx * .45, -6.42, 0), (.28, .08, .28), "#ffb040", segs=14, rings=6, glow=True)
+    return M
+
+def bomb():
+    """A falling bomb: olive drab with a yellow band and four tail fins (long axis along y, nose at -y)."""
+    M = Model()
+    loft(M, [(-.75, 0, 0, .03, .03), (-.55, 0, 0, .19, .19), (.3, 0, 0, .21, .21), (.62, 0, 0, .1, .1)], "#5e6a4e", segs=18, colorfn=_air_skin("#5e6a4e", "#5e6a4e", "#6a765a", panel=.45), dense=.12)
+    cyl(M, (0, -.2, 0), (0, -.1, 0), .215, "#f2c21a", segs=18, bev=0)
+    for k in range(4):
+        a = k * math.pi / 2
+        rbox(M, (math.cos(a) * .16, .62, math.sin(a) * .16), (.03 + abs(math.cos(a)) * .22, .3, .03 + abs(math.sin(a)) * .22), "#4a5638", b=.01)
+    return M
+
+def mega_roller():
+    """The Mega Flesh Roller: a ball of flesh 4 tiles across that rolled through the blockade and took it with
+    it. The infected fused in, arms and heads pushing out, three gaping mouths ringed with teeth, bone spikes,
+    a car door, a wheel and a bumper half swallowed, and glowing pustules that pulse (glow). Centred on its middle."""
+    M = Model(subtle=.04); R = 2.1; rng = random.Random(9911)
+    def surf(a, b, d=R): return Vector((math.cos(a) * math.cos(b) * d, math.sin(a) * math.cos(b) * d, math.sin(b) * d))
+    def frame(o):
+        o = o.normalized(); side = o.cross(Vector((0, 0, 1))).normalized() if abs(o.z) < .95 else Vector((1, 0, 0)); up = side.cross(o)
+        return o, side, up
+    els = [('BALL', (0, 0, 0), R * 1.1)]
+    for k in range(26):
+        p = surf(rng.uniform(0, math.tau), rng.uniform(-1.35, 1.35), R * rng.uniform(.72, .92))
+        els.append(('BALL', tuple(p), rng.uniform(.5, .85)))
+    blobs(M, els, "#8d3650", res=.1, colorfn=veined_flesh(1.1))
+    skin = ("#b9c0a2", "#aab49c", "#c4bba8", "#b0a89a")
+    for k in range(3):   # mouths: dark pits ringed with teeth
+        a, b = k * math.tau / 3 + .4, rng.uniform(-.5, .5); o, side, up = frame(surf(a, b, 1)); c = o * R * 1.02
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=18, v_segments=10, radius=1.0)
+        bmesh.ops.transform(bm, matrix=Matrix.Translation(c) @ Matrix((side, up, o)).transposed().to_4x4() @ Matrix.Diagonal((.6, .32, .18, 1)), verts=bm.verts)
+        M.add_bm(bm, "#2a0a14")
+        for t in range(14):
+            ang = math.tau * t / 14; p = c + side * math.cos(ang) * .62 + up * math.sin(ang) * .34
+            tube(M, [tuple(p), tuple(p + o * .14 - (side * math.cos(ang) + up * math.sin(ang)) * .1)], .035, "#f2ead2", r_end=.004, res=1, segs=6, bev_res=1)
+        for sx in (-1, 1):
+            tube(M, [tuple(c + side * sx * .62), tuple(c + side * sx * .75 + o * .12)], .09, "#c45672", r_end=.04, res=2, segs=6)
+    for k in range(14):   # heads half sunk in, eyes glowing
+        o, side, up = frame(surf(rng.uniform(0, math.tau), rng.uniform(-1.2, 1.2), 1)); c = o * R * .98; col = rng.choice(skin)
+        ell(M, tuple(c), (.26, .26, .3), col, segs=14, rings=9)
+        for sx in (-1, 1):
+            ell(M, tuple(c + o * .22 + side * sx * .09 + up * .05), (.045, .045, .045), "#ffe36a", segs=8, rings=6, glow=True)
+        ell(M, tuple(c + o * .23 - up * .09), (.08, .04, .05), "#3a0f1e", segs=8, rings=6)
+    for k in range(18):   # arms reaching out of it
+        o, side, up = frame(surf(rng.uniform(0, math.tau), rng.uniform(-1.25, 1.25), 1))
+        p0 = o * R * .9; p1 = o * (R + .45) + side * rng.uniform(-.25, .25); p2 = o * (R + .75) + side * rng.uniform(-.45, .45) + up * rng.uniform(-.3, .3)
+        tube(M, [tuple(p0), tuple(p1), tuple(p2)], .08, rng.choice(skin), r_end=.055, segs=8)
+        ell(M, tuple(p2), (.09, .09, .09), rng.choice(skin), segs=10, rings=7)
+    for k in range(12):   # bone spikes
+        o, side, up = frame(surf(rng.uniform(0, math.tau), rng.uniform(-1.3, 1.3), 1))
+        cyl(M, tuple(o * R * .92), tuple(o * (R + rng.uniform(.5, .9)) + side * rng.uniform(-.15, .15)), .14, "#ece2c8", segs=10, r2=.01, bev=.02)
+    o, side, up = frame(surf(.9, .3, 1))   # a car door, half swallowed
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(o * (R + .02)) @ Matrix((side, up, o)).transposed().to_4x4() @ Matrix.Rotation(.3, 4, 'Z') @ Matrix.Diagonal((1.1, .8, .08, 1)), verts=bm.verts)
+    M.add_bm(bm, "#2a4a7a", colorfn=charred(4, "#2a4a7a"))
+    o, side, up = frame(surf(3.6, -.5, 1))   # a wheel
+    cyl(M, tuple(o * (R - .1)), tuple(o * (R + .25)), .45, "#1a1a1c", 20, bev=.08)
+    cyl(M, tuple(o * (R + .25)), tuple(o * (R + .28)), .22, "#8a8a86", 14, bev=.02)
+    o, side, up = frame(surf(5.0, .8, 1))   # a bumper
+    tube(M, [tuple(o * (R + .05) - side * .9), tuple(o * (R + .18)), tuple(o * (R + .05) + side * .9)], .08, "#b8bcc0", res=3, segs=8)
+    for k in range(26):   # glowing pustules (they pulse in the game)
+        c = surf(rng.uniform(0, math.tau), rng.uniform(-1.4, 1.4), R * 1.03)
+        ell(M, tuple(c), (rng.uniform(.08, .16),) * 3, rng.choice(("#ffb040", "#ffd860", "#ff8a3a")), segs=10, rings=7, glow=True)
+    for k in range(30):   # tumours
+        c = surf(rng.uniform(0, math.tau), rng.uniform(-1.4, 1.4), R * 1.02)
+        ell(M, tuple(c), (rng.uniform(.1, .26),) * 3, rng.choice(("#e47a92", "#c85a78", "#f09aac", "#b4485e")), segs=10, rings=7)
+    for k in range(12):   # veins wrapping round
+        a0, b0 = rng.uniform(0, math.tau), rng.uniform(-1, 1)
+        pts = [tuple(surf(a0 + t * 1.4, b0 + math.sin(t * 3) * .3, R * 1.05)) for t in (0, .25, .5, .75, 1)]
+        tube(M, pts, .045, "#4a1426", segs=6)
+    return M
+
+ROAD_BUILD = {"burnt_car0": lambda: burnt_car(1, "#9a3a2e"), "burnt_car1": lambda: burnt_car(2, "#3a5a8a"), "burnt_van": burnt_van, "burnt_stack": burnt_stack,
+              "road_hut": road_hut, "road_generator": road_generator, "supply_crate": supply_crate, "bomber": bomber, "bomber_prop": bomber_prop,
+              "strike_jet": strike_jet, "bomb": bomb, "mega_roller": mega_roller}
+
+
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_trophy": deer_trophy, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "rug": rug,
@@ -5828,7 +6375,7 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "camp_crate_steel": camp_crate_steel, "camp_crate_stone": camp_crate_stone, "camp_fence_post": camp_fence_post, "camp_door_locked": camp_door_locked,
          "brick_house_outside": brick_house_outside, **{"brick_house_inside" + ("" if p == "rest" else "_" + p): (lambda p=p: room_part(brick_house_inside, p)) for p in ("rest", "walls", "floor")}, "brick_door": door_brick, "brick_door_in": lambda: door_brick(z0=0),
          "tv": tv, "lamppost": lamppost, "park_bench": park_bench, "planter": planter, "scarecrow": scarecrow, "signpost": signpost,
-         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD, **MALL_BUILD, **DEF_BUILD, **BUNKER_BUILD}
+         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD, **MALL_BUILD, **DEF_BUILD, **BUNKER_BUILD, **ROAD_BUILD}
 
 if __name__ == "__main__":
     import sys
