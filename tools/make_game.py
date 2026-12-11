@@ -13,6 +13,12 @@ are given in the object's own footprint space: x across [0, w], z across
 Every part has "col" ("#rrggbb"); "e":1 makes it glow (unshaded).
 """
 import json, math, pathlib, random
+from valley_biolab import BIOLAB
+from fleshheart_cave import CAVE
+from ashby_town import ASHBY
+from starlit_mall import MALL
+from guard_bunker import BUNKER
+from quarantine_camp import CAMP
 
 root = pathlib.Path(__file__).resolve().parent.parent
 R = random.Random(7)
@@ -204,11 +210,29 @@ def fireplace():
     p += [rod([.5, 1.06, .58], [.5, 1.18, .58], .04, "#8a5a32"), ell([1.5, 1.12, .58], [.06, .08, .06], "#4a7ac0"), box([1, 1.12, .62], [.22, .14, .04], "#e8dcc0")]
     return p
 
+def tv():
+    """2 x 1 flatscreen on a low media unit. The picture itself is drawn by the
+    game (def.screen: centre x/y/z, width, height in tiles) and animated."""
+    BLK, BLK_L = "#16171b", "#2a2c32"
+    p = [box([1, .2, .5], [1.86, .34, .62], WOOD), box([1, .385, .5], [1.92, .04, .68], WOOD_L)]          # media unit
+    for x in (.48, 1.52):
+        p += [box([x, .2, .815], [.8, .24, .01], WOOD_D), ell([x + (.3 if x < 1 else -.3), .2, .825], [.03, .03, .015], "#d8b04a")]
+    for x in (.12, 1.88):
+        for z in (.24, .76):
+            p.append(rod([x, 0, z], [x, .03, z], .04, WOOD_D))
+    p += [box([1, .42, .46], [.5, .03, .26], BLK), box([1, .52, .44], [.1, .2, .06], BLK)]              # stand + neck
+    p += [box([1, 1.0, .47], [1.72, .98, .06], BLK), box([1, 1.0, .43], [1.5, .8, .05], BLK_L)]           # bezel + back
+    p += [ell([1.78, .56, .505], [.015, .015, .01], "#3ad04a", 1)]                                          # power light
+    return p
+
 OBJECTS = {
+    # "tall": it stands up to the height of things hung on the wall, so it can't go under them either
+    "tv": {"name": "Flatscreen TV", "tab": "items", "size": [2, 1], "where": "both", "parts": tv(), "tall": 1,
+           "screen": {"x": 1, "y": 1.0, "z": .503, "w": 1.62, "h": .88}},
     "bed": {"name": "Bed", "tab": "items", "size": [1, 2], "where": "both", "parts": bed()},
     "table": {"name": "Table", "tab": "items", "size": [2, 1], "where": "both", "parts": table()},
     "chair": {"name": "Chair", "tab": "items", "size": [1, 1], "where": "both", "parts": chair()},
-    "deer_head": {"name": "Deer Head", "tab": "items", "size": [1, 1], "where": "inside", "mount": "wall", "parts": deer_head()},
+    "deer_head": {"name": "Deer Head", "tab": "items", "size": [1, 1], "where": "inside", "mount": "wall", "model": "deer_trophy", "parts": deer_head()},
     "radio": {"name": "Radio", "tab": "items", "size": [1, 1], "where": "both", "parts": radio()},
     "lantern": {"name": "Lantern", "tab": "items", "size": [1, 1], "where": "both", "parts": lantern(), "light": {"y": .22, "color": "#ffc870", "energy": 1.2, "range": 4.5}},
     "campfire": {"name": "Campfire", "tab": "buildings", "size": [2, 2], "where": "outside", "parts": campfire(), "light": {"y": .5, "color": "#ff9a40", "energy": 2.0, "range": 7}},
@@ -217,11 +241,100 @@ OBJECTS = {
 }
 
 # The rug is a floor item: you can walk over it and put furniture on top of it
+# souvenirs from Ashby: placed outside like any furniture (Blender models; the statue's figure is a character on its plinth)
+OBJECTS["bowling_pin"] = {"name": "Giant bowling pin", "tab": "items", "size": [1, 1], "where": "outside", "centered": True, "parts": []}
+OBJECTS["jesus_statue"] = {"name": "Statue of Jesus", "tab": "items", "size": [1, 1], "where": "outside", "statue": True, "centered": True, "model": "statue_plinth", "parts": []}
+# the Radion, from the Starlit Dreams mall: a 1980s set with the radiation sign on its front and two valves glowing green
+OBJECTS["radion"] = {"name": "Radion", "tab": "items", "size": [1, 1], "where": "both", "centered": True, "parts": [],
+                     "light": {"y": .5, "color": "#7dff7a", "energy": .9, "range": 3.5}}
+# from the National Guard bunker: Old Glory (unique, it hung in the briefing room), the Guard's own flag (the reward for
+# helping them) and the radar they came for (handed straight over, it never reaches home)
+OBJECTS["us_flag"] = {"name": "Old Glory", "tab": "items", "size": [1, 1], "where": "both", "centered": True, "unique": True, "model": "us_flag", "parts": []}
+OBJECTS["guard_flag"] = {"name": "National Guard flag", "tab": "items", "size": [1, 1], "where": "both", "centered": True, "model": "guard_flag", "parts": []}
+OBJECTS["radar"] = {"name": "Military radar", "tab": "items", "size": [2, 2], "where": "outside", "centered": True, "model": "radar", "parts": [], "quest": True}
 OBJECTS["rug"] = {"name": "Rug", "tab": "items", "size": [3, 2], "where": "both", "floor": 1, "parts": []}
 # Seats (object footprint tiles, unrotated): where you sit, the seat height and the
 # way you face (radians, 0 = +z). "jump" hops up onto it; "sit" sits down normally.
+def lamppost():
+    p = [box([.5, .04, .5], [.36, .08, .36], "#3a3a40"), rod([.5, .06, .5], [.5, 2.0, .5], .045, "#2e3036"), rod([.5, 1.9, .5], [.72, 2.02, .5], .03, "#2e3036"),
+         box([.72, 2.0, .5], [.2, .04, .2], "#2e3036"), box([.72, 1.86, .5], [.16, .22, .16], "#ffe7a0", e=1), box([.72, 1.74, .5], [.2, .03, .2], "#2e3036"),
+         cone([.72, 2.02, .5], .14, .1, "#2e3036")]
+    return p
+def park_bench():
+    p = []
+    for x in (.18, 1.82):
+        p += [box([x, .2, .5], [.06, .4, .5], "#2e3036"), box([x, .55, .78], [.06, .5, .06], "#2e3036"), box([x, .42, .5], [.08, .04, .58], "#2e3036")]
+    for i, z in enumerate((.32, .44, .56, .68)):
+        p.append(box([1, .43, z], [1.84, .035, .09], "#b8783a" if i % 2 else "#a86a30"))
+    for i, y in enumerate((.6, .72)):
+        p.append(box([1, y, .8], [1.84, .09, .03], "#b8783a" if i % 2 else "#a86a30"))
+    return p
+def planter():
+    p = [box([.5, .16, .5], [.8, .32, .8], "#8a5a32"), box([.5, .33, .5], [.86, .04, .86], "#6e4626"), box([.5, .33, .5], [.7, .02, .7], "#4a2e1a")]
+    for i, (x, z, c) in enumerate([(.3, .3, "#e04a6a"), (.6, .35, "#f2c94c"), (.4, .62, "#ffffff"), (.7, .66, "#9a6ae0"), (.5, .48, "#e04a6a")]):
+        p += [rod([x, .34, z], [x, .5, z], .012, "#3a8c44"), ell([x, .52, z], [.06, .045, .06], c), ell([x, .52, z], [.025, .03, .025], "#f2d02c")]
+    return p
+def scarecrow():
+    p = [rod([.5, 0, .5], [.5, 1.6, .5], .035, "#8a5a32"), rod([.1, 1.2, .5], [.9, 1.2, .5], .03, "#8a5a32"), box([.5, 1.05, .5], [.36, .45, .2], "#5a7ab0"),
+         ell([.5, 1.45, .5], [.15, .15, .14], "#e8c88a"), cone([.5, 1.55, .5], .26, .06, "#c8a050"), cone([.5, 1.58, .5], .12, .2, "#c8a050")]
+    for x in (.12, .88):
+        p.append(ell([x, 1.2, .5], [.07, .05, .05], "#e8c88a"))
+    p += [ell([.45, 1.47, .63], [.02, .02, .01], "#2a2a2a"), ell([.55, 1.47, .63], [.02, .02, .01], "#2a2a2a")]
+    return p
+def signpost():
+    return [rod([.5, 0, .5], [.5, 1.3, .5], .04, "#8a5a32"), box([.62, 1.15, .5], [.5, .16, .04], "#c8945a", rot=[0, 0, -4]), box([.38, .9, .5], [.46, .15, .04], "#b8844a", rot=[0, 0, 5]),
+            cone([.88, 1.07, .5], .08, .16, "#c8945a")]
+def crafting_table():
+    p = [box([1, .5, .5], [1.9, .08, .9], "#b07a48"), box([1, .54, .5], [1.94, .02, .94], "#c08a54")]
+    for x, z in ((.12, .12), (1.88, .12), (.12, .88), (1.88, .88)):
+        p.append(box([x, .25, z], [.1, .5, .1], "#7a4a24"))
+    p += [box([1, .15, .5], [1.7, .04, .7], "#8a5a32"), box([.5, .62, .4], [.4, .1, .25], "#8a8a90"), box([.5, .58, .4], [.12, .06, .3], "#5a5a60"),
+          rod([1.3, .56, .3], [1.6, .58, .55], .02, "#a87040"), box([1.62, .6, .58], [.08, .06, .16], "#5a6068"), box([1.2, .56, .7], [.5, .02, .25], "#f0ead8"),
+          rod([1.0, .57, .72], [1.15, .57, .66], .01, "#2a2a2a"), box([.3, .8, .9], [.5, .5, .04], "#a87040")]
+    return p
+def mining_pit():
+    """A square pit with a timber collar, a ladder going down, a little headframe with a bucket on a rope, and a heap of spoil. 3 x 3."""
+    p = [box([1.5, .012, 1.5], [2.2, .02, 2.2], "#2a1e16"), box([1.5, .016, 1.5], [1.7, .02, 1.7], "#120c08")]
+    for c, s in (([1.5, .07, .34], [2.5, .14, .2]), ([1.5, .07, 2.66], [2.5, .14, .2]), ([.34, .07, 1.5], [.2, .14, 2.5]), ([2.66, .07, 1.5], [.2, .14, 2.5])):
+        p.append(box(c, s, "#8a5a32"))
+    p += [rod([.55, .0, .55], [1.5, 1.6, 1.5], .05, "#7a4a24"), rod([2.45, .0, .55], [1.5, 1.6, 1.5], .05, "#7a4a24"), rod([1.5, .0, 2.45], [1.5, 1.6, 1.5], .05, "#7a4a24"),
+          rod([1.5, 1.6, 1.5], [1.5, .55, 1.5], .012, "#d8c8a0"), rod([1.5, .55, 1.5], [1.5, .42, 1.5], .11, "#6a6a70"), ell([1.5, 1.62, 1.5], [.1, .06, .1], "#5a5a60"),
+          rod([.6, .0, 1.2], [.6, .5, 1.2], .025, "#a87040"), rod([.6, .0, 1.55], [.6, .5, 1.55], .025, "#a87040")]
+    for k in range(4):
+        p.append(rod([.6, .1 + k * .12, 1.2], [.6, .1 + k * .12, 1.55], .015, "#c08a54"))
+    for x, z, r, col in ((2.75, 2.7, .26, "#8e8a82"), (2.55, 2.85, .18, "#a8a49c"), (2.85, 2.45, .16, "#7e7a74"), (2.7, 2.9, .08, "#b8c2cc")):
+        p.append(ell([x, r * .5, z], [r, r * .55, r], col))
+    return p
+def farm_plot():
+    return [box([.5, .03, .5], [.96, .06, .96], "#6e4a2c"), box([.5, .075, .28], [.86, .05, .16], "#5e3e24"), box([.5, .075, .72], [.86, .05, .16], "#5e3e24")]
+# misc buildings: made by you with a quick minigame (no builders), then placed like furniture
+OBJECTS["lamppost"] = {"cp": 4, "name": "Lamppost", "tab": "misc", "size": [1, 1], "where": "outside", "light": True, "parts": lamppost(), "craft": {"cost": {"timber": 8}, "research": "lighting"}}
+OBJECTS["park_bench"] = {"cp": 6, "name": "Park bench", "tab": "misc", "size": [2, 1], "where": "outside", "parts": park_bench(), "craft": {"cost": {"timber": 12}, "research": "rudimentary"},
+                         "seats": [{"x": .6, "z": .5, "y": .43, "dir": 3.14159, "kind": "sit"}, {"x": 1.4, "z": .5, "y": .43, "dir": 3.14159, "kind": "sit"}]}
+OBJECTS["planter"] = {"cp": 3, "name": "Flower planter", "tab": "misc", "size": [1, 1], "where": "outside", "parts": planter(), "craft": {"cost": {"timber": 6}, "research": "rudimentary"}}
+OBJECTS["scarecrow"] = {"cp": 5, "name": "Scarecrow", "tab": "misc", "size": [1, 1], "where": "outside", "parts": scarecrow(), "craft": {"cost": {"timber": 10}, "research": "woodworking"}}
+OBJECTS["signpost"] = {"cp": 2, "name": "Signpost", "tab": "misc", "size": [1, 1], "where": "outside", "parts": signpost(), "craft": {"cost": {"timber": 4}, "research": "rudimentary"}}
+
 OBJECTS["log_seat"]["seats"] = [{"x": .6, "z": .5, "y": .5, "dir": 0, "kind": "jump"}, {"x": 1.4, "z": .5, "y": .5, "dir": 0, "kind": "jump"}]
 OBJECTS["chair"]["seats"] = [{"x": .5, "z": .48, "y": .46, "dir": 3.14159, "kind": "sit"}]
+
+# ---- furniture for homes: Blender models named after the id (tools/blender/build_models.py).
+# "buy": the merchant's price in gold; "craft": made from timber with the hammering minigame, from the Furniture tab inside a home
+FURNITURE = {
+    "sofa": {"name": "Sofa", "size": [2, 1], "buy": 6, "seats": [{"x": .6, "z": .56, "y": .46, "dir": 0, "kind": "sit"}, {"x": 1.4, "z": .56, "y": .46, "dir": 0, "kind": "sit"}]},
+    "armchair": {"name": "Armchair", "size": [1, 1], "buy": 4, "seats": [{"x": .5, "z": .56, "y": .46, "dir": 0, "kind": "sit"}]},
+    "house_plant": {"name": "House plant", "size": [1, 1], "buy": 2, "tall": 1},
+    "floor_lamp": {"name": "Floor lamp", "size": [1, 1], "buy": 3, "tall": 1, "light": {"y": 1.55, "color": "#ffe7a0", "energy": 1.2, "range": 5}},
+    "grandfather_clock": {"name": "Grandfather clock", "size": [1, 1], "buy": 6, "tall": 1},
+    "painting": {"name": "Landscape painting", "size": [1, 1], "buy": 3, "mount": "wall"},
+    "aquarium": {"name": "Fish tank", "size": [2, 1], "buy": 8, "light": {"y": 1.0, "color": "#7fdcff", "energy": .6, "range": 3}},
+    "coffee_table": {"name": "Coffee table", "size": [1, 1], "cp": 3, "craft": {"cost": {"timber": 8}, "research": "rudimentary"}},
+    "dresser": {"name": "Chest of drawers", "size": [1, 1], "cp": 4, "craft": {"cost": {"timber": 12}, "research": "rudimentary"}},
+    "bookshelf": {"name": "Bookcase", "size": [1, 1], "cp": 4, "tall": 1, "craft": {"cost": {"timber": 15}, "research": "woodworking"}},
+    "wardrobe": {"name": "Wardrobe", "size": [2, 1], "cp": 5, "tall": 1, "craft": {"cost": {"timber": 20}, "research": "woodworking"}},
+}
+for _id, _f in FURNITURE.items():
+    OBJECTS[_id] = {"tab": "items", "where": "inside", "furniture": True, "parts": [], **{k: v for k, v in _f.items() if k != "buy"}}
 
 # Particle fires (game space: x across, y up, z depth): position, spread radius, flame height, particle count
 OBJECTS["campfire"]["fire"] = {"x": 1, "y": .12, "z": 1, "r": .22, "h": .85, "n": 70}
@@ -404,6 +517,32 @@ for i in range(900):                     # the forest beyond the wall
     if -1.5 < x < GRID_W + 1.5 and -1.5 < z < GRID_D + 1.5:
         continue
     trees.append([round(x, 2), round(z, 2), R.randrange(3), round(R.uniform(.9, 1.5), 2)])
+# a glade round the monolith and a cleared approach to the gate (filtered afterwards, so the random stream is unchanged)
+MONO_X, MONO_Z = 4, -27
+def in_glade(x, z): return (x - MONO_X) ** 2 + (z - MONO_Z) ** 2 < 8 ** 2
+trees[inner:] = [t for t in trees[inner:] if not in_glade(t[0], t[1]) and not (21 < t[0] < 36 and -12 < t[1] < 0)]
+
+# ------------------------------------------------------------ the wild forest beyond (own random stream, so
+# nothing above moves). An invisible border far out; meadows where deer and cattle graze; trees in between.
+RW = random.Random(77)
+BORDER = [-45, -45, GRID_W + 45, GRID_D + 45]
+MEADOWS = []
+while len(MEADOWS) < 9:
+    x, z, r = RW.uniform(BORDER[0] + 8, BORDER[2] - 8), RW.uniform(BORDER[1] + 8, BORDER[3] - 8), RW.uniform(4.5, 7.5)
+    if -18 - r < x < GRID_W + 18 + r and -18 - r < z < GRID_D + 18 + r: continue        # out past the old forest
+    if all((x - m[0]) ** 2 + (z - m[1]) ** 2 > (r + m[2] + 6) ** 2 for m in MEADOWS): MEADOWS.append([round(x, 1), round(z, 1), round(r, 1)])
+WILD_TREES = []
+for i in range(5200):
+    x, z = RW.uniform(BORDER[0] - 6, BORDER[2] + 6), RW.uniform(BORDER[1] - 6, BORDER[3] + 6)
+    if -17 < x < GRID_W + 17 and -17 < z < GRID_D + 17: continue                          # the old forest is already there
+    if any((x - m[0]) ** 2 + (z - m[1]) ** 2 < m[2] ** 2 for m in MEADOWS): continue
+    if RW.random() > (.55 if x < BORDER[0] or z < BORDER[1] or x > BORDER[2] or z > BORDER[3] else .32): continue   # thicker past the border
+    WILD_TREES.append([round(x, 2), round(z, 2), RW.randrange(3), round(RW.uniform(.9, 1.6), 2)])
+WILD_TREES = [t for t in WILD_TREES if not in_glade(t[0], t[1])]
+WILD = {"border": BORDER, "meadows": MEADOWS, "trees": WILD_TREES,
+        # herds graze in the meadows; a herd comes back the morning after it's hunted down
+        "animals": {"deer": {"name": "Deer", "hp": 40, "meat": [4, 6], "herds": 4, "size": [2, 4], "walk": 1.3, "run": 5.6, "shy": 4.5, "hips": [[.12, .3], [.12, -.3]], "hip_y": .8, "head": [0, .98, .44], "graze": .95},
+                    "cattle": {"name": "Cattle", "hp": 90, "meat": [8, 12], "herds": 3, "size": [2, 3], "walk": .9, "run": 3.2, "shy": 2.5, "hips": [[.2, .44], [.2, -.5]], "hip_y": .8, "head": [0, 1.1, .55], "graze": 1.05}}}
 
 TREE_KINDS = [
     [rod([0, 0, 0], [0, .9, 0], .12, "#6a4424"), cone([0, .45, 0], .82, 1.2, "#2a6e34"), cone([0, .95, 0], .68, 1.1, "#2f7a3a"), cone([0, 1.45, 0], .52, 1.0, "#3a8c44"), cone([0, 1.95, 0], .34, .85, "#47a052")],
@@ -434,8 +573,18 @@ start = {
     "storage": {"house": {}, "settlement": {}},
 }
 
+rocks = []                               # [x, z, size 1-3, ore 0/1]; size x 3 chips to mine away
+for i in range(400):
+    if len(rocks) >= 24: break
+    x, z = R.randrange(2, GRID_W - 2), R.randrange(3, GRID_D - 2)
+    if not free_spot(x, z) or any(abs(x - t[0]) + abs(z - t[1]) < 2 for t in trees[:inner]) or any(abs(x - r[0]) + abs(z - r[1]) < 3 for r in rocks):
+        continue
+    if 18 <= x <= 32 and 26 <= z <= 46: continue
+    rocks.append([x, z, R.choice([1, 1, 2, 2, 3])])
+for i, r in enumerate(rocks): r.append(1 if i % 4 == 3 else 0)   # every fourth is an ore vein: steel, once you know Steelmaking
+
 flowers = []
-taken = {(int(t[0]), int(t[1])) for t in trees[:inner]}
+taken = {(int(t[0]), int(t[1])) for t in trees[:inner]} | {(r[0], r[1]) for r in rocks}
 for o in start["outside"]:
     sz = OBJECTS[o["id"]]["size"]
     w_, h_ = (sz[1], sz[0]) if o["rot"] % 2 else (sz[0], sz[1])
@@ -453,21 +602,731 @@ while len(flowers) < 70:
     if R.random() < .45 and (x + 1, z) not in taken:      # some patches spread over two tiles
         taken.add((x + 1, z)); flowers.append([x + 1, z, R.randrange(4), R.randrange(4)])
 
+# ------------------------------------------------------------ time of day and work
+# Sleeping moves the clock on one step: morning -> midday -> night -> next morning.
+TIME = {"phases": [["morning", "Morning", "06:00"], ["midday", "Midday", "12:00"], ["night", "Night", "20:00"]],   # name, label, when it starts
+        "minutes_per_second": 1, "sleep_after_seconds": 120,
+        "work_ends": "midday"}   # the day's work is counted when you sleep through midday into the night
+
+def res_parts(kind):
+    """Small models for resources (inventory thumbnails and the props settlers carry)."""
+    if kind == "timber":
+        p = []
+        for i, (x, y) in enumerate([(-.16, .08), (0, .08), (.16, .08), (-.08, .22), (.08, .22), (0, .36)]):
+            p += [rod([x, y, -.4], [x, y, .4], .075, LOG if i % 2 else LOG_D), ell([x, y, .405], [.07, .07, .012], "#e8c48a"), ell([x, y, -.405], [.07, .07, .012], "#e8c48a")]
+        return p
+    if kind == "wheat":
+        p = [rod([0, 0, 0], [0, .55, 0], .07, "#d8b24a"), box([0, .28, 0], [.18, .05, .18], "#a0702a")]
+        for a in range(7):
+            ang = a / 7 * 6.283
+            p.append(rod([math.cos(ang) * .03, .5, math.sin(ang) * .03], [math.cos(ang) * .12, .78, math.sin(ang) * .12], .025, "#e8c45a"))
+            p.append(ell([math.cos(ang) * .13, .8, math.sin(ang) * .13], [.035, .07, .035], "#f2d06a"))
+        return p
+    if kind == "potato":
+        return [ell([-.08, .1, 0], [.14, .1, .1], "#b8864a"), ell([.1, .09, .06], [.12, .09, .09], "#c49456"), ell([0, .17, -.06], [.1, .08, .08], "#a87840")]
+    if kind == "carrot":
+        return [cone([dx, .05, i * .05], .05, .34, "#f07a1a") for i, dx in enumerate((-.1, .02, .14))] + [ell([dx, .4, i * .05], [.05, .08, .05], "#3aa040") for i, dx in enumerate((-.1, .02, .14))]
+    if kind == "lettuce":
+        return [ell([0, .12, 0], [.2, .12, .2], "#7ac84a"), ell([.05, .16, .04], [.13, .1, .12], "#9ad860"), ell([-.06, .17, -.03], [.1, .08, .1], "#6ab83a")]
+    if kind == "corn":
+        return [ell([0, .1, 0], [.07, .2, .07], "#f2cc3a"), ell([.05, .08, 0], [.04, .19, .07], "#8ac04a"), ell([-.05, .08, 0], [.04, .18, .07], "#7ab03a")]
+    if kind == "pumpkin":
+        return [ell([0, .16, 0], [.24, .16, .24], "#f08a1a"), ell([.1, .16, 0], [.13, .15, .2], "#e07a10"), ell([-.1, .16, 0], [.13, .15, .2], "#e07a10"), rod([0, .3, 0], [.02, .38, .01], .025, "#6a8a2a")]
+    if kind == "raw_meat":
+        return [ell([0, .08, 0], [.22, .07, .15], "#c8404a"), ell([.05, .12, .02], [.12, .03, .08], "#e0707a"), rod([.18, .08, 0], [.3, .08, 0], .025, "#f4ead8"), ell([.31, .08, 0], [.04, .04, .04], "#f4ead8")]
+    if kind == "bread":
+        return [ell([0, .12, 0], [.26, .12, .14], "#c8842e"), ell([0, .17, 0], [.22, .07, .11], "#d8983c")] + [box([x, .22, 0], [.025, .02, .16], "#f0d090", rot=[0, 25, 0]) for x in (-.12, 0, .12)]
+    if kind == "cooked_meat":
+        return [ell([0, .09, 0], [.22, .08, .15], "#7a3a1a"), ell([.03, .14, .01], [.14, .035, .09], "#9a5226"), rod([.18, .09, 0], [.3, .09, 0], .025, "#f4ead8"), ell([.31, .09, 0], [.04, .04, .04], "#f4ead8"),
+                ell([-.08, .155, -.04], [.04, .01, .03], "#3aa040")]
+    if kind == "cooked_chicken":
+        return [ell([0, .1, 0], [.2, .1, .15], "#c8782e"), ell([0, .15, -.01], [.15, .06, .11], "#dc9442"), rod([.14, .07, .07], [.27, .1, .12], .03, "#b86a28"),
+                ell([.28, .1, .12], [.035, .035, .035], "#f4ead8"), rod([.14, .07, -.07], [.27, .1, -.12], .03, "#b86a28"), ell([.28, .1, -.12], [.035, .035, .035], "#f4ead8")]
+    if kind == "stew":
+        return [rod([0, 0, 0], [0, .14, 0], .2, "#8a5a32"), ell([0, .14, 0], [.18, .02, .18], "#b0602a"), ell([.06, .155, .04], [.04, .02, .04], "#f07a1a"), ell([-.06, .155, -.02], [.045, .022, .04], "#e0c890")]
+    return []
+
+RESOURCES = {
+    # nutrition: how much a settler gets from eating one. Cooked meals give more than their raw ingredients.
+    "timber":      {"name": "Timber", "tab": "materials", "nutrition": 0, "parts": res_parts("timber")},
+    "wheat":       {"name": "Wheat", "tab": "food", "nutrition": 1, "parts": res_parts("wheat")},
+    "potato":      {"plural": "Potatoes", "name": "Potato", "tab": "food", "nutrition": 3, "parts": res_parts("potato")},
+    "carrot":      {"plural": "Carrots", "name": "Carrot", "tab": "food", "nutrition": 2, "parts": res_parts("carrot")},
+    "raw_meat":    {"name": "Raw meat", "tab": "food", "nutrition": 4, "parts": res_parts("raw_meat")},
+    "lettuce":     {"name": "Lettuce", "tab": "food", "nutrition": 1, "parts": res_parts("lettuce")},
+    "corn":        {"name": "Corn", "tab": "food", "nutrition": 4, "parts": res_parts("corn")},
+    "pumpkin":     {"plural": "Pumpkins", "name": "Pumpkin", "tab": "food", "nutrition": 6, "parts": res_parts("pumpkin")},
+    "stew":        {"name": "Vegetable stew", "tab": "food", "nutrition": 18, "meal": True, "parts": res_parts("stew")},
+    "stone":       {"name": "Stone", "tab": "materials", "nutrition": 0, "parts": [ell([0, .12, 0], [.2, .13, .17], "#9a968e"), ell([.12, .08, .1], [.12, .08, .1], "#8a867e"), ell([-.1, .2, -.04], [.1, .07, .08], "#aaa69e")]},
+    "steel":       {"name": "Steel", "tab": "materials", "nutrition": 0, "parts": [box([0, .04 + k * .07, 0], [.5 - k * .04, .07, .12 + (k % 2) * .16], ["#9aa4ae", "#b8c2cc", "#848e98"][k % 3]) for k in range(4)]},
+    "cloth":       {"name": "Cloth", "tab": "materials", "nutrition": 0, "parts": [box([0, .05, 0], [.5, .1, .34], "#e8e0cc"), box([0, .15, 0], [.46, .1, .3], "#d8cfb8"), box([0, .25, 0], [.42, .1, .28], "#f0e8d6")]},
+    "bread":       {"name": "Bread", "tab": "food", "nutrition": 10, "meal": True, "parts": res_parts("bread")},
+    "cooked_meat": {"name": "Cooked meat", "tab": "food", "nutrition": 12, "meal": True, "parts": res_parts("cooked_meat")},
+    "cooked_chicken": {"name": "Cooked chicken", "tab": "food", "nutrition": 12, "meal": True, "parts": res_parts("cooked_chicken")},
+    "gold":        {"name": "Gold", "tab": "materials", "nutrition": 0, "parts": [ell([x, .03 + k * .045, z], [.13, .025, .13], ["#f2b828", "#ffd24a"][k % 2]) for (x, z, n) in ((-.12, 0, 4), (.13, .05, 3), (0, -.14, 2)) for k in range(n)]},
+    "shotgun":     {"name": "Shotgun", "tab": "items"},
+    "rifle":       {"name": "Tactical rifle", "plural": "Tactical rifles", "tab": "items", "sell_gold": 12},
+    "assault_rifle": {"name": "Assault rifle", "plural": "Assault rifles", "tab": "items", "sell_gold": 20},
+    "revolver":    {"name": "Revolver", "tab": "items", "sell_gold": 6},
+    "six_shooter": {"name": "Six shooter", "tab": "items", "sell_gold": 8},
+    "golden_revolver": {"name": "Golden revolver", "tab": "items", "unique": True},
+    "molotov":     {"name": "Molotov cocktail", "plural": "Molotov cocktails", "tab": "items", "sell_gold": 10},
+}
+WORK = {
+    "jobs": [
+        {"id": "none", "name": "No job", "desc": "Wanders about the settlement."},
+        {"id": "lumber", "name": "Lumber", "desc": "Fells one tree inside the fence each day for 25-75 timber."},
+        {"id": "farm", "name": "Farming", "desc": "Sows, waters and harvests the field, one step a day."},
+        {"id": "build", "name": "Building", "desc": "Puts up buildings such as new log cabins, using timber."},
+        {"id": "research", "name": "Research", "desc": "Works on the project picked in the FingerRaised app, at a crafting table."},
+        {"id": "mine", "name": "Mining", "desc": "Chips away at rocks for stone (ore veins give steel, after Steelmaking), or works a mining pit. Needs Extraction research.", "research": "extraction"},
+        {"id": "doctor", "name": "Doctor", "desc": "Tends the injured in a hospital tent. Needs Basic healthcare research.", "research": "healthcare"},
+        {"id": "cook", "name": "Cooking", "desc": "Cooks meals at the campfire from the assigned bill. Meals feed more than raw food."},
+    ],
+    "timber": [25, 75],
+    # where old saves (from before fields were built) get their field
+    "legacy_farm": {"x": 21, "z": 41},
+    # crops: the more nutritious, the longer they take (days = 2 + nutrition): sow, water every day between, harvest.
+    # Each has its own yield per harvest. Crop ids are the resource ids they produce.
+    "crops": {k: {"name": n, "days": 2 + RESOURCES[k]["nutrition"], "yield": [max(1, round(y[0] / 6)), max(2, round(y[1] / 6))], "colors": c} for k, n, y, c in [
+        ("lettuce", "Lettuce", [28, 40], ["#6ab83a", "#9ad860"]),
+        ("wheat", "Wheat", [24, 36], ["#7aa83a", "#e0c050"]),
+        ("carrot", "Carrots", [18, 26], ["#3aa040", "#f07a1a"]),
+        ("potato", "Potatoes", [14, 20], ["#3a8a34", "#5aa848"]),
+        ("corn", "Corn", [11, 16], ["#5a9a3a", "#f2cc3a"]),
+        ("pumpkin", "Pumpkins", [8, 12], ["#4a8a2a", "#f08a1a"]),
+    ]},
+    # not food: cotton grown for cloth, three days a crop (added below)
+    # build menu categories, in order (terraforming and storage are added by the game)
+    "build_cats": [["homes", "Homes"], ["farming", "Farming"], ["crafting", "Crafting"], ["health", "Health"], ["defence", "Defence"], ["misc", "Misc"], ["terraform", "Terraform"], ["storage", "Storage"]],
+    # terraforming: dig a path (a shovel, no builders); tap a path again to grass it back over
+    "paths": {"dirt": {"name": "Dirt path", "color": "#9a7448"}, "stone": {"name": "Stone path", "color": "#a8a49c", "research": "masonry", "cost": {"stone": 1}}, "speed": 1.25},
+    # the research tree, drawn left to right like a tech tree: a project's column is how many steps it is from the root.
+    # Ids are kept from old saves; "req" is every project that has to be done first.
+    # research: projects in five branches, each taking days of a researcher's time (a researcher makes about 1 RP a
+    # day; you add up to 0.5 RP a part of the day with the RESEARCH minigame). "tag" is the short effect on its card.
+    "research_branches": [
+        {"id": "craft", "name": "Crafting", "color": "#0288d1", "icon": "hand"},
+        {"id": "food", "name": "Food & health", "color": "#34c759", "icon": "leaf"},
+        {"id": "industry", "name": "Industry", "color": "#8a6a3a", "icon": "pick"},
+        {"id": "defence", "name": "Defence", "color": "#5a5ad8", "icon": "shield"},
+        {"id": "roads", "name": "Expeditions", "color": "#e08a1a", "icon": "boot"},
+    ],
+    "research": [
+        {"id": "rudimentary", "branch": "craft", "name": "Rudimentary crafting", "cost": 4, "req": [], "tag": "Benches, planters", "unlocks": "Park benches, planters and signposts; coffee tables and chests of drawers", "icon": "hand"},
+        {"id": "woodworking", "branch": "craft", "name": "Woodworking", "cost": 8, "req": ["rudimentary"], "tag": "Building +20%", "unlocks": "Scarecrows, bookcases and wardrobes; building +20%", "icon": "saw"},
+        {"id": "lighting", "branch": "craft", "name": "Lighting", "cost": 6, "req": ["rudimentary"], "tag": "Lampposts", "unlocks": "Lampposts", "icon": "bulb"},
+        {"id": "farming", "branch": "food", "name": "Better tools", "cost": 6, "req": ["rudimentary"], "tag": "Harvests +25%", "unlocks": "Harvests +25%", "icon": "hoe"},
+        {"id": "cooking", "branch": "food", "name": "Kitchen craft", "cost": 10, "req": ["farming"], "tag": "Cooking +25%", "unlocks": "Cooking +25%", "icon": "pot"},
+        {"id": "healthcare", "branch": "food", "name": "Basic healthcare", "cost": 12, "req": ["rudimentary"], "tag": "Hospital tents", "unlocks": "Hospital tents and the Doctor job", "icon": "cross"},
+        {"id": "medicine", "branch": "food", "name": "Herbal medicine", "cost": 16, "req": ["cooking", "healthcare"], "tag": "Faster healing", "unlocks": "Faster healing; a day longer without food", "icon": "leaf"},
+        {"id": "extraction", "branch": "industry", "name": "Extraction", "cost": 8, "req": ["rudimentary"], "tag": "Mining job", "unlocks": "The Mining job: chip rocks into stone", "icon": "pick"},
+        {"id": "masonry", "branch": "industry", "name": "Stonecutting", "cost": 12, "req": ["woodworking", "extraction"], "tag": "Stone +50%", "unlocks": "Stone paths; +50% stone from rocks", "icon": "brick"},
+        {"id": "smelting", "branch": "industry", "name": "Steelmaking", "cost": 16, "req": ["extraction", "lighting"], "tag": "Steel from ore", "unlocks": "Mine steel from ore veins", "icon": "anvil"},
+        {"id": "deep_mining", "branch": "industry", "name": "Deep mining", "cost": 22, "req": ["masonry", "smelting"], "tag": "Mining pits", "unlocks": "Mining pits: stone every day, steel now and then", "icon": "pit"},
+        {"id": "gunsmith", "branch": "defence", "name": "Gunsmithing", "cost": 16, "req": ["smelting"], "tag": "Reload & damage", "unlocks": "Faster reloads, harder hits", "icon": "shell"},
+        {"id": "sandbags", "branch": "defence", "name": "Sandbags", "cost": 12, "req": ["smelting"], "tag": "Turret nests", "unlocks": "Sandbag a turret (15 cloth, 2 stone): a steadier, more accurate gun", "icon": "sandbag"},
+        {"id": "rangefinders", "branch": "defence", "name": "Rangefinders", "cost": 20, "req": ["sandbags", "gunsmith"], "tag": "Turrets see further", "unlocks": "Turrets reach further and turn faster", "icon": "target"},
+        {"id": "scouting", "branch": "roads", "name": "Pathfinding", "cost": 8, "req": ["lighting"], "tag": "Travel faster", "unlocks": "Parties travel a quarter faster", "icon": "boot"},
+        {"id": "scavenging", "branch": "roads", "name": "Scavenging", "cost": 14, "req": ["scouting"], "tag": "Loot +25%", "unlocks": "Parties bring back a quarter more loot", "icon": "sack"},
+    ],
+    "creation_per_builder_day": 10,   # creation points a builder takes off a project each day (x how hard they work)
+    "step_names": {"sow": "Sowing", "water": "Watering", "harvest": "Harvesting"},
+    "bills": {
+        "bread": {"name": "Bake bread", "makes": "bread", "uses": {"wheat": 3}, "per_day": 4},
+        "meat":  {"name": "Cook meat", "makes": "cooked_meat", "uses": {"raw_meat": 1}, "per_day": 4},
+        "stew":  {"name": "Make stew", "makes": "stew", "uses": {"carrot": 2, "potato": 2}, "per_day": 3},
+    },
+    "projects": {
+        # placed with the hammer from the Work app; builders then put them up over "days" builder-days
+        "log_cabin": {"name": "Log cabin", "cost": {"timber": 100}, "cp": 20, "days": 2, "beds": 2, "size": [3, 5], "cat": "homes"},
+        # level 2 housing, once you can make steel: a two-storey brick house on a 5 x 5 plot, 7 x 7 inside, up to 4 beds
+        "brick_house": {"name": "Brick house", "cost": {"steel": 25, "stone": 200}, "cp": 40, "days": 3, "beds": 4, "size": [4, 4], "cat": "homes", "research": "smelting"},
+        # one-tile farm plots, placed instantly; plots that touch form a patch growing the same crop
+        "farm_plot": {"name": "Farm plot", "cost": {"timber": 5}, "cp": 0, "days": 0, "beds": 0, "size": [1, 1], "field": True, "instant": True, "cat": "farming"},
+        # where research happens (FingerRaised app); built by builders
+        "crafting_table": {"name": "Crafting table", "cost": {"timber": 75}, "cp": 10, "days": 1, "beds": 0, "size": [2, 1], "cat": "crafting", "hidden": True},   # old saves; research moved to the faith buildings
+        # crafted, not built: ready after one time skip (one sleep), no builders needed. Cooks work here.
+        "cooking_station": {"name": "Cooking station", "cost": {"timber": 20}, "cp": 6, "days": 1, "beds": 0, "size": [2, 1], "cat": "crafting"},
+        # (faith buildings are added below: where research happens)
+    # where the injured are brought back and tended by a doctor (or you); needs Basic healthcare
+        "hospital_tent": {"name": "Hospital tent", "cost": {"timber": 200, "cloth": 50}, "cp": 25, "days": 3, "beds": 0, "size": [3, 3], "cat": "health", "research": "healthcare", "cots": 3},
+        # a pit dug down to the seams: miners work it every day for stone (and now and then steel); never runs out
+        "mining_pit": {"name": "Mining pit", "cost": {"timber": 80, "stone": 40, "steel": 6}, "cp": 24, "days": 2, "beds": 0, "size": [3, 3], "cat": "crafting", "research": "deep_mining",
+                       "stone": [6, 12], "steel_chance": .35, "steel": [1, 3]},
+        "farm_field": {"name": "Farm field", "cost": {"timber": 10}, "cp": 10, "days": 1, "beds": 0, "size": [6, 4], "field": True, "hidden": True},   # old saves only
+        # a tactical rifle on a swivel behind sandbags: shoots any enemy in range (inaccurately; it can hit your own people)
+        "turret": {"name": "Turret", "cost": {"rifle": 1, "steel": 25}, "cp": 8, "days": 1, "beds": 0, "size": [1, 1], "cat": "defence"},
+    },
+    # what a settlement starts with (also given once to saves from before work existed)
+    # 300 nutrition of mixed food: 30 days for one person
+    "supplies": {"bread": 6, "cooked_meat": 5, "raw_meat": 6, "potato": 12, "carrot": 20, "wheat": 12, "lettuce": 20, "corn": 6, "pumpkin": 4, "timber": 20},
+    # everyone eats from settlement storage each morning; "need" is nutrition a day, scaled by the hunger stat
+    "hunger": {"need": 10, "per_hunger": 0.18, "starve_days": 4},
+    # settlers sometimes ask for a food; bringing it makes them work harder for a few days
+    "requests": {"chance": 0.22, "qty": [3, 6], "boost_days": 3, "boost": 0.6},
+    # how strongly trait stats count (per point of the stat)
+    "stat_effects": {"drive_work": 0.18, "social_talk": 1.6, "social_often": 0.1, "looks_love": 0.18, "looks_first": 3},
+}
+
+def field_parts(w, d):
+    p = []
+    for x in range(w):
+        for z in range(d):
+            p.append(box([x + .5, .03, z + .5], [.96, .06, .96], "#6e4a2c"))
+            for fz in (.28, .72):
+                p.append(box([x + .5, .075, z + fz], [.86, .05, .16], "#5e3e24"))
+    return p
+def cooking_station():
+    """A wooden counter with a cutting board (left) and a stone stove with a pot and a chimney pipe (right). Front = +z."""
+    p = [box([.5, .2, .5], [.92, .4, .82], WOOD), box([.5, .42, .5], [.98, .05, .9], WOOD_L), box([.42, .455, .52], [.42, .025, .32], "#d8b080"),
+         box([.5, .2, .92], [.84, .3, .02], WOOD_D), rod([.72, .47, .45], [.86, .5, .62], .012, "#b8c0c8"), rod([.68, .47, .4], [.72, .47, .45], .02, "#5a3a20")]
+    p += [box([1.5, .26, .5], [.92, .52, .86], "#8e8a84"), box([1.5, .54, .5], [.96, .05, .9], "#5a5650")]
+    for i in range(5):
+        p.append(box([1.1 + i * .2, .1 + (i % 2) * .2, .935], [.17, .16, .02], "#a8a49c" if i % 2 else "#7e7a74"))
+    p += [box([1.5, .16, .93], [.36, .2, .03], "#2a1a12")]
+    p += flame([1.5, .06, .9], .07, .12, .2)
+    p += [rod([1.45, .57, .45], [1.45, .78, .45], .19, "#3a3a40"), ell([1.45, .77, .45], [.17, .02, .17], "#b0602a"), rod([1.25, .76, .45], [1.17, .8, .45], .02, "#3a3a40"),
+          rod([1.82, .57, .2], [1.82, 1.5, .2], .06, "#4a4a50"), ell([1.82, 1.52, .2], [.08, .03, .08], "#3a3a40")]
+    return p
+
+def hospital_tent():
+    p = [box([1.5, .02, 1.5], [3, .04, 3], "#c8b890")]
+    for x in (.1, 2.9):
+        p += [rod([x, 0, .1], [x, 1.5, .1], .04, "#7a5a3a"), rod([x, 0, 2.9], [x, 1.5, 2.9], .04, "#7a5a3a")]
+    p += [rod([.1, 1.9, 1.5], [2.9, 1.9, 1.5], .04, "#7a5a3a")]
+    for sg in (-1, 1):   # the two canvas slopes, open at the front
+        p.append(box([1.5 + sg * .72, 1.55, 1.5], [1.62, .05, 3.0], "#f2ece0", rot=[0, 0, sg * -28]))
+    p += [box([1.5, 1.2, .04], [3.0, 1.4, .05], "#ece4d4"), box([1.5, 1.5, 3.02], [.5, .14, .02], "#d8322e"), box([1.5, 1.5, 3.03], [.14, .5, .02], "#d8322e")]
+    for i in range(3):   # three cots
+        x = .55 + i * .95
+        p += [box([x, .3, 1.6], [.6, .06, 1.7], "#f6f2ea"), box([x, .34, .9], [.4, .06, .22], "#ffffff"), box([x, .15, .8], [.04, .3, .04], "#8a8a90"), box([x, .15, 2.4], [.04, .3, .04], "#8a8a90"), box([x, .36, 1.9], [.62, .04, .9], "#7a9ac8")]
+    p += [box([2.7, .35, 2.7], [.36, .7, .36], "#d8d0c0"), box([2.7, .72, 2.7], [.2, .04, .2], "#d8322e")]
+    return p
+
+
+# ------------------------------------------------------------ faith buildings (single room; research happens here)
+# Footprint x 0..W, z 0..D; the front (door) faces +z like the cabin. Which one you can build depends on your character.
+import math
+def _arch_window(p, x, y, z, w, h, glass, frame, axis="z"):
+    """An arched window: glowing glass, a round top and a frame, set in a wall facing along axis."""
+    if axis == "z":
+        p += [box([x, y, z], [w, h, .04], glass, e=1), ell([x, y + h / 2, z], [w / 2, w / 2.2, .02], glass, e=1),
+              box([x, y - h / 2 - .03, z + .02], [w + .1, .05, .08], frame), box([x - w / 2 - .03, y, z + .01], [.05, h, .06], frame), box([x + w / 2 + .03, y, z + .01], [.05, h, .06], frame)]
+    else:
+        p += [box([x, y, z], [.04, h, w], glass, e=1), ell([x, y + h / 2, z], [.02, w / 2.2, w / 2], glass, e=1),
+              box([x + (.02 if x > 1 else -.02), y - h / 2 - .03, z], [.08, .05, w + .1], frame)]
+def _door(p, x, z, w, h, col, trim):
+    p += [box([x, h / 2, z], [w, h, .06], col), ell([x, h, z], [w / 2, w / 2.4, .03], col), box([x, h / 2, z + .035], [.025, h * .95, .01], "#2a1a10"),
+          box([x - w * .3, h * .3, z + .04], [w * .3, .025, .01], "#3a3a40"), box([x - w * .3, h * .75, z + .04], [w * .3, .025, .01], "#3a3a40"),
+          ell([x + w * .18, h * .5, z + .045], [.025, .025, .02], "#e6b52c"), ell([x - w * .18, h * .5, z + .045], [.025, .025, .02], "#e6b52c")]
+    p += [box([x - w / 2 - .05, h / 2, z + .02], [.08, h + .05, .1], trim), box([x + w / 2 + .05, h / 2, z + .02], [.08, h + .05, .1], trim)]
+def _steps(p, x, z, w, n, col):
+    for i in range(n):
+        p.append(box([x, .04 + i * .08, z + .18 * (n - i)], [w - i * .1, .08, .2], col))
+def _shrub(p, x, z, s=1.0):
+    p += [ell([x, .16 * s, z], [.2 * s, .18 * s, .2 * s], "#3a8c44"), ell([x + .08 * s, .24 * s, z - .05 * s], [.12 * s, .11 * s, .12 * s], "#4aa050")]
+
+def church():
+    W, D, H = 4, 6, 2.2; p = [box([W / 2, .06, D / 2 - .1], [W + .3, .12, D + .4], "#9a948a")]
+    p += [box([W / 2, .2, D / 2], [W - .3, .4, D - .3], "#b8b0a2"), box([W / 2, H / 2 + .2, D / 2], [W - .4, H, D - .4], "#ece6da")]
+    for x in (.2, W - .2):                      # quoins on the corners
+        for z in (.2, D - .2):
+            for k in range(6):
+                p.append(box([x, .5 + k * .34, z], [.26 if k % 2 else .22, .15, .22 if k % 2 else .26], "#d4ccbe"))
+    for z in (1.4, 2.8, 4.2):                   # buttresses along the sides
+        for x, sg in ((.12, -1), (W - .12, 1)):
+            p += [box([x + sg * .08, .8, z], [.22, 1.6, .26], "#d4ccbe"), box([x + sg * .02, 1.65, z], [.16, .2, .22], "#c8c0b2", rot=[0, 0, sg * -25])]
+    for sg in (-1, 1):                          # roof: slopes, tile ribs, a ridge cap
+        p.append(box([W / 2 + sg * .98, H + .82, D / 2], [2.35, .1, D + .1], "#7a4a34", rot=[0, 0, sg * -32]))
+        for k in range(7):
+            p.append(box([W / 2 + sg * .98, H + .89, .55 + k * .82], [2.3, .03, .05], "#6a3e2a", rot=[0, 0, sg * -32]))
+    p.append(box([W / 2, H + 1.45, D / 2], [.14, .1, D + .14], "#5a3424"))
+    for z in (.22, D - .22):                    # gable ends
+        for k in range(5):
+            wd = 3.4 - k * .68; p.append(box([W / 2, H + .3 + k * .25, z], [wd, .25, .06], "#ece6da"))
+    p += [ell([W / 2, H + .55, D - .17], [.32, .32, .03], "#a87ad8", e=1), ell([W / 2, H + .55, D - .15], [.36, .36, .02], "#c8c0b2")]   # rose window
+    for k in range(6):
+        a = k / 6 * 6.283; p.append(box([W / 2 + math.cos(a) * .16, H + .55 + math.sin(a) * .16, D - .14], [.03, .03, .02], "#6a4a9a"))
+    for z in (1.0, 2.1, 3.2, 4.3):              # stained-glass lancets
+        for x in (.18, W - .18):
+            _arch_window(p, x, 1.3, z, .3, .75, "#6aa0e8" if z < 2 or z > 4 else "#e8a04a", "#c8c0b2", axis="x")
+    # belfry over the front gable: open bell chamber, louvres, bell, spire, cross
+    tz = D - .45
+    p += [box([W / 2, H + 1.1, tz], [.7, .5, .7], "#e2dccf"), box([W / 2, H + 1.55, tz], [.8, .1, .8], "#c8c0b2")]
+    for sx, sz in ((-.3, -.3), (.3, -.3), (-.3, .3), (.3, .3)):
+        p.append(box([W / 2 + sx, H + 1.9, tz + sz], [.1, .6, .1], "#e2dccf"))
+    p += [ell([W / 2, H + 1.85, tz], [.16, .2, .16], "#b88a30"), box([W / 2, H + 2.25, tz], [.85, .1, .85], "#c8c0b2"),
+          cone([W / 2, H + 2.3, tz], .45, 1.3, "#5a6a7a"), ell([W / 2, H + 3.62, tz], [.05, .05, .05], "#e6b52c"),
+          box([W / 2, H + 3.85, tz], [.04, .42, .04], "#e6b52c"), box([W / 2, H + 3.92, tz], [.22, .04, .04], "#e6b52c")]
+    _door(p, W / 2, D - .18, .75, 1.15, "#6a3a1a", "#c8c0b2")
+    _steps(p, W / 2, D - .1, 1.3, 3, "#a8a298")
+    p += [rod([.9, 0, D + .3], [.9, .9, D + .3], .025, "#2a2a30"), box([.9, .95, D + .3], [.12, .16, .12], "#ffe7a0", e=1),
+          rod([W - .9, 0, D + .3], [W - .9, .9, D + .3], .025, "#2a2a30"), box([W - .9, .95, D + .3], [.12, .16, .12], "#ffe7a0", e=1)]
+    _shrub(p, .45, D + .25); _shrub(p, W - .45, D + .25)
+    return p
+
+def mosque():
+    W, D, H = 4, 4, 1.9; p = [box([W / 2, .06, D / 2], [W + .3, .12, D + .3], "#c8b898")]
+    p += [box([W / 2, .2, D / 2], [W - .2, .4, D - .2], "#d8cbb0"), box([W / 2, H / 2 + .2, D / 2], [W - .4, H, D - .4], "#f4ecdc")]
+    for side in range(4):                       # blind arcades: recessed arches all round
+        for k in range(3):
+            u = .9 + k * 1.1
+            x, z, ax = {0: (u, D - .19, "z"), 1: (u, .19, "z"), 2: (.19, u, "x"), 3: (W - .19, u, "x")}[side]
+            if side == 0 and k == 1: continue
+            _arch_window(p, x, 1.15, z, .42, .8, "#5ab8a0", "#2a8a6a", axis=ax)
+    for x in (.2, W - .2):
+        for z in (.2, D - .2):
+            p += [box([x, H / 2 + .2, z], [.26, H + .4, .26], "#e8dcc4"), ell([x, H + .5, z], [.13, .14, .13], "#2a8a6a")]
+    p.append(box([W / 2, H + .25, D / 2], [W - .2, .12, D - .2], "#d8cbb0"))
+    for k in range(14):                         # crenellated parapet
+        u = .2 + k * (W - .4) / 13
+        for z in (.12, D - .12):
+            p.append(box([u, H + .42, z], [.14, .2, .1], "#e8dcc4"))
+        for x in (.12, W - .12):
+            p.append(box([x, H + .42, u], [.1, .2, .14], "#e8dcc4"))
+    # the dome on a drum ringed with little windows, a gold finial and crescent
+    p += [rod([W / 2, H + .3, D / 2], [W / 2, H + .75, D / 2], .95, "#f4ecdc")]
+    for k in range(10):
+        a = k / 10 * 6.283; p.append(box([W / 2 + math.cos(a) * .96, H + .53, D / 2 + math.sin(a) * .96], [.1, .22, .1], "#5ab8a0", e=1))
+    p += [ell([W / 2, H + .78, D / 2], [1.0, .95, 1.0], "#2a8a6a"), box([W / 2, H + .78, D / 2], [2.02, .06, 2.02], "#e6b52c"),
+          rod([W / 2, H + 1.7, D / 2], [W / 2, H + 1.95, D / 2], .03, "#e6b52c"), ell([W / 2, H + 1.98, D / 2], [.07, .07, .07], "#e6b52c"),
+          ell([W / 2, H + 2.14, D / 2], [.09, .1, .02], "#e6b52c"), ell([W / 2 + .04, H + 2.16, D / 2], [.07, .08, .025], "#f4ecdc")]
+    # minaret with two balconies
+    mx, mz = W + .05, D - .05
+    p += [rod([mx, 0, mz], [mx, 4.2, mz], .22, "#f4ecdc"), rod([mx, 0, mz], [mx, .5, mz], .3, "#d8cbb0")]
+    for y in (2.4, 3.5):
+        p += [rod([mx, y, mz], [mx, y + .1, mz], .34, "#d8cbb0"), rod([mx, y + .1, mz], [mx, y + .3, mz], .33, "#e8dcc4")]
+        for k in range(8):
+            a = k / 8 * 6.283; p.append(rod([mx + math.cos(a) * .3, y + .1, mz + math.sin(a) * .3], [mx + math.cos(a) * .3, y + .3, mz + math.sin(a) * .3], .015, "#2a8a6a"))
+    for y in (1.2, 1.8, 3.0):
+        p.append(ell([mx, y, mz + .21], [.06, .12, .02], "#5ab8a0", e=1))   # little minaret windows
+    p += [cone([mx, 4.2, mz], .26, .7, "#2a8a6a"), ell([mx, 4.95, mz], [.05, .05, .05], "#e6b52c"), ell([mx, 5.05, mz], [.06, .07, .015], "#e6b52c")]
+    # front porch: three arches on columns
+    for x in (.9, 1.6, 2.4, 3.1):
+        p += [rod([x, .12, D + .35], [x, 1.35, D + .35], .07, "#f4ecdc"), box([x, 1.38, D + .35], [.18, .06, .18], "#e6b52c")]
+    p += [box([W / 2, 1.55, D + .3], [2.6, .3, .7], "#f4ecdc"), box([W / 2, 1.72, D + .3], [2.7, .06, .76], "#2a8a6a"), box([W / 2, .1, D + .3], [2.7, .08, .8], "#d8cbb0")]
+    for k in range(3):   # pointed arches between the columns
+        x = 1.25 + k * .75
+        for j in range(7):
+            a = math.pi * j / 6; p.append(box([x + math.cos(a) * .3, 1.12 + math.sin(a) * .22, D + .66], [.07, .07, .05], "#e6b52c"))
+    _door(p, W / 2, D - .18, .7, 1.15, "#2a5a4a", "#e6b52c")
+    p += [rod([.55, 0, D + 1.0], [.55, .25, D + 1.0], .22, "#d8cbb0"), ell([.55, .26, D + 1.0], [.2, .03, .2], "#6ac0e8"), rod([.55, .25, D + 1.0], [.55, .45, D + 1.0], .02, "#c8b898")]   # ablution fountain
+    _shrub(p, W - .4, D + .9, .9)
+    return p
+
+def gurdwara():
+    W, D, H = 4, 4, 1.9; p = [box([W / 2, .06, D / 2], [W + .3, .12, D + .3], "#e0d8c8")]
+    p += [box([W / 2, .2, D / 2], [W - .2, .4, D - .2], "#ece4d4"), box([W / 2, H / 2 + .2, D / 2], [W - .4, H, D - .4], "#fdfaf2")]
+    for side in range(4):
+        for k in range(3):
+            u = .9 + k * 1.1
+            x, z, ax = {0: (u, D - .19, "z"), 1: (u, .19, "z"), 2: (.19, u, "x"), 3: (W - .19, u, "x")}[side]
+            if side == 0 and k == 1: continue
+            _arch_window(p, x, 1.1, z, .38, .7, "#ffd98a", "#e6b52c", axis=ax)
+    p += [box([W / 2, .45, D - .19], [W - .3, .06, .06], "#e6b52c"), box([W / 2, H + .15, D / 2], [W - .2, .1, D - .2], "#e6b52c")]
+    for k in range(10):                         # a row of tiny domes on the parapet
+        u = .45 + k * (W - .9) / 9
+        for z in (.15, D - .15):
+            p += [box([u, H + .3, z], [.12, .2, .1], "#fdfaf2"), ell([u, H + .43, z], [.06, .06, .06], "#f2c23a")]
+    # the central dome: drum, lotus petals, golden dome, kalash finial
+    p += [rod([W / 2, H + .2, D / 2], [W / 2, H + .55, D / 2], .85, "#fdfaf2")]
+    for k in range(12):
+        a = k / 12 * 6.283
+        p += [ell([W / 2 + math.cos(a) * .82, H + .55, D / 2 + math.sin(a) * .82], [.17, .1, .17], "#e8b030"), box([W / 2 + math.cos(a) * .86, H + .38, D / 2 + math.sin(a) * .86], [.08, .18, .08], "#ffd98a", e=1)]
+    p += [ell([W / 2, H + .6, D / 2], [.92, .95, .92], "#f2c23a"), ell([W / 2, H + 1.55, D / 2], [.12, .1, .12], "#e8b030"), cone([W / 2, H + 1.6, D / 2], .1, .35, "#f2c23a"), ell([W / 2, H + 1.98, D / 2], [.05, .06, .05], "#f2c23a")]
+    for x in (.35, W - .35):                    # chhatris: little pillared kiosks on the corners
+        for z in (.35, D - .35):
+            for sx, sz in ((-.14, -.14), (.14, -.14), (-.14, .14), (.14, .14)):
+                p.append(rod([x + sx, H + .2, z + sz], [x + sx, H + .6, z + sz], .025, "#fdfaf2"))
+            p += [box([x, H + .62, z], [.38, .05, .38], "#e6b52c"), ell([x, H + .68, z], [.2, .2, .2], "#f2c23a"), cone([x, H + .84, z], .04, .14, "#f2c23a")]
+    # front porch with arches
+    for x in (1.0, 1.65, 2.35, 3.0):
+        p.append(rod([x, .12, D + .35], [x, 1.3, D + .35], .065, "#fdfaf2"))
+    p += [box([W / 2, 1.45, D + .3], [2.4, .25, .7], "#fdfaf2"), box([W / 2, 1.6, D + .3], [2.5, .06, .76], "#e6b52c"), box([W / 2, .1, D + .3], [2.5, .08, .8], "#ece4d4")]
+    for k in range(3):   # scalloped arches between the columns
+        x = 1.32 + k * .68
+        for j in range(7):
+            a = math.pi * j / 6; p.append(box([x + math.cos(a) * .27, 1.08 + math.sin(a) * .2, D + .66], [.06, .06, .05], "#e6b52c"))
+    _door(p, W / 2, D - .18, .7, 1.1, "#8a5a1a", "#e6b52c")
+    # Nishan Sahib: tall flagpole wrapped in saffron, the flag with a khanda
+    fx, fz = -.55, D + .4
+    p += [box([fx, .2, fz], [.4, .4, .4], "#fdfaf2"), rod([fx, .4, fz], [fx, 4.6, fz], .05, "#f28a1a"), cone([fx, 4.6, fz], .09, .22, "#d8a020")]
+    p += [box([fx + .5, 4.15, fz], [1.0, .6, .02], "#f28a1a"), ell([fx + .5, 4.15, fz + .015], [.12, .12, .01], "#1a3a8a"), box([fx + .5, 4.15, fz + .02], [.025, .3, .01], "#1a3a8a")]
+    _shrub(p, W + .1, D + .8, .9)
+    return p
+
+def community_centre():
+    W, D, H = 5, 3, 1.8; p = [box([W / 2, .06, D / 2], [W + .3, .12, D + .3], "#9a948a")]
+    for i in range(9):                          # log walls with crossed corners
+        y = .12 + i * .19
+        for z in (.25, D - .25):
+            p.append(rod([.05, y, z], [W - .05, y, z], .1, "#8b5a2b" if i % 2 else "#6a4220"))
+        for x in (.25, W - .25):
+            p.append(rod([x, y + .09, .05], [x, y + .09, D - .05], .1, "#8b5a2b" if i % 2 else "#6a4220"))
+    for sg in (-1, 1):                          # roof: a long ridge across the front
+        p.append(box([W / 2, H + .42, D / 2 + sg * .8], [W + .4, .1, 1.95], "#4a6a8a", rot=[sg * 28, 0, 0]))
+        for k in range(8):
+            p.append(box([.3 + k * .63, H + .47, D / 2 + sg * .8], [.05, .03, 1.9], "#3a5a7a", rot=[sg * 28, 0, 0]))
+    p += [box([W / 2, H + .9, D / 2], [W + .45, .12, .14], "#3a5070")]
+    for x in (.25, W - .25):                    # gable ends
+        for k in range(4):
+            p.append(box([x, H + .2 + k * .2, D / 2], [.08, .2, 2.6 - k * .6], "#7a4a24"))
+    p += [box([W - .8, H + .8, .8], [.36, 1.0, .36], "#8e8a84"), box([W - .8, H + 1.32, .8], [.44, .08, .44], "#6a6864")]   # chimney
+    # porch: a lean-to roof on posts across the front, with a rail
+    for x in (.4, 1.6, 3.4, W - .4):
+        p.append(rod([x, .12, D + .7], [x, 1.5, D + .7], .05, "#7a4a24"))
+    p += [box([W / 2, 1.55, D + .4], [W + .1, .07, 1.0], "#4a6a8a", rot=[-12, 0, 0]), box([W / 2, .12, D + .4], [W, .08, .9], "#a07040")]
+    for x0, x1 in ((.4, 1.6), (3.4, W - .4)):
+        p += [rod([x0, .55, D + .7], [x1, .55, D + .7], .025, "#7a4a24"), rod([x0, .3, D + .7], [x1, .3, D + .7], .02, "#7a4a24")]
+    # big shuttered windows and the door
+    for x in (1.0, 4.0):
+        p += [box([x, 1.0, D - .17], [.8, .6, .04], "#ffd98a", e=1), box([x, 1.0, D - .15], [.04, .6, .02], "#5a3a1a"), box([x, 1.0, D - .15], [.8, .04, .02], "#5a3a1a"),
+              box([x - .5, 1.0, D - .14], [.18, .66, .04], "#34a058"), box([x + .5, 1.0, D - .14], [.18, .66, .04], "#34a058"), box([x, .66, D - .1], [.9, .06, .12], "#6a4220")]
+    for z in (.9, 2.1):
+        p += [box([.17, 1.0, z], [.04, .5, .6], "#ffd98a", e=1), box([W - .17, 1.0, z], [.04, .5, .6], "#ffd98a", e=1)]
+    _door(p, W / 2, D - .18, .75, 1.15, "#3a6a9a", "#6a4220")
+    p += [box([W / 2, 1.58, D - .12], [1.7, .34, .05], "#f2e6c8"), box([W / 2, 1.58, D - .14], [1.8, .42, .03], "#6a4220")]   # sign
+    for k, c in enumerate(["#e04a4a", "#f2c94c", "#34c759", "#4a8ae8"]):   # bunting under the porch
+        p.append(box([.7 + k * 1.2, 1.3, D + .72], [.12, .12, .01], c, rot=[0, 0, 45]))
+    p += [box([.9, 1.0, D + .74], [.5, .6, .04], "#c8945a"), box([.9, 1.0, D + .77], [.4, .5, .01], "#f2ead8")]   # notice board
+    p += [box([3.9, .32, D + .95], [.9, .05, .25], "#a86a30"), box([3.55, .16, D + .95], [.05, .3, .22], "#5a3a1a"), box([4.25, .16, D + .95], [.05, .3, .22], "#5a3a1a")]   # bench
+    p += [rod([W + .35, 0, D + .5], [W + .35, 3.0, D + .5], .03, "#c0c8d0"), box([W + .67, 2.75, D + .5], [.6, .38, .02], "#34c759")]
+    for x in (.35, W - .35):
+        p += [box([x, .15, D + 1.0], [.4, .3, .3], "#8a5a32")]; _shrub(p, x, D + 1.0, .7)
+    return p
+
+FAITH = {"church": ("Church", church, "trait_christian", [4, 6]), "mosque": ("Mosque", mosque, "trait_muslim", [4, 4]),
+         "gurdwara": ("Gurdwara", gurdwara, "trait_sikh", [4, 4]), "community_centre": ("Community centre", community_centre, "trait_atheist", [5, 3])}
+
+BLUEPRINTS = {
+    **{k: {"name": v[0], "tab": "buildings", "size": v[3], "where": "outside", "project": True, "parts": v[1]()} for k, v in FAITH.items()},
+    "hospital_tent": {"name": "Hospital tent", "tab": "buildings", "size": [3, 3], "where": "outside", "project": True, "parts": hospital_tent()},
+    "farm_plot": {"name": "Farm plot", "tab": "buildings", "size": [1, 1], "where": "outside", "project": True, "floor_like": True, "parts": farm_plot()},
+    "crafting_table": {"name": "Crafting table", "tab": "buildings", "size": [2, 1], "where": "outside", "project": True, "parts": crafting_table()},
+    "cooking_station": {"name": "Cooking station", "tab": "buildings", "size": [2, 1], "where": "outside", "project": True, "parts": cooking_station()},
+    "mining_pit": {"name": "Mining pit", "tab": "buildings", "size": [3, 3], "where": "outside", "project": True, "parts": mining_pit()},
+    "turret": {"name": "Turret", "tab": "buildings", "size": [1, 1], "where": "outside", "project": True, "centered": True, "model": "turret_base", "parts": []},
+    "log_cabin": {"name": "Log cabin", "tab": "buildings", "size": [3, 5], "where": "outside", "project": True, "model": "cabin_outside", "parts": []},
+    "brick_house": {"name": "Brick house", "tab": "buildings", "size": [4, 4], "where": "outside", "project": True, "model": "brick_house_outside", "parts": []},
+    "farm_field": {"name": "Farm field", "tab": "buildings", "size": [6, 4], "where": "outside", "project": True, "floor_like": True, "parts": field_parts(6, 4)},
+}
+
+# infected raids and the player's shotgun
+COMBAT = {
+    "raid_days": [1, 3], "raid_every": [2, 4],               # the first raids come on days 1 and 3, then every 2-4 days
+    "raid_size": {"1": 3, "3": 4, "later": [3, 6]},
+    "raid_wealth_step": 12, "raid_wealth_max_bonus": 6,
+    "first_raid_after": 35, "raid_after": 10,                 # seconds after waking before they turn up
+    "outside_zone": {"x": [8, 42], "z": [-14, 0]},            # the clearing beyond the gate, in tiles
+    "player_hp": 100, "regen": 2,                             # hp a second, once nothing's attacking
+    "shotgun": {"name": "Double-barrelled shotgun", "range": 7, "shells": 2, "draw": .6, "holster_after": 2.5, "fire_gap": .45, "reload": 1.6,
+                "damage": [[3, 70], [5, 40], [99, 22]], "pellets": 6, "spread": .1, "npc_gap": 1.4},
+    # long guns: one round at a time, further and straighter than the shotgun. The assault rifle (from the Guard's
+    # bunker) is a better tactical rifle: a 30-round magazine, rapid fire, a little less per hit
+    "rifle": {"name": "Tactical rifle", "range": 10, "shells": 6, "draw": .6, "holster_after": 2.5, "fire_gap": .26, "reload": 1.27,
+              "damage": [[4, 56], [7, 43], [99, 34]], "pellets": 1, "spread": .018, "npc_gap": .72, "model": "lab_rifle", "scale": 1.15, "tip": -.99},
+    "assault_rifle": {"name": "Assault rifle", "range": 11, "shells": 30, "draw": .55, "holster_after": 2.8, "fire_gap": .11, "reload": 1.6,
+                      "damage": [[4, 44], [7, 36], [99, 30]], "pellets": 1, "spread": .022, "npc_gap": .3, "model": "assault_rifle", "scale": 1.15, "tip": -1.0},
+    # six-shooters: quick single shots, a cylinder to reload; the golden one hits harder and faster
+    "revolver": {"name": "Revolver", "range": 8, "shells": 6, "draw": .5, "holster_after": 2.8, "fire_gap": .3, "reload": 1.9,
+                 "damage": [[4, 46], [7, 36], [99, 26]], "pellets": 1, "spread": .02, "npc_gap": .6, "model": "revolver", "scale": .95, "tip": -.52, "six": True},
+    "six_shooter": {"name": "Six shooter", "range": 8.5, "shells": 6, "draw": .45, "holster_after": 2.8, "fire_gap": .26, "reload": 1.8,
+                    "damage": [[4, 52], [7, 40], [99, 30]], "pellets": 1, "spread": .016, "npc_gap": .55, "model": "six_shooter", "scale": .95, "tip": -.52, "six": True},
+    "golden_revolver": {"name": "Golden revolver", "range": 9, "shells": 6, "draw": .42, "holster_after": 2.8, "fire_gap": .2, "reload": 1.5,
+                        "damage": [[4, 78], [7, 62], [99, 48]], "pellets": 1, "spread": .012, "npc_gap": .45, "model": "revolver_gold", "scale": .95, "tip": -.52, "six": True},
+    # molotov cocktails: thrown, never run out; the fire burns everything in it for a few seconds
+    "molotov": {"name": "Molotov cocktail", "range": 8, "shells": 1, "draw": .35, "holster_after": 2.5, "fire_gap": .4, "reload": .9,
+                "damage": [[99, 0]], "pellets": 0, "spread": 0, "fire": {"radius": 1.3, "seconds": 6, "dps": 34, "flight": .55},
+                "npc_gap": 2.2, "model": "molotov", "scale": 1, "tip": .2},
+    # every weapon there is, in the order the Arms app lists them: each one's stats are its entry above
+    "weapons": ["shotgun", "rifle", "assault_rifle", "revolver", "six_shooter", "golden_revolver", "molotov"],
+    "infected": {"hp": 100, "speed": .95, "damage": 12, "attack_every": 1.3, "reach": .85, "sight": 12},
+    "infected_variants": {
+        "sprinter": {"hp": 65, "speed": 3.35, "damage": 9, "attack_every": .85, "scale": .93},
+        "tank": {"hp": 260, "speed": .72, "damage": 25, "attack_every": 1.9, "reach": 1.3,
+                 "scale": 1.58, "gate_damage": 3, "stagger": .35},
+        "crawler": {"hp": 48, "speed": 1.85, "damage": 8, "attack_every": .9, "scale": .74},
+        "spitter": {"hp": 78, "speed": .8, "damage": 12, "attack_every": 2.8, "scale": 1.02, "spit_range": 4.2},
+        # the thing in the biolab's hidden lair: slow to wake, hits like a falling wall, never strays far from the office door
+        # the bunker's containment floor: a ball of flesh and infected that rolls wherever its weight takes it, squashing
+        # whatever it goes over (allies, the squad and other infected alike), steering badly and swaying off course
+        "fleshball": {"hp": 9000, "speed": 3.4, "damage": 30, "attack_every": 99, "reach": 1.6, "sight": 14, "scale": 1, "stagger": 0,
+                      "roll": {"accel": 4.5, "steer": .9, "sway": 2.6, "radius": 1.25, "squish": 1.6, "squish_cd": 1.8, "infected_damage": 80, "absorb": 120, "bounce": .6}},
+        "beast": {"hp": 520, "speed": 1.25, "damage": 22, "attack_every": 1.5, "reach": 1.7, "sight": 9, "scale": 1, "stagger": .2},
+    },
+    "steal": .25,                                             # food the infected eat if they're left at the gate overnight
+    # the gate: infected left at it pound it (hp a second each); untended it rots a little every day and falls down at 0.
+    # Builders tend it each day (for timber); you can REPAIR it (rhythm minigame). Once down it's back up at rebuild_at.
+    "gate": {"hp": 100, "pound": .5, "decay": 12, "tend": 30, "tend_cost": 5, "repair_cost": 8, "rebuild_at": 40,
+             "reinforce_cost": 20, "reinforced": 2,   # steel plates bolted on: the gate holds twice as much
+             "stone": 3, "stone_decay": 0},           # stone walls and a stone gate (the monolith): three times as strong, and stone doesn't rot
+    # the monolith, out in a glade in the forest north-west of the gate: upgrade the palisade and the gate to stone.
+    # It turns to face the gate. henge: the ring of standing stones round it (model units = tiles, angles in degrees,
+    # 90 = its front); keep in step with HENGE_R / HENGE_A in tools/blender/build_models.py.
+    "monolith": {"x": MONO_X, "z": MONO_Z, "cost": {"stone": 250, "steel": 50},
+                 "henge": {"r": 2.4, "angles": [-90, -30, -150, 25, -205], "size": .45}},
+    # a higher combat stat hits harder: x(1 + per_combat * combat), never below min
+    "combat_damage": {"per_combat": .08, "min": .6},
+    # turrets (built from a tactical rifle and steel): they shoot whatever enemy is nearest, but they're poor shots, and a
+    # missed round flies on and can hit whoever is behind the target (you and your settlers too)
+    "turret": {"range": 9, "fire_gap": 1.1, "turn": 4.5, "hit": .42, "spread": .2, "damage": [[4, 30], [99, 22]], "friendly_damage": 10,
+               "sandbags": {"cost": {"cloth": 15, "stone": 2}, "hit": .58, "spread": .14},   # after Sandbags research: a steadier gun
+               "rangefinders": {"range": 3, "turn": 1.6}},                                     # after Rangefinders: +3 tiles, turns 1.6x as fast
+    # human raids: from human_from_day, some raids are a gang of armed raiders instead of the infected. Their size comes from
+    # how rich the settlement is (one more per wealth_step, up to max) and they carry gold that you keep if they die
+    "human_raid": {"from_day": 4, "chance": .35, "base": 2, "wealth_step": 40, "max": 9, "hp": 90, "gold": [1, 4], "steal_gold": .3,
+                   "weapons": [["shotgun", 5], ["revolver", 4], ["rifle", 2]],
+                   "shot": {"shotgun": {"every": [1.7, 2.3], "range": 4.2, "damage": [12, 20]}, "revolver": {"every": [1.1, 1.6], "range": 6, "damage": [8, 13]},
+                            "rifle": {"every": [1.3, 1.8], "range": 8, "damage": [11, 17]}}},
+}
+
+
+# Group Activity missions (Missionary): every few days a group of survivors sets up camp somewhere on the map. The
+# description is put together from these: "<group> <did>. They came to your attention when <noticed>." Smaller groups
+# camp closer to home. Their key loot is gold or weapons (the golden revolver very, very rarely).
+GROUPS = {
+    "every": 3, "first_day": 3, "lasts": 6,
+    "size": [3, 14], "dist": [1600, 520, 0.35],   # metres from home: base + per member, +/- that share of it at random
+    "names_a": ["The Rusty", "The Howling", "The Hollow", "The Grim", "The Lucky", "The Barefoot", "The Velvet", "The Crooked", "The Iron",
+                "The Midnight", "The Sunday", "The Polite", "The Laughing", "The Feral", "The Tin Can"],
+    "names_b": ["Wolves", "Saints", "Crows", "Drifters", "Brotherhood", "Collective", "Raiders", "Pilgrims", "Gang", "Boys", "Choir",
+                "Militia", "Cartel", "Book Club", "Family"],
+    "leaders": ["Big Dale", "Mother Ruth", "Sly Petey", "Captain Jo", "Old Hank", "Twitch", "Doc Malone", "Sister Clem", "Razor Ray", "Granny Vee"],
+    "did": [
+        "raided a farmhouse near the old quarry and left nobody standing",
+        "ambushed a supply convoy on Highway 9",
+        "burned down a ranger station to keep warm for one night",
+        "took over a hunting lodge and hung its owners' boots over the door",
+        "robbed three travellers at a river crossing",
+        "dug up a cemetery looking for wedding rings",
+        "chased off a group of settlers and took their wagons",
+        "held a two-day talent show for an audience of tied-up hostages",
+        "stole every garden gnome from a closed-down garden centre",
+        "crowned a raccoon their king and swear it gives orders",
+        "traded a working truck for forty jars of pickles",
+        "challenged a herd of the infected to a dance-off (and say they won)",
+        "painted every road sign for a mile pink, for reasons they won't share",
+        "built a throne out of shopping trolleys and take turns sitting on it",
+        "robbed a petrol station and only took the scratch cards",
+    ],
+    "noticed": [
+        "a scout spotted their campfire smoke from the ridge",
+        "one of their scouts was seen watching your gate through binoculars",
+        "a wounded trader limped in and named them",
+        "their radio chatter bled onto your frequency",
+        "they nailed a warning to a tree on the north road",
+        "your settlers found their tyre tracks a mile from the fence",
+        "they started singing sea shanties loud enough to hear from the gate",
+        "a carrier pigeon landed on your fence with their shopping list",
+        "someone found one of their business cards on the trail (yes, they have business cards)",
+        "they left a rubber duck on your doorstep with a note saying \"soon\"",
+    ],
+    "weapons": [["shotgun", 5], ["revolver", 5], ["six_shooter", 3], ["rifle", 2], ["molotov", 3]],
+    "weapon_chance": .45, "gold_per_member": [2, 4], "golden_revolver": .001,
+}
+# expeditions (Navigation app): key points in the forest a party can be sent to. The map is a 32.8 km square of
+# forest with a few mountains, in metres (x east, y south). A party walks straight there; phases (travel time each way,
+# in parts of the day: 3 a day) come from the distance, about 2.3 km a part of the day.
+# infected: how many are there; scene: places you can walk round yourself if you go along (else it's told in the report).
+MAP_BASE = [15200, 20800]
+def _loc(**k):
+    d = ((k["x"] - MAP_BASE[0]) ** 2 + (k["y"] - MAP_BASE[1]) ** 2) ** .5
+    k["phases"] = max(1, round(d / 2300)); k["dist"] = round(d)
+    return k
+EXPEDITIONS = {
+    "map": {"size": 32768, "seed": 4127, "base": MAP_BASE,
+            # mountains: peak position, height (m) and footprint radius (m); everything else is forest
+            "peaks": [{"name": "Greyhorn", "x": 12100, "y": 4300, "h": 2480, "r": 5300},
+                      {"name": "Kestrel Peak", "x": 16900, "y": 5300, "h": 2210, "r": 4600},
+                      {"name": "Ravensfell", "x": 6600, "y": 5900, "h": 1960, "r": 4300},
+                      {"name": "Mount Ashby", "x": 27400, "y": 15600, "h": 1840, "r": 4800},
+                      {"name": "Old Man of Larch", "x": 5200, "y": 27100, "h": 1520, "r": 4200}],
+            # area names, drawn like a map's natural-feature labels
+            "labels": [{"name": "Greyhorn Range", "x": 12000, "y": 1500, "min": 0, "max": 3.2, "kind": "range"},
+                       {"name": "Larchwood", "x": 6800, "y": 21500, "min": 0, "max": 4.5, "kind": "forest"},
+                       {"name": "The Deepwood", "x": 23000, "y": 25500, "min": 0, "max": 4.5, "kind": "forest"},
+                       {"name": "Whitepine Forest", "x": 21500, "y": 10500, "min": 0, "max": 4.5, "kind": "forest"},
+                       {"name": "Hollow Wood", "x": 3800, "y": 13500, "min": .8, "max": 4.5, "kind": "forest"},
+                       {"name": "Ashby Woods", "x": 28500, "y": 23000, "min": .8, "max": 4.5, "kind": "forest"},
+                       {"name": "Fernmoor", "x": 15500, "y": 30000, "min": .8, "max": 4.5, "kind": "forest"}],
+            # roads (metres, drawn smoothed through the points): Highway 9 runs north-south through Ashby
+            "roads": [{"name": "Highway 9", "kind": "highway", "pts": [[23500, 32768], [23900, 28500], [24150, 24000], [24400, 19800], [24700, 17200], [25300, 14300], [26600, 11000], [28300, 7400], [29600, 3600], [30400, 0]]},
+                      # Starlit Drive: off the highway just south of Ashby, east through Ashby Woods to the mall
+                      # the old service road from Highway 9 north of Ashby east to the Guard's bunker
+                      {"name": "Fort Road", "kind": "road", "pts": [[24600, 18300], [25300, 18150], [26000, 18000], [26500, 17700]]},
+                      {"name": "Starlit Drive", "kind": "road", "pts": [[24300, 20500], [25200, 20900], [26300, 21000], [27300, 21500], [28200, 22100], [28900, 22300]]}],
+            # towns: the built-up area drawn round the pin (a few streets and blocks), radius in metres
+            "towns": [{"id": "ashby", "name": "Ashby", "x": 24400, "y": 19800, "r": 520}]},
+    "gun_needed": True,                                       # someone in the party must carry a shotgun
+    "join_gun_chance": .5,                                    # (old saves) chance a survivor who joins brings a shotgun
+    # what newcomers bring: one roll, so at most one weapon each (the rest come empty-handed)
+    "join_weapons": [["six_shooter", .10], ["revolver", .05], ["shotgun", .25]],
+    "locations": [
+        _loc(id="infected_cabin", name="Infected cabin", icon="cabin", x=9000, y=17500, infected=5, loot={"gold": [20, 20]}, once=True, scene="cabin_woods",
+             about="An old cabin deep in the woods. The fences are broken and the infected wander round it. Something glints inside."),
+        _loc(id="berry_glade", name="Berry glade", icon="berries", x=17000, y=22200, infected=0, loot={"lettuce": [3, 6], "carrot": [2, 5], "pumpkin": [0, 2]},
+             about="A sunny glade full of wild greens, close to home."),
+        _loc(id="ranger_tower", name="Ranger tower", icon="tower", x=25500, y=14100, infected=2, loot={"cloth": [5, 10], "timber": [15, 30], "raw_meat": [2, 5], "steel": [0, 2]},
+             about="A fire lookout on the shoulder of Mount Ashby. The rangers left in a hurry."),
+        _loc(id="old_quarry", name="Old quarry", icon="quarry", x=8400, y=1900, infected=4, loot={"stone": [40, 70], "steel": [0, 4], "gold": [0, 6]},
+             about="A flooded quarry under Greyhorn, three days' walk north. Good stone, and they say there's still gold in the rock."),
+        _loc(id="old_campsite", name="Old campsite", icon="tent", x=18600, y=18300, infected=0, loot={"potato": [2, 5], "corn": [1, 4], "cloth": [1, 3]},
+             about="Tents left standing under the pines. Somebody packed food and never came back for it."),
+        _loc(id="logging_camp", name="Logging camp", icon="logs", x=8700, y=26700, infected=1, loot={"timber": [60, 120]},
+             about="Stacks of felled larch by a mill shed in the Larchwood. Too heavy to carry it all."),
+        _loc(id="hunting_lodge", name="Hunting lodge", icon="lodge", x=20100, y=26900, infected=3, loot={"raw_meat": [4, 9], "cloth": [3, 6], "gold": [0, 4]},
+             about="A timber lodge in the Deepwood with a smokehouse out the back."),
+        _loc(id="mountain_hut", name="Mountain hut", icon="hut", x=15000, y=7600, infected=2, loot={"cloth": [4, 8], "bread": [2, 5], "stone": [10, 25], "steel": [0, 2]},
+             about="A stone refuge below Kestrel Peak, stocked for climbers who never came."),
+        _loc(id="valley_biolab", name="Valley Biolab", icon="biolab", x=13100, y=10900,
+             infected=sum(len(floor["enemies"]) for floor in BIOLAB["floors"]),
+             loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in BIOLAB["loot"]},
+             scene="valley_biolab", once=True,
+             about="Orange glass and white resin up on the valley side, every light still on. Nobody answers the intercom."),
+        _loc(id="ashby", name="Ashby", icon="town", x=24400, y=19800,
+             infected=sum(len(floor["enemies"]) for floor in ASHBY["floors"]),
+             loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in ASHBY["loot"]},
+             scene="ashby", once=True,
+             about="The road goes quiet here. Nobody has come back from it."),
+        _loc(id="quarantine_camp", name="Camp Kessler", icon="camp", x=24000, y=26800,
+             infected=sum(len(floor["enemies"]) for floor in CAMP["floors"]),
+             loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in CAMP["loot"]},
+             scene="quarantine_camp", once=True,
+             about="Floodlights on poles along the highway. The siren went quiet a long time ago."),
+        _loc(id="fleshheart_cave", name="Fleshheart Cave", icon="cave", x=23600, y=14800,
+             infected=sum(len(floor["enemies"]) for floor in CAVE["floors"]),
+             loot={loot["item"]: [loot["qty"], loot["qty"]] for loot in CAVE["loot"]},
+             scene="fleshheart_cave", once=True, unveil={"loc": "valley_biolab", "flag": "rescued"},   # on the map once Dr. Vale is found
+             about="A cave mouth under Mount Ashby, warm air breathing out of it. The rock around it has gone soft."),
+        # on the map once you take the "Starlit Dreams" mission (Missionary, day 10)
+        _loc(id="starlit_mall", name="Starlit Dreams", icon="mall", x=29150, y=22350,
+             infected=sum(len(floor["enemies"]) for floor in MALL["floors"]),
+             loot={item: [sum(l["qty"] for l in MALL["loot"] if l["item"] == item)] * 2 for item in dict.fromkeys(l["item"] for l in MALL["loot"])},
+             scene="starlit_mall", once=True, unveil={"story": "starlit"},
+             about="A 1980s shopping mall at the end of Starlit Drive. The neon never went off, and neither did the shoppers."),
+        # on the map once you take Sgt. Haroldson's mission (day 7, or from the debug menu)
+        _loc(id="guard_bunker", name="Secret bunker", icon="bunker", x=26550, y=17650,
+             infected=sum(len(floor["enemies"]) for floor in BUNKER["floors"]),
+             loot={l["item"]: [l["qty"], l["qty"]] for l in BUNKER["loot"] if l["item"] != "radar"},
+             scene="guard_bunker", once=True, unveil={"story": "guard_bunker"},
+             about="A blast door in the hillside at the end of Fort Road. Four floors of diamond plate going down, and nobody has opened it since."),
+    ],
+    # the infected cabin, walked in person: 32 x 30 tiles, entered (and left) from the trail at the bottom
+    "cabin_woods": {"w": 32, "d": 30, "entry": [16, 27.5], "cabin": [13, 7], "chest": [16, 8.6], "fence": [8, 3, 24, 17], "fence_gaps": [15, 16, 9, 21],
+                    "infected_at": [[11, 12], [20, 10], [17, 14], [22, 15], [12, 6]]},
+    "valley_biolab": BIOLAB,
+    "fleshheart_cave": CAVE,
+    "ashby": ASHBY,
+    "quarantine_camp": CAMP,
+    "starlit_mall": MALL,
+    "guard_bunker": BUNKER,
+}
+
+# Factions: the other groups out there and how they feel about you, -100 (at war) to +100 (sworn allies). Shown in the
+# Oral app. "goodwill" is where each starts; nothing moves it yet, but it's kept in the save (Game.state.factions) so
+# quests, trade and raids can later. Bands as in a colony sim: hostile below -10, ally from 75, neutral between.
+# allies: who comes along on a joint mission (an expedition whose dungeon names "allies"), looks fixed per person.
+FACTIONS = {
+    "bands": [[-100, "Hostile", "#e0413a"], [-10, "Neutral", "#5ab8ff"], [75, "Ally", "#34c759"]],
+    "list": [
+        {"id": "guard", "name": "National Guard", "leader": "Sgt. James Haroldson", "goodwill": 25, "color": "#4a6a3a", "icon": "star",
+         "about": "What's left of the state's Guard: a squad, a humvee and a radio. They hold the roads round Ashby and pay in kind."},
+        {"id": "raiders", "name": "Road gangs", "leader": "Nobody who'd give a name", "goodwill": -60, "color": "#b2452e", "icon": "skull",
+         "about": "Armed bands working the highway. They come for whatever a settlement has the most of."},
+        {"id": "drifters", "name": "Drifters", "leader": "Buck", "goodwill": -20, "color": "#c08a3a", "icon": "boot",
+         "about": "Loners and small camps out in the woods. Some trade; most just want to be left alone."},
+    ],
+    "allies": {
+        "haroldson": {"name": "Sgt. James Haroldson", "gender": "male", "rank": "Sgt.", "skin": "#c8946a", "hair": "#6a4a2a", "lead": True},
+        "squad": [{"name": "Pvt. Ortega", "gender": "male", "skin": "#b07a52", "hair": "#2a1a12"},
+                  {"name": "Spc. Kowalski", "gender": "female", "skin": "#f0c8a8", "hair": "#c89a52"},
+                  {"name": "Pfc. Reyes", "gender": "male", "skin": "#8a5a3a", "hair": "#1a120c"}],
+        "hp": 220, "regen": 6, "get_up": 12, "weapon": "assault_rifle", "lead_by": 6, "damage": .5,   # they back you up: half damage
+    },
+}
+
+# faith buildings: one per settlement, the kind follows your character (Christian: church, Muslim: mosque,
+# Sikh: gurdwara, anyone else: community centre). Research happens there. Finishing one brings a newcomer of that faith.
+for k, (nm, _, trait, size) in FAITH.items():
+    WORK["projects"][k] = {"name": nm, "cost": {"timber": 1000}, "cp": 60, "days": 6, "beds": 0, "size": size, "cat": "community", "faith": trait}
+WORK["build_cats"].insert(3, ["community", "Community"])
+WORK["faith_names"] = {
+    "trait_christian": {"male": ["John", "Peter", "Thomas", "Luke", "Matthew"], "female": ["Grace", "Mary", "Ruth", "Hannah", "Clare"]},
+    "trait_muslim": {"male": ["Amir", "Yusuf", "Omar", "Bilal", "Karim"], "female": ["Noor", "Aisha", "Layla", "Samira", "Yasmin"]},
+    "trait_sikh": {"male": ["Harpreet", "Gurpreet", "Manjit", "Jaspal", "Arjan"], "female": ["Simran", "Jaspreet", "Amrit", "Navneet", "Kiran"]},
+    "trait_atheist": {"male": ["Sam", "Kai", "Ellis", "Jordan", "Max"], "female": ["Alex", "Robin", "Jo", "Frankie", "Wren"]},
+}
+WORK["faith_greetings"] = {
+    "trait_christian": ["Peace be with you, friends.", "I saw the church spire from the road and couldn't walk past it.", "It's a lovely place you've made here. Could I join you?"],
+    "trait_muslim": ["As-salamu alaykum.", "I heard there was a mosque out here in the woods and I had to see it for myself.", "You've built something good. Would you let me stay?"],
+    "trait_sikh": ["Sat Sri Akal!", "A gurdwara, out here? I followed the flag all the way from the river.", "It's a beautiful place. May I join your settlement?"],
+    "trait_atheist": ["Hello there.", "I saw the lights of your community centre and thought, finally, some actual people.", "Nice place you've got. Any room for one more?"],
+}
+WORK["crops"]["cloth"] = {"name": "Cotton", "days": 3, "yield": [3, 5], "colors": ["#4a8a3a", "#f8f6f0"]}
+
+# Wallpapers and floor sets: bought from the merchant, applied from the Decor tab inside a home.
+# The skins themselves are Blender meshes paper_<design>_<room> and floor_<design>_<room>.
+DECOR = {}
+for d, n in (("stripe", "Aqua stripe"), ("trellis", "Sage trellis"), ("bubbles", "Sky bubbles"), ("pine", "Pine boards")):
+    DECOR["wall_" + d] = {"name": n + " wallpaper", "tab": "items", "size": [1, 1], "where": "inside", "decor": "wall", "design": d, "model": "swatch_wall_" + d, "parts": []}
+for d, n in (("chequer", "Chequer tiles"), ("parquet", "Oak parquet"), ("hex", "Terracotta hex"), ("carpet", "Aqua carpet")):
+    DECOR["floor_" + d] = {"name": n + " floor", "tab": "items", "size": [1, 1], "where": "inside", "decor": "floor", "design": d, "model": "swatch_floor_" + d, "parts": []}
+WORK["build_cats"] += [["furniture", "Furniture"], ["decor", "Decor"]]
+
+CABIN_ROOM = {"w": IN_W, "d": IN_D, "door_x": 2.5, "room": "cabin_inside", "door_in": "door", "door_out": "door", "beds": 2, "bg": "#241a14", "decor": "cabin", "mount_off": .06}
+HOUSES = {
+    "cabin": CABIN_ROOM,
+    "log_cabin": {**CABIN_ROOM, "door": [1.5, 5], "start": [o for o in start["inside"]]},
+    "brick_house": {"w": 7, "d": 7, "door_x": 3.5, "room": "brick_house_inside", "door_in": "brick_door_in", "door_out": "brick_door", "beds": 4, "bg": "#2a1c18",
+                    "door": [2.5, 3.2], "walk": [[2, 3]], "decor": "brick", "mount_off": .02,
+                    "start": [{"id": "rug", "x": 2, "z": 3, "rot": 0}, {"id": "bed", "x": 0, "z": 0, "rot": 0}, {"id": "bed", "x": 6, "z": 0, "rot": 0},
+                              {"id": "fireplace", "x": 3, "z": 0, "rot": 0}, {"id": "lantern", "x": 1, "z": 0, "rot": 0},
+                              {"id": "table", "x": 0, "z": 5, "rot": 1}, {"id": "chair", "x": 1, "z": 5, "rot": 3}, {"id": "chair", "x": 1, "z": 6, "rot": 3}]},
+}
+
 out = {
     "note": "Generated by tools/make_game.py. Units are grid tiles; see the docstring for the part format.",
     "tile": 1.2,
     "character_scale": 0.42,
     "outside": {"w": GRID_W, "d": GRID_D, "cabin": {"x": CAB_X, "z": CAB_Z, "w": CAB_W, "d": CAB_D, "door_x": 1.5}},
     "inside": {"w": IN_W, "d": IN_D, "door_x": 2.5},
-    "tabs": [["buildings", "BUILDINGS"], ["food", "FOOD"], ["items", "ITEMS"]],
-    "objects": OBJECTS,
+    # every home you can walk into. w x d: the room inside; door_x: its doorway; beds: the most beds it holds.
+    # door: where the front door is on the building's plot (x, z in tiles); walk: plot tiles you can walk on (the path to the door)
+    "houses": HOUSES,
+    "tabs": [["buildings", "BUILDINGS"], ["food", "FOOD"], ["items", "ITEMS"], ["materials", "MATERIALS"]],
+    "resources": RESOURCES,
+    "merchant": {
+        # Units per lot. Every storable item has a sell rate, with one gold paid per lot.
+        "sell_lots": {
+            "timber": 50, "stone": 20, "steel": 4, "cloth": 8, "wheat": 12, "potato": 8,
+            "carrot": 8, "raw_meat": 6, "lettuce": 12, "corn": 6, "pumpkin": 4,
+            "stew": 2, "bread": 3, "cooked_meat": 3,
+        },
+        # Item, units per lot, price in gold.
+        "stock": [
+            ["timber", 50, 2], ["stone", 20, 2], ["steel", 5, 4], ["cloth", 8, 2],
+            ["potato", 8, 2], ["wheat", 12, 2], ["bread", 3, 2],
+            ["cooked_meat", 3, 2], ["stew", 2, 3],
+            ["lantern", 1, 2], ["chair", 1, 2], ["bed", 1, 4], ["tv", 1, 5]] + [[d, 1, 3] for d in DECOR] + [[k, 1, f["buy"]] for k, f in FURNITURE.items() if "buy" in f] + [["shotgun", 1, 8], ["revolver", 1, 10],
+        ],
+    },
+    "work": WORK,
+    "time": TIME,
+    "combat": COMBAT,
+    "groups": GROUPS,
+    "factions": FACTIONS,
+    "expeditions": EXPEDITIONS,
+    "objects": {**OBJECTS, **BLUEPRINTS, **DECOR},
     "cabin_outside": cabin_outside(),
     "cabin_inside": cabin_inside(),
     "door": door(),
     "tree_kinds": TREE_KINDS,
     "trees": trees,
     "inner_trees": inner,
-    "flowers": flowers,      # [x, z, variant 0-3, quarter turns]
+    "wild": WILD,
+    "flowers": flowers,
+    "rocks": rocks,      # [x, z, size 1-3, ore vein 0/1]
     "start": start,
     "autosave_defaults": {"enabled": True, "minutes": 5},
     "wallpapers": [["meadow", "Meadow"], ["aquarium", "Aquarium"], ["dewdrops", "Dewdrops"]],

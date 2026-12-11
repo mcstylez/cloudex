@@ -104,6 +104,30 @@
   [
    "trait_animallover",
    "trait_animalhater"
+  ],
+  [
+   "trait_insomniac",
+   "trait_nightowl"
+  ],
+  [
+   "trait_loner",
+   "trait_butterfly"
+  ],
+  [
+   "trait_picky",
+   "trait_ironstomach"
+  ],
+  [
+   "trait_lucky",
+   "trait_butterfingers"
+  ],
+  [
+   "trait_peacemaker",
+   "trait_grudge"
+  ],
+  [
+   "trait_lighteater",
+   "trait_metabolism"
   ]
  ],
  "items": [
@@ -350,7 +374,9 @@
      "#3a9a4a"
     ]
    ],
-   "stats": {}
+   "stats": {},
+   "fx": {},
+   "fx_text": "Dates their own gender."
   },
   {
    "id": "trait_bi",
@@ -373,7 +399,9 @@
      "#3a72d8"
     ]
    ],
-   "stats": {}
+   "stats": {},
+   "fx": {},
+   "fx_text": "Dates anyone."
   },
   {
    "id": "trait_ace",
@@ -410,7 +438,9 @@
    "stats": {},
    "flags": [
     "charm_immune"
-   ]
+   ],
+   "fx": {},
+   "fx_text": "Never falls in love; can't be flirted with."
   },
   {
    "id": "trait_unemployed",
@@ -461,7 +491,11 @@
     "drive": -3,
     "hunger": -1,
     "health": 1
-   }
+   },
+   "fx": {
+    "talk_often": 1.4
+   },
+   "fx_text": "Plenty of time to chat: talks 40% more often."
   },
   {
    "id": "trait_soldier",
@@ -514,7 +548,16 @@
     "combat": 3,
     "hunger": 2,
     "health": -1
-   }
+   },
+   "fx": {
+    "job": {
+     "lumber": 0.3,
+     "build": 0.2,
+     "mine": 0.2
+    },
+    "starve": 1
+   },
+   "fx_text": "Lumber +30%, building +20%, mining +20%, lasts a day longer without food."
   },
   {
    "id": "trait_chef",
@@ -572,7 +615,14 @@
     "drive": 2,
     "looks": -1,
     "hunger": 2
-   }
+   },
+   "fx": {
+    "job": {
+     "cook": 0.5
+    },
+    "meal": 1.15
+   },
+   "fx_text": "Cooking +50%, gets 15% more from meals."
   },
   {
    "id": "trait_nurse",
@@ -609,7 +659,14 @@
     "combat": -2,
     "hunger": 2,
     "health": 3
-   }
+   },
+   "fx": {
+    "care": 1,
+    "job": {
+     "doctor": 0.5
+    }
+   },
+   "fx_text": "Housemates last a day longer without food; doctoring +50%."
   },
   {
    "id": "trait_clerk",
@@ -661,7 +718,14 @@
     "social": -1,
     "drive": 2,
     "combat": -1
-   }
+   },
+   "fx": {
+    "job": {
+     "research": 0.4,
+     "build": 0.1
+    }
+   },
+   "fx_text": "Research +40%, building +10%."
   },
   {
    "id": "trait_farmer",
@@ -751,7 +815,13 @@
     "combat": 1,
     "looks": -2,
     "health": 1
-   }
+   },
+   "fx": {
+    "job": {
+     "farm": 0.5
+    }
+   },
+   "fx_text": "Farming +50%."
   },
   {
    "id": "trait_influencer",
@@ -790,7 +860,13 @@
     "drive": -3,
     "combat": -2,
     "looks": 3
-   }
+   },
+   "fx": {
+    "talk_often": 1.5,
+    "charm": 1.2,
+    "work": -0.1
+   },
+   "fx_text": "Chats 50% more, others fall for them 20% faster, works 10% less."
   },
   {
    "id": "trait_monk",
@@ -850,7 +926,12 @@
     "looks": -1,
     "hunger": -1,
     "fertility": -999
-   }
+   },
+   "fx": {
+    "eat": 0.8,
+    "loss": 0.5
+   },
+   "fx_text": "Eats 20% less, relationship losses halved."
   },
   {
    "id": "trait_strong",
@@ -894,7 +975,15 @@
     "social": -1,
     "combat": 3,
     "hunger": 2
-   }
+   },
+   "fx": {
+    "job": {
+     "lumber": 0.3,
+     "build": 0.3,
+     "mine": 0.3
+    }
+   },
+   "fx_text": "Lumber, building and mining +30%."
   },
   {
    "id": "trait_frail",
@@ -950,7 +1039,14 @@
     "looks": 1,
     "hunger": -2,
     "health": -1
-   }
+   },
+   "fx": {
+    "starve": -1,
+    "job": {
+     "lumber": -0.3
+    }
+   },
+   "fx_text": "Starves a day sooner, lumber -30%."
   },
   {
    "id": "trait_athletic",
@@ -1011,7 +1107,14 @@
     "looks": 1,
     "hunger": 2,
     "health": 2
-   }
+   },
+   "fx": {
+    "job": {
+     "lumber": 0.15,
+     "farm": 0.15
+    }
+   },
+   "fx_text": "Lumber and farming +15%."
   },
   {
    "id": "trait_gorgeous",
@@ -1052,7 +1155,11 @@
     "drive": -2,
     "combat": -2,
     "looks": 3
-   }
+   },
+   "fx": {
+    "charm": 1.4
+   },
+   "fx_text": "Others fall for them 40% faster."
   },
   {
    "id": "trait_ironstomach",
@@ -1149,7 +1256,11 @@
     "looks": -1,
     "hunger": -2,
     "health": 1
-   }
+   },
+   "fx": {
+    "raw": 1.5
+   },
+   "fx_text": "Gets 50% more from raw food."
   },
   {
    "id": "trait_metabolism",
@@ -1218,7 +1329,11 @@
     "combat": 1,
     "looks": 2,
     "hunger": 3
-   }
+   },
+   "fx": {
+    "starve": -1
+   },
+   "fx_text": "Starves a day sooner."
   },
   {
    "id": "trait_clumsy",
@@ -1285,7 +1400,11 @@
     "combat": -2,
     "looks": 1,
     "health": -1
-   }
+   },
+   "fx": {
+    "fumble": 0.15
+   },
+   "fx_text": "15% chance a day's work is wasted."
   },
   {
    "id": "trait_charming",
@@ -1315,7 +1434,12 @@
     "drive": -1,
     "combat": -1,
     "hunger": 1
-   }
+   },
+   "fx": {
+    "talk": 2,
+    "charm": 1.2
+   },
+   "fx_text": "+2 relationship per chat, others fall for them 20% faster."
   },
   {
    "id": "trait_shy",
@@ -1384,7 +1508,11 @@
     "social": -3,
     "drive": 2,
     "health": 1
-   }
+   },
+   "fx": {
+    "talk_often": 0.6
+   },
+   "fx_text": "Chats 40% less often."
   },
   {
    "id": "trait_genius",
@@ -1447,7 +1575,14 @@
     "drive": 2,
     "combat": -2,
     "health": 1
-   }
+   },
+   "fx": {
+    "job": {
+     "research": 0.5,
+     "build": 0.15
+    }
+   },
+   "fx_text": "Research +50%, building +15%."
   },
   {
    "id": "trait_lazy",
@@ -1529,7 +1664,11 @@
     "drive": -3,
     "hunger": -1,
     "health": 2
-   }
+   },
+   "fx": {
+    "fumble": 0.1
+   },
+   "fx_text": "10% chance they nap through a day's work."
   },
   {
    "id": "trait_workaholic",
@@ -1604,7 +1743,12 @@
     "social": -1,
     "drive": 3,
     "health": -2
-   }
+   },
+   "fx": {
+    "work": 0.2,
+    "talk_often": 0.7
+   },
+   "fx_text": "Works 20% harder, chats 30% less."
   },
   {
    "id": "trait_hothead",
@@ -1702,7 +1846,11 @@
    "stats": {
     "social": -2,
     "combat": 2
-   }
+   },
+   "fx": {
+    "loss": 1.5
+   },
+   "fx_text": "Relationship losses x1.5."
   },
   {
    "id": "trait_empath",
@@ -1760,7 +1908,11 @@
     "social": 2,
     "combat": -3,
     "health": 1
-   }
+   },
+   "fx": {
+    "talk": 2
+   },
+   "fx_text": "+2 relationship per chat."
   },
   {
    "id": "trait_paranoid",
@@ -1807,7 +1959,11 @@
     "social": -2,
     "combat": 1,
     "health": 1
-   }
+   },
+   "fx": {
+    "gain": 0.7
+   },
+   "fx_text": "Relationships grow 30% slower."
   },
   {
    "id": "trait_cannibal",
@@ -1857,7 +2013,12 @@
     "combat": 1,
     "looks": -1,
     "hunger": -3
-   }
+   },
+   "fx": {
+    "cannibal": 1,
+    "talk": -1
+   },
+   "fx_text": "Fed for days when someone dies. -1 relationship per chat."
   },
   {
    "id": "trait_polygamist",
@@ -1896,7 +2057,11 @@
    },
    "flags": [
     "hooks_up_with_everyone"
-   ]
+   ],
+   "fx": {
+    "partners": 3
+   },
+   "fx_text": "Can have up to 3 partners."
   },
   {
    "id": "trait_fertile",
@@ -1959,7 +2124,11 @@
     "hunger": 1,
     "health": 1,
     "fertility": 2
-   }
+   },
+   "fx": {
+    "charm": 1.15
+   },
+   "fx_text": "Others fall for them 15% faster."
   },
   {
    "id": "trait_infertile",
@@ -2009,7 +2178,11 @@
     "looks": -1,
     "health": -1,
     "fertility": -2
-   }
+   },
+   "fx": {
+    "work": 0.1
+   },
+   "fx_text": "Works 10% harder."
   },
   {
    "id": "trait_accident",
@@ -2095,7 +2268,11 @@
     "combat": 1,
     "looks": -1,
     "fertility": -999
-   }
+   },
+   "fx": {
+    "request": 0.5
+   },
+   "fx_text": "Asks for things half as often."
   },
   {
    "id": "trait_christian",
@@ -2124,7 +2301,11 @@
     "social": 1,
     "drive": 2,
     "hunger": 3
-   }
+   },
+   "fx": {
+    "meal": 1.1
+   },
+   "fx_text": "Grace before meals: meals give 10% more."
   },
   {
    "id": "trait_muslim",
@@ -2159,7 +2340,11 @@
    "stats": {
     "combat": -3,
     "health": 3
-   }
+   },
+   "fx": {
+    "starve": 1
+   },
+   "fx_text": "Used to fasting: lasts a day longer without food."
   },
   {
    "id": "trait_sikh",
@@ -2328,7 +2513,11 @@
     "social": -2,
     "combat": 3,
     "hunger": 1
-   }
+   },
+   "fx": {
+    "teach": 0.1
+   },
+   "fx_text": "Seva: everyone on their job works 10% harder."
   },
   {
    "id": "trait_atheist",
@@ -2377,7 +2566,13 @@
    "stats": {
     "social": 3,
     "health": -3
-   }
+   },
+   "fx": {
+    "job": {
+     "research": 0.3
+    }
+   },
+   "fx_text": "Research +30%."
   },
   {
    "id": "trait_anarchist",
@@ -2431,7 +2626,12 @@
    "stats": {
     "drive": -2,
     "combat": 2
-   }
+   },
+   "fx": {
+    "work": -0.1,
+    "loner": 0.3
+   },
+   "fx_text": "Works 10% less, but 30% more with nobody else on their job."
   },
   {
    "id": "trait_communist",
@@ -2453,7 +2653,11 @@
     "social": 2,
     "drive": 1,
     "looks": -3
-   }
+   },
+   "fx": {
+    "teach": 0.15
+   },
+   "fx_text": "Everyone on their job works 15% harder."
   },
   {
    "id": "trait_capitalist",
@@ -2516,7 +2720,12 @@
     "social": -2,
     "drive": 3,
     "health": -1
-   }
+   },
+   "fx": {
+    "request": 1.5,
+    "boost": 1.5
+   },
+   "fx_text": "Asks for food 50% more often, works 50% harder when they get it."
   },
   {
    "id": "trait_monarchist",
@@ -2585,7 +2794,11 @@
     "drive": -2,
     "combat": -1,
     "looks": 2
-   }
+   },
+   "fx": {
+    "loss": 0.7
+   },
+   "fx_text": "Relationship losses x0.7."
   },
   {
    "id": "trait_chaosist",
@@ -2665,7 +2878,12 @@
     "social": -2,
     "combat": 3,
     "health": -1
-   }
+   },
+   "fx": {
+    "lucky": 0.15,
+    "fumble": 0.1
+   },
+   "fx_text": "15% chance of a double day's work, 10% of a wasted one."
   },
   {
    "id": "trait_woke",
@@ -2751,7 +2969,12 @@
    },
    "flags": [
     "lectures_others"
-   ]
+   ],
+   "fx": {
+    "talk": 1,
+    "loss": 1.2
+   },
+   "fx_text": "+1 relationship per chat, losses x1.2."
   },
   {
    "id": "trait_animallover",
@@ -2809,7 +3032,13 @@
    },
    "flags": [
     "befriends_animals"
-   ]
+   ],
+   "fx": {
+    "job": {
+     "farm": 0.2
+    }
+   },
+   "fx_text": "Farming +20%."
   },
   {
    "id": "trait_animalhater",
@@ -2875,7 +3104,16 @@
    },
    "flags": [
     "scares_animals"
-   ]
+   ],
+   "fx": {
+    "finds": {
+     "raw_meat": [
+      0,
+      2
+     ]
+    }
+   },
+   "fx_text": "Traps small animals: 0-2 raw meat a day."
   },
   {
    "id": "trait_treehugger",
@@ -2927,7 +3165,14 @@
    },
    "flags": [
     "talks_to_trees"
-   ]
+   ],
+   "fx": {
+    "job": {
+     "lumber": -0.4,
+     "farm": 0.3
+    }
+   },
+   "fx_text": "Lumber -40%, farming +30%."
   },
   {
    "id": "trait_alien",
@@ -3014,7 +3259,14 @@
    },
    "flags": [
     "alien_contact"
-   ]
+   ],
+   "fx": {
+    "job": {
+     "research": 0.3
+    },
+    "talk": -1
+   },
+   "fx_text": "Research +30%, -1 relationship per chat (the alien talk)."
   },
   {
    "id": "trait_conspiracy",
@@ -3110,7 +3362,14 @@
    },
    "flags": [
     "spreads_rumours"
-   ]
+   ],
+   "fx": {
+    "gain": 0.8,
+    "job": {
+     "research": 0.2
+    }
+   },
+   "fx_text": "Relationships grow 20% slower, research +20%."
   },
   {
    "id": "trait_drama",
@@ -3212,7 +3471,12 @@
    },
    "flags": [
     "causes_drama"
-   ]
+   ],
+   "fx": {
+    "loss": 1.5,
+    "gain": 1.5
+   },
+   "fx_text": "Every relationship change x1.5."
   },
   {
    "id": "trait_ghosts",
@@ -3305,7 +3569,13 @@
    },
    "flags": [
     "sees_ghosts"
-   ]
+   ],
+   "fx": {
+    "job": {
+     "research": 0.2
+    }
+   },
+   "fx_text": "Research +20%."
   },
   {
    "id": "trait_prankster",
@@ -3393,7 +3663,12 @@
    },
    "flags": [
     "pranks_others"
-   ]
+   ],
+   "fx": {
+    "loss": 1.3,
+    "gain": 1.2
+   },
+   "fx_text": "Relationship gains x1.2, losses x1.3."
   },
   {
    "id": "trait_romantic",
@@ -3449,7 +3724,11 @@
    },
    "flags": [
     "falls_in_love"
-   ]
+   ],
+   "fx": {
+    "love_gain": 1.5
+   },
+   "fx_text": "Falls in love 50% faster."
   },
   {
    "id": "trait_gymbro",
@@ -3490,7 +3769,15 @@
    },
    "flags": [
     "challenges_others"
-   ]
+   ],
+   "fx": {
+    "job": {
+     "lumber": 0.25,
+     "build": 0.15
+    },
+    "eat": 1.1
+   },
+   "fx_text": "Lumber +25%, building +15%, eats 10% more."
   },
   {
    "id": "trait_foodie",
@@ -3546,7 +3833,12 @@
     "social": 1,
     "looks": 1,
     "hunger": 2
-   }
+   },
+   "fx": {
+    "meal": 1.3,
+    "raw": 0.8
+   },
+   "fx_text": "Meals give 30% more, raw food 20% less."
   },
   {
    "id": "trait_gossip",
@@ -3620,7 +3912,11 @@
    },
    "flags": [
     "spreads_rumours"
-   ]
+   ],
+   "fx": {
+    "talk_often": 1.4
+   },
+   "fx_text": "Chats 40% more and spreads opinions."
   },
   {
    "id": "trait_cleanfreak",
@@ -3672,7 +3968,13 @@
    "stats": {
     "social": -2,
     "health": 2
-   }
+   },
+   "fx": {
+    "job": {
+     "cook": 0.2
+    }
+   },
+   "fx_text": "Cooking +20%."
   },
   {
    "id": "trait_nightowl",
@@ -3773,7 +4075,11 @@
    "stats": {
     "drive": 1,
     "hunger": 1
-   }
+   },
+   "fx": {
+    "awake": "night"
+   },
+   "fx_text": "Asleep in the morning, up at midday and at night."
   },
   {
    "id": "trait_daredevil",
@@ -3837,7 +4143,14 @@
    },
    "flags": [
     "accepts_dares"
-   ]
+   ],
+   "fx": {
+    "lucky": 0.1,
+    "job": {
+     "lumber": 0.2
+    }
+   },
+   "fx_text": "Lumber +20%, 10% chance of a double day's work."
   },
   {
    "id": "trait_superstitious",
@@ -3892,7 +4205,11 @@
    "stats": {
     "drive": -1,
     "health": 1
-   }
+   },
+   "fx": {
+    "lucky": 0.1
+   },
+   "fx_text": "10% chance of a double day's work."
   },
   {
    "id": "trait_pirate",
@@ -3972,7 +4289,16 @@
    },
    "flags": [
     "hunts_treasure"
-   ]
+   ],
+   "fx": {
+    "finds": {
+     "timber": [
+      2,
+      8
+     ]
+    }
+   },
+   "fx_text": "Scavenges 2-8 timber a day."
   },
   {
    "id": "trait_detective",
@@ -4018,7 +4344,11 @@
    },
    "flags": [
     "investigates"
-   ]
+   ],
+   "fx": {
+    "detect": 1
+   },
+   "fx_text": "Spots infected visitors at the gate."
   },
   {
    "id": "trait_rockstar",
@@ -4093,7 +4423,1284 @@
    },
    "flags": [
     "plays_music"
-   ]
+   ],
+   "fx": {
+    "talk_often": 1.3,
+    "work": -0.1
+   },
+   "fx_text": "Chats 30% more, works 10% less."
+  },
+  {
+   "id": "trait_greenthumb",
+   "category": "misc",
+   "name": "Green Thumb",
+   "desc": "Plants grow just to impress them. Talks to seedlings in a soothing voice.",
+   "icon": [
+    [
+     "line",
+     [
+      [
+       8,
+       14
+      ],
+      [
+       8,
+       6
+      ]
+     ],
+     1.2,
+     "#3a9a4a"
+    ],
+    [
+     "ellipse",
+     5.5,
+     6.5,
+     2.6,
+     1.4,
+     -30,
+     0,
+     "#3a9a4a"
+    ],
+    [
+     "ellipse",
+     10.5,
+     5,
+     2.6,
+     1.4,
+     30,
+     0,
+     "#5ab84a"
+    ],
+    [
+     "circle",
+     8,
+     4,
+     1.4,
+     "#e6b52c"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "job": {
+     "farm": 0.6
+    }
+   },
+   "fx_text": "Farming +60%."
+  },
+  {
+   "id": "trait_woodsman",
+   "category": "misc",
+   "name": "Woodsman",
+   "desc": "Can fell a tree in their sleep. Smells permanently of pine.",
+   "icon": [
+    [
+     "line",
+     [
+      [
+       4,
+       14
+      ],
+      [
+       11,
+       4
+      ]
+     ],
+     1.4,
+     "#8a5a2a"
+    ],
+    [
+     "poly",
+     [
+      [
+       9,
+       2.5
+      ],
+      [
+       14,
+       4
+      ],
+      [
+       12.5,
+       8
+      ],
+      [
+       10.5,
+       5.5
+      ]
+     ],
+     "#b8c0c8"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "extra_tree": 0.4
+   },
+   "fx_text": "40% chance to fell a second tree."
+  },
+  {
+   "id": "trait_picky",
+   "category": "misc",
+   "name": "Picky Eater",
+   "desc": "Won't touch anything raw. Separates their peas from their carrots.",
+   "icon": [
+    [
+     "ellipse",
+     8,
+     10,
+     6,
+     3,
+     0,
+     0,
+     "#ffffff"
+    ],
+    [
+     "ellipse",
+     8,
+     10,
+     6,
+     3,
+     0,
+     0.7,
+     "ink"
+    ],
+    [
+     "circle",
+     6,
+     9.5,
+     1.2,
+     "#3a9a4a"
+    ],
+    [
+     "circle",
+     10,
+     9.5,
+     1.2,
+     "#f28a1c"
+    ],
+    [
+     "line",
+     [
+      [
+       3,
+       3
+      ],
+      [
+       13,
+       13
+      ]
+     ],
+     1.1,
+     "#d8323a"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "picky": 1
+   },
+   "fx_text": "Won't eat raw food unless starving."
+  },
+  {
+   "id": "trait_forager",
+   "category": "misc",
+   "name": "Forager",
+   "desc": "Comes back from every walk with pockets full of something edible.",
+   "icon": [
+    [
+     "poly",
+     [
+      [
+       3,
+       7
+      ],
+      [
+       13,
+       7
+      ],
+      [
+       11.5,
+       13.5
+      ],
+      [
+       4.5,
+       13.5
+      ]
+     ],
+     "#b08850"
+    ],
+    [
+     "circle",
+     6,
+     6,
+     1.8,
+     "#d8323a"
+    ],
+    [
+     "circle",
+     9,
+     5.2,
+     1.8,
+     "#3a9a4a"
+    ],
+    [
+     "circle",
+     11.5,
+     6.2,
+     1.5,
+     "#f28a1c"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "finds": {
+     "lettuce": [
+      1,
+      3
+     ],
+     "carrot": [
+      0,
+      2
+     ]
+    }
+   },
+   "fx_text": "Finds 1-3 lettuce and 0-2 carrots a day."
+  },
+  {
+   "id": "trait_packrat",
+   "category": "misc",
+   "name": "Pack Rat",
+   "desc": "Never throws anything away, which is suddenly very useful.",
+   "icon": [
+    [
+     "rect",
+     3,
+     6,
+     10,
+     7.5,
+     "#a0703a"
+    ],
+    [
+     "line",
+     [
+      [
+       3,
+       9
+      ],
+      [
+       13,
+       9
+      ]
+     ],
+     0.8,
+     "ink"
+    ],
+    [
+     "rect",
+     4,
+     3.5,
+     3,
+     3,
+     "#c8a070"
+    ],
+    [
+     "rect",
+     8.5,
+     2.5,
+     3.5,
+     4,
+     "#8a5a2a"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "finds": {
+     "timber": [
+      3,
+      8
+     ]
+    }
+   },
+   "fx_text": "Finds 3-8 timber a day."
+  },
+  {
+   "id": "trait_storyteller",
+   "category": "misc",
+   "name": "Storyteller",
+   "desc": "Every chat turns into a tale. Everyone leaves the fire smiling.",
+   "icon": [
+    [
+     "rect",
+     3,
+     4,
+     10,
+     8.5,
+     "#7a2a2a"
+    ],
+    [
+     "rect",
+     4,
+     5,
+     3.8,
+     6.5,
+     "#ffffff"
+    ],
+    [
+     "rect",
+     8.2,
+     5,
+     3.8,
+     6.5,
+     "#ffffff"
+    ],
+    [
+     "star",
+     8,
+     2.5,
+     2,
+     0.8,
+     5,
+     "#e6b52c"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "talk": 3
+   },
+   "fx_text": "+3 relationship per chat."
+  },
+  {
+   "id": "trait_peacemaker",
+   "category": "misc",
+   "name": "Peacemaker",
+   "desc": "Calms every argument. Nobody can stay cross around them.",
+   "icon": [
+    [
+     "ellipse",
+     8,
+     8.5,
+     4.5,
+     3,
+     0,
+     0,
+     "#ffffff"
+    ],
+    [
+     "circle",
+     11.5,
+     7,
+     1.8,
+     "#ffffff"
+    ],
+    [
+     "line",
+     [
+      [
+       12.8,
+       7.2
+      ],
+      [
+       14.4,
+       7.6
+      ]
+     ],
+     0.8,
+     "#e6b52c"
+    ],
+    [
+     "line",
+     [
+      [
+       5,
+       9
+      ],
+      [
+       3,
+       12
+      ]
+     ],
+     0.8,
+     "#3a9a4a"
+    ],
+    [
+     "ellipse",
+     3.5,
+     11,
+     1.4,
+     0.7,
+     30,
+     0,
+     "#3a9a4a"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "peace": 1
+   },
+   "fx_text": "Nobody loses relationship in their chats."
+  },
+  {
+   "id": "trait_grudge",
+   "category": "misc",
+   "name": "Grudge Holder",
+   "desc": "Remembers every slight since 1998. Forgives slowly, if ever.",
+   "icon": [
+    [
+     "rect",
+     4,
+     3,
+     8,
+     10,
+     "#ffffff"
+    ],
+    [
+     "line",
+     [
+      [
+       5.5,
+       5.5
+      ],
+      [
+       10.5,
+       5.5
+      ]
+     ],
+     0.7,
+     "ink"
+    ],
+    [
+     "line",
+     [
+      [
+       5.5,
+       8
+      ],
+      [
+       10.5,
+       8
+      ]
+     ],
+     0.7,
+     "ink"
+    ],
+    [
+     "line",
+     [
+      [
+       5.5,
+       10.5
+      ],
+      [
+       9,
+       10.5
+      ]
+     ],
+     0.7,
+     "#d8323a"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "loss": 2,
+    "gain": 0.7
+   },
+   "fx_text": "Relationship losses x2, gains x0.7."
+  },
+  {
+   "id": "trait_insomniac",
+   "category": "misc",
+   "name": "Insomniac",
+   "desc": "Never sleeps. Ever. They look awful, but the night shift is covered.",
+   "icon": [
+    [
+     "circle",
+     5.5,
+     8,
+     3,
+     "#ffffff"
+    ],
+    [
+     "circle",
+     10.5,
+     8,
+     3,
+     "#ffffff"
+    ],
+    [
+     "circle",
+     5.5,
+     8,
+     1.6,
+     "ink"
+    ],
+    [
+     "circle",
+     10.5,
+     8,
+     1.6,
+     "ink"
+    ],
+    [
+     "line",
+     [
+      [
+       3,
+       11.5
+      ],
+      [
+       8,
+       11.5
+      ]
+     ],
+     0.7,
+     "#8a6a9a"
+    ],
+    [
+     "line",
+     [
+      [
+       8,
+       11.5
+      ],
+      [
+       13,
+       11.5
+      ]
+     ],
+     0.7,
+     "#8a6a9a"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "awake": "always",
+    "work": -0.15
+   },
+   "fx_text": "Never sleeps, works 15% less."
+  },
+  {
+   "id": "trait_lucky",
+   "category": "misc",
+   "name": "Lucky",
+   "desc": "Finds coins in the grass and wins every coin toss. Some days everything goes right.",
+   "icon": [
+    [
+     "heart",
+     5.6,
+     6,
+     3.4,
+     "#3a9a4a"
+    ],
+    [
+     "heart",
+     10.4,
+     6,
+     3.4,
+     "#3a9a4a"
+    ],
+    [
+     "heart",
+     5.6,
+     10.4,
+     -3.4,
+     "#3a9a4a"
+    ],
+    [
+     "heart",
+     10.4,
+     10.4,
+     -3.4,
+     "#3a9a4a"
+    ],
+    [
+     "star",
+     13,
+     3,
+     1.8,
+     0.6,
+     5,
+     "#e6b52c"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "lucky": 0.25
+   },
+   "fx_text": "25% chance of a double day's work."
+  },
+  {
+   "id": "trait_butterfingers",
+   "category": "misc",
+   "name": "Butterfingers",
+   "desc": "Drops things. Plates, hammers, the occasional whole pot of stew.",
+   "icon": [
+    [
+     "rect",
+     4,
+     4,
+     6,
+     5,
+     "#5a5a60"
+    ],
+    [
+     "line",
+     [
+      [
+       10,
+       6
+      ],
+      [
+       13,
+       4
+      ]
+     ],
+     0.9,
+     "#5a5a60"
+    ],
+    [
+     "circle",
+     6,
+     12,
+     1.4,
+     "#b0602a"
+    ],
+    [
+     "circle",
+     9,
+     13,
+     1,
+     "#b0602a"
+    ],
+    [
+     "circle",
+     11.5,
+     11.5,
+     1.2,
+     "#b0602a"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "fumble": 0.2
+   },
+   "fx_text": "20% chance a day's work is wasted."
+  },
+  {
+   "id": "trait_handy",
+   "category": "misc",
+   "name": "Handy",
+   "desc": "Can fix anything with a bit of string and a stern look.",
+   "icon": [
+    [
+     "line",
+     [
+      [
+       4,
+       13
+      ],
+      [
+       10,
+       7
+      ]
+     ],
+     1.4,
+     "#a87040"
+    ],
+    [
+     "rect",
+     8.5,
+     3.5,
+     5,
+     3,
+     "#5a6068"
+    ],
+    [
+     "line",
+     [
+      [
+       3,
+       3
+      ],
+      [
+       6,
+       6
+      ]
+     ],
+     1.2,
+     "#b8c0c8"
+    ],
+    [
+     "circle",
+     3,
+     3,
+     1.4,
+     "#b8c0c8"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "job": {
+     "build": 0.6
+    }
+   },
+   "fx_text": "Building +60%."
+  },
+  {
+   "id": "trait_teacher",
+   "category": "misc",
+   "name": "Teacher",
+   "desc": "Shows everyone the right way to do it, whether they asked or not.",
+   "icon": [
+    [
+     "rect",
+     2.5,
+     3,
+     11,
+     7.5,
+     "#2a5a3a"
+    ],
+    [
+     "line",
+     [
+      [
+       4,
+       6
+      ],
+      [
+       8,
+       6
+      ]
+     ],
+     0.7,
+     "#ffffff"
+    ],
+    [
+     "line",
+     [
+      [
+       4,
+       8
+      ],
+      [
+       10,
+       8
+      ]
+     ],
+     0.7,
+     "#ffffff"
+    ],
+    [
+     "line",
+     [
+      [
+       6,
+       10.5
+      ],
+      [
+       5,
+       14
+      ]
+     ],
+     0.9,
+     "#8a5a2a"
+    ],
+    [
+     "line",
+     [
+      [
+       10,
+       10.5
+      ],
+      [
+       11,
+       14
+      ]
+     ],
+     0.9,
+     "#8a5a2a"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "teach": 0.2
+   },
+   "fx_text": "Everyone on their job works 20% harder."
+  },
+  {
+   "id": "trait_loner",
+   "category": "misc",
+   "name": "Loner",
+   "desc": "Works best with nobody watching. Small talk is their nightmare.",
+   "icon": [
+    [
+     "circle",
+     8,
+     6,
+     2.6,
+     "#7a8a9a"
+    ],
+    [
+     "poly",
+     [
+      [
+       4,
+       14
+      ],
+      [
+       5,
+       9.5
+      ],
+      [
+       11,
+       9.5
+      ],
+      [
+       12,
+       14
+      ]
+     ],
+     "#7a8a9a"
+    ],
+    [
+     "ring",
+     8,
+     8,
+     6.4,
+     0.7,
+     "#c0c8d0"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "loner": 0.4,
+    "talk_often": 0.5
+   },
+   "fx_text": "Works 40% harder when nobody else has their job; chats half as often."
+  },
+  {
+   "id": "trait_butterfly",
+   "category": "misc",
+   "name": "Social Butterfly",
+   "desc": "Knows everyone's name, birthday and favourite colour. Never stops chatting.",
+   "icon": [
+    [
+     "ellipse",
+     5,
+     6,
+     3,
+     2.4,
+     -20,
+     0,
+     "#e870a8"
+    ],
+    [
+     "ellipse",
+     11,
+     6,
+     3,
+     2.4,
+     20,
+     0,
+     "#e870a8"
+    ],
+    [
+     "ellipse",
+     5.5,
+     10.5,
+     2.2,
+     1.8,
+     20,
+     0,
+     "#f28ac8"
+    ],
+    [
+     "ellipse",
+     10.5,
+     10.5,
+     2.2,
+     1.8,
+     -20,
+     0,
+     "#f28ac8"
+    ],
+    [
+     "line",
+     [
+      [
+       8,
+       4
+      ],
+      [
+       8,
+       13
+      ]
+     ],
+     1,
+     "ink"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "talk_often": 2
+   },
+   "fx_text": "Chats twice as often."
+  },
+  {
+   "id": "trait_matchmaker",
+   "category": "misc",
+   "name": "Matchmaker",
+   "desc": "Can't help setting people up. Has a list. Everyone is on it.",
+   "icon": [
+    [
+     "heart",
+     5.5,
+     7,
+     3.4,
+     "#e870a8"
+    ],
+    [
+     "heart",
+     10.5,
+     7,
+     3.4,
+     "#d8323a"
+    ],
+    [
+     "line",
+     [
+      [
+       3,
+       12.5
+      ],
+      [
+       13,
+       12.5
+      ]
+     ],
+     0.9,
+     "#e6b52c"
+    ],
+    [
+     "poly",
+     [
+      [
+       12,
+       11
+      ],
+      [
+       14.5,
+       12.5
+      ],
+      [
+       12,
+       14
+      ]
+     ],
+     "#e6b52c"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "matchmaker": 1
+   },
+   "fx_text": "People they chat with fall harder for their crushes."
+  },
+  {
+   "id": "trait_sweettooth",
+   "category": "misc",
+   "name": "Sweet Tooth",
+   "desc": "Lives for bread and anything baked. Works like a demon for a fresh loaf.",
+   "icon": [
+    [
+     "ellipse",
+     8,
+     9.5,
+     5.6,
+     3.6,
+     0,
+     0,
+     "#c8842e"
+    ],
+    [
+     "ellipse",
+     8,
+     8.6,
+     4.6,
+     2.6,
+     0,
+     0,
+     "#e0a050"
+    ],
+    [
+     "line",
+     [
+      [
+       5.5,
+       8
+      ],
+      [
+       6.5,
+       9.5
+      ]
+     ],
+     0.6,
+     "#f6e0b0"
+    ],
+    [
+     "line",
+     [
+      [
+       8,
+       7.5
+      ],
+      [
+       9,
+       9
+      ]
+     ],
+     0.6,
+     "#f6e0b0"
+    ],
+    [
+     "line",
+     [
+      [
+       10.5,
+       8
+      ],
+      [
+       11.5,
+       9.5
+      ]
+     ],
+     0.6,
+     "#f6e0b0"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "wants": "bread",
+    "boost": 1.5
+   },
+   "fx_text": "Always asks for bread; works 50% harder when they get it."
+  },
+  {
+   "id": "trait_survivalist",
+   "category": "misc",
+   "name": "Survivalist",
+   "desc": "Has eaten bark, beetles and boot leather. Hunger barely slows them down.",
+   "icon": [
+    [
+     "poly",
+     [
+      [
+       8,
+       2
+      ],
+      [
+       13,
+       13
+      ],
+      [
+       3,
+       13
+      ]
+     ],
+     "#4a7a3a"
+    ],
+    [
+     "poly",
+     [
+      [
+       8,
+       6
+      ],
+      [
+       10.5,
+       13
+      ],
+      [
+       5.5,
+       13
+      ]
+     ],
+     "#2a4a22"
+    ],
+    [
+     "rect",
+     7.3,
+     13,
+     1.4,
+     1.2,
+     "#8a5a2a"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "starve": 2
+   },
+   "fx_text": "Lasts 2 days longer without food."
+  },
+  {
+   "id": "trait_homebody",
+   "category": "misc",
+   "name": "Homebody",
+   "desc": "Happiest at home with someone to share it. Miserable sleeping rough.",
+   "icon": [
+    [
+     "poly",
+     [
+      [
+       2.5,
+       8
+      ],
+      [
+       8,
+       3
+      ],
+      [
+       13.5,
+       8
+      ]
+     ],
+     "#d8323a"
+    ],
+    [
+     "rect",
+     4,
+     8,
+     8,
+     6,
+     "#f2c27a"
+    ],
+    [
+     "rect",
+     7,
+     10,
+     2,
+     4,
+     "#8a5a2a"
+    ],
+    [
+     "heart",
+     8,
+     5.5,
+     2,
+     "#e870a8"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "home": 0.35
+   },
+   "fx_text": "Works 35% harder sharing a home, 35% less when homeless."
+  },
+  {
+   "id": "trait_married",
+   "category": "misc",
+   "name": "Married",
+   "desc": "Already spoken for. Comes as a pair, with twice the mouths to feed.",
+   "icon": [
+    [
+     "ring",
+     6,
+     9,
+     3.6,
+     1.2,
+     "#e6b52c"
+    ],
+    [
+     "ring",
+     10,
+     9,
+     3.6,
+     1.2,
+     "#f2d870"
+    ],
+    [
+     "star",
+     8,
+     3.5,
+     1.8,
+     0.7,
+     4,
+     "#ffffff"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "married": 1,
+    "love_gain": 0.3
+   },
+   "fx_text": "You start the game with your spouse (from your field if possible). Rarely falls for anyone else."
+  },
+  {
+   "id": "trait_lighteater",
+   "category": "misc",
+   "name": "Light Eater",
+   "desc": "Picks at their food like a sparrow. Somehow never seems to need more.",
+   "icon": [
+    [
+     "ellipse",
+     8,
+     10,
+     6,
+     3,
+     0,
+     0,
+     "#ffffff"
+    ],
+    [
+     "ellipse",
+     8,
+     10,
+     6,
+     3,
+     0,
+     0.7,
+     "ink"
+    ],
+    [
+     "circle",
+     8,
+     9.5,
+     1,
+     "#f28a1c"
+    ],
+    [
+     "line",
+     [
+      [
+       12.5,
+       3
+      ],
+      [
+       12.5,
+       8
+      ]
+     ],
+     0.8,
+     "#9a9a9a"
+    ],
+    [
+     "line",
+     [
+      [
+       3.5,
+       3
+      ],
+      [
+       3.5,
+       8
+      ]
+     ],
+     0.8,
+     "#9a9a9a"
+    ]
+   ],
+   "stats": {},
+   "fx": {
+    "eat": 0.7
+   },
+   "fx_text": "Eats 30% less."
   }
  ],
  "flag_text": {
