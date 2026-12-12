@@ -14,7 +14,7 @@ import json, sys, base64, shutil, pathlib, re
 from PIL import Image
 root = pathlib.Path(__file__).resolve().parent.parent
 # item id -> processed candidate name (<search>_<n>)
-DRAWN = ["assault_rifle"]
+DRAWN = ["assault_rifle", "rpg"]
 PICKS = json.loads((root / "tools" / "item_images" / "picks.json").read_text())
 px, dl = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 cands = json.loads((px / "cands.json").read_text()); meta = json.loads((dl / "meta.json").read_text())

@@ -455,3 +455,25 @@ Your real gun stays holstered: the emote puts a copy of your weapon in your hand
 - **Music** (`Music`): each track is one `<audio>` element, reused. Phones (Safari above all) only let a page start audio inside a tap. So on the road, your first tap starts each track muted and pauses it again, which unlocks it, and the game loop can then start it later. If a track is still refused, it starts on your next tap.
 - **The Guard's armour:** an 8-wheeled **APC** and a main battle **tank** are parked on the verges behind the Guard's checkpoint, facing the blockade. The **humvee** was remodelled, and the forest keeps a clear lane (x 17.6 to 25.2, north of the fence) for its drive to the gate (`in_lane`, `tools/make_game.py`). All three are painted in the same woodland camouflage (`_camo`): olive, field green, earth brown and black, with dust low down. The tank's tracks are built from separate shoes laid round the wheels.
 - Models (`tools/blender/build_models.py`): `bomber` (with `bomber_prop`), `strike_jet`, `bomb`, `mega_roller`, `humvee`, `apc`, `tank`, the burnt and intact cars, the hut and the decor wraps. The aircraft have the same light painted-metal mottling as the log cabins.
+
+## Civil War: the Ravensfell Bunker (web)
+
+- **Civil War** (main quest): it arrives 4 days after the Road Blockade. Sgt. Haroldson only says he has something to tell you, and that it has to be in person. When his humvee pulls up, he explains: the Guard has got communications back, they have found the **Ravensfell Bunker**, and they need to go now to reach whatever's left of the government.
+- **The map** (`tools/ravensfell_bunker.py`, 40 x 62 tiles, outdoors): an access road climbs onto a concrete apron under a granite cliff. In the cliff is the Department of Energy's hangar, with a heavy garage door, a portal with hazard stripes and a DOE sign. Behind it are a lit hangar bay, a back doorway, and a second bay where the tank is kept. The apron also has a helipad with a DOE helicopter, a sandbag line, concrete barriers and a burnt-out car to use as cover. Molotovs and cooked chicken are lying about.
+- **The ambush** (`CivilWar`, numbers in `EX.ravensfell_bunker.war`):
+  - Walk up to the door with the Guard. Haroldson knocks (**NATIONAL GUARD! OPEN UP!**), the door rolls up, and the Department of Energy opens fire.
+  - Three waves come out of the garage, with a health bar for each: 8 soldiers and a humvee, then 10 soldiers with a humvee and an APC, then 12 soldiers with an APC and a tank.
+  - **DOE soldiers:** black uniforms and plate carriers, black helmets with a night-vision mount, full gas masks with green lenses, and assault rifles fired in bursts. They run out to cover, and they stagger when hit.
+  - **The humvee:** half of them come with a gunner, visible in the turret hatch. Only a humvee with a live gunner uses its machine gun.
+  - **The APC:** it drops 4 troops and pops red smoke. It fires bursts from its cannon (3 rounds that splash) and from its machine gun.
+  - **The tank:** a heavy shell that shows a red warning circle before it lands, and a light coaxial machine gun.
+  - Vehicles are armoured, so bullets do less damage to them. RPG and other blasts ignore the armour. Wrecks burn.
+  - The Guard and your squad dodge the red circles. Wiped out: the wave starts again.
+- **The finale** (cutscenes):
+  - The door slams shut. An energy worker is loading bricks of cocaine into the helicopter; Haroldson grabs him and bangs his head on the trunk.
+  - The door rolls open with Haroldson standing in front of it. He tells you that you can't come in, and the Guard go in without you.
+  - Inside, they open a weapons crate and find an RPG. A soldier nods to Haroldson, takes it and blows open the barricaded back door. Behind it is a tank. **HOORAH!**
+  - The Guard fill it up from jerrycans. Haroldson then walks out and hands you the RPG.
+- **Reward:** the **RPG**, 15 gold and 10 bread.
+- **The RPG** (`HS.combat.rpg`, a weapon you can equip): before each shot it shows a red warning circle where the rocket will land. It has heavy recoil (a back blast that pushes you back, and screen shake). The rocket trails smoke and does splash damage across 2.2 tiles. Friendly fire is cut to 30%. It holds one rocket and takes 2.4 s to reload. Its pixel icon is drawn by `tools/item_images/draw_rpg.py`.
+- Models (`tools/blender/build_models.py`): `rf_cliff` (with `rf_cliff_w`, `rf_cliff_e` and `rf_bay`; a model must stay within ±16 units, so the cliff comes in pieces), `rf_door`, `rf_barricade`, `rf_debris`, `rf_helipad`, `doe_heli` (with `doe_heli_rotor`), `coke_brick`, `coke_crate`, `weapons_crate` (with its lid), `rpg`, `rpg_rocket`, `jerrycan`, `doe_helmet`, `doe_mask`, `doe_vest`. The DOE's humvee, APC and tank are the Guard's models, repainted black and gunmetal at runtime (`CivilWar.init`).

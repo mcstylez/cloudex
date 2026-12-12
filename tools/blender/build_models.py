@@ -6618,6 +6618,350 @@ def tank():
     return M
 
 
+# ================================================================ Civil War: the Ravensfell Bunker (Department of Energy)
+def _cliff_rock(k=1.0):
+    ROCKS = ("#6e6862", "#7a746c", "#857e74", "#625c56", "#8e877c")
+    def fn(c, n):
+        band = vnoise(c.z * .55 + vnoise(c.x * .13 * k, c.y * .2) * 1.3, c.x * .05)
+        if n.z > .62 and vnoise(c.x * .9, c.y * .9 + c.z * .3) > .38: return ("#5e8a3a", "#6e9a44", "#4e7a30")[int(vnoise(c.x * 2.3, c.y * 2.1) * 2.99)]
+        if n.z > .35 and vnoise(c.x * 1.1, c.y * 1.2 + c.z * .5) > .74: return "#a8a888"
+        return ROCKS[min(4, int(band * 5))]
+    return fn
+
+RF_OW, RF_OH = 4.3, 4.9
+def _rf_face_y(x, z):                      # how far the rock bulges out (-y) or recedes, by height and noise
+    OW, OH = RF_OW, RF_OH
+    n = vnoise(x * .23 + 3, z * .3) * 1.6 + vnoise(x * .7, z * .8 + 9) * .5 + vnoise(x * 2.1, z * 2.3) * .12
+    flat = max(0, 1 - max(0, abs(x) - OW - 1.8) / 3.5) * max(0, 1 - max(0, z - OH - 1.5) / 3)   # flat round the portal
+    return (-n + .9) * (1 - flat) - .25 * flat + z * .22 + (abs(x) > 18) * (abs(x) - 18) * -.35
+
+def _rf_rock(M, X0, X1, xc):
+    """The cliff face and the grassy top for x in [X0, X1] (cliff coordinates), shifted by -xc so every vertex stays
+    inside the +-16 units a model can hold."""
+    OW, OH, face_y, paint = RF_OW, RF_OH, _rf_face_y, _cliff_rock()
+    bm = bmesh.new(); Z1, S = 10.8, .6
+    nx, nz = int(round((X1 - X0) / S)), int(Z1 / S)
+    vs = {}
+    for i in range(nx + 1):
+        for j in range(nz + 1):
+            x, z = X0 + i * S, j * S
+            vs[i, j] = bm.verts.new((x - xc, face_y(x, z), z - .4))
+    for i in range(nx):
+        for j in range(nz):
+            x, z = X0 + (i + .5) * S, (j + .5) * S
+            if abs(x) < OW + .9 and z < OH + .9: continue
+            bm.faces.new((vs[i, j], vs[i + 1, j], vs[i + 1, j + 1], vs[i, j + 1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f in bm.faces:
+        if f.normal.y > 0: f.normal_flip()
+    M.add_bm(bm, "#7a746c", smooth=True, colorfn=paint)
+    bm = bmesh.new(); vs = {}; ny = 14
+    for i in range(nx + 1):
+        for j in range(ny + 1):
+            x = X0 + i * S; t = j / ny; y0 = face_y(x, Z1)
+            y = y0 + t * 11; z = Z1 - .4 + t * 2.2 + vnoise(x * .3, t * 6) * 1.2 * t + vnoise(x * .9 + 4, t * 14) * .4
+            vs[i, j] = bm.verts.new((x - xc, min(15.5, y), min(15.8, z)))
+    for i in range(nx):
+        for j in range(ny):
+            bm.faces.new((vs[i, j], vs[i, j + 1], vs[i + 1, j + 1], vs[i + 1, j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f in bm.faces:
+        if f.normal.z < 0: f.normal_flip()
+    M.add_bm(bm, "#5e8a3a", smooth=True, colorfn=paint)
+    rr = random.Random(41 + int(xc))
+    for k in range(10):   # boulders and scree along the foot of the cliff
+        x = rr.uniform(X0 + 1, X1 - 1)
+        if abs(x) < OW + 2.4: continue
+        s = rr.uniform(.4, 1.3)
+        b2 = bmesh.new(); bmesh.ops.create_icosphere(b2, subdivisions=2, radius=1.0)
+        for v in b2.verts: v.co *= .8 + .35 * vnoise(v.co.x * 2 + k, v.co.y * 2 + v.co.z)
+        bmesh.ops.scale(b2, vec=Vector((s * 1.3, s, s * .75)), verts=b2.verts)
+        bmesh.ops.translate(b2, vec=Vector((x - xc, face_y(x, .5) - s * .7, s * .35)), verts=b2.verts)
+        M.add_bm(b2, "#7a746c", smooth=True, colorfn=paint)
+
+def rf_cliff_w(): M = Model(); _rf_rock(M, -27, -9, -18); return M
+def rf_cliff_e(): M = Model(); _rf_rock(M, 9, 27, 18); return M
+
+def rf_cliff():
+    """The Ravensfell bunker: a sheer granite cliff 52 tiles across, the Department of Energy's hangar cut into it.
+    A concrete portal with hazard stripes frames the garage opening (8 x 4.6 tiles, centred on x = 0); behind it the
+    hangar bay (12 wide, 9.5 deep) with ceiling lights, pipes, floor lines and a doorway in the back wall into a second
+    bay (where the barricade and the tank go). The cliff faces -y (the game's south); origin on the ground at the
+    middle of the opening, on the line of the cliff face."""
+    M = Model()
+    OW, OH = RF_OW, RF_OH
+    _rf_rock(M, -9, 9, 0)
+    # the portal: a concrete frame, set into the rock, with hazard stripes down the jambs
+    CON, COND = "#b8b2a6", "#9a948a"
+    rbox(M, (0, -.25, OH + .9), (2 * OW + 3.4, 1.0, 1.8), CON, b=.12, cuts=2)                       # lintel
+    for sx in (-1, 1):
+        rbox(M, (sx * (OW + .85), -.25, (OH + .9) / 2), (1.7, 1.0, OH + .9), CON, b=.12, cuts=2)     # jambs
+        for k in range(9):   # yellow and black chevrons down the inside of each jamb
+            rbox(M, (sx * (OW + .04), -.55, .3 + k * .52), (.06, .3, .46), "#f2c21a" if k % 2 else "#1a1a1a", b=.01, rot=(0, sx * 25, 0))
+        cyl(M, (sx * (OW + .85), -.82, OH + .3), (sx * (OW + .85), -.92, OH + .3), .2, "#e8302a", 14, glow=True)   # warning lamps
+        rbox(M, (sx * (OW + 2.3), -.15, 1.2), (1.2, .7, 2.4), COND, b=.1)                           # wing walls
+    rbox(M, (0, -.8, OH + 1.15), (5.6, .12, 1.0), "#2a2c30", b=.04)                                  # the sign board (the game paints the name on it)
+    # the hangar bay behind the opening
+    HW, HD, HH = 6.0, 9.6, 5.8
+    rbox(M, (0, HD / 2, -.05), (2 * HW, HD, .1), "#8a867e", b=.01)                                    # floor
+    for x in (-2.2, 2.2): rbox(M, (x, HD / 2, .01), (.12, HD - .4, .02), "#f2c21a", b=.0)            # yellow lane lines
+    rbox(M, (0, HD / 2, HH + .2), (2 * HW + .6, HD, .4), "#5a5e62", b=.02)                            # ceiling
+    for sx in (-1, 1):
+        rbox(M, (sx * (HW + .2), HD / 2, HH / 2), (.4, HD, HH), "#7e7a74", b=.02, cuts=3)             # side walls
+        for k in range(4):
+            rbox(M, (sx * (HW - .02), 1.4 + k * 2.3, 2.6), (.06, .6, 4.6), "#66625c", b=.01)            # pilasters
+        tube(M, [(sx * (HW - .25), .2, HH - .5), (sx * (HW - .25), HD - .2, HH - .5)], .12, "#c8302a", res=2, segs=8, bev_res=1)   # pipes
+        tube(M, [(sx * (HW - .5), .2, HH - .3), (sx * (HW - .5), HD - .2, HH - .3)], .08, "#3a6ab0", res=2, segs=8, bev_res=1)
+        rbox(M, (sx * (HW - .6), 7.2, .6), (.9, 1.4, 1.2), "#4a4e52", b=.05)                         # equipment cabinets
+        rbox(M, (sx * (HW - .6), 7.2, 1.0), (.92, 1.0, .12), "#5ab8ff", b=.01, glow=True)
+    for k in range(3):
+        rbox(M, (0, 1.6 + k * 3, HH - .02), (3.6, .35, .1), "#fff8e0", b=.02, glow=True)              # ceiling lights
+    # the back wall, a doorway in it, the back bay behind
+    BD, BW = 12.0, 3.6
+    for sx in (-1, 1):
+        rbox(M, (sx * (HW + 2.3) / 2 + sx * 0, HD + .2, HH / 2), (HW - 2.3 + .4, .4, HH), "#7e7a74", b=.02, cuts=2)
+    rbox(M, (0, HD + .2, (3.6 + HH) / 2), (4.6, .4, HH - 3.6), "#7e7a74", b=.02)
+    rbox(M, (0, HD - .05, 3.7), (4.9, .12, .2), "#f2c21a", b=.02)
+    return M
+
+def rf_bay():
+    """The back bay behind the hangar's back wall, where the tank waits: origin on the back wall's line."""
+    M = Model(); BD, BW = 12.0, 3.6
+    rbox(M, (0, BD / 2, -.05), (2 * BW, BD, .1), "#7a766e", b=.01)
+    rbox(M, (0, BD / 2, 4.4), (2 * BW + .6, BD, .4), "#4a4e52", b=.02)
+    for sx in (-1, 1): rbox(M, (sx * (BW + .2), BD / 2, 2.1), (.4, BD, 4.2), "#6e6a64", b=.02)
+    rbox(M, (0, BD + .2, 2.1), (2 * BW + .4, .4, 4.2), "#6e6a64", b=.02)
+    rbox(M, (0, BD / 2, 4.18), (2.2, .3, .08), "#fff0c8", b=.01, glow=True)
+    return M
+
+def rf_door():
+    """The Ravensfell garage door: a heavy sectional steel door 8.6 x 5 tiles, ribbed panels, bolted seams, a hazard
+    band along the bottom and a row of small windows. Front -y; origin at the bottom middle."""
+    M = Model(); W, H = 8.7, 5.0
+    rbox(M, (0, 0, H / 2), (W, .22, H), "#5a6066", b=.03)
+    for k in range(9):
+        z = .55 + k * .52
+        rbox(M, (0, -.12, z), (W - .1, .06, .07), "#464c52", b=.01)
+        for x in range(-4, 5): cyl(M, (x * .98, -.14, z + .1), (x * .98, -.17, z + .1), .035, "#8a9096", 6, bev=0)
+    for k in range(-3, 4):
+        rbox(M, (k * 1.15, -.13, 3.6), (.7, .04, .32), "#2a3a48", b=.01)
+    for k in range(12):
+        rbox(M, (-W / 2 + .36 + k * .725, -.13, .22), (.36, .04, .4), "#f2c21a" if k % 2 else "#1a1a1a", b=.005, rot=(0, 30, 0))
+    rbox(M, (0, -.13, .02), (W, .06, .05), "#2a2a2a", b=.01)
+    return M
+
+def rf_barricade():
+    """The barricade over the back doorway: steel plates welded across, I-beams braced against it, sandbags and a
+    hand-painted KEEP OUT. 4.8 wide, 3.7 tall; front -y, origin on the ground in the middle."""
+    M = Model(); rr = random.Random(7)
+    for k in range(4):
+        rbox(M, (rr.uniform(-.2, .2), -.05 - k * .02, .5 + k * .85), (4.6 + rr.uniform(-.3, .3), .1, .95), ("#6a6e72", "#5a5e62", "#767a7e", "#62666a")[k], b=.02, rot=(0, rr.uniform(-4, 4), 0))
+    for sx in (-1, 1):
+        rbox(M, (sx * 1.3, -.4, 1.6), (.22, .14, 3.6), "#7a3a2a", b=.02, rot=(18, sx * 6, 0))      # rusty I-beams braced against it
+        rbox(M, (sx * 1.3, -.4, 1.6), (.06, .3, 3.6), "#7a3a2a", b=.01, rot=(18, sx * 6, 0))
+    rbox(M, (0, -.15, 2.4), (4.8, .16, .2), "#5a3a26", b=.02, rot=(0, 14, 0))
+    rbox(M, (0, -.17, 1.2), (4.8, .16, .2), "#5a3a26", b=.02, rot=(0, -12, 0))
+    for k in range(7):   # a row of sandbags along the foot
+        ell(M, (-1.95 + k * .65, -.45, .18), (.36, .24, .18), ("#b8a47a", "#a8946a", "#c2ae84")[k % 3], segs=12, rings=8)
+    for k in range(5): ell(M, (-1.3 + k * .65, -.45, .46), (.36, .24, .17), ("#a8946a", "#c2ae84")[k % 2], segs=12, rings=8)
+    rbox(M, (.2, -.13, 3.15), (1.8, .03, .4), "#e8e4d8", b=.01)                                 # the painted board
+    for k in range(6): rbox(M, (-.55 + k * .25, -.15, 3.15), (.12, .02, .26), "#c8302a", b=.005)
+    return M
+
+def rf_debris():
+    """A buckled steel plate off the barricade, thrown by the blast."""
+    M = Model()
+    rbox(M, (0, 0, 0), (1.4, .1, .8), "#62666a", b=.02, rot=(0, 8, 4)); rbox(M, (.4, -.05, .2), (.5, .08, .4), "#3a2a20", b=.02)
+    return M
+
+def rf_helipad():
+    """A helipad on the apron: a concrete disc, a yellow ring, a white H, a few landing lights. 6 tiles across."""
+    M = Model()
+    cyl(M, (0, 0, 0), (0, 0, .04), 3.0, "#a8a49c", 48, bev=.01)
+    cyl(M, (0, 0, .04), (0, 0, .05), 2.6, "#f2c21a", 48, bev=0); cyl(M, (0, 0, .045), (0, 0, .055), 2.4, "#a8a49c", 48, bev=0)
+    for x in (-.65, .65): rbox(M, (x, 0, .06), (.3, 2.2, .02), "#f4f2ec", b=0)
+    rbox(M, (0, 0, .06), (1.0, .3, .02), "#f4f2ec", b=0)
+    for k in range(8):
+        a = math.tau * k / 8; cyl(M, (math.cos(a) * 2.8, math.sin(a) * 2.8, .04), (math.cos(a) * 2.8, math.sin(a) * 2.8, .12), .07, "#9adcff", 10, glow=True)
+    return M
+
+HELI, HELI2, HGLASS = "#1c1e22", "#2a2c31", "#3a5a72"
+def doe_heli():
+    """The Department of Energy's helicopter: a black utility helicopter on skids, a smooth lofted cabin with a big
+    glazed nose, the side cargo door slid open (the hold inside), engine housings and exhausts on top, a long tail
+    boom up to a swept fin with its tail rotor, a yellow DOE stripe. The main rotor is doe_heli_rotor (spun by the
+    game). Origin on the ground under the cabin; front +y. About 2.4 x 11 tiles."""
+    M = Model(); zc = 1.45
+    loft(M, [(3.1, 0, zc - .1, .12, .12), (2.9, 0, zc - .05, .55, .55), (2.4, 0, zc + .05, .9, .85), (1.6, 0, zc + .12, 1.05, 1.0, 2.6),
+             (-.6, 0, zc + .15, 1.08, 1.02, 2.8), (-1.6, 0, zc + .25, .95, .95, 2.6), (-2.4, 0, zc + .5, .55, .6), (-2.9, 0, zc + .8, .3, .32)], HELI, segs=28)
+    # the nose glass and the cockpit windows
+    loft(M, [(3.0, 0, zc + .1, .1, .1), (2.75, 0, zc + .3, .55, .45), (2.2, 0, zc + .65, .85, .55), (1.55, 0, zc + .85, .9, .45), (1.4, 0, zc + .88, .2, .2)], HGLASS, segs=22)
+    # the open cargo door on the right (+x): the hold showing, the door slid back along its rail
+    side_decal(M, [(1.0, zc - .62), (-1.0, zc - .62), (-1.0, zc + .62), (1.0, zc + .62)], 1.075, "#0e0f11", 1)
+    rbox(M, (.85, -.05, zc - .64), (.36, 2.0, .06), "#3a3c40", b=.01)                         # the hold's floor lip
+    rbox(M, (1.1, -1.55, zc), (.06, 1.1, 1.24), HELI2, b=.03)                                   # the door, slid back
+    rbox(M, (1.12, -1.4, zc + .2), (.03, .6, .4), HGLASS, b=.01)
+    rbox(M, (1.08, -.4, zc + .66), (.05, 3.0, .05), "#4a4c50", b=.01)                           # the rail
+    side_decal(M, [(1.3, zc + .1), (1.0, zc + .1), (1.0, zc + .6), (1.3, zc + .6)], -1.07, HGLASS, -1)   # left door window
+    for sx in (-1, 1):   # a yellow stripe down each side
+        side_decal(M, [(-1.1, zc - .3), (-2.4, zc + .1), (-2.4, zc + .2), (-1.1, zc - .18)], sx * (1.0 - .02), "#f2c21a", sx)
+    # engines on the roof, exhausts, the rotor mast
+    loft(M, [(1.2, 0, zc + 1.1, .2, .1), (.9, 0, zc + 1.15, .75, .3, 2.6), (-1.4, 0, zc + 1.12, .7, .32, 2.6), (-1.9, 0, zc + 1.0, .3, .15)], HELI2, segs=20)
+    for sx in (-1, 1): cyl(M, (sx * .45, -1.5, zc + 1.2), (sx * .6, -2.0, zc + 1.25), .14, "#3a3a3a", 12, bev=.02)
+    cyl(M, (0, .1, zc + 1.4), (0, .1, zc + 1.85), .12, "#3a3c40", 12)
+    # the tail boom, fin, tailplane and tail rotor
+    loft(M, [(-2.6, 0, zc + .65, .4, .42), (-5.0, 0, zc + .85, .22, .26), (-7.2, 0, zc + 1.05, .16, .18)], HELI, segs=18)
+    side_body(M, [(-6.4, zc + .9), (-7.4, zc + 1.0), (-7.9, zc + 2.6), (-7.3, zc + 2.6)], .08, HELI, bev=.05)
+    plate(M, [(0, -6.4), (1.1, -6.7), (1.1, -7.0), (0, -7.0), (-1.1, -7.0), (-1.1, -6.7)], zc + .95, zc + 1.03, HELI, bev=.03)
+    cyl(M, (.1, -7.6, zc + 2.1), (.22, -7.6, zc + 2.1), .1, "#3a3c40", 10)
+    for k in range(4):
+        a = math.tau * k / 4 + .4; rbox(M, (.26, -7.6 + math.cos(a) * .42, zc + 2.1 + math.sin(a) * .42), (.03, .12, .85), "#2a2a2a", b=.01, rot=(math.degrees(a) + 90, 0, 0))
+    cyl(M, (-.2, -7.5, zc + 2.45), (-.2, -7.5, zc + 2.55), .07, "#e8302a", 8, glow=True)
+    # skids
+    for sx in (-1, 1):
+        tube(M, [(sx * 1.05, 2.2, .18), (sx * 1.05, 1.9, .08), (sx * 1.05, -1.8, .08)], .06, "#2a2a2c", res=4, segs=8, bev_res=1)
+        for y in (1.2, -1.0): tube(M, [(sx * 1.05, y, .08), (sx * .8, y, .5), (sx * .6, y, zc - .7)], .05, "#2a2a2c", res=3, segs=8, bev_res=1)
+    return M
+
+def doe_heli_rotor():
+    """The main rotor: a hub and four long blades (radius 5.2), centred on the mast; spun about z."""
+    M = Model()
+    cyl(M, (0, 0, -.12), (0, 0, .12), .22, "#3a3c40", 14)
+    for k in range(4):
+        a = k * 90
+        rbox(M, (math.cos(math.radians(a)) * 2.7, math.sin(math.radians(a)) * 2.7, 0), (5.0, .32, .05), "#1a1b1e", b=.02, rot=(0, 0, a))
+        rbox(M, (math.cos(math.radians(a)) * 5.0, math.sin(math.radians(a)) * 5.0, .01), (.4, .33, .055), "#f2c21a", b=.01, rot=(0, 0, a))
+    return M
+
+def coke_brick():
+    """A brick of cocaine: a white block wrapped in clear tape, a stamped logo. 0.42 x 0.26 x 0.1 tiles, centred."""
+    M = Model()
+    rbox(M, (0, 0, 0), (.42, .26, .1), "#f4f2ee", b=.03)
+    for x in (-.12, .12): rbox(M, (x, 0, 0), (.04, .27, .11), "#d8e4e8", b=.01)
+    rbox(M, (0, 0, .051), (.1, .08, .005), "#c8302a", b=0)
+    return M
+
+def coke_crate():
+    """A wooden crate stencilled ENERGY, lid off, packed with taped white bricks. 1 x 1, on the ground."""
+    M = Model()
+    rbox(M, (0, 0, .3), (.9, .76, .6), "#9a7048", b=.03, cuts=2, colorfn=grain("#9a7048", "#7a5230", "#b08458"))
+    rbox(M, (0, 0, .58), (.8, .66, .04), "#3a2a1a", b=.01)
+    for i in range(3):
+        for j in range(2):
+            rbox(M, (-.27 + i * .27, -.15 + j * .3, .63), (.24, .26, .09), "#f4f2ee", b=.025)
+    rbox(M, (0, -.39, .32), (.6, .01, .14), "#2a2a2a", b=0)
+    rbox(M, (.55, .1, .03), (.6, .5, .06), "#9a7048", b=.01, rot=(0, 0, 25))                      # the lid on the ground
+    return M
+
+def weapons_crate():
+    """A long olive weapons crate on the hangar floor: rope handles, stencilled markings, steel catches. The lid is
+    weapons_crate_lid (the game opens it). 2.2 x 0.9, origin on the ground in the middle; long axis x."""
+    M = Model()
+    rbox(M, (0, 0, .3), (2.2, .9, .6), GUARD_OD, b=.04, cuts=3, colorfn=grain(GUARD_OD, "#4a5632", "#66744a"))
+    for sx in (-1, 1):
+        tube(M, [(sx * 1.1, -.2, .42), (sx * 1.22, 0, .38), (sx * 1.1, .2, .42)], .03, "#c8b48a", res=3, segs=6, bev_res=1)
+        rbox(M, (sx * .7, -.46, .5), (.12, .04, .14), STEEL, b=.01)
+    rbox(M, (0, -.455, .3), (1.2, .01, .16), "#e8e4d4", b=0)
+    return M
+
+def weapons_crate_lid():
+    """The weapons crate's lid, its hinge line along y = +0.45 (the game swings it open about x there)."""
+    M = Model()
+    rbox(M, (0, -.45, .05), (2.24, .92, .1), "#4a5632", b=.03)
+    rbox(M, (0, -.45, .1), (1.4, .4, .01), "#e8e4d4", b=0)
+    return M
+
+def rpg():
+    """An RPG: a launcher tube with its flared back blast cone, two grips, a sight and wooden heat guards, and the
+    pointed warhead loaded in the front. Long axis down the hand rig's -y like the other guns."""
+    M = Model()
+    cyl(M, (0, 0, .55), (0, 0, -.55), .055, "#3a4230", 16)                       # the tube
+    cyl(M, (0, 0, .55), (0, 0, .82), .055, "#3a4230", 16, r2=.11)                # the blast cone
+    cyl(M, (0, 0, .82), (0, 0, .85), .11, "#2a2e24", 16, bev=0)
+    for z in (-.25, .05): rbox(M, (0, 0, z), (.13, .13, .22), "#8a5a2e", b=.03)  # wooden heat guards
+    rbox(M, (0, -.12, .12), (.05, .12, .09), "#24292d", b=.015, rot=(15, 0, 0))   # grips
+    rbox(M, (0, -.12, -.12), (.05, .12, .09), "#24292d", b=.015, rot=(15, 0, 0))
+    rbox(M, (.06, .09, -.15), (.04, .06, .12), "#24292d", b=.01)                  # the sight
+    cyl(M, (0, 0, -.55), (0, 0, -.72), .045, "#4a5638", 12)                      # the rocket's motor
+    cyl(M, (0, 0, -.72), (0, 0, -.82), .045, "#4a5638", 14, r2=.085)
+    cyl(M, (0, 0, -.82), (0, 0, -.98), .085, "#4a5638", 14)                      # the warhead
+    cyl(M, (0, 0, -.98), (0, 0, -1.12), .085, "#4a5638", 14, r2=.012)
+    cyl(M, (0, 0, -1.12), (0, 0, -1.16), .012, "#c8b048", 8)
+    return M
+
+def rpg_rocket():
+    """The rocket in flight: warhead, motor and four tail fins; front +y."""
+    M = Model()
+    cyl(M, (0, -.35, 0), (0, .05, 0), .045, "#4a5638", 12)
+    cyl(M, (0, .05, 0), (0, .15, 0), .045, "#4a5638", 12, r2=.085)
+    cyl(M, (0, .15, 0), (0, .32, 0), .085, "#4a5638", 14)
+    cyl(M, (0, .32, 0), (0, .46, 0), .085, "#4a5638", 14, r2=.012)
+    for k in range(4):
+        a = k * 90; rbox(M, (math.cos(math.radians(a)) * .07, -.3, math.sin(math.radians(a)) * .07), (.1, .14, .01), "#2a2e24", b=.004, rot=(0, -a, 0))
+    cyl(M, (0, -.36, 0), (0, -.4, 0), .035, "#ffb040", 10, glow=True)
+    return M
+
+def jerrycan():
+    """A jerrycan: pressed steel with the X ribs, three handles, the spout cap. About .5 tall, on the ground."""
+    M = Model()
+    rbox(M, (0, 0, .25), (.34, .17, .46), "#3e4a2c", b=.04)
+    for sx in (-1, 1):
+        rbox(M, (0, sx * .088, .25), (.3, .01, .05), "#34402a", b=.005, rot=(0, 52, 0)); rbox(M, (0, sx * .088, .25), (.3, .01, .05), "#34402a", b=.005, rot=(0, -52, 0))
+    for x in (-.09, 0, .09): rbox(M, (x, 0, .52), (.04, .06, .08), "#3e4a2c", b=.01)
+    cyl(M, (.12, 0, .48), (.16, 0, .56), .03, "#2a2c26", 10)
+    return M
+
+# the DOE's soldiers wear these over a black uniform (the game puts them on the head and chest bones)
+def doe_helmet():
+    """A ballistic helmet: a smooth black shell with side rails, a night-vision mount on the front, a strap.
+    Fitted round a head of radius ~1 centred on the origin; front +y (the face)."""
+    M = Model()
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=16, radius=1.0)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -.12 + max(0, v.co.y) * .25], context='VERTS')
+    bmesh.ops.scale(bm, vec=Vector((1.13, 1.18, 1.08)), verts=bm.verts)
+    bmesh.ops.translate(bm, vec=Vector((0, -.04, .18)), verts=bm.verts)
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.08)
+    M.add_bm(bm, "#1a1c1f", smooth=True)
+    for sx in (-1, 1): rbox(M, (sx * 1.06, -.1, .3), (.1, .9, .14), "#2a2c30", b=.03, rot=(0, sx * -12, 0))
+    rbox(M, (0, 1.12, .62), (.32, .14, .26), "#2a2c30", b=.04, rot=(-20, 0, 0))
+    return M
+
+def doe_mask():
+    """A full-face gas mask: a black rubber face with two round goggle lenses (dark tinted, a green glint), the
+    snout, a filter canister on the left cheek and the speech diaphragm. Fitted to a head of radius ~1; front +y."""
+    M = Model()
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=14, radius=1.0)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < .05 or v.co.z > .65], context='VERTS')
+    bmesh.ops.scale(bm, vec=Vector((1.04, 1.08, 1.02)), verts=bm.verts)
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.06)
+    M.add_bm(bm, "#16171a", smooth=True)
+    for sx in (-1, 1):
+        cyl(M, (sx * .38, .86, .22), (sx * .4, 1.04, .24), .3, "#2a2c30", 20, bev=.04)
+        cyl(M, (sx * .4, 1.03, .24), (sx * .41, 1.07, .24), .24, "#1c3a34", 20, bev=.02)
+        ell(M, (sx * .36, 1.08, .3), (.07, .02, .05), "#9adccc", segs=8, rings=5, glow=True)
+    cyl(M, (0, .95, -.3), (0, 1.25, -.4), .26, "#202226", 16, bev=.05)
+    cyl(M, (0, 1.25, -.4), (0, 1.28, -.41), .2, "#3a3c40", 16, bev=0)
+    cyl(M, (-.52, 1.0, -.35), (-.95, 1.25, -.55), .24, "#2a2c30", 18, bev=.05)       # the filter on the left
+    cyl(M, (-.95, 1.25, -.55), (-1.0, 1.28, -.58), .2, "#3a3c40", 18, bev=0)
+    return M
+
+def doe_vest():
+    """A plate carrier over the chest: front and back plates, magazine pouches, a radio and the shoulder straps.
+    Fitted to a chest about 1 wide; front +y."""
+    M = Model()
+    rbox(M, (0, .3, 0), (.9, .16, .9), "#222428", b=.06)
+    rbox(M, (0, -.32, 0), (.88, .14, .9), "#222428", b=.06)
+    for sx in (-1, 1): rbox(M, (sx * .3, 0, .44), (.16, .7, .1), "#222428", b=.03)
+    for k in range(3): rbox(M, (-.28 + k * .28, .42, -.22), (.22, .1, .3), "#2c2e33", b=.03)
+    rbox(M, (.3, .42, .22), (.16, .08, .22), "#1a1b1e", b=.02); cyl(M, (.35, .42, .3), (.35, .42, .6), .015, "#1a1b1e", 6)
+    rbox(M, (0, .39, .1), (.4, .02, .1), "#f2c21a", b=.005)
+    return M
+
+CW_BUILD = {"rf_cliff": rf_cliff, "rf_cliff_w": rf_cliff_w, "rf_cliff_e": rf_cliff_e, "rf_bay": rf_bay, "rf_door": rf_door, "rf_barricade": rf_barricade, "rf_debris": rf_debris, "rf_helipad": rf_helipad,
+            "doe_heli": doe_heli, "doe_heli_rotor": doe_heli_rotor, "coke_brick": coke_brick, "coke_crate": coke_crate,
+            "weapons_crate": weapons_crate, "weapons_crate_lid": weapons_crate_lid, "rpg": rpg, "rpg_rocket": rpg_rocket, "jerrycan": jerrycan,
+            "doe_helmet": doe_helmet, "doe_mask": doe_mask, "doe_vest": doe_vest}
+
 ROAD_BUILD = {"burnt_car0": lambda: burnt_car(1, "#9a3a2e"), "burnt_car1": lambda: burnt_car(2, "#3a5a8a"), "burnt_van": burnt_van, "burnt_stack": burnt_stack,
               "road_hut": road_hut, "road_generator": road_generator, "supply_crate": supply_crate, "bomber": bomber, "bomber_prop": bomber_prop,
               "strike_jet": strike_jet, "bomb": bomb, "mega_roller": mega_roller, "apc": apc, "tank": tank}
@@ -6656,7 +7000,7 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "camp_crate_steel": camp_crate_steel, "camp_crate_stone": camp_crate_stone, "camp_fence_post": camp_fence_post, "camp_door_locked": camp_door_locked,
          "brick_house_outside": brick_house_outside, **{"brick_house_inside" + ("" if p == "rest" else "_" + p): (lambda p=p: room_part(brick_house_inside, p)) for p in ("rest", "walls", "floor")}, "brick_door": door_brick, "brick_door_in": lambda: door_brick(z0=0),
          "tv": tv, "lamppost": lamppost, "park_bench": park_bench, "planter": planter, "scarecrow": scarecrow, "signpost": signpost,
-         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD, **MALL_BUILD, **DEF_BUILD, **BUNKER_BUILD, **ROAD_BUILD}
+         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD, **MALL_BUILD, **DEF_BUILD, **BUNKER_BUILD, **ROAD_BUILD, **CW_BUILD}
 
 if __name__ == "__main__":
     import sys

@@ -20,6 +20,7 @@ from starlit_mall import MALL
 from guard_bunker import BUNKER
 from quarantine_camp import CAMP
 from road_blockade import ROAD_BLOCKADE
+from ravensfell_bunker import RAVENSFELL
 
 root = pathlib.Path(__file__).resolve().parent.parent
 R = random.Random(7)
@@ -675,6 +676,7 @@ RESOURCES = {
     "six_shooter": {"name": "Six shooter", "tab": "items", "sell_gold": 8},
     "golden_revolver": {"name": "Golden revolver", "tab": "items", "unique": True},
     "molotov":     {"name": "Molotov cocktail", "plural": "Molotov cocktails", "tab": "items", "sell_gold": 10},
+    "rpg":         {"name": "RPG", "plural": "RPGs", "tab": "items", "sell_gold": 40},
 }
 WORK = {
     "jobs": [
@@ -1043,8 +1045,14 @@ COMBAT = {
     "molotov": {"name": "Molotov cocktail", "range": 8, "shells": 1, "draw": .35, "holster_after": 2.5, "fire_gap": .4, "reload": .9,
                 "damage": [[99, 0]], "pellets": 0, "spread": 0, "fire": {"radius": 1.3, "seconds": 6, "dps": 34, "flight": .55},
                 "npc_gap": 2.2, "model": "molotov", "scale": 1, "tip": .2},
+    # the RPG (Civil War): a rocket, one at a time. Aiming paints a red circle where it'll land (warn seconds), then it
+    # fires with a big kick (recoil: tiles you're pushed back) and blows up: splash damage to everything in the
+    # circle, your own side included. Vehicles' armour doesn't help them against it
+    "rpg": {"name": "RPG", "range": 11, "shells": 1, "draw": .7, "holster_after": 3, "fire_gap": .5, "reload": 2.4,
+            "damage": [[99, 0]], "pellets": 0, "spread": 0, "rocket": {"warn": .85, "radius": 2.2, "damage": 260, "speed": 26, "recoil": .55, "shake": .8},
+            "npc_gap": 4.5, "model": "rpg", "scale": 1.05, "tip": -1.15},
     # every weapon there is, in the order the Arms app lists them: each one's stats are its entry above
-    "weapons": ["shotgun", "rifle", "assault_rifle", "revolver", "six_shooter", "golden_revolver", "molotov"],
+    "weapons": ["shotgun", "rifle", "assault_rifle", "revolver", "six_shooter", "golden_revolver", "molotov", "rpg"],
     "infected": {"hp": 100, "speed": .95, "damage": 12, "attack_every": 1.3, "reach": .85, "sight": 12},
     "infected_variants": {
         "sprinter": {"hp": 65, "speed": 3.35, "damage": 9, "attack_every": .85, "scale": .93},
@@ -1164,6 +1172,8 @@ EXPEDITIONS = {
                       # Starlit Drive: off the highway just south of Ashby, east through Ashby Woods to the mall
                       # the old service road from Highway 9 north of Ashby east to the Guard's bunker
                       {"name": "Fort Road", "kind": "road", "pts": [[24600, 18300], [25300, 18150], [26000, 18000], [26500, 17700]]},
+                      # Ravensfell Road: the old access road north-west from the home valley up to the Department of Energy's bunker
+                      {"name": "Ravensfell Road", "kind": "road", "pts": [[14600, 19400], [13400, 16200], [11900, 12900], [10700, 10400], [9900, 9200]]},
                       {"name": "Starlit Drive", "kind": "road", "pts": [[24300, 20500], [25200, 20900], [26300, 21000], [27300, 21500], [28200, 22100], [28900, 22300]]}],
             # towns: the built-up area drawn round the pin (a few streets and blocks), radius in metres
             "towns": [{"id": "ashby", "name": "Ashby", "x": 24400, "y": 19800, "r": 520}]},
@@ -1222,6 +1232,12 @@ EXPEDITIONS = {
              loot={l["item"]: [l["qty"], l["qty"]] for l in ROAD_BLOCKADE["loot"]},
              scene="road_blockade", once=True, unveil={"story": "road_blockade"},
              about="Highway 9 north of Ashby, jammed solid with burnt-out cars. The dead have gathered round it."),
+        # the Department of Energy's hangar in the cliffs under Ravensfell: on the map once you take "Civil War". Nobody's
+        # counted on the map: the soldiers come out of the door when you knock
+        _loc(id="ravensfell_bunker", name="Ravensfell Bunker", icon="bunker", x=9850, y=9100, infected=0,
+             loot={l["item"]: [l["qty"], l["qty"]] for l in RAVENSFELL["loot"]},
+             scene="ravensfell_bunker", once=True, unveil={"story": "civil_war"},
+             about="A garage door in the cliffs under Ravensfell, at the end of an old access road. Government plates on the trucks."),
         _loc(id="guard_bunker", name="Secret bunker", icon="bunker", x=26550, y=17650,
              infected=sum(len(floor["enemies"]) for floor in BUNKER["floors"]),
              loot={l["item"]: [l["qty"], l["qty"]] for l in BUNKER["loot"] if l["item"] != "radar"},
@@ -1238,6 +1254,7 @@ EXPEDITIONS = {
     "starlit_mall": MALL,
     "guard_bunker": BUNKER,
     "road_blockade": ROAD_BLOCKADE,
+    "ravensfell_bunker": RAVENSFELL,
 }
 # the Road Blockade's event (web/template.html Blockade, Horde, Air): the horde that comes through the blockade, the air
 # strike that holds it and the landing. Times in seconds from the end of the retreat cutscene; places in tiles.
@@ -1247,6 +1264,26 @@ EXPEDITIONS["road_blockade"]["event"] = {
                "burn": {"radius": 1.6, "seconds": 7, "dps": 55}, "safe_z": 92},
     "landing": {"at": 118, "roll": 16, "strip": 2.6},
     "pilots_rounds": 26,
+}
+
+# Civil War (web/template.html CivilWar): the Department of Energy's three waves out of the Ravensfell garage. Units are
+# soldiers in gas masks and helmets with assault rifles, humvees (half of them with a gunner in the turret, who's the
+# only one that shoots, and can be shot), APCs (an autocannon, a machine gun, red smoke and troops out of the back) and
+# a tank (a heavy shell that lands on a red circle, and a machine gun). armor: the share of bullet damage that gets
+# through (rockets and fire go straight through it). Times in seconds, distances in tiles.
+EXPEDITIONS["ravensfell_bunker"]["war"] = {
+    "waves": [{"soldiers": 8, "humvee": 1},
+              {"soldiers": 10, "humvee": 1, "apc": 1},
+              {"soldiers": 12, "apc": 1, "tank": 1}],
+    "every": 1.1,                                            # a soldier out of the door this often while a wave comes out
+    "soldier": {"hp": 150, "speed": 2.3, "range": 9.5, "burst": [3, 5], "gap": .13, "rest": [1.1, 2.2], "damage": [5, 8], "aim": .62, "scale": 1, "stagger": .45},
+    "humvee": {"hp": 900, "armor": .45, "speed": 3.2, "gunner": .5, "mg": {"burst": [6, 9], "gap": .1, "rest": [1.4, 2.2], "damage": [6, 9], "range": 12}},
+    "apc": {"hp": 1500, "armor": .35, "speed": 2.4, "troops": 4,
+            "cannon": {"every": [4.5, 6], "rounds": 3, "gap": .35, "radius": 1.1, "damage": 26, "range": 14},
+            "mg": {"burst": [8, 12], "gap": .09, "rest": [1.6, 2.4], "damage": [5, 8], "range": 11}, "smoke": [14, 20]},
+    "tank": {"hp": 2600, "armor": .25, "speed": 1.6,
+             "shell": {"every": [6.5, 8.5], "warn": 1.7, "radius": 2.5, "damage": 75, "range": 22},
+             "mg": {"burst": [10, 14], "gap": .08, "rest": [1.8, 2.6], "damage": [5, 8], "range": 12}},
 }
 
 # Factions: the other groups out there and how they feel about you, -100 (at war) to +100 (sworn allies). Shown in the

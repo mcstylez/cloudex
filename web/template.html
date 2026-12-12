@@ -167,7 +167,7 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
 .joyknob { width: 50px; height: 50px; border-radius: 50%; border: 1px solid #0a72b8; pointer-events: none; background: radial-gradient(circle at 50% 28%, rgba(255,255,255,.9) 0 22%, rgba(255,255,255,0) 48%), radial-gradient(circle at 50% 75%, #5ec4ff, #0b8ad6 72%); box-shadow: 0 3px 8px rgba(0,60,120,.4); }
 @media (hover: hover) and (pointer: fine) { .joy { display: none !important; } .buildbar { left: max(12px, env(safe-area-inset-left, 0px)); } }
 #game.building .joy { display: none; }   /* in build mode you drag to move the camera */
-#game.cine .ghud, #game.cine .joy { opacity: 0; pointer-events: none; }
+#game.cine .ghud, #game.cine .joy, #game.cine .gsquad, #game.cine .glabobjective, #game.cine .gboss { opacity: 0; pointer-events: none; }
 #game.cine::before, #game.cine::after { content: ""; position: absolute; left: 0; right: 0; height: 9%; background: #000; z-index: 2; }
 #game.cine::before { top: 0; } #game.cine::after { bottom: 0; }
 .buildbar { position: absolute; left: 150px; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; border-radius: 16px;
@@ -185,6 +185,7 @@ body:has(#gsquad:not([hidden])) .gtalk.vn { bottom: calc(104px + env(safe-area-i
 .gboss span { display: block; height: 14px; margin-top: 4px; border-radius: 8px; background: rgba(4,40,58,.25); box-shadow: inset 0 1px 3px rgba(0,0,0,.35); overflow: hidden; }
 .gboss i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(#ff9a8a, #e0302a 55%, #a01810); box-shadow: inset 0 3px 0 rgba(255,255,255,.45); transition: width .15s; }
 .gboss.hull i { background: linear-gradient(#9af0b0, #34c759 55%, #1f8a3a); }
+.gboss.doe i { background: linear-gradient(#8a9aaa, #2a3440 55%, #12181e); }
 #game:has(.gboss:not([hidden])) .glabobjective { top: calc(118px + env(safe-area-inset-top, 0px)); }
 .gtoast { position: absolute; left: 50%; top: 70px; transform: translateX(-50%) translateY(-8px); padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.92); border: 1px solid #8fcbeb; color: #0b5a8e; font-weight: 700; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; box-shadow: var(--aero-shadow); }
 .gtoast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -4076,6 +4077,70 @@ const Fire = {
   },
 };
 window.Fire = Fire;
+/* ---- the RPG's rockets (CB.rpg.rocket). Aiming paints a red circle where it'll land (cfg.warn seconds, time for anyone
+   to get out of it), then the launch: a back blast, a big kick back for the shooter and a shake. The rocket flies
+   straight to the mark and blows: splash damage to everything in the circle, your own side included (half), straight
+   through a vehicle's armour. Works at home and out on expeditions, for you and for anyone carrying one. */
+const Rocket = {
+  aims: [], flies: [], shake: 0,
+  /* shooter: { n: who's firing, model: their launcher (its tip is where the rocket leaves), player: true for you } */
+  aim(scene, area, shooter, tx, tz, by, cfg, onHit) {
+    const w = Air.warn({ scene }, tx / TILE, tz / TILE, cfg.radius, Game.t + cfg.warn);
+    Rocket.aims.push({ scene, area, shooter, tx, tz, by, cfg, at: Game.t + cfg.warn, w, onHit });
+  },
+  launch(a) {
+    const { scene, shooter, cfg } = a, n = shooter.n, tip = new THREE.Vector3(), T = TILE;
+    if (shooter.model?.parent) shooter.model.userData.tip.getWorldPosition(tip); else tip.set(n.x, 1.1 * T, n.z);
+    const to = new THREE.Vector3(a.tx, .35 * T, a.tz), dir = to.clone().sub(tip), L = dir.length(); dir.normalize();
+    const m = meshNode("rpg_rocket", "satin"); m.position.copy(tip); m.lookAt(to); scene.add(m);   /* its front is +y in Blender, +z here: lookAt points it along the flight */
+    Rocket.flies.push({ ...a, m, from: tip.clone(), to, L, t: 0, F: Math.max(.12, L / (cfg.speed * T)), puff: 0 });
+    /* the back blast and the kick */
+    const back = tip.clone().addScaledVector(dir, -.6 * T);
+    Boom.sprite(scene, tip.clone(), { col: "#fff0b0", add: true, s0: .3 * T, s1: 1.2 * T, life: .18 });
+    for (let i = 0; i < 6; i++) Boom.sprite(scene, back.clone().add(new THREE.Vector3(uni(-.3, .3), uni(-.2, .2), uni(-.3, .3)).multiplyScalar(T)), { col: pick(["#d8d4cc", "#bcb8b0", "#e8e4dc"]), op: .8, s0: .4 * T, s1: uni(1.4, 2.2) * T, life: uni(.8, 1.3), v: dir.clone().multiplyScalar(-uni(2, 5) * T), drag: 2.2, rise: .4 });
+    const k = cfg.recoil * T, nx = n.x - Math.sin(n.dir) * k, nz = n.z - Math.cos(n.dir) * k;
+    const blocked = a.area === "expedition" ? Game.scenes.expedition?.blocked : areaBlocked(a.area);
+    if (!blocked || walkable(nx, nz, blocked, a.area)) { n.x = nx; n.z = nz; }
+    n.stagger = Math.max(n.stagger || 0, .35);
+    if (shooter.player) { Gun.recoil = 2.4; Rocket.shake = Math.max(Rocket.shake, cfg.shake); }
+    else if (Math.hypot(n.x - Game.player.x, n.z - Game.player.z) < 10 * T) Rocket.shake = Math.max(Rocket.shake, cfg.shake * .4);
+  },
+  blast(f) {
+    const { scene, area, cfg } = f, T = TILE, x = f.to.x, z = f.to.z, R = cfg.radius * T, at = new THREE.Vector3(x, .4, z);
+    Boom.sprite(scene, at.clone().setY(1.1), { col: "#fff4d0", add: true, s0: .5 * T, s1: R * 3, life: .3 });
+    for (let i = 0; i < 8; i++) { const a = Math.random() * 6.28, r = Math.random() * R * .45;
+      Boom.sprite(scene, new THREE.Vector3(x + Math.sin(a) * r, (.4 + Math.random()) * T, z + Math.cos(a) * r), { col: pick(["#ffd070", "#ff9a3a", "#ff6a1a", "#ffb050"]), add: true, s0: 1 * T, s1: uni(2.2, 3.4) * T, life: uni(.5, 1), v: new THREE.Vector3(uni(-1.5, 1.5), uni(3, 7), uni(-1.5, 1.5)), rise: 2 }); }
+    for (let i = 0; i < 7; i++) { const a = Math.random() * 6.28, r = Math.random() * R * .5;
+      Boom.sprite(scene, new THREE.Vector3(x + Math.sin(a) * r, uni(.8, 2) * T, z + Math.cos(a) * r), { col: pick(["#3e3a36", "#55504a", "#2e2b29"]), op: .7, s0: 1.4 * T, s1: uni(4, 6.5) * T, life: uni(2.2, 3.4), v: new THREE.Vector3(uni(-1.2, 1.2), uni(1.5, 3.5), uni(-1.2, 1.2)), rise: .5, drag: .6 }); }
+    Boom.ring(scene, x, z, .4 * T, R * 2, .5);
+    for (let i = 0; i < 4; i++) { FX.spawn(scene, at.clone(), "dirt"); FX.spawn(scene, at.clone(), "rock"); }
+    Air.scorch({ scene }, x, z, R * .85);
+    const P = Game.player; Rocket.shake = Math.max(Rocket.shake, clamp(1.1 - Math.hypot(P.x - x, P.z - z) / (24 * T), .1, .9));
+    if (f.onHit) f.onHit(x, z);
+    for (const e of Raid.enemies) { if (e.dead || (e.area || "outside") !== area) continue; const d = Math.hypot(e.x - x, e.z - z), reach = R + (e.metal ? (e.half || 1) * T : 0); if (d > reach) continue;
+      e.hp -= cfg.damage * (1 - .5 * Math.min(1, d / reach)); e.stagger = INFECTED[e.kind]?.stagger ?? 1; e.hitBy = f.by;
+      if (!e.metal) { const k = .9 * T * (1 - d / reach) / Math.max(d, .1); e.x += (e.x - x) * k; e.z += (e.z - z) * k; }
+      if (e.hp <= 0 && !e.dead) { e.dead = .001; e.ring.visible = false; if (area === "outside" && f.by) { const RS = Raid.st(); RS.kills ||= {}; RS.kills[f.by] = (RS.kills[f.by] || 0) + 1; } } }
+    if (area === "expedition") for (const n of Expedition.bodies().slice()) { const d = Math.hypot(n.x - x, n.z - z); if (d > R) continue;
+      Expedition.hurtMember(n, cfg.damage * .3 * (1 - .6 * d / R)); if (n.ctrl) Raid.hurtT = .6; }
+    if (area === "outside" && Game.where === "outside" && Math.hypot(P.x - x, P.z - z) < R) Raid.hit(cfg.damage * .2);
+    const H = Game.scenes.expedition?.heartT; if (area === "expedition" && H && !H.dead && Math.hypot(H.x - x, H.z - z) < R + H.r) Biolab.hitHeart(cfg.damage);
+  },
+  update(dt) {
+    const now = Game.t, here = s => s === Game.scene;
+    Rocket.aims = Rocket.aims.filter(a => { if (!here(a.scene)) { a.scene.remove(a.w.g); return false; } if (now < a.at) return true; Rocket.launch(a); return false; });
+    Rocket.flies = Rocket.flies.filter(f => {
+      if (!here(f.scene)) { f.scene.remove(f.m); return false; }
+      f.t += dt; const u = Math.min(1, f.t / f.F); f.m.position.lerpVectors(f.from, f.to, u);
+      if ((f.puff -= dt) <= 0) { f.puff = .03; Boom.sprite(f.scene, f.m.position.clone(), { col: "#e0dcd4", op: .6, s0: .18 * TILE, s1: .7 * TILE, life: .7, rise: .3 }); Boom.sprite(f.scene, f.m.position.clone(), { col: "#ffb040", add: true, s0: .2 * TILE, s1: .05 * TILE, life: .12 }); }
+      if (u < 1) return true; f.scene.remove(f.m); Rocket.blast(f); return false;
+    });
+    if (!Blockade.live()) { Air.tickWarns(now); Boom.update(dt); }
+    Rocket.shake = Math.max(0, Rocket.shake - dt * 1.6);
+  },
+  clear() { for (const a of Rocket.aims) a.scene.remove(a.w.g); for (const f of Rocket.flies) f.scene.remove(f.m); Rocket.aims = []; Rocket.flies = []; },
+};
+window.Rocket = Rocket;
 
 // ---- work animations (on top of the standing pose). Each one is a loop;
 // the moments of impact throw particles and shake trees.
@@ -4886,7 +4951,8 @@ const Raid = {
     e.ring.position.y += floorY;
     if (e.kind === "fleshball") { Ball.update(e, dt, A, floorY); return; }
     if (e.kind === "megaroller") { Roller.update(e, dt, A, floorY); return; }
-    if (e.fly) { Blockade.fly(e, dt, floorY); return; }   /* thrown out of the roller */
+    if (e.fly) { Blockade.fly(e, dt, floorY); return; }
+    if (e.cw) { CivilWar.unit(e, dt, A, floorY); return; }   /* the Department of Energy (Civil War) */   /* thrown out of the roller */
     if (!e.dead && Squish.run(e, dt)) { e.ch.root.position.y = floorY; return; }   /* flattened by the ball: can't move for a moment */
     if (e.dead && e.kind === "beast") { e.dead += dt; const u = Math.min(1, e.dead / 1.2); e.ch.body.scale.set(1 + u * .25, 1 - u * .7, 1 + u * .15); e.ch.root.position.y = floorY - (e.dead > 2 ? (e.dead - 2) * .3 : 0); return; }
     if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = floorY - (e.dead > 1.6 ? (e.dead - 1.6) * .4 : 0); return; }
@@ -5086,6 +5152,15 @@ const STORY = {
     desc: "A road blockade north of Ashby, filled with burnt-out cars and some intact ones, has drawn the dead in. The Guard needs help cleaning it out.",
     goal: "Meet the Guard on Highway 9, north of Ashby.", map: "road_blockade", objective: "r_roller", series: "main",
     arrive: () => GuardCut.queue("road_blockade"),
+  },
+  /* the Guard, 4 days after the Road Blockade: they've found the Ravensfell Bunker, and with it maybe what's left of the
+     government. The text says only that Haroldson wants a word in person; what happens there (the Department of
+     Energy's ambush, three waves, the RPG) is CivilWar's. Done when the sergeant hands over the RPG */
+  civil_war: {
+    title: "Civil War", after: { id: "road_blockade", days: 4 }, reward: 15, items: { bread: 10, rpg: 1 }, from: "Sgt. James Haroldson, National Guard", faction: "guard",
+    desc: "Sgt. Haroldson has something to tell you, and says it has to be in person.",
+    goal: "Meet the Guard at the Ravensfell Bunker.", map: "ravensfell_bunker", objective: "cw_rpg", series: "main",
+    arrive: () => GuardCut.queue("civil_war"),
   },
 };
 /* the Main Quests: the Guard's story, in order (listed first in Missionary) */
@@ -5510,7 +5585,7 @@ const Gun = {
     if (!Gun.model || Gun.owner !== Game.player || Gun.model.userData.kind !== want) { if (Gun.model && Gun.model.parent) Gun.model.parent.remove(Gun.model); Gun.model = Gun.make(want); Gun.owner = Game.player; }
     Gun.model.visible = Expedition.viewing ? !!Game.player.gun : !!Game.player.weapon; Gun.state = "holstered"; Gun.t = 0; Gun.shells = Gun.profile().shells; Gun.target = null; Gun.holster(); },
   pickTarget() { const P = Game.player; let best = null, bd = Gun.profile().range * TILE;
-    if (!Raid.here().length && Gun.hunt && !Gun.hunt.dead && Game.where === "outside" && !Gun.profile().fire && Math.hypot(Gun.hunt.x - P.x, Gun.hunt.z - P.z) < bd) return Gun.hunt;   // the animal you picked
+    if (!Raid.here().length && Gun.hunt && !Gun.hunt.dead && Game.where === "outside" && !Gun.profile().fire && !Gun.profile().rocket && Math.hypot(Gun.hunt.x - P.x, Gun.hunt.z - P.z) < bd) return Gun.hunt;   // the animal you picked
     for (const e of Raid.here()) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd && (Game.where !== "expedition" || PathNav.clear(Game.scenes.expedition, P.x, P.z, e.x, e.z))) { bd = d; best = e; } }
     if (!best && Game.where === "expedition" && Game.scenes.expedition?.lab) best = Biolab.shootable(P, Gun.profile().range * TILE);   /* the heart: only once no infected are in reach */
     return best; },
@@ -5552,7 +5627,7 @@ const Gun = {
     if (Gun.state === "reloading") {
       // break it open, barrels down; the left hand fetches two shells from a pocket and pushes them in; snap it shut
       const u = Math.min(1, Gun.t / (S.reload * (Research.has("gunsmith") ? .7 : 1))), open = u < .15 ? u / .15 : u > .85 ? (1 - u) / .15 : 1, fetch = u > .2 && u < .75 ? Math.sin((u - .2) / .55 * Math.PI) : 0;
-      aimPose(.55); face(); r.HandR.rotation.x = R("HandR").x + (P.weapon === "rifle" ? .2 : .9) * open; r.ShoulderL.rotation.set(R("ShoulderL").x - .8 * (1 - fetch) + .3 * fetch, 0, R("ShoulderL").z - .4 * (1 - fetch)); r.ElbowL.rotation.x = R("ElbowL").x - .9 * (1 - fetch);
+      aimPose(.55); face(); r.HandR.rotation.x = R("HandR").x + (P.weapon === "rifle" || P.weapon === "rpg" ? .2 : .9) * open; r.ShoulderL.rotation.set(R("ShoulderL").x - .8 * (1 - fetch) + .3 * fetch, 0, R("ShoulderL").z - .4 * (1 - fetch)); r.ElbowL.rotation.x = R("ElbowL").x - .9 * (1 - fetch);
       r.Head.rotation.x = R("Head").x + .25 * open;
       if (u >= 1) { Gun.shells = S.shells; Gun.state = Gun.target ? "aimed" : "holstering"; Gun.t = 0; }
       return;
@@ -5662,6 +5737,7 @@ const Gun = {
     const P = Game.player, S = Gun.profile(P), scene = Game.scene; Gun.shells--; Gun.gap = S.fire_gap; Gun.recoil = 1;
     const tip = new THREE.Vector3(); Gun.model.userData.tip.getWorldPosition(tip);
     if (S.fire) { Fire.lob(scene, Game.where, tip, T.x, T.z, null, S.fire); return; }
+    if (S.rocket) { Gun.recoil = 0; Gun.gap = S.rocket.warn + S.fire_gap; Rocket.aim(scene, Game.where, { n: P, model: Gun.model, player: true }, T.x, T.z, P.uid || Game.state.player, S.rocket); return; }   /* the RPG: a red circle first, then the rocket */
     // muzzle flash and smoke
     const flash = new THREE.Mesh(FX.geo, new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true })); flash.position.copy(tip); flash.scale.setScalar(.14); scene.add(flash);
     const flare = new THREE.Mesh(new THREE.ConeGeometry(.06, .28, 8), new THREE.MeshBasicMaterial({ color: 0xffa020, transparent: true })); flare.position.copy(tip); flare.lookAt(T.x, .6, T.z); flare.rotateX(Math.PI / 2); flare.translateY(.14); scene.add(flare);
@@ -5674,8 +5750,8 @@ const Gun = {
     const dmg = Gun.damage(S, d, P.uid || Game.state.player);
     if (T.heart) { Biolab.hitHeart(dmg); return; }
     const stagger = INFECTED[T.kind]?.stagger ?? 1;
-    T.hp -= dmg; T.stagger = stagger; T.x += Math.sin(base) * .25 * stagger; T.z += Math.cos(base) * .25 * stagger;
-    FX.spawn(scene, new THREE.Vector3(T.x, .6, T.z), "splat", new THREE.Vector3(Math.sin(base), .5, Math.cos(base)));
+    T.hp -= dmg * (T.armor ?? 1); T.stagger = stagger; T.x += Math.sin(base) * .25 * stagger; T.z += Math.cos(base) * .25 * stagger;   /* armour: a vehicle takes only a share of it */
+    FX.spawn(scene, new THREE.Vector3(T.x, T.metal ? 1 : .6, T.z), T.metal ? "ember" : "splat", new THREE.Vector3(Math.sin(base), .5, Math.cos(base)));
     if (T.legs) { Wildlife.hit(T); return; }   // an animal
     if (T.hp <= 0 && !T.dead) { T.dead = .001; T.ring.visible = false; }
   },
@@ -6079,6 +6155,11 @@ const GuardCut = {
       "Now the dead have piled up against it. A few hundred, last we counted. We need that road open, and we need it clean.",
       "Same deal as before. We go in together, you watch our backs. You in?"],
       yes: "Knew I could count on you. Highway 9, north of town. Bring everything you've got." },
+    civil_war: { ask: ["I didn't want to put this on the radio. We've re-established communications. With someone. Someone official.",
+      "They gave us a location: the Ravensfell Bunker. A government hangar in the cliffs under Ravensfell, at the end of the old access road.",
+      "If there's anything left of the government, that's where it is. We need to get there, and we need to go now, before whoever's in there changes their mind.",
+      "I'd feel a lot better with you watching our backs. You in?"],
+      yes: "Good. Ravensfell Road, north-west of here, all the way to the cliffs. Stay sharp. I don't know who's going to open that door." },
   },
   ask() {
     const F = FAC.allies, id = GuardCut.id || "guard_bunker", M = STORY[id], P = GuardCut.PITCH[id], me = { data: validate(Allies.look(F.haroldson, 0, true)), who: "Sgt. James Haroldson" }, L = text => ({ ...me, text });
@@ -6339,7 +6420,7 @@ function gameFrame(now) {
   updateSitButton(); updateSleepButton(); Mini.update();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
   Visitors.tick(); updateNPCs(dt); Work.update(dt); if (!Game.opening) Raid.update(dt); Expedition.update(dt); Crowd.update(); Wildlife.update(dt); updateGateArrow(); Clock.tick();
-  Merchant.update(dt); GuardCut.tick(dt); Story.tick(); Blockade.update(dt); Groups.tick(); updateTV(dt, A);
+  Merchant.update(dt); GuardCut.tick(dt); Story.tick(); Blockade.update(dt); CivilWar.update(dt); Rocket.update(dt); Groups.tick(); updateTV(dt, A);
   if (!$("phone").hidden && Phone.app === "navigation" && (Game.navT = (Game.navT || 0) + dt) > .25) { Game.navT = 0; navTick(); }
   $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on && !Game.busy && $("phone").hidden && $("gmenu").hidden && $("greport").hidden);
   if (Game.opening) runOpening(dt); else if (Game.cut) (Game.cut.run || WallCut.run)(dt); else if (!Game.peek) followCamera(dt);
@@ -7116,6 +7197,7 @@ const Biolab = {
   },
   goalText(x) {
     if (LAB.event && Blockade.live()) return Blockade.goalText(x);
+    if (LAB.civil && CivilWar.live()) return CivilWar.goalText(x);
     const A = Game.scenes.expedition, lab = Biolab.state(), f = A.floor, left = Raid.here().length + (A.dormant?.length || 0);
     if (LAB.id === "valley_biolab") {
       if (f === 2) return lab.rescued ? (lab.parted ? "Survivor found · She made her own way" : "Survivor found · Bring her home") : lab.breached ? (Biolab.beast() ? "Something guards the far office" : "Someone barricaded the far office") : "Find the survivor · Something is behind the flesh ward";
@@ -7296,10 +7378,10 @@ const Allies = {
         continue;
       }
       n.calm += dt; if (n.calm > 4) n.hp = Math.min(n.max, n.hp + F.regen * dt);
-      if (Squish.run(n, dt) || Ball.dodge(A, n, dt) || Blockade.dodge(A, n, dt)) continue;
+      if (Squish.run(n, dt) || Ball.dodge(A, n, dt) || Blockade.dodge(A, n, dt) || CivilWar.dodge(A, n, dt)) continue;
       let foe = null, fd = Gun.profile(n).range * TILE, moving = false, running = false;
       for (const e of Raid.here()) { const d = Math.hypot(e.x - n.x, e.z - n.z); if (d < fd && PathNav.clear(A, n.x, n.z, e.x, e.z)) { fd = d; foe = e; } }
-      if (LAB.allies.free) { Blockade.ally(A, n, dt, foe, fd); continue; }   /* their own posts round the fight (Road Blockade) */
+      if (LAB.allies.free) { (LAB.civil ? CivilWar : Blockade).ally(A, n, dt, foe, fd); continue; }   /* their own posts round the fight (Road Blockade) */
       if (foe) {   /* a clear shot: stand and fire in bursts; too close, step back first */
         n.calm = 0; n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1 - Math.exp(-dt * 10)); n.cool -= dt;
         if (fd < 1.5 * TILE) { const sp = PathNav.away(A, n, foe.x, foe.z, 1.6); if (sp) { moving = PathNav.go(A, n, sp[0], sp[1], 2.8, dt); n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1); } }
@@ -7625,6 +7707,7 @@ const Expedition = {
     });
     if (lab && LAB.allies) Allies.spawn(A, Biolab.entry(x), Biolab.floor(x) ? -1 : 1);
     if (lab && LAB.event) Blockade.enter(A, x);
+    if (lab && LAB.civil) CivilWar.enter(A, x);
     const first = Expedition.party.find(n => n.uid === x.control && !n.down) || Expedition.up()[0];
     Expedition.control(first); Game.camInit = false;
     setArea("expedition");
@@ -7688,6 +7771,7 @@ const Expedition = {
   },
   record(x) {
     if (Blockade.live()) Blockade.abort();
+    if (CivilWar.live()) CivilWar.abort();
     x.pos = {}; x.hits = {}; x.control = Game.player.uid;
     for (const n of Expedition.party) {
       x.pos[n.uid] = [n.x / TILE, n.z / TILE]; x.hp[n.uid] = n.hp; x.hits[n.uid] = n.hits;
@@ -7699,7 +7783,7 @@ const Expedition = {
   clearScene() {
     for (const n of Expedition.party || []) n.ch.root.parent?.remove(n.ch.root);
     Expedition.party = [];
-    Blockade.leave();
+    Blockade.leave(); CivilWar.leave();
     Allies.clear();
     Expedition.clearEnemies();
     $("gLabObjective").hidden = true;
@@ -7771,7 +7855,7 @@ const Expedition = {
       if (n.down) { const root = n.ch.root; root.rotation.order = "YXZ"; root.position.set(n.x, .05 + Biolab.height(n.x, n.z), n.z); root.rotation.x = -Math.PI / 2; continue; }
       if (n.ctrl) continue;   // you're playing as them
       if (Squish.run(n, dt)) continue;
-      if (lab && (Ball.dodge(A, n, dt) || Blockade.dodge(A, n, dt))) continue;   // the flesh ball's coming: get out of its way
+      if (lab && (Ball.dodge(A, n, dt) || Blockade.dodge(A, n, dt) || CivilWar.dodge(A, n, dt))) continue;   // the flesh ball's coming: get out of its way
       let foe = null, fd = Gun.profile(n).range * TILE;
       for (const e of Raid.here()) {
         const d = Math.hypot(e.x - n.x, e.z - n.z);
@@ -7798,7 +7882,7 @@ const Expedition = {
     }
     if (Allies.list.length) Allies.update(A, dt);
     // all down: it's over. Gold in hand and everyone standing on the trail: time to go
-    const up = Expedition.up(); if (!up.length) { if (Blockade.wipe()) return; Expedition.finish(true); return; }
+    const up = Expedition.up(); if (!up.length) { if (Blockade.wipe() || CivilWar.wipe()) return; Expedition.finish(true); return; }
     if (Game.player.down) Expedition.control(up[0]);
     if (!lab && S.looted && up.every(n => Math.hypot(n.x - XW.entry[0] * TILE, n.z - XW.entry[1] * TILE) < 1.6 * TILE)) Expedition.finish(false);
     if ((Expedition.sqT = (Expedition.sqT || 0) + dt) > .3) { Expedition.sqT = 0; Expedition.drawSquad(true); }
@@ -7807,15 +7891,16 @@ const Expedition = {
     if (n.hp <= 0 && !n.down) { n.down = true; if (Biolab.active()) Biolab.state().downs++; if (n.gunModel) n.gunModel.visible = false; toast(Expedition.name(n.uid) + " is down!"); Expedition.drawSquad(); } },
   shoot(n, T, d, scene = Game.scene) {
     const tip = new THREE.Vector3(); n.gunModel.userData.tip.getWorldPosition(tip);
-    const S = Gun.profile(n); if (S.fire) { Fire.lob(scene, scene === Game.scenes.outside?.scene ? "outside" : "expedition", tip, T.x, T.z, n.uid, S.fire); return false; }   /* a molotov: the kill comes later, from the fire */
+    const S = Gun.profile(n), area = scene === Game.scenes.outside?.scene ? "outside" : "expedition"; if (S.fire) { Fire.lob(scene, area, tip, T.x, T.z, n.uid, S.fire); return false; }   /* a molotov: the kill comes later, from the fire */
+    if (S.rocket) { Rocket.aim(scene, area, { n, model: n.gunModel }, T.x, T.z, n.uid, S.rocket); return false; }   /* an RPG: likewise, from the blast */
     const flash = new THREE.Mesh(FX.geo, new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true })); flash.position.copy(tip); flash.scale.setScalar(.12); scene.add(flash); setTimeout(() => scene.remove(flash), 70);
     FX.spawn(scene, tip.clone(), "smoke");
     for (let i = 0; i < 4; i++) { const a = Math.atan2(T.x - tip.x, T.z - tip.z) + (Math.random() - .5) * .2, end = new THREE.Vector3(tip.x + Math.sin(a) * (d + .3), .5 + Math.random() * .3, tip.z + Math.cos(a) * (d + .3));
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip.clone(), end]), new THREE.LineBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .9 })); scene.add(line); setTimeout(() => scene.remove(line), 90); }
     const dmg = Gun.damage(S, d, n.uid) * (n.ally ? n.dmgK ?? FAC.allies.damage : 1);
     if (T.heart) { Biolab.hitHeart(dmg); return; }
-    T.hp -= dmg;
-    T.stagger = INFECTED[T.kind].stagger; FX.spawn(scene, new THREE.Vector3(T.x, .6, T.z), "splat"); if (T.hp <= 0 && !T.dead) { T.dead = .001; T.ring.visible = false; return true; }
+    T.hp -= dmg * (T.armor ?? 1);
+    T.stagger = INFECTED[T.kind].stagger; FX.spawn(scene, new THREE.Vector3(T.x, T.metal ? 1 : .6, T.z), T.metal ? "ember" : "splat"); if (T.hp <= 0 && !T.dead) { T.dead = .001; T.ring.visible = false; return true; }
   },
   // the squad bar: a portrait per member (health, shotgun), tap to play as them; the gold; home
   drawSquad(soft) {
@@ -7859,7 +7944,7 @@ const Music = {
   unlock() { for (const src of Object.values(TRACKS)) { if (Music.unlocked[src]) continue; const a = Music.get(src); Music.unlocked[src] = true; if (a === Music.el) continue;
       a.muted = true; const p = a.play(); if (p) p.then(() => { if (a !== Music.el) a.pause(); a.muted = false; }).catch(() => { a.muted = false; Music.unlocked[src] = false; }); else { a.pause(); a.muted = false; } } },
   /* every tap / key: unlock the tracks while on the road, and start one the browser refused before */
-  gesture() { if (typeof Blockade !== "undefined" && Blockade.live()) Music.unlock(); const a = Music.el; if (Music.want && a && a.paused) Music.start(a); },
+  gesture() { if (typeof Blockade !== "undefined" && (Blockade.live() || CivilWar.live())) Music.unlock(); const a = Music.el; if (Music.want && a && a.paused) Music.start(a); },
   start(a) { a.muted = false; const p = a.play(); Music.want = true; if (p) p.then(() => { if (Music.el === a) Music.want = false; }).catch(() => {}); else Music.want = false; },
   play(src) {
     const a = Music.get(src); if (Music.el && Music.el !== a) Music.stop(0);
@@ -8099,7 +8184,7 @@ const Air = {
     return P;
   },
   warn(A, x, z, R, at) {
-    const g = new THREE.Group(), T = TILE;
+    const g = new THREE.Group(), T = TILE; g.scene = A.scene;
     const disc = new THREE.Mesh(new THREE.CircleGeometry(R * T, 40), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .22, depthWrite: false }));
     const edge = new THREE.Mesh(new THREE.RingGeometry(R * T * .92, R * T, 48), new THREE.MeshBasicMaterial({ color: 0xff3a30, transparent: true, opacity: .95, depthWrite: false }));
     const inner = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, depthWrite: false }));
@@ -8185,14 +8270,18 @@ const Air = {
       if (u < 1) return true;
       A.scene.remove(b.m); b.p.done = true; Air.boom(A, b.to.x, b.to.z, { ...Blockade.E.strike, radius: b.p.R ?? Blockade.E.strike.radius }); return false;
     });
+    Air.tickWarns(now);
+    Air.burns = Air.burns.filter(b => now < b.until);
+    if (Air.stripM) { Air.stripM.material.map.offset.y -= dt * 1.6; Air.stripM.material.opacity = .75 + .25 * Math.sin(now * 8); }
+  },
+  /* the red circles: the inner ring closes in on the moment it lands (warns are per scene: bombs, shells, rockets) */
+  tickWarns(now) {
     Air.warns = Air.warns.filter(w => {
       const left = w.at - now, u = clamp(left / Math.max(.1, w.at - w.t0), 0, 1);
       w.inner.scale.setScalar(Math.max(.05, u) * w.R); w.disc.material.opacity = .16 + .14 * (.5 + .5 * Math.sin(now * 18));
-      w.icon.position.y = (1.1 + Math.sin(now * 6) * .08) * T;
-      if (left > -.05) return true; A.scene.remove(w.g); return false;
+      w.icon.position.y = (1.1 + Math.sin(now * 6) * .08) * TILE;
+      if (left > -.05 && w.g.parent) return true; w.g.parent?.remove(w.g); return false;
     });
-    Air.burns = Air.burns.filter(b => now < b.until);
-    if (Air.stripM) { Air.stripM.material.map.offset.y -= dt * 1.6; Air.stripM.material.opacity = .75 + .25 * Math.sin(now * 8); }
   },
   /* where a warning (or a burning patch) puts n: the point to run to, or null */
   danger(n, pad = .7) {
@@ -8676,8 +8765,8 @@ const Blockade = {
     if (B.barAt !== Game.t) $("gBoss").hidden = true;
   },
   /* the camera: shaken by blasts, pulled back while the horde's on the road */
-  zoom() { return Blockade.live() ? Blockade.B.zoom : 1; },
-  preRender() { const s = Blockade.live() ? Blockade.B.shake : 0; if (s < .01) return null; const o = new THREE.Vector3(uni(-1, 1), uni(-1, 1), uni(-1, 1)).multiplyScalar(s * .18 * TILE); Game.camera.position.add(o); return o; },
+  zoom() { return Blockade.live() ? Blockade.B.zoom : CivilWar.live() ? CivilWar.B.zoom : 1; },
+  preRender() { const s = Math.max(Blockade.live() ? Blockade.B.shake : 0, CivilWar.shakeNow()); if (s < .01) return null; const o = new THREE.Vector3(uni(-1, 1), uni(-1, 1), uni(-1, 1)).multiplyScalar(s * .18 * TILE); Game.camera.position.add(o); return o; },
   postRender(o) { if (o) Game.camera.position.sub(o); },
   goalText(x) {
     const B = Blockade.B, n = Blockade.count(), inf = " · " + n.toLocaleString() + " infected", R = Roller.find();
@@ -8695,6 +8784,531 @@ const Blockade = {
   },
 };
 window.Blockade = Blockade;
+// ======================================================================
+// Civil War (EX.ravensfell_bunker, LAB.civil): the Department of Energy's hangar in the cliffs under Ravensfell.
+// Walk up the access road with the Guard; when someone gets close the sergeant knocks on the garage door and the
+// DOE answers with three waves out of it (LAB.war): soldiers in black with gas masks, helmets and assault rifles,
+// humvees (half with a gunner up top, the only one that shoots, and he can be shot), APCs (autocannon, machine gun,
+// red smoke, troops out of the back) and a tank (a heavy shell on a red circle, and a machine gun). Then the
+// cutscenes: the door shuts; an energy worker loading bricks into the helicopter gets his head banged on it by the
+// sergeant; the door opens with the sergeant in front of it; you're told to wait outside; the Guard open a weapons
+// crate, find an RPG and blow the barricaded back door, and behind it there's a tank; they cheer, fuel it up, and
+// the sergeant hands you the RPG, 15 gold and 10 bread (Story.finish). State: Biolab.state().cw = { wave, stage }.
+// ======================================================================
+const CivilWar = {
+  B: { shake: 0, zoom: 1, zoomTo: 1 },
+  st() { const lab = Biolab.state(); return (lab.cw ??= { stage: 0, wave: 0 }); },
+  live() { const A = CivilWar.B.A; return !!A && A === Game.scenes.expedition && Game.where === "expedition"; },
+  busy() { return CivilWar.live() && ["knock", "wave", "between", "finale"].includes(CivilWar.B.phase); },
+  units() { return Raid.enemies.filter(e => e.cw && e.area === "expedition"); },
+  alive() { return CivilWar.units().filter(e => !e.dead); },
+  /* the DOE's colours: the Guard's vehicles repainted black (their meshes with a darker palette), and their soldiers */
+  col(h) {
+    const c = new THREE.Color(h), r = c.r, g = c.g, b = c.b, mx = Math.max(r, g, b);
+    if ((b > r + .08 && b > g) || mx > .82 || (r > .6 && g < .3) || (r > .8 && g > .6 && b < .3)) return h;   /* glass, white, red, yellow */
+    const v = .08 + mx * .3; return "#" + new THREE.Color(v, v * 1.03, v * 1.12).getHexString();
+  },
+  init() {
+    if (CivilWar.ok) return; CivilWar.ok = true; const E = CivilWar.E = EX.ravensfell_bunker.war, S = E.soldier;
+    for (const k of ["humvee", "apc", "tank"]) if (DATA.meshes[k]) DATA.meshes["doe_" + k] = DATA.meshes[k].map(p => ({ ...p, pal: p.pal.map(CivilWar.col) }));
+    INFECTED.doe = { ...INFECTED.standard, hp: S.hp, speed: S.speed, sight: 30, scale: S.scale, stagger: S.stagger };
+    for (const k of ["humvee", "apc", "tank"]) INFECTED["doe_" + k] = { ...INFECTED.standard, hp: E[k].hp, speed: E[k].speed, sight: 40, scale: { humvee: 4.6, apc: 5.6, tank: 6.6 }[k], stagger: 0 };
+  },
+  /* footprints (half width, half length, tiles), the gunner's hatch, the guns' muzzles and the rear door (tiles, in the
+     vehicle's frame: +z its front) */
+  VEH: { humvee: { hw: 1.15, hl: 2.45, hatch: [0, 1.98, -.5], mg: [0, 2.32, .75] },
+         apc: { hw: 1.3, hl: 3.7, cannon: [-.25, 2.46, 3.72], mg: [-.55, 2.86, 1.4], rear: [0, 0, -4.4] },
+         tank: { hw: 1.8, hl: 3.95, cannon: [0, 1.98, 6.87], mg: [.6, 2.94, 1.0] } },
+  /* ---- in and out */
+  enter(A, x) {
+    if (!LAB.civil) return; CivilWar.init(); const s = CivilWar.st(), T = TILE;
+    CivilWar.B = { A, x, phase: "explore", t: 0, shake: 0, zoom: 1, zoomTo: 1, said: {}, wrecks: [], smoke: [] };
+    const B = CivilWar.B, [d0, d1] = LAB.door, cx = (d0 + d1) / 2;
+    /* the garage door, the name over it, the barricade at the back of the hangar, the weapons crate, the fuel, the tank
+       in the back bay, the helicopter's rotor */
+    B.door = meshNode("rf_door", "satin"); B.door.rotation.y = Math.PI; B.door.position.set(cx * T, 0, (LAB.wall_z - .1) * T); A.scene.add(B.door);
+    const sign = Town.sign("DEPARTMENT OF ENERGY", "#14305a", "#ffffff", 5.3, .9, "#f2c21a"); sign.position.set(cx * T, 6.05 * T, (LAB.wall_z + .88) * T); A.scene.add(sign);
+    B.barricade = meshNode("rf_barricade", "satin"); B.barricade.rotation.y = Math.PI; B.barricade.position.set(cx * T, 0, (LAB.wall_z - 9.9) * T); A.scene.add(B.barricade);
+    B.tank = meshNode("doe_tank", "satin"); B.tank.position.set(cx * T, 0, (LAB.wall_z - 17.6) * T); B.tank.rotation.y = Math.PI; A.scene.add(B.tank);
+    B.crate = new THREE.Group(); B.crate.add(meshNode("weapons_crate", "satin")); B.lid = meshNode("weapons_crate_lid", "satin"); B.lid.position.set(0, .6 * T, .45 * T); B.crate.add(B.lid); B.crate.rotation.y = Math.PI;
+    B.crate.position.set(cx * T, 0, (LAB.wall_z - 5.2) * T); A.scene.add(B.crate);
+    B.cans = []; for (let i = 0; i < 4; i++) { const c = meshNode("jerrycan", "satin"); c.position.set((cx - 5 + (i % 2) * .45) * T, (i > 1 ? .52 : 0) * T, (LAB.wall_z - 3.2 + (i % 2) * .1) * T); c.rotation.y = Math.PI / 2; A.scene.add(c); B.cans.push(c); }
+    B.rotor = meshNode("doe_heli_rotor", "satin"); B.rotor.position.set(LAB.heli[0] * T, 3.3 * T, (LAB.heli[1] - .1) * T); A.scene.add(B.rotor);
+    if (s.stage >= 2) { B.barricade.visible = false; CivilWar.go("done"); return; }
+    if (s.stage === 1) { CivilWar.go("explore"); B.after = true; }
+  },
+  leave() {
+    const B = CivilWar.B, A = B.A; if (!A) { CivilWar.B = { shake: 0, zoom: 1, zoomTo: 1 }; return; } Music.stop(600);
+    for (const e of CivilWar.units()) CivilWar.drop(e);
+    for (const o of [B.door, B.barricade, B.tank, B.crate, B.rotor, ...(B.cans || []), ...(B.extras || [])]) o?.parent?.remove(o);
+    for (const w of B.wrecks) w.g.parent?.remove(w.g);
+    $("gBoss").hidden = true; $("gcaption").classList.remove("show", "shout", "title"); $("game").classList.remove("cine");
+    if (Game.cut?.cw) Game.cut = null; Rocket.clear(); Air.clear(A);
+    CivilWar.B = { shake: 0, zoom: 1, zoomTo: 1 };
+  },
+  abort() { if (CivilWar.busy()) toast("The Guard pulls back down the road. The bunker will still be there."); },
+  go(ph) { const B = CivilWar.B; B.phase = ph; B.t = 0; B.zoomTo = ph === "wave" || ph === "between" ? 1.3 : 1; },
+  drop(e) { for (const o of [e.ch.root, e.ring]) o?.parent?.remove(o); const i = Raid.enemies.indexOf(e); if (i >= 0) Raid.enemies.splice(i, 1); },
+  sgt() { return Allies.list.find(n => n.lead); },
+  bar(name, u) {
+    const b = $("gBoss"); CivilWar.B.barAt = Game.t; b.hidden = false; b.className = "gboss doe";
+    const nm = b.querySelector("b"), f = b.querySelector("i"); if (nm.textContent !== name) nm.textContent = name; f.style.width = Math.max(0, u * 100).toFixed(1) + "%";
+  },
+  /* ---- the DOE's soldiers: black uniforms and plate carriers, helmets, gas masks, assault rifles */
+  LOOKS: ["#c8946a", "#e0b896", "#8a5a3a", "#b07a52", "#f0c8a8"],
+  soldier(x, z, at) {
+    const A = CivilWar.B.A, S = CivilWar.E.soldier, c = randomCharacter(), F = c.features;
+    c.name = "DOE soldier"; c.traits = [];
+    Object.assign(F, { hat: { id: "hat_none" }, glasses: { id: "glasses_none" }, beard: { id: "beard_none" }, mustache: { id: "mustache_none" }, markings: { id: "mark_none" }, backpack: { id: "pack_none" },
+      top: { id: "top_military", color: "#1e2024", color2: "#121316" }, bottom: { id: "bottom_trousers", color: "#18191c" } });
+    F.head = { ...F.head, color: pick(CivilWar.LOOKS) }; F.hair = { ...F.hair, id: pick(["hair_buzz", "hair_bald"]), color: "#141414" };
+    const ch = new Character(); ch.apply(validate(c)); ch.root.scale.setScalar(HS.character_scale * S.scale); A.scene.add(ch.root);
+    CivilWar.gear(ch);
+    const gun = Gun.make("assault_rifle"); ch.rig.HandR.add(gun); gun.position.set(0, -.02, .02);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.36, .46, 36), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; A.scene.add(ring);
+    const e = { area: "expedition", kind: "doe", cw: true, road: true, ch, gun, gunModel: gun, x, z, dir: 0, t: Math.random() * 9, seed: Math.random() * 9, walk: 0, run: 0, hp: S.hp, atk: 1, ring, dead: 0, stagger: 0,
+      mode: "out", out: at, cool: uni(.5, 1.5), burst: 0 };
+    ch.root.position.set(x, 0, z); Raid.enemies.push(e); return e;
+  },
+  /* the helmet, the gas mask and the plate carrier, fitted to the head and chest */
+  gear(ch) {
+    const h = ch.head, H = h.H, w = h.halfWidthAt ? h.halfWidthAt(H * .2) : H * .9, d = h.depth || w;
+    const helm = meshNode("doe_helmet", "satin"); helm.scale.set(w, H, d).multiplyScalar(1 / TILE); helm.position.y = .02; ch.rig.Head.add(helm);
+    const mask = meshNode("doe_mask", "satin"); mask.scale.set(w, H, d).multiplyScalar(1 / TILE); ch.rig.Head.add(mask);
+    const vest = meshNode("doe_vest", "satin"); vest.scale.set(.8, .8, .5); vest.position.set(0, .02, 0); ch.rig.Chest.add(vest);
+  },
+  /* where a soldier takes cover on the apron: behind the sandbags and barriers, or anywhere open */
+  coverSpot(A) {
+    const spots = [[7, 19.4], [10, 19.4], [27, 19.4], [15, 22.4], [25, 22.4], [6.5, 23], [12, 17], [28, 16], [20, 20.5], [9, 23.5], [31, 19]];
+    for (let k = 0; k < 12; k++) { const [x, z] = Math.random() < .6 ? pick(spots) : [uni(7, 33), uni(14, 24)], px = (x + uni(-.4, .4)) * TILE, pz = (z + uni(-.3, .3)) * TILE;
+      if (walkable(px, pz, A.blocked, "expedition") && !CivilWar.inVehicle(px, pz, .4)) return [px, pz]; }
+    return [20 * TILE, 18 * TILE];
+  },
+  /* ---- the vehicles */
+  vehicle(kind, at, stop) {
+    const A = CivilWar.B.A, T = TILE, V = CivilWar.VEH[kind], cfg = CivilWar.E[kind], g = new THREE.Group(), body = meshNode("doe_" + kind, "satin");
+    body.rotation.y = Math.PI; g.add(body); g.add(contactShadow(V.hw * 2.4, V.hl * 2.3)); A.scene.add(g);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.36, .46, 48), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .7, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; A.scene.add(ring);
+    const e = { area: "expedition", kind: "doe_" + kind, veh: kind, cw: true, road: true, metal: true, armor: cfg.armor, half: V.hw, ch: { root: g, rig: null }, body, x: at[0] * T, z: at[1] * T, dir: 0,
+      t: 0, hp: cfg.hp, ring, dead: 0, stagger: 0, mode: "drive", stop: [stop[0] * T, stop[1] * T], via: [at[0] * T, (LAB.wall_z + 1.5) * T], cool: uni(1.5, 2.5), mgCool: uni(1, 2), burst: 0 };
+    if (kind === "humvee" && Math.random() < cfg.gunner) { const gnr = CivilWar.soldier(e.x, e.z, null); gnr.mount = e; gnr.mode = "mount"; e.gunner = gnr; gnr.ring.renderOrder = 4; }
+    g.position.set(e.x, 0, e.z); Raid.enemies.push(e); return e;
+  },
+  local(e, p) { const c = Math.cos(e.dir), s = Math.sin(e.dir), T = TILE; return new THREE.Vector3(e.x + (p[0] * c + p[2] * s) * T, p[1] * T, e.z + (-p[0] * s + p[2] * c) * T); },
+  inVehicle(x, z, pad = 0) {
+    for (const e of CivilWar.units()) { if (!e.metal) continue; const V = CivilWar.VEH[e.veh], dx = x - e.x, dz = z - e.z, c = Math.cos(e.dir), s = Math.sin(e.dir);
+      const lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < (V.hw + pad) * TILE && Math.abs(lz) < (V.hl + pad) * TILE) return e; }
+    return null;
+  },
+  /* nobody walks through a vehicle (or a wreck): pushed out to the nearest side */
+  collide() {
+    const T = TILE, bodies = [...Expedition.bodies(), ...CivilWar.alive().filter(e => !e.metal && !e.mount)];
+    for (const v of CivilWar.units()) { if (!v.metal || v.mode === "drive") continue; const V = CivilWar.VEH[v.veh], c = Math.cos(v.dir), s = Math.sin(v.dir);
+      for (const n of bodies) { const dx = n.x - v.x, dz = n.z - v.z, lx = dx * c - dz * s, lz = dx * s + dz * c, ex = (V.hw + .3) * T - Math.abs(lx), ez = (V.hl + .3) * T - Math.abs(lz);
+        if (ex <= 0 || ez <= 0) continue; let nx = lx, nz = lz; if (ex < ez) nx = Math.sign(lx || 1) * (V.hw + .3) * T; else nz = Math.sign(lz || 1) * (V.hl + .3) * T;
+        const wx = v.x + nx * c + nz * s, wz = v.z - nx * s + nz * c; if (walkable(wx, wz, CivilWar.B.A.blocked, "expedition")) { n.x = wx; n.z = wz; } } }
+  },
+  /* ---- shooting */
+  tracer(from, to, col = 0xfff0a0, ms = 80) {
+    const sc = CivilWar.B.A.scene, line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, to]), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: .95 }));
+    sc.add(line); setTimeout(() => sc.remove(line), ms);
+  },
+  flash(at, s = .14) { const sc = CivilWar.B.A.scene, f = new THREE.Mesh(FX.geo, new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true })); f.position.copy(at); f.scale.setScalar(s); sc.add(f); setTimeout(() => sc.remove(f), 70); },
+  /* a bullet at n from a muzzle: a tracer, a hit or a miss by distance, damage through Expedition.hurtMember */
+  bullet(from, n, dmg, aim, range) {
+    const T = TILE, d = Math.hypot(n.x - from.x, n.z - from.z), hit = Math.random() < aim * clamp(1.25 - d / (range * T), .25, 1);
+    const a = Math.atan2(n.x - from.x, n.z - from.z) + (hit ? uni(-.03, .03) : uni(.08, .2) * (Math.random() < .5 ? -1 : 1)), L = d + (hit ? 0 : 2 * T);
+    const to = new THREE.Vector3(from.x + Math.sin(a) * L, uni(.45, .9) * T * (hit ? 1 : .8), from.z + Math.cos(a) * L);
+    CivilWar.tracer(from, to); if (!hit) { if (Math.random() < .3) FX.spawn(CivilWar.B.A.scene, to.clone().setY(.1), "dust"); return; }
+    FX.spawn(CivilWar.B.A.scene, new THREE.Vector3(n.x, .6 * T, n.z), "splat"); Expedition.hurtMember(n, rnd(dmg[0], dmg[1]));
+  },
+  /* the nearest of the squad and the Guard: in sight (sight: a clear line) first */
+  target(e, range, sight = true) {
+    const A = CivilWar.B.A; let best = null, bd = Infinity, see = null, sd = Infinity;
+    for (const n of Expedition.bodies()) { const d = Math.hypot(n.x - e.x, n.z - e.z) * (n.ctrl ? .85 : 1);
+      if (d < bd) { bd = d; best = n; } if (d < range * TILE && d < sd && (!sight || PathNav.clear(A, e.x, e.z, n.x, n.z))) { sd = d; see = n; } }
+    return { see, best };
+  },
+  /* an explosion from their side (the APC's cannon, the tank's shell): splash damage to the squad and the Guard */
+  boom(x, z, cfg) {
+    const A = CivilWar.B.A, T = TILE, R = cfg.radius * T, sc = A.scene, at = new THREE.Vector3(x, .4 * T, z);
+    Boom.sprite(sc, at.clone(), { col: "#fff4d0", add: true, s0: .4 * T, s1: R * 2.6, life: .26 });
+    for (let i = 0; i < 5; i++) Boom.sprite(sc, at.clone().add(new THREE.Vector3(uni(-.4, .4) * R, uni(0, .6) * T, uni(-.4, .4) * R)), { col: pick(["#ffd070", "#ff9a3a", "#ff6a1a"]), add: true, s0: .7 * T, s1: R * uni(1, 1.6), life: uni(.4, .7), v: new THREE.Vector3(0, uni(2, 4), 0), rise: 2 });
+    for (let i = 0; i < 4; i++) Boom.sprite(sc, at.clone().add(new THREE.Vector3(uni(-.4, .4) * R, uni(.4, 1) * T, uni(-.4, .4) * R)), { col: pick(["#3e3a36", "#55504a"]), op: .65, s0: R * .7, s1: R * uni(2, 3), life: uni(1.6, 2.6), v: new THREE.Vector3(0, uni(1, 2.5), 0), rise: .4, drag: .6 });
+    Boom.ring(sc, x, z, .3 * T, R * 1.8, .45); FX.spawn(sc, at.clone(), "dirt"); FX.spawn(sc, at.clone(), "rock"); Air.scorch(A, x, z, R * .8);
+    const P = Game.player; CivilWar.B.shake = Math.max(CivilWar.B.shake, clamp(1 - Math.hypot(P.x - x, P.z - z) / (20 * T), .1, .8));
+    for (const n of Expedition.bodies().slice()) { const d = Math.hypot(n.x - x, n.z - z); if (d > R) continue; Expedition.hurtMember(n, cfg.damage * (1 - .6 * d / R)); if (n.ctrl) Raid.hurtT = .6;
+      const k = .4 * T / Math.max(d, .2), nx = n.x + (n.x - x) * k, nz = n.z + (n.z - z) * k; if (walkable(nx, nz, A.blocked, "expedition")) { n.x = nx; n.z = nz; } }
+  },
+  /* ---- every unit, every frame (from Raid.wild) */
+  unit(e, dt, A, floorY) {
+    if (e.metal) { CivilWar.drive(e, dt, A); return; }
+    const S = CivilWar.E.soldier, T = TILE, r = e.ch.root;
+    if (e.mount) { const v = e.mount, hp = CivilWar.local(v, CivilWar.VEH.humvee.hatch); e.x = hp.x; e.z = hp.z; const legs = e.ch.rig.Hips.position.y * r.scale.y;
+      r.position.set(e.x, hp.y - legs * .92, e.z); r.rotation.y = e.dir; e.ring.position.set(e.x, hp.y + .05 * T, e.z); if (v.dead && !e.dead) { e.dead = .001; e.ring.visible = false; }
+      if (!e.dead) { animatePlayer(e, dt, false); r.position.y = hp.y - legs * .92; return; } }   /* up in the turret: the humvee's machine gun is his (CivilWar.drive) */
+    if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); r.rotation.order = "YXZ";
+      if (e.mount) { r.rotation.x = .9 * easeInOut(u); r.position.y -= e.dead > 1 ? Math.min(.9 * T, (e.dead - 1) * .6 * T) : 0; }
+      else { r.rotation.x = -Math.PI / 2 * easeInOut(u); r.position.y = floorY - (e.dead > 1.6 ? (e.dead - 1.6) * .4 : 0); }
+      return; }
+    if (Game.busy) { animatePlayer(e, dt, false); return; }
+    e.t += dt; e.stagger = Math.max(0, e.stagger - dt * 3); e.recoil = Math.max(0, (e.recoil || 0) - dt * 6);
+    let moving = false, running = false; const { see, best } = CivilWar.target(e, S.range, !e.mount);
+    if (e.mode === "out") {   /* out of the door and onto the apron, straight ahead */
+      const tz = (LAB.wall_z + 1.6) * T, dz = tz - e.z; if (dz > .05) { const st = Math.min(dz, 3.2 * T * dt); e.z += st; e.dir = 0; moving = running = true; } else { e.mode = "cover"; e.post = CivilWar.coverSpot(A); }
+    } else if (e.mode === "cover") {
+      const d = Math.hypot(e.post[0] - e.x, e.post[1] - e.z); if (d > .3 * T && e.stagger <= 0) { running = true; moving = PathNav.go(A, e, e.post[0], e.post[1], S.speed * 1.5, dt); } else { e.mode = "fight"; e.blind = 0; }
+    } else if (e.mode === "fight" && !see && best && e.stagger <= 0) {   /* no clear shot from here for a while: push up */
+      e.blind = (e.blind || 0) + dt;
+      if (e.blind > 2.5) { const a = Math.atan2(best.x - e.x, best.z - e.z), d = Math.hypot(best.x - e.x, best.z - e.z), go = Math.max(0, d - S.range * .6 * T);
+        moving = PathNav.go(A, e, e.x + Math.sin(a) * go, e.z + Math.cos(a) * go, S.speed, dt); }
+    }
+    if (see) e.blind = 0;
+    animatePlayer(e, dt, moving, running);
+    const shooting = see && e.mode !== "out" && !(e.mode === "cover" && moving);
+    if (see) { e.dir = angTo(e.dir, Math.atan2(see.x - e.x, see.z - e.z), moving ? 1 : 1 - Math.exp(-dt * 10)); r.rotation.y = e.dir; }
+    if (shooting || (e.mode === "fight" && see)) { const rg = e.ch.rig; rg.ShoulderR.rotation.x = rg.ShoulderR.userData.rest.x - 1.45 - e.recoil * .25; rg.ShoulderL.rotation.set(rg.ShoulderL.userData.rest.x - 1.5 - e.recoil * .2, 0, rg.ShoulderL.userData.rest.z - .55); }
+    if (!shooting || Game.busy) return;
+    if ((e.cool -= dt) > 0) return;
+    if (!e.burst) e.burst = rnd(S.burst[0], S.burst[1]);
+    e.burst--; e.cool = e.burst > 0 ? S.gap : uni(S.rest[0], S.rest[1]); e.recoil = 1;
+    const tip = new THREE.Vector3(); e.ch.root.updateMatrixWorld(true); e.gun.userData.tip.getWorldPosition(tip); CivilWar.flash(tip, .1);
+    CivilWar.bullet(tip, see, S.damage, S.aim, S.range);
+  },
+  drive(e, dt, A) {
+    const T = TILE, V = CivilWar.VEH[e.veh], cfg = CivilWar.E[e.veh], g = e.ch.root;
+    e.ring.scale.setScalar(INFECTED[e.kind].scale * (Gun.target === e ? 1 + Math.sin(Game.t * 10) * .06 : 1)); e.ring.position.set(e.x, .04, e.z);
+    if (e.dead) { e.ring.visible = false; if (!e.wrecked) CivilWar.wreck(e); e.dead = Math.min(e.dead + dt, 3); if (Math.random() < dt * 5) FX.spawn(A.scene, new THREE.Vector3(e.x + uni(-.6, .6) * T, 1.8 * T, e.z + uni(-.8, .8) * T), Math.random() < .3 ? "ember" : "smoke"); return; }
+    if (Game.busy) return;
+    e.t += dt;
+    if (e.mode === "drive") {   /* out of the garage, then on to its spot */
+      const tgt = e.via || e.stop, dx = tgt[0] - e.x, dz = tgt[1] - e.z, d = Math.hypot(dx, dz), sp = cfg.speed * T * Math.min(1, d / (1.5 * T) + .25);
+      if (d < (e.via ? 1.2 : .6) * T) { if (e.via) e.via = null; else { e.mode = "fight"; e.parked = true; if (e.veh === "apc") CivilWar.troops(e); if (e.veh === "apc") CivilWar.smoke(e); } }
+      else { const want = Math.atan2(dx, dz); e.dir = angTo(e.dir, want, 1 - Math.exp(-dt * (d < 3 * T ? 6 : 2.5))); e.x += Math.sin(e.dir) * Math.min(d, sp * dt); e.z += Math.cos(e.dir) * Math.min(d, sp * dt);
+        if (Math.random() < dt * 8) FX.spawn(A.scene, CivilWar.local(e, [uni(-V.hw, V.hw), .1, -V.hl]), "dust"); }
+      g.position.set(e.x, Math.abs(Math.sin(e.t * 9)) * .015 * T, e.z); g.rotation.y = e.dir;
+      return;
+    }
+    g.position.set(e.x, 0, e.z); g.rotation.y = e.dir;
+    const { best } = CivilWar.target(e, 99, false); if (!best) return;
+    const want = Math.atan2(best.x - e.x, best.z - e.z), d = Math.hypot(best.x - e.x, best.z - e.z);
+    if (e.veh !== "humvee") e.dir = angTo(e.dir, want, 1 - Math.exp(-dt * (e.veh === "tank" ? .5 : .8)));   /* the APC and the tank swing round to face you */
+    const off = Math.abs(Math.atan2(Math.sin(want - e.dir), Math.cos(want - e.dir)));
+    /* the machine gun: the humvee's only if its gunner's up there and alive */
+    const mg = cfg.mg, gunner = e.gunner && !e.gunner.dead ? e.gunner : null;
+    if (mg && (e.veh !== "humvee" || gunner) && d < mg.range * T && ((e.mgCool -= dt) <= 0)) {
+      if (!e.burst) e.burst = rnd(mg.burst[0], mg.burst[1]);
+      e.burst--; e.mgCool = e.burst > 0 ? mg.gap : uni(mg.rest[0], mg.rest[1]);
+      let from; if (gunner) { gunner.dir = want; gunner.ch.root.rotation.y = want; const rg = gunner.ch.rig; rg.ShoulderR.rotation.x = rg.ShoulderR.userData.rest.x - 1.2; rg.ShoulderL.rotation.x = rg.ShoulderL.userData.rest.x - 1.2;
+        from = CivilWar.local(e, V.hatch).add(new THREE.Vector3(Math.sin(want) * .9 * T, .35 * T, Math.cos(want) * .9 * T)); }
+      else from = CivilWar.local(e, V.mg);
+      CivilWar.flash(from, .13); CivilWar.bullet(from, best, mg.damage, .55, mg.range);
+    }
+    if (e.veh === "apc" && off < .5) {   /* the autocannon: a few rounds that burst where they land */
+      const C = cfg.cannon; if ((e.cool -= dt) <= 0 && d < C.range * T) { e.cool = uni(C.every[0], C.every[1]); e.rounds = C.rounds; e.roundT = 0; e.aimAt = [best.x, best.z]; }
+      if (e.rounds > 0 && (e.roundT -= dt) <= 0) { e.rounds--; e.roundT = C.gap; const from = CivilWar.local(e, V.cannon), tx = e.aimAt[0] + uni(-1.2, 1.2) * T, tz = e.aimAt[1] + uni(-1.2, 1.2) * T;
+        CivilWar.flash(from, .22); CivilWar.tracer(from, new THREE.Vector3(tx, .3 * T, tz), 0xffb040, 120); setTimeout(() => { if (CivilWar.live()) CivilWar.boom(tx, tz, C); }, 110); }
+    }
+    if (e.veh === "tank" && off < .3) {   /* the main gun: a red circle where it'll land, then the shell */
+      const S = cfg.shell; if ((e.cool -= dt) <= 0 && d < S.range * T) { e.cool = uni(S.every[0], S.every[1]); const tx = best.x, tz = best.z;
+        Air.warn(A, tx / T, tz / T, S.radius, Game.t + S.warn); Allies.saidAt = -99; if (!CivilWar.B.said.shell) { CivilWar.B.said.shell = 1; Allies.say("Tank's ranging us! Out of the red!"); }
+        setTimeout(() => { if (!CivilWar.live() || e.dead) return; const from = CivilWar.local(e, V.cannon); CivilWar.flash(from, .45); CivilWar.B.shake = Math.max(CivilWar.B.shake, .5);
+          for (let i = 0; i < 4; i++) Boom.sprite(A.scene, from.clone(), { col: "#d8d4cc", op: .7, s0: .5 * T, s1: 2.4 * T, life: 1.2, v: new THREE.Vector3(Math.sin(e.dir), .3, Math.cos(e.dir)).multiplyScalar(uni(2, 5) * T), drag: 2 });
+          CivilWar.tracer(from, new THREE.Vector3(tx, .3 * T, tz), 0xffd080, 140); setTimeout(() => CivilWar.live() && CivilWar.boom(tx, tz, S), 140); }, S.warn * 1000 - 140); }
+    }
+  },
+  /* troops out of the APC's back door */
+  troops(e) { const n = CivilWar.E.apc.troops; for (let i = 0; i < n; i++) setTimeout(() => { if (!CivilWar.live() || e.dead) return; const p = CivilWar.local(e, [uni(-.5, .5), 0, -CivilWar.VEH.apc.hl - .6]); const s = CivilWar.soldier(p.x, p.z, null); s.mode = "cover"; s.post = CivilWar.coverSpot(CivilWar.B.A); CivilWar.B.left++; }, 500 + i * 450); },
+  /* red smoke round the APC */
+  smoke(e) {
+    const A = CivilWar.B.A, T = TILE;
+    for (let i = 0; i < 6; i++) { const a = e.dir + uni(-1.4, 1.4), r = uni(2.5, 4.5) * T, x = e.x + Math.sin(a) * r, z = e.z + Math.cos(a) * r;
+      CivilWar.B.smoke.push({ x, z, until: Game.t + uni(...CivilWar.E.apc.smoke), next: 0 }); }
+  },
+  wreck(e) {
+    const A = CivilWar.B.A, T = TILE; e.wrecked = true; CivilWar.boom(e.x, e.z, { radius: CivilWar.VEH[e.veh].hw * 1.4, damage: 25 });
+    for (let i = 0; i < 10; i++) Boom.sprite(A.scene, new THREE.Vector3(e.x + uni(-1, 1) * T, uni(.5, 2) * T, e.z + uni(-1.5, 1.5) * T), { col: pick(["#ffd070", "#ff8a2a", "#ffb050"]), add: true, s0: T, s1: uni(2.5, 4) * T, life: uni(.6, 1.1), v: new THREE.Vector3(0, uni(2, 5), 0), rise: 2 });
+    const mat = CivilWar.burnt(); e.body.traverse(o => { if (o.isMesh && !o.userData.glow) o.material = mat; });
+    e.body.rotation.z = uni(-.04, .04); CivilWar.B.wrecks.push({ g: e.ch.root }); if (e.gunner && !e.gunner.dead) { e.gunner.dead = .001; e.gunner.ring.visible = false; }
+    Allies.saidAt = -99; Allies.say(pick(["Scratch one " + (e.veh === "apc" ? "APC" : e.veh) + "!", "Vehicle down!", "That's a kill on the " + e.veh + "!"]));
+  },
+  burnt() {
+    if (CivilWar.bm) return CivilWar.bm; const base = vcMat("satin");
+    return (CivilWar.bm = new THREE.ShaderMaterial({ uniforms: base.uniforms, vertexShader: base.vertexShader, fragmentShader: base.fragmentShader.replace("gl_FragColor = vec4(c, 1.0);", "gl_FragColor = vec4(c * .3 + vec3(.02, .015, .01), 1.0);"), side: base.side }));
+  },
+  /* ---- the waves */
+  wave(i) {
+    const B = CivilWar.B, W = CivilWar.E.waves[i], q = []; B.wave = i; CivilWar.st().wave = i;
+    const soldiers = W.soldiers; for (let k = 0; k < soldiers; k++) q.push("s");
+    const veh = [...(W.humvee ? ["humvee"] : []), ...(W.apc ? ["apc"] : []), ...(W.tank ? ["tank"] : [])];
+    veh.forEach((v, k) => q.splice(Math.min(q.length, 3 + k * 4), 0, v));
+    B.queue = q; B.next = 0; B.left = soldiers + veh.length; B.total = B.left; B.stops = i === 0 ? [[26.5, 16]] : i === 1 ? [[13.5, 16], [20, 17.2]] : [[13.5, 15.8], [20, 16.4]];
+    CivilWar.go("wave"); CivilWar.shout("WAVE " + (i + 1), 1800, "title");
+  },
+  spawnNext() {
+    const B = CivilWar.B, T = TILE, k = B.queue.shift(), cx = (LAB.door[0] + LAB.door[1]) / 2;
+    if (k === "s") { CivilWar.soldier(uni(cx - 3, cx + 3) * T, (LAB.wall_z - uni(.5, 2.5)) * T, null); return; }
+    const stop = B.stops.shift() || [cx, 17]; CivilWar.vehicle(k, [cx, LAB.wall_z - 6], stop);
+    if (k === "tank") { CivilWar.shout("TANK", 2200, "shout"); Allies.saidAt = -99; Allies.say("Tank! They've got a tank! Spread out!"); }
+    else if (k === "apc") { Allies.saidAt = -99; Allies.say("APC coming out! Watch for troops!"); }
+  },
+  /* ---- cutscenes (Game.cut with cw: true) */
+  cut(run) { Game.busy = true; Gun.reset(); Game.cut = { t: 0, cw: true, run, cam0: Game.camera.position.clone(), look0: Game.player.ch.root.position.clone(), look: Game.player.ch.root.position.clone() }; $("game").classList.add("cine"); },
+  endCut() { Game.cut = null; Game.busy = false; Game.camInit = false; $("game").classList.remove("cine"); },
+  /* the camera eases towards a shot (pos, look in tiles) */
+  shot(dt, pos, look, k = 2.2) { const C = Game.cut, cam = Game.camera, T = TILE, p = new THREE.Vector3(pos[0] * T, pos[1] * T, pos[2] * T), l = new THREE.Vector3(look[0] * T, look[1] * T, look[2] * T), u = 1 - Math.exp(-dt * k);
+    cam.position.lerp(p, u); C.look.lerp(l, u); cam.lookAt(C.look); },
+  shout(text, ms, cls) { Blockade.shout(text, ms, cls); },
+  /* someone walking (or running) to a spot in a cutscene, straight there; true once they've arrived */
+  walk(n, x, z, dt, speed = 2.2, run = false) {
+    const T = TILE, dx = x * T - n.x, dz = z * T - n.z, d = Math.hypot(dx, dz);
+    if (d < .06 * T) { animatePlayer(n, dt, false); CivilWar.place(n); return true; }
+    const st = Math.min(d, speed * T * dt); n.x += dx / d * st; n.z += dz / d * st; n.dir = angTo(n.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * 10));
+    animatePlayer(n, dt, true, run); CivilWar.place(n); return false;
+  },
+  place(n) { const r = n.ch.root; r.position.set(n.x, 0, n.z); r.rotation.y = n.dir; },
+  face(n, a, dt) { n.dir = angTo(n.dir, a, 1 - Math.exp(-dt * 6)); CivilWar.place(n); },
+  stand(n, dt, x, z) { if (x != null) { n.x = x * TILE; n.z = z * TILE; } animatePlayer(n, dt, false); CivilWar.place(n); },
+  /* the knock: the sergeant walks up and bangs on the door; it opens on the first wave */
+  knock() {
+    const B = CivilWar.B, T = TILE, S = CivilWar.sgt(), cx = (LAB.door[0] + LAB.door[1]) / 2; CivilWar.go("knock");
+    const others = [...Expedition.party, ...Allies.list.filter(n => n !== S)];
+    /* everyone starts the scene a few steps from the door, the sergeant out in front */
+    if (S) { S.x = (cx + .6) * T; S.z = (LAB.wall_z + 4.2) * T; S.path = null; CivilWar.place(S); }
+    others.forEach((n, i) => { n.x = (cx - 3 + (i % 4) * 2) * T; n.z = (LAB.wall_z + 7 + Math.floor(i / 4) * 1.4) * T; n.path = null; CivilWar.place(n); });
+    CivilWar.cut(dt => {
+      const C = Game.cut; C.t += dt; const t = C.t;
+      CivilWar.shot(dt, [cx + 6, 3.4, LAB.wall_z + 10.5], [cx - .5, 1.8, LAB.wall_z + 1]);
+      if (S && t < 2.6) CivilWar.walk(S, cx, LAB.wall_z + 1.2, dt, 2.6);
+      else if (S && t < 5) { CivilWar.face(S, Math.PI, dt); animatePlayer(S, dt, false); const r = S.ch.rig, k = Math.max(0, Math.sin((t - 2.6) * 9)); if (t < 4.4) { r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.6 - k * .35; r.ElbowR.rotation.x = r.ElbowR.userData.rest.x - .9 + k * .5; }
+        const hitK = Math.floor((t - 2.6) * 9 / Math.PI / 2); if (hitK !== C.hit && t < 4.4) { C.hit = hitK; B.shake = Math.max(B.shake, .15); FX.spawn(B.A.scene, new THREE.Vector3(cx * T + .3 * T, 1.5 * T, (LAB.wall_z - .1) * T), "dust"); } }
+      others.forEach((n, i) => { if (!n.down) CivilWar.walk(n, cx - 3 + (i % 4) * 2, LAB.wall_z + 4.5 + Math.floor(i / 4) * 1.4, dt, 2.4); });
+      if (t > 4.8 && !C.s1) { C.s1 = 1; CivilWar.shout("NATIONAL GUARD! OPEN UP!", 1600, "shout"); }
+      if (t > 6.4 && !C.s2) { C.s2 = 1; B.shake = .5; Music.play(TRACKS.strike); }
+      if (t > 6.4) { B.door.position.y = Math.min(5.3 * T, (t - 6.4) * 2.6 * T); if (Math.random() < dt * 10) FX.spawn(B.A.scene, new THREE.Vector3((cx + uni(-4, 4)) * T, .3, (LAB.wall_z + .3) * T), "dust"); }
+      if (t > 7.2 && !C.s3) { C.s3 = 1; CivilWar.shout("DEPARTMENT OF ENERGY", 2600, "title"); }
+      if (t > 7.6 && !C.s4) { C.s4 = 1; for (let i = 0; i < 4; i++) CivilWar.soldier((cx - 2.4 + i * 1.6) * T, (LAB.wall_z - 1.2) * T, null).mode = "out"; }
+      if (t > 9.6) {   /* the ambush: everyone back down the apron, into cover */
+        CivilWar.endCut(); B.door.position.y = 5.3 * T; const spots = [[11, 29.8], [17, 30.8], [24, 30.8], [28, 32.6], [14, 32], [21, 32.5], [8, 31], [31, 30]];
+        [...Expedition.party, ...Allies.list].forEach((n, i) => { const s = spots[i % spots.length]; n.x = (s[0] + (i >= spots.length ? .8 : 0)) * T; n.z = s[1] * T; n.dir = Math.PI; n.path = null; CivilWar.place(n); });
+        Allies.saidAt = -99; Allies.say("Ambush! Get to cover! Get to cover!"); CivilWar.wave(CivilWar.st().wave || 0); B.total += 4;
+      }
+    });
+  },
+  /* the finale: the door shuts, the helicopter, the door opens again, the crate, the RPG, the tank, the handover */
+  finale() {
+    const B = CivilWar.B, A = B.A, T = TILE, cx = (LAB.door[0] + LAB.door[1]) / 2, WZ = LAB.wall_z, S = CivilWar.sgt(), F = FAC.allies;
+    CivilWar.go("finale"); Music.stop(2000); CivilWar.st().stage = 1;
+    const squad = Allies.list.filter(n => n !== S), party = Expedition.party, P = Game.player, [hx, hz] = LAB.heli;
+    for (const n of [...squad, ...party, ...(S ? [S] : [])]) { n.down = false; n.hp = n.max || 100; n.ch.root.rotation.x = 0; if (n.gunModel) n.gunModel.visible = !n.ctrl; }
+    /* the energy worker: overalls, a hard hat; a brick in his hand */
+    const wk = makeNPC({ uid: "doe_worker", name: "Energy worker", gender: "male", traits: [], body: { height: 0, width: 1 },
+      features: { head: { color: "#e0b896" }, hair: { color: "#6a4a2a" }, eyebrows: { color: "#6a4a2a" }, hat: { id: "hat_hardhat", color: "#f2c21a" }, glasses: { id: "glasses_square", color: "#1a1a1a" },
+        top: { id: "top_overalls", color: "#e8e4dc", color2: "#14305a" }, bottom: { id: "bottom_trousers", color: "#14305a" } } }, (LAB.crate[0] + .1) * T, (LAB.crate[1] + .9) * T, A.scene);
+    wk.dir = -Math.PI / 2; const brick = meshNode("coke_brick", "satin"); brick.scale.setScalar(.75 / HS.character_scale); wk.ch.rig.HandR.add(brick); brick.position.set(0, -.12, .08); brick.visible = false;
+    B.wk = wk; B.extras = [wk.ch.root]; const rpgM = B.rpgM = meshNode("rpg", "satin"); rpgM.visible = false; B.extras.push(rpgM);
+    const inHand = n => { n.ch.rig.HandR.add(rpgM); rpgM.scale.setScalar(CB.rpg.scale / TILE); rpgM.position.set(0, -.02, .02); rpgM.rotation.set(0, 0, 0); rpgM.visible = true; };
+    const ort = squad[0], kow = squad[1], rey = squad[2], cans = B.cans.slice(), cheer = (n, t, dt) => { animatePlayer(n, dt, false); const r = n.ch.rig, b = Math.abs(Math.sin(t * 7));
+      r.ShoulderR.rotation.set(r.ShoulderR.userData.rest.x - 2.9 - b * .2, 0, r.ShoulderR.userData.rest.z + .2); r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 2.9 - b * .2, 0, r.ShoulderL.userData.rest.z - .2); n.ch.root.position.y = b * .12 * T; };
+    const L = (who, text) => ({ ...who, text }), sgtVN = { data: validate(Allies.look(F.haroldson, 0, true)), who: F.haroldson.name };
+    /* where everyone starts: the squad by the door, the Guard on the apron, the sergeant near the helicopter */
+    const outside = (n, i) => { n.x = (cx - 3 + (i % 4) * 2) * T; n.z = (WZ + 6.5 + Math.floor(i / 4)) * T; n.dir = Math.PI; CivilWar.place(n); };
+    party.forEach(outside); squad.forEach((n, i) => { n.x = (cx + 3 + i * 1.3) * T; n.z = (WZ + 9) * T; n.dir = Math.PI; CivilWar.place(n); });
+    if (S) { S.x = (hx - 4) * T; S.z = (hz + 6) * T; CivilWar.place(S); }
+    let beat = 0;
+    CivilWar.cut(dt => {
+      const C = Game.cut; C.t += dt; const t = C.t; for (const n of party) if (n.gunModel) n.gunModel.visible = false;
+      B.rotor.rotation.y += dt * (beat < 2 ? 3 : 1);
+      if (beat === 0) {   /* the door slams down; quiet */
+        CivilWar.shot(dt, [cx + 6, 4, WZ + 12], [cx, 2, WZ], 3); B.door.position.y = Math.max(0, 5.3 * T - Math.max(0, t - .6) * 4 * T);
+        if (B.door.position.y === 0 && !C.s0) { C.s0 = 1; B.shake = .7; for (let i = 0; i < 8; i++) FX.spawn(A.scene, new THREE.Vector3((cx + uni(-4, 4)) * T, .2, (WZ + .4) * T), "dust"); }
+        party.forEach(n => CivilWar.stand(n, dt)); squad.forEach(n => CivilWar.stand(n, dt));
+        if (t > 3) { beat = 1; C.t = 0; }
+        return;
+      }
+      if (beat === 1) {   /* the worker loading the helicopter, bricks from the crate into its open door */
+        CivilWar.shot(dt, [hx + 6.5, 2.6, hz + 5.5], [hx + 1.6, 1.2, hz], 2.5);
+        const cyc = t % 3.2, toDoor = cyc > .8 && cyc < 1.9, atDoor = cyc >= 1.9 && cyc < 2.4;
+        brick.visible = cyc > .6 && cyc < 2.2;
+        if (toDoor) CivilWar.walk(wk, hx + 1.75, hz, dt, 1.6); else if (atDoor) { CivilWar.face(wk, -Math.PI / 2, dt); animatePlayer(wk, dt, false); const r = wk.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.2; r.Chest.rotation.x = r.Chest.userData.rest.x + .25; }
+        else if (cyc < .8) { CivilWar.walk(wk, LAB.crate[0] + .1, LAB.crate[1] + .9, dt, 1.6); if (cyc > .5) { const r = wk.ch.rig; r.Chest.rotation.x = r.Chest.userData.rest.x + .5; } }
+        else CivilWar.walk(wk, LAB.crate[0] + .1, LAB.crate[1] + .9, dt, 1.6);
+        if (S) { if (t > 3.6) CivilWar.walk(S, hx + 2.6, hz + .2, dt, 2.2); else CivilWar.stand(S, dt); }
+        if (t > 3.6 && wk.z < (hz + .5) * T && Math.abs(wk.x - (hx + 1.75) * T) < .3 * T && S && Math.hypot(S.x - (hx + 2.6) * T, S.z - (hz + .2) * T) < .2 * T) { beat = 2; C.t = 0; brick.visible = false; }
+        if (t > 12) { beat = 2; C.t = 0; brick.visible = false; }
+        return;
+      }
+      if (beat === 2) {   /* the sergeant grabs him and bangs his head on the helicopter: three times, then down */
+        CivilWar.shot(dt, [hx + 5, 2.2, hz + 3.2], [hx + 1.8, 1.4, hz], 3);
+        wk.x = (hx + 1.75) * T; wk.z = hz * T; wk.dir = -Math.PI / 2; S.x = (hx + 2.35) * T; S.z = hz * T; S.dir = -Math.PI / 2;
+        animatePlayer(wk, dt, false); animatePlayer(S, dt, false); CivilWar.place(wk); CivilWar.place(S);
+        const r = S.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.7; r.ShoulderL.rotation.x = r.ShoulderL.userData.rest.x - 1.3;
+        const k = t < .6 ? 0 : Math.min(3, Math.floor((t - .6) / .75)), ph = ((t - .6) % .75) / .75, slam = t > .6 && k < 3 ? Math.max(0, Math.sin(ph * Math.PI)) : 0;
+        const wr = wk.ch.root; wr.rotation.order = "YXZ"; wr.rotation.x = slam * .75 + (k >= 3 ? 0 : .1); wk.ch.rig.Head.rotation.x = wk.ch.rig.Head.userData.rest.x + slam * .4;
+        r.Chest.rotation.x = r.Chest.userData.rest.x + slam * .35;
+        if (t > .6 && k < 3 && ph > .45 && C.bang !== k) { C.bang = k; B.shake = .55; FX.spawn(A.scene, new THREE.Vector3((hx + 1.1) * T, 1.4 * T, hz * T), "dust"); CivilWar.shout(["BANG", "BANG!", "BANG!!"][k], 500, "shout"); }
+        if (t > 2.9) { const u = Math.min(1, (t - 2.9) / .6); wr.rotation.x = -Math.PI / 2 * easeInOut(u); wr.position.y = .1 * T * u; }
+        if (t > 4 && !C.said) { C.said = 1; Game.cut.hold = true;
+          VN.say([L(sgtVN, "Department of Energy. Shooting at the National Guard, and flying this out the back door. Hope it was worth it, pal.")], { onDone: () => { Game.cut.hold = false; beat = 3; Game.cut.t = 0; } }); }
+        return;
+      }
+      if (Game.cut.hold) return;
+      if (beat === 3) {   /* the garage opens with the sergeant in front of it */
+        if (t < .1 && S) { S.x = (cx + .4) * T; S.z = (WZ + 4.8) * T; S.dir = Math.PI; }
+        CivilWar.shot(dt, [cx - 2.5, 1.9, WZ + 10], [cx, 2.4, WZ + 1], 2.4);
+        if (S) { CivilWar.walk(S, cx, WZ + 1.6, dt, 1.4); if (Math.hypot(S.x - cx * T, S.z - (WZ + 1.6) * T) < .1 * T) CivilWar.face(S, Math.PI, dt); }
+        wk.ch.root.visible = false; party.forEach(n => CivilWar.stand(n, dt)); squad.forEach(n => CivilWar.stand(n, dt));
+        if (t > 2.4) { B.door.position.y = Math.min(5.3 * T, (t - 2.4) * 1.4 * T); if (Math.random() < dt * 8) FX.spawn(A.scene, new THREE.Vector3((cx + uni(-4, 4)) * T, .3, (WZ + .3) * T), "dust"); if (!C.s3) { C.s3 = 1; B.shake = .3; } }
+        if (t > 6.5 && !C.said3) { C.said3 = 1; Game.cut.hold = true; if (S) S.dir = 0;
+          VN.say([L(sgtVN, "This is where we part ways for now. Past this door it's government ground, and the Guard's business."),
+            L(sgtVN, "I'm sorry. You can't come in. Hold the apron, we won't be long.")], { onDone: () => { Game.cut.hold = false; beat = 4; Game.cut.t = 0; } }); }
+        if (S && C.said3) CivilWar.face(S, 0, dt);
+        return;
+      }
+      if (beat === 4) {   /* the Guard go in; the squad waits outside */
+        CivilWar.shot(dt, [cx + 3.5, 3.4, WZ + 7], [cx, 1.6, WZ - 3], 2);
+        const spots = [[cx, WZ - 4], [cx - 1.3, WZ - 5.9], [cx + 1.3, WZ - 5.9], [cx, WZ - 6.8]];
+        [S, ...squad].forEach((n, i) => n && CivilWar.walk(n, spots[i][0], spots[i][1], dt, 2.4));
+        party.forEach(n => CivilWar.stand(n, dt));
+        if (t > 4.5) { beat = 5; C.t = 0; }
+        return;
+      }
+      if (beat === 5) {   /* the weapons crate: the lid comes up, Ortega nods, picks up the RPG and fires at the barricade */
+        CivilWar.shot(dt, [cx + 3.6, 2.6, WZ - 1.5], [cx - .4, 1.4, WZ - 7.5], 2.4);
+        const all = [S, ...squad]; all.forEach(n => n && CivilWar.stand(n, dt));
+        if (S) CivilWar.face(S, 0, dt); squad.forEach((n, i) => CivilWar.face(n, Math.atan2(cx * T - n.x, (WZ - 5.2) * T - n.z), dt));
+        if (t > .6) { const r = S?.ch.rig; if (r && t < 1.8) { r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - .9; r.Chest.rotation.x = r.Chest.userData.rest.x + .5; } B.lid.rotation.x = -Math.min(1.9, (t - .8) * 2.2); }
+        if (t > 1.2 && !C.r1) { C.r1 = 1; rpgM.visible = true; rpgM.scale.setScalar(CB.rpg.scale / TILE * HS.character_scale); rpgM.position.set(cx * T, .66 * T, (WZ - 5.2) * T); rpgM.rotation.set(0, 0, Math.PI / 2); A.scene.add(rpgM); }
+        if (ort && t > 2.2 && t < 3.6) { if (S) { const r = S.ch.rig; r.Head.rotation.x = r.Head.userData.rest.x + Math.max(0, Math.sin((t - 2.2) * 9)) * .35; } const r = ort.ch.rig; r.Head.rotation.x = r.Head.userData.rest.x + Math.max(0, Math.sin((t - 2.2) * 9)) * .4; }
+        if (ort && t > 3.6 && !C.r2) { C.r2 = 1; if (ort.gunModel) ort.gunModel.visible = false; inHand(ort); }
+        if (ort && t > 3.8) { ort.dir = Math.PI; CivilWar.place(ort); const r = ort.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55); }
+        if (ort && t > 4.4 && !C.r3) { C.r3 = 1; Rocket.aim(A.scene, "expedition", { n: ort, model: rpgM }, cx * T, (WZ - 9.6) * T, null, { ...CB.rpg.rocket, warn: .9, damage: 0 }, () => CivilWar.blowBarricade()); }
+        if (t > 7.2) { beat = 6; C.t = 0; }
+        return;
+      }
+      if (beat === 6) {   /* behind it: a tank. They cheer */
+        CivilWar.shot(dt, [cx + 2.6, 2.2, WZ - 4.2], [cx, 1.6, WZ - 14], 1.6);
+        [S, ...squad].forEach((n, i) => n && cheer(n, t + i * .4, dt));
+        if (t > .8 && !C.c1) { C.c1 = 1; CivilWar.shout("HOORAH!", 1800, "title"); }
+        if (t > 3.6) { [S, ...squad].forEach(n => { if (n) n.ch.root.position.y = 0; }); beat = 7; C.t = 0; }
+        return;
+      }
+      if (beat === 7) {   /* fuelling it up: jerrycans from the wall to the tank, poured in */
+        CivilWar.shot(dt, [cx + .8, 2.6, WZ - 8.5], [cx - 1, .9, WZ - 18], 1.6);
+        const carriers = [kow, rey, ort].filter(Boolean);
+        carriers.forEach((n, i) => {
+          const can = cans[i]; if (!can) return; const pick0 = [cx - 5 + (i % 2) * .45, WZ - 2.6], pour = [[cx - 2.6, WZ - 19.5], [cx + 2.6, WZ - 19.5], [cx - 2.6, WZ - 17]][i];
+          if (!n.cyc) n.cyc = "fetch";
+          if (n.cyc === "fetch" && CivilWar.walk(n, pick0[0], pick0[1], dt, 2.6)) { n.cyc = "carry"; n.ch.rig.HandL.add(can); can.position.set(0, -.12, 0); can.rotation.set(0, Math.PI / 2, 0); can.scale.setScalar(1 / HS.character_scale); }
+          else if (n.cyc === "carry" && CivilWar.walk(n, pour[0], pour[1], dt, 2.2)) { n.cyc = "pour"; n.pourT = 0; }
+          else if (n.cyc === "pour") { n.pourT += dt; CivilWar.face(n, Math.PI, dt); const r = n.ch.rig; r.ShoulderL.rotation.x = r.ShoulderL.userData.rest.x - 1.6; r.Chest.rotation.x = r.Chest.userData.rest.x + .2; can.rotation.z = Math.min(1.4, n.pourT * 2);
+            if (Math.random() < dt * 14) { const p = new THREE.Vector3(); can.getWorldPosition(p); FX.spawn(A.scene, p, "water"); } }
+        });
+        if (S) { CivilWar.walk(S, cx + 2.6, WZ - 12.5, dt, 1.6); }
+        if (t > 9.5) { beat = 8; C.t = 0; carriers.forEach((n, i) => { cans[i]?.parent?.remove(cans[i]); n.cyc = null; }); if (ort?.gunModel) ort.gunModel.visible = true; rpgM.parent?.remove(rpgM); }
+        return;
+      }
+      if (beat === 8) {   /* the sergeant comes out to you with the RPG */
+        if (t < .1 && S) { S.x = cx * T; S.z = (WZ - 2) * T; inHand(S); rpgM.rotation.set(-1.2, 0, 0); if (S.gunModel) S.gunModel.visible = false; }
+        const me = party.find(n => n.ctrl) || party[0]; CivilWar.shot(dt, [me.x / T + 3.4, 2.6, me.z / T + 4], [me.x / T - .6, 1.3, me.z / T - 1.4], 2);
+        if (S && CivilWar.walk(S, me.x / T, me.z / T - 1.2, dt, 2.2)) { CivilWar.face(S, 0, dt); CivilWar.face(me, Math.PI, dt);
+          if (!C.said8) { C.said8 = 1; Game.cut.hold = true;
+            VN.say([L(sgtVN, "A tank, fuelled and ready, and the way in is open. That's the most good news I've had since this started."),
+              L(sgtVN, "That launcher's yours. You earned it out there. It's a heavy one: plant your feet, mind the circle, and don't stand in it."),
+              L(sgtVN, "Here's what we owe you, and some bread for the road. Now go home. We'll see who's still running this country down there.")],
+              { info: "RPG · 15 gold · 10 bread", onDone: () => { Game.cut.hold = false; CivilWar.reward(); } }); } }
+        return;
+      }
+    });
+  },
+  blowBarricade() {
+    const B = CivilWar.B, A = B.A, T = TILE, p = B.barricade.position; B.barricade.visible = false; B.shake = 1;
+    for (let i = 0; i < 5; i++) { const m = meshNode("rf_debris", "satin"); m.position.set(p.x + uni(-1.5, 1.5) * T, uni(.5, 2.5) * T, p.z + .3 * T); A.scene.add(m); (B.extras ??= []).push(m);
+      const v = new THREE.Vector3(uni(-4, 4), uni(4, 8), uni(3, 7)).multiplyScalar(T), s = new THREE.Vector3(uni(-6, 6), uni(-6, 6), uni(-6, 6)); let t = 0;
+      const fly = () => { t += 1 / 60; v.y -= 20 * T / 60; m.position.addScaledVector(v, 1 / 60); m.rotation.x += s.x / 60; m.rotation.y += s.y / 60; if (m.position.y <= .05 * T) { m.position.y = .05 * T; return; } if (t < 3) requestAnimationFrame(fly); }; fly(); }
+    for (let i = 0; i < 12; i++) FX.spawn(A.scene, new THREE.Vector3(p.x + uni(-2, 2) * T, uni(.3, 3) * T, p.z), i % 3 ? "dust" : "rock");
+  },
+  reward() {
+    const B = CivilWar.B, x = Expedition.viewing, S = CivilWar.sgt(), T = TILE; CivilWar.st().stage = 2;
+    (x.taken ??= []).includes("cw_rpg") || x.taken.push("cw_rpg"); Story.finish("civil_war", true);
+    toast("+1 RPG, +15 gold, +10 bread");
+    for (const o of [B.wk?.ch.root, B.rpgM]) o?.parent?.remove(o);
+    if (S) { if (S.gunModel) S.gunModel.visible = true; S.x = (LAB.door[0] + LAB.door[1]) / 2 * T; S.z = (LAB.wall_z + 1.2) * T; }
+    CivilWar.endCut(); CivilWar.go("done"); Expedition.banner(); Expedition.drawSquad();
+  },
+  /* ---- failing: everyone down. The wave starts again, everyone back in cover */
+  wipe() { if (!CivilWar.busy() || CivilWar.B.retrying || CivilWar.B.phase === "finale") return false; CivilWar.fail("Everyone went down"); return true; },
+  async fail(why) {
+    const B = CivilWar.B, T = TILE; if (B.retrying) return; B.retrying = true; Game.busy = true; toast(why + ". Again!"); await fade(true, 700);
+    for (const e of CivilWar.units()) CivilWar.drop(e); for (const w of B.wrecks) w.g.parent?.remove(w.g); B.wrecks = []; Rocket.clear(); B.smoke = [];
+    const spots = [[11, 29.8], [17, 30.8], [24, 30.8], [28, 32.6], [14, 32], [21, 32.5], [8, 31], [31, 30]];
+    [...Expedition.party, ...Allies.list].forEach((n, i) => { const s = spots[i % spots.length]; n.down = false; n.hp = n.ally ? n.max : 100; n.x = s[0] * T; n.z = s[1] * T; n.dir = Math.PI; n.path = null;
+      n.ch.root.rotation.x = 0; if (n.gunModel) n.gunModel.visible = !n.ctrl; animatePlayer(n, 0, false); });
+    Expedition.control(Expedition.party.find(n => n.uid === Game.player.uid) || Expedition.party[0]); Expedition.drawSquad(); Game.camInit = false;
+    B.retrying = false; await fade(false, 600); Game.busy = false; CivilWar.wave(B.wave || 0);
+  },
+  /* ---- the Guard in a fight: in cover behind the barriers, shooting what they can see */
+  post(n) {
+    const B = CivilWar.B, P = Game.player, T = TILE, k = Math.max(0, Allies.list.indexOf(n)), cover = [[11, 29.8], [17, 30.8], [24, 30.8], [28.2, 32.6]];
+    if (B.phase === "wave" || B.phase === "between") return [cover[k % 4][0] * T, cover[k % 4][1] * T];
+    const a = P.dir + Math.PI + (k - 1.5) * .55; return [P.x + Math.sin(a) * 2.4 * T, P.z + Math.cos(a) * 2.4 * T];
+  },
+  ally(A, n, dt, foe, fd) {
+    const T = TILE, [px, pz] = CivilWar.post(n), d = Math.hypot(px - n.x, pz - n.z); let moving = false, running = false;
+    if (d > .6 * T) { running = d > 3 * T || !foe; moving = PathNav.go(A, n, px, pz, running ? 4.9 : 2.6, dt); }
+    if (foe) { n.calm = 0; n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), moving ? 1 : 1 - Math.exp(-dt * 10));
+      animatePlayer(n, dt, moving, running && moving); const r = n.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55);
+      if (!running && (n.cool -= dt) <= 0) { n.burst = (n.burst || 0) + 1; n.cool = n.burst % 4 ? Gun.npcGap(n.weapon) : 1 + Math.random() * .5; Expedition.shoot(n, foe, fd, A.scene); }
+      return; }
+    if (!moving) n.dir = angTo(n.dir, Math.PI, 1 - Math.exp(-dt * 3));
+    animatePlayer(n, dt, moving, running);
+  },
+  /* out of a red circle */
+  dodge(A, n, dt) {
+    if (!CivilWar.live() || n.ctrl) return false; const w = Air.danger(n); if (!w) return false;
+    const [wx, wz, r] = w, dx = n.x - wx, dz = n.z - wz, d = Math.hypot(dx, dz) || 1, moving = PathNav.go(A, n, wx + dx / d * r, wz + dz / d * r, 5.4, dt); animatePlayer(n, dt, moving, true); return moving;
+  },
+  /* ---- every frame */
+  update(dt) {
+    if (!CivilWar.live()) return;
+    const B = CivilWar.B, A = B.A, T = TILE, P = Game.player; if (!B.retrying) B.t += dt;
+    B.rotor.rotation.y += dt * (B.phase === "finale" ? 0 : .6);
+    if (!Game.busy && !B.retrying) {
+      if (B.phase === "explore" && !B.after && Expedition.up().some(n => n.z < LAB.knock_z * T && Math.abs(n.x - (LAB.door[0] + LAB.door[1]) / 2 * T) < 7 * T)) CivilWar.knock();
+      else if (B.phase === "explore" && B.after) CivilWar.finale();
+      else if (B.phase === "explore" && P.z < (LAB.knock_z + 16) * T && !B.said.near) { B.said.near = 1; Allies.saidAt = -99; Allies.say("That's it. Ravensfell. Stay close, I'll do the talking."); }
+      else if (B.phase === "wave") {
+        if (B.queue.length && (B.next -= dt) <= 0) { B.next = CivilWar.E.every * (B.queue[0] === "s" ? 1 : 2.5); CivilWar.spawnNext(); }
+        const left = CivilWar.alive().length + B.queue.length; CivilWar.bar("WAVE " + (B.wave + 1) + " · DEPARTMENT OF ENERGY", left / Math.max(1, B.total));
+        if (!B.queue.length && !CivilWar.alive().length && B.t > 3) {
+          if (B.wave < CivilWar.E.waves.length - 1) { CivilWar.go("between"); CivilWar.shout("WAVE " + (B.wave + 1) + " CLEARED", 2000, "title"); Allies.saidAt = -99; Allies.say(pick(["Reload! More coming!", "Hold here! They're not done!", "Check your ammo! Here comes the next lot!"])); }
+          else CivilWar.finale();
+        }
+      }
+      else if (B.phase === "between" && B.t > 5) CivilWar.wave(B.wave + 1);
+    }
+    if (CivilWar.busy() && B.phase !== "finale") CivilWar.collide();
+    /* red smoke round the APCs */
+    B.smoke = B.smoke.filter(s => { if (Game.t > s.until) return false; if ((s.next -= dt) <= 0) { s.next = .25; Boom.sprite(A.scene, new THREE.Vector3(s.x + uni(-.6, .6) * T, uni(.3, 1) * T, s.z + uni(-.6, .6) * T), { col: pick(["#e0302a", "#c82a24", "#f04a3a"]), op: .55, s0: .8 * T, s1: uni(2.6, 3.6) * T, life: uni(2.4, 3.4), v: new THREE.Vector3(uni(-.4, .4), uni(.4, 1), uni(-.4, .4)).multiplyScalar(T), rise: .1, drag: .4 }); } return true; });
+    B.shake = Math.max(0, B.shake - dt * 1.4); B.zoom = lerp(B.zoom, B.zoomTo, 1 - Math.exp(-dt * 1.2));
+    if (B.barAt !== Game.t && !Blockade.live()) $("gBoss").hidden = true;
+  },
+  shakeNow() { return Math.max(CivilWar.live() ? CivilWar.B.shake : 0, Rocket.shake); },
+  goalText(x) {
+    const B = CivilWar.B, left = CivilWar.alive().length + (B.queue?.length || 0);
+    switch (B.phase) {
+      case "explore": return B.after ? "The Guard are waiting at the door" : "Go up to the bunker door with the Guard";
+      case "knock": return "Someone's coming to the door";
+      case "wave": return "Wave " + (B.wave + 1) + " of " + CivilWar.E.waves.length + " · " + left + " left · Stay out of the red";
+      case "between": return "Wave " + (B.wave + 1) + " cleared · Reload";
+      case "finale": return "The Guard have this";
+      default: return "Bunker taken · Extract at the south end";
+    }
+  },
+};
+window.CivilWar = CivilWar;
 
 // ---- weapon slots: you and every settler have one. Take a weapon out and it goes into storage;
 // put one in from storage. Settlers on an expedition (or you, while leading one) can't swap.
@@ -8762,7 +9376,7 @@ function buildBiolabFloor(x) {
   };
   const solid = c => c === "#" || c === "P";   /* can't walk there (a plasma vent is open floor with a crater on it, not a wall) */
   const cell = (x, z) => plan.cells[z]?.[x] ?? "#", open = (x, z) => cell(x, z) !== "#", H = LAB.floor_h;
-  if (town) Town.dress(A, plan, instance); else if (mall) Mall.dress(A, plan, instance, floor); else {
+  if (town) { Town.dress(A, plan, instance); for (const [k, dx, dz, yaw] of LAB.decor || []) instance(k, dx, dz, yaw || 0); } else if (mall) Mall.dress(A, plan, instance, floor); else {
   A.root.add(labFloorPlane(plan.cells, LAB.theme));
   const walls = new LabGeo(), glow = new LabGeo(), runs = new Map(), skin = cave ? CAVE_SKIN : bunker ? BUNKER_SKIN : LAB_SKIN;
   const sides = [[0, -1, 0], [0, 1, Math.PI], [1, 0, -Math.PI / 2], [-1, 0, Math.PI / 2]];
@@ -9384,7 +9998,7 @@ const Town = {
     A.tint = [];   /* unlit things that should still darken at night: [material, its daytime colour] */
     A.scene.fog = new THREE.Fog(0xbfe9ff, 30, 75);
     const ashby = LAB.id === "ashby", [h0, h1] = Town.hw(), lane = x => x >= h0 - 5 && x <= h1 + 5;   /* Ashby: the highway runs on south; the camp: it runs straight through, north and south */
-    for (const [zc, len] of ashby ? [[D + 20, 40]] : [[D + 20, 40], [-20, 40]]) {
+    for (const [zc, len] of ashby || LAB.no_north_road ? [[D + 20, 40]] : [[D + 20, 40], [-20, 40]]) {
       const hw = new THREE.Mesh(new THREE.PlaneGeometry((h1 - h0 + 1) * TILE, len * TILE), new THREE.MeshBasicMaterial({ color: 0x4a4c50 })); A.tint.push([hw.material, new THREE.Color(0x4a4c50)]); hw.rotation.x = -Math.PI / 2; hw.position.set((h0 + h1 + 1) / 2 * TILE, -.01, zc * TILE); A.root.add(hw); }
     for (let z = ashby ? -12 : -30; z < D + 30; z++) for (let x = -12; x < W + 12; x++) {
       const inside = x >= 0 && z >= 0 && x < W && z < D, c = inside ? at(x, z) : null, k = hashF(x * 7 + 3, z * 11 + 1);
@@ -9768,7 +10382,8 @@ function gunSvg(id, size = 26) {
   if (DATA.item_images[id]) return '<img class="pxgun" src="' + DATA.item_images[id] + '" width="' + size + '" height="' + size + '" alt="">';
   return gunDrawing(id); }
 const MOLOTOV_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M4 5.5h10l2-1.2h3.5v3.4H16L14 6.5z" transform="rotate(-20 12 6)" fill="#7a9a4a" stroke="#fff" stroke-width=".6"/><path d="M19.5 1.5c1.6 1 2 2.6.8 3.8-.4-1-1.2-1.4-1.8-1.2.6-.8.8-1.6 1-2.6z" fill="#ff8a1a" stroke="#ffd65a" stroke-width=".4"/></svg>';
-function gunDrawing(id) { return { molotov: MOLOTOV_SVG, rifle: RIFLE_SVG, revolver: REVOLVER_SVG, six_shooter: SIX_SHOOTER_SVG, golden_revolver: GOLDEN_REVOLVER_SVG }[id] || SHOTGUN_SVG; }
+const RPG_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M2 5h15v2H2z" fill="#4a5638" stroke="#fff" stroke-width=".6"/><path d="M17 4.2l4.5 1.8L17 7.8z" fill="#5e6a44" stroke="#fff" stroke-width=".5"/><path d="M1 4.2l2 .8v2l-2 .8z" fill="#2a2e24"/><path d="M8 7v2.4M12 7v2.4" stroke="#24292d" stroke-width="1.2"/></svg>';
+function gunDrawing(id) { return { rpg: RPG_SVG, molotov: MOLOTOV_SVG, rifle: RIFLE_SVG, revolver: REVOLVER_SVG, six_shooter: SIX_SHOOTER_SVG, golden_revolver: GOLDEN_REVOLVER_SVG }[id] || SHOTGUN_SVG; }
 const NAV_REDIR = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 14V9a4 4 0 0 1 4-4h6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M10 2l3.5 3L10 8" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SHOTGUN_SVG = '<svg viewBox="0 0 24 12" width="26" height="13"><path d="M1 4.5h15l1-1h6v2.2h-6.5l-1 1H9.5l-3.5 4H3.2l2.4-4H1z" fill="#3a3e46" stroke="#fff" stroke-width=".6"/><path d="M6 6.7l-2.8 4" stroke="#8a5a32" stroke-width="2.2" stroke-linecap="round"/></svg>';
 let navGlobeN = 0;   /* each icon has its own gradient: one inside a hidden pin wouldn't paint for the others */
