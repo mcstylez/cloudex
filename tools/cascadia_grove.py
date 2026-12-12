@@ -1,11 +1,11 @@
-"""Cedar Hollow: an old ranger station deep in the Cascadia rainforest, past the mountains on the far west of the map.
+"""Cedar Hollow: an old ranger station deep in the Mossbacks rainforest, past the mountains on the far west of the map.
 Walked in person (one floor, outdoors). On the map once the Civil War is over (the west opens up).
 
 A muddy trail winds north from the road through old-growth Douglas fir, red cedar, hemlock and moss-hung bigleaf
 maple, past fallen nurse logs and sword ferns, to a clearing with the ranger station. The infected wander the
 trees. The rangers' stores are in the station and in crates along the trail.
 
-The ground is Cascadia's own: deep emerald grass and moss (web/template.html, LAB.biome "cascadia"), and its own
+The ground is the Mossbacks' own: deep emerald grass and moss (web/template.html, LAB.biome "cascadia"), and its own
 trees (casc_tree0..3 in tools/blender/build_models.py).
 
 Cells: 'T' trees (solid), '.' grass and moss, 'd' the muddy trail, ',' plank floor, '#' building wall.

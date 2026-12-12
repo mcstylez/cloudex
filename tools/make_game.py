@@ -1154,7 +1154,7 @@ def _loc(**k):
     return k
 EXPEDITIONS = {
     "map": {"size": 32768, "seed": 4127, "base": MAP_BASE,
-            # Cascadia: the wet west-coast country past the home woods (x below 0, the far side of the map from Ashby),
+            # The Mossbacks: the wet west-coast country past the home woods (x below 0, the far side of the map from Ashby),
             # rainforest, a volcano and the Pacific. Under cloud on the map until the Civil War is over (the DOE bunker).
             "cascadia": {"x0": -14336, "x1": 0, "coast": -13300, "unveil": {"story": "civil_war", "done": True}},
             # mountains: peak position, height (m) and footprint radius (m); everything else is forest
@@ -1163,7 +1163,7 @@ EXPEDITIONS = {
                       {"name": "Ravensfell", "x": 6600, "y": 5900, "h": 1960, "r": 4300},
                       {"name": "Mount Ashby", "x": 27400, "y": 15600, "h": 1840, "r": 4800},
                       {"name": "Old Man of Larch", "x": 5200, "y": 27100, "h": 1520, "r": 4200},
-                      # Cascadia's volcano, snow all year
+                      # The Mossbacks' volcano, snow all year
                       {"name": "Mount Kalama", "x": -6900, "y": 6800, "h": 3150, "r": 5400}],
             # area names, drawn like a map's natural-feature labels
             "labels": [{"name": "Greyhorn Range", "x": 12000, "y": 1500, "min": 0, "max": 3.2, "kind": "range"},
@@ -1173,11 +1173,11 @@ EXPEDITIONS = {
                        {"name": "Hollow Wood", "x": 3800, "y": 13500, "min": .8, "max": 4.5, "kind": "forest"},
                        {"name": "Ashby Woods", "x": 28500, "y": 23000, "min": .8, "max": 4.5, "kind": "forest"},
                        {"name": "Fernmoor", "x": 15500, "y": 30000, "min": .8, "max": 4.5, "kind": "forest"},
-                       {"name": "Cascadia", "x": -7000, "y": 14000, "min": 0, "max": 2.6, "kind": "range"},
-                       {"name": "Mossback Rainforest", "x": -4600, "y": 22500, "min": .8, "max": 4.5, "kind": "forest"},
+                       {"name": "The Mossbacks", "x": -7000, "y": 14000, "min": 0, "max": 2.6, "kind": "range"},
+                       {"name": "Cedar Rainforest", "x": -4600, "y": 22500, "min": .8, "max": 4.5, "kind": "forest"},
                        {"name": "Salal Coast", "x": -12200, "y": 12500, "min": .8, "max": 4.5, "kind": "forest"}],
             # roads (metres, drawn smoothed through the points): Highway 9 runs north-south through Ashby; Route 20 leaves it
-            # south of Ashby and runs west the whole width of the map, through the Larchwood and over into Cascadia to
+            # south of Ashby and runs west the whole width of the map, through the Larchwood and over into the Mossbacks to
             # the coast at Port Alder. Your home has no road: the woods all round it are trackless (so is the way to the
             # DOE's bunker under Ravensfell). Lanes are gravel tracks off the roads.
             "roads": [{"name": "Highway 9", "kind": "highway", "pts": [[23500, 32768], [23900, 28500], [24150, 24000], [24400, 19800], [24700, 17200], [25300, 14300], [26600, 11000], [28300, 7400], [29600, 3600], [30400, 0]]},
@@ -1260,7 +1260,7 @@ EXPEDITIONS = {
              loot={l["item"]: [l["qty"], l["qty"]] for l in BUNKER["loot"] if l["item"] != "radar"},
              scene="guard_bunker", once=True, unveil={"story": "guard_bunker"},
              about="A blast door in the hillside at the end of Fort Road. Four floors of diamond plate going down, and nobody has opened it since."),
-        # Cascadia, past the mountains on the far west: on the map once the Civil War is over
+        # The Mossbacks, past the mountains on the far west: on the map once the Civil War is over
         _loc(id="cedar_hollow", name="Cedar Hollow", icon="tower", x=-5200, y=16900,
              infected=len(GROVE["floors"][0]["enemies"]),
              loot={l["item"]: [l["qty"], l["qty"]] for l in GROVE["loot"]},

@@ -309,7 +309,7 @@ With 20 steel in storage, REINFORCE at the gate bolts steel plates onto both lea
 Settlers walk short distances and run long ones. On an expedition your squad runs whenever you run, and runs to catch up or to get to its place in a fight. Unarmed settlers run from infected that get inside the fence. Nobody can stand inside anybody else, infected included. Paths keep off walls and corners. Anyone caught on a corner or in a crowd re-plans and side-steps. In a fight, your squad fans out to both sides of you and keeps moving into place while shooting.
 
 ### Expeditions (Navigation app)
-The Navigation app is a big map of the wild you can drag and zoom like a phone maps app: a 32.8 km square of forest with a few mountains (Greyhorn, Kestrel Peak, Ravensfell, Mount Ashby, Old Man of Larch), drawn on the fly, and **Cascadia** to the west of it once the Civil War is over (see below). Drag to move; pinch, scroll or use + / - to zoom (from the whole map down to single trees); double-tap to zoom in; the target button flies home; the layers button switches between **Map** (bright, with hill shading, contour lines, peak heights and forest names) and **Satellite** (the real canopy, tree by tree close up). Zoomed right in you can see your palisade and cabin.
+The Navigation app is a big map of the wild you can drag and zoom like a phone maps app: a 32.8 km square of forest with a few mountains (Greyhorn, Kestrel Peak, Ravensfell, Mount Ashby, Old Man of Larch), drawn on the fly, and **the Mossbacks** to the west of it once the Civil War is over (see below). Drag to move; pinch, scroll or use + / - to zoom (from the whole map down to single trees); double-tap to zoom in; the target button flies home; the layers button switches between **Map** (bright, with hill shading, contour lines, peak heights and forest names) and **Satellite** (the real canopy, tree by tree close up). Zoomed right in you can see your palisade and cabin.
 
 **Changing course**: in the "On the road" list, the curved arrow next to a party lets you redirect them, whether they're on the way out, waiting at a place, or already coming home. Tap another place and the arrow button there, or **Home**. They turn round where they are; anything they've already picked up comes along.
 
@@ -479,26 +479,26 @@ Your real gun stays holstered: the emote puts a copy of your weapon in your hand
 - **The RPG** (`HS.combat.rpg`, a weapon you can equip): before each shot it shows a red warning circle where the rocket will land. It has heavy recoil (a back blast that pushes you back, and screen shake). The rocket trails smoke and does splash damage across 2.2 tiles. Friendly fire is cut to 30%. It holds one rocket and takes 2.4 s to reload. Its pixel icon is drawn by `tools/item_images/draw_rpg.py`.
 - Models (`tools/blender/build_models.py`): `rf_cliff` (with `rf_cliff_w`, `rf_cliff_e` and `rf_bay`; a model must stay within ±16 units, so the cliff comes in pieces), `rf_door`, `rf_barricade`, `rf_debris`, `rf_helipad`, `doe_heli` (with `doe_heli_rotor`: a black utility helicopter with a blue DOE band, framed cockpit glazing, an open cargo door with troop seats, engine intakes and exhausts, and a tail rotor), `coke_brick`, `coke_crate`, `weapons_crate` (with its lid), `rpg`, `rpg_rocket`, `jerrycan`, `doe_helmet`, `doe_mask`, `doe_vest`. The DOE's humvee, APC and tank are the Guard's models, repainted black and gunmetal at runtime (`CivilWar.init`).
 
-## Cascadia: the far west (web)
+## The Mossbacks: the far west (web)
 
-- **Where:** the far side of the map from Ashby. It adds 14.3 km of country west of the home woods: the **Mossback Rainforest**, the **Salal Coast** down to the Pacific, and **Mount Kalama**, a snow-capped volcano (`expeditions.map.cascadia` and the peaks and labels in `tools/make_game.py`).
-- **Locked until the DOE bunker:** until the Civil War mission is over (won or lost), Cascadia is under soft white cloud on the map, with no names, pins or roads showing. When it ends, a toast says "The clouds have lifted over Cascadia" and Navigation opens on Cedar Hollow (`Expedition.westOpen`). Its places use `unveil: {story: "civil_war", done: true}`.
+- **Where:** the far side of the map from Ashby. It adds 14.3 km of country west of the home woods: the **Cedar Rainforest**, the **Salal Coast** down to the Pacific, and **Mount Kalama**, a snow-capped volcano (`expeditions.map.cascadia` and the peaks and labels in `tools/make_game.py`).
+- **Locked until the DOE bunker:** until the Civil War mission is over (won or lost), the Mossbacks are under soft white cloud on the map, with no names, pins or roads showing. When it ends, a toast says "The clouds have lifted over the Mossbacks" and Navigation opens on Cedar Hollow (`Expedition.westOpen`). Its places use `unveil: {story: "civil_war", done: true}`.
 - **Its own colours:** emerald moss and meadow, deep blue-green fir and cedar instead of the home woods' bright greens. The line between the two wanders. There is a sandy beach and a pale-aqua sea that deepens offshore (`PALC` in `Terrain`). On Satellite it is darker and wetter.
 - **Places:**
   - **Cedar Hollow:** a ranger station in the old growth. You can lead a party there (`tools/cascadia_grove.py`, 44 x 60 tiles, 34 infected, rangers' gold, cloth, smoked salmon and 150 cedar).
   - **Port Alder:** a fishing town on the coast, drawn as a town.
   - **Kalama lookout:** a fire lookout on the side of the volcano.
   - **Driftwood cove:** a beach piled with driftwood.
-- **The scene:** a muddy trail winds north through the trees, past fallen nurse logs, sword ferns and boulders, to the ranger station's clearing. The ground is Cascadia's own: emerald moss and clover with tiny white flowers (`grassTexture("cascadia")`, and the grass and mud tiles when `LAB.biome` is `"cascadia"`). The mist comes in closer than at home. The tall old trees stand round the edges and younger ones grow where you walk, so the camera can see over them.
-- **Cascadia trees** (`tools/blender/build_models.py`):
+- **The scene:** a muddy trail winds north through the trees, past fallen nurse logs, sword ferns and boulders, to the ranger station's clearing. The ground is the Mossbacks' own: emerald moss and clover with tiny white flowers (`grassTexture("cascadia")`, and the grass and mud tiles when `LAB.biome` is `"cascadia"`). The mist comes in closer than at home. The tall old trees stand round the edges and younger ones grow where you walk, so the camera can see over them.
+- **Mossbacks trees** (`tools/blender/build_models.py`):
   - `casc_tree0`: a Douglas fir. A bare, furrowed red-brown trunk, then ragged tiers of drooping blue-green boughs up to a spire.
   - `casc_tree1`: a western red cedar. A flared, buttressed base with roots and stringy cinnamon bark, yellow-green sprays and a limp leader.
   - `casc_tree2`: a western hemlock. Slender, with a nodding top and moss on the trunk.
   - `casc_tree3`: a bigleaf maple. A leaning trunk and limbs furred with moss, strands of hanging moss and a broad bright crown.
   - Also `casc_fern` (a sword fern) and `casc_log` (a mossy nurse log with a shelf fungus).
 - **Roads, reworked:** the road from home to the DOE bunker is gone: home has no road, and the way to Ravensfell is cross-country.
-  - **Route 20** is a new highway. It leaves Highway 9 south of Ashby and runs west across the whole map, through the Larchwood, into Cascadia and on to Port Alder. Highways now show their own numbers on their shields.
+  - **Route 20** is a new highway. It leaves Highway 9 south of Ashby and runs west across the whole map, through the Larchwood, into the Mossbacks and on to Port Alder. Highways now show their own numbers on their shields.
   - Gravel lanes run to the Logging camp and the Hunting lodge.
-  - In Cascadia there is a coast road to Driftwood cove, a lookout road up Mount Kalama and the trail to Cedar Hollow.
-  - Roads, towns and names in Cascadia stay hidden under the cloud until it lifts.
+  - In the Mossbacks there is a coast road to Driftwood cove, a lookout road up Mount Kalama and the trail to Cedar Hollow.
+  - Roads, towns and names in the Mossbacks stay hidden under the cloud until it lifts.
 - **How the map grew:** the tiles now cover a 47.1 km square that starts west of the old map. Anything outside the land is drawn as cloud. Zoom levels still count in the home lands' size, so the old zooms are unchanged. Group camps still only appear in the home lands.
