@@ -401,10 +401,10 @@ See `docs/HANDOFF.md` for a guide to the whole project.
 A trader arrives every one or two days and stays for the day. The morning report names the visitor. At the gate, choose **See them** for a closer look or **Trade** to buy and sell. If a prospective settler is waiting too, you can switch between them in the dialogue.
 
 - **Marlow Malignant** drives a black pickup. He buys all trade goods and sells a mix of food, materials, weapons and home furnishings, including the upright piano (7 gold) and velvet ottoman (3 gold).
-- **Rook Mercer** is a mercenary who travels in a tank called Dolly. He trades weapons, including the Cinder scattergun (12 gold), Comet carbine (16 gold) and Arc repeater (19 gold). Equip them from storage in the usual player or settler weapon slot.
+- **Rook Mercer** is a mercenary who travels in a Humvee called Dolly. He trades weapons, including the Cinder scattergun (12 gold), Comet carbine (16 gold) and Arc repeater (19 gold). Equip them from storage in the usual player or settler weapon slot.
 - **Nell Pike** arrives in a yellow lumber truck. She buys timber, stone, steel and cloth and sells discounted bulk loads.
 
-After Nell, the rotation starts again with Marlow.
+After Nell, the rotation starts again with Marlow. Ask him **What's new?** to hear about this visit's wall and floor designs and two featured weapons. The Buy tab marks them with **This visit**. Reloading keeps the same selection. Timber, other supplies and furniture are always in his truck. Quest-exclusive wraps stay out of the market.
 
 ## The brick house and houses you can walk into (web)
 - **Brick house** (level 2 housing): in Build > Homes once **Steelmaking** is researched. It costs 25 steel and 200 stone, and builders put it up over about 3 days. It's a two-storey Blender model (`brick_house_outside` in `tools/blender/build_models.py`). The house itself is 3 x 3 tiles and sits on a 4 x 4 plot. The walls are laid brick by brick in running bond, with a stone plinth, quoins and a string course. It has white sash windows with stone lintels and keystones, window boxes, a slate roof where every slate is its own shade, two chimneys with clay pots, gutters and downpipes, a pedimented porch on columns and a glossy green front door with a fanlight. Out front there's a walled garden with gate piers, an open iron gate, a flagstone path, hedges, a log store, a bench, bay trees, a lamp and a water butt.

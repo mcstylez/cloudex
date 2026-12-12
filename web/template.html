@@ -3429,7 +3429,7 @@ const Economy = {
   offer(mode, id) {
     const def = Economy.definition(id);
     if (!def || id === "gold" || (mode !== "sell" && mode !== "buy")) return null;
-    const lot = mode === "buy" ? Merchant.current().stock.find(row => row[0] === id) : [id, TRADE.sell_lots[id] || 1, 1];
+    const lot = mode === "buy" ? Merchant.stock().find(row => row[0] === id) : [id, TRADE.sell_lots[id] || 1, 1];
     return lot && { id, name: def.name, units: lot[1], gold: mode === "sell" ? (def.sell_gold || (id === "shotgun" ? 4 : lot[2])) : lot[2] };
   },
   exchange(mode, id) {
@@ -3459,7 +3459,7 @@ const Economy = {
 
 const TRADERS = {
   general: {
-    role: "General trader", stock: TRADE.stock, vehicle: "merchant_pickup",
+    role: "General trader", vehicle: "merchant_pickup",
     look: "Every receipt goes in the glove box. The truck is my office.",
     question: "What are you funding?",
     uid: "merchant_malignant", name: "Marlow Malignant", gender: "male",
@@ -3477,7 +3477,7 @@ const TRADERS = {
   },
   weapons: {
     uid: "merchant_rook", name: "Rook Mercer", gender: "male",
-    role: "Weapons merchant", stock: TRADE.weapons, vehicle: "tank",
+    role: "Weapons merchant", stock: TRADE.weapons, vehicle: "humvee",
     features: {
       head: { id: "head_broad", color: "#955c43" },
       hair: { id: "hair_buzz", color: "#28232b" },
@@ -3488,8 +3488,8 @@ const TRADERS = {
       top: { id: "top_military", color: "#505e42", color2: "#293430" },
     },
     greet: "Rook Mercer. Mercenary by trade. My crew took the last escort job, so today I'm buying and selling weapons.",
-    look: "That's Dolly. Give her a little room. She took a gatepost home with her last week.",
-    question: "How did you get a tank?",
+    look: "That's Dolly, my Humvee. The crew votes on everything except who gets the front seat. That's where the dog sits.",
+    question: "Where'd you get the Humvee?",
     project: "A town hired us to get their doctor back. Come payday, the mayor handed me the keys to Dolly and a bill for parking.",
   },
   materials: {
@@ -3513,6 +3513,18 @@ const TRADERS = {
 const TRADER_ORDER = Object.keys(TRADERS);
 const Merchant = {
   current() { return TRADERS[Game.state.merchant?.visit?.trader] || TRADERS.general; },
+  specials() {
+    // One saved round per Marlow stay, independent of elapsed days and shop opens.
+    const i = Game.state.merchant.round ?? 0;
+    const { walls, floors, weapons } = TRADE;
+    const pair = (2 * i) % weapons.length;
+    return [walls[i % walls.length], floors[i % floors.length],
+      weapons[pair], weapons[(pair + 1) % weapons.length]];
+  },
+  stock() {
+    const trader = Merchant.current();
+    return trader === TRADERS.general ? [...Merchant.specials(), ...TRADE.stock] : trader.stock;
+  },
   accepts(id) {
     const trader = Merchant.current();
     if (trader === TRADERS.general) return true;
@@ -3538,6 +3550,7 @@ const Merchant = {
       s.visit.trader = "general";
       s.nextTrader = "weapons";
     }
+    if (s.visit?.trader === "general") s.round ??= 0;
     if (s.visit?.day === Clock.day()) Merchant.setup();
   },
   newDay(lines) {
@@ -3547,6 +3560,7 @@ const Merchant = {
     if (day < s.nextDay) return;
     const trader = s.nextTrader || "general";
     s.visit = { day, trader };
+    if (trader === "general") s.round = (s.round ?? -1) + 1;
     s.nextTrader = TRADER_ORDER[(TRADER_ORDER.indexOf(trader) + 1) % TRADER_ORDER.length];
     s.nextDay = day + rnd(1, 2);
     Merchant.setup();
@@ -3558,11 +3572,11 @@ const Merchant = {
     const p = Merchant.current();
     if (!Merchant.models.has(p.uid)) {
       const truck = meshNode(p.vehicle, "satin");
-      // Park the tank broadside in the pickup's existing collision footprint.
-      if (p.vehicle === "tank") {
+      // Park the Humvee broadside in the pickup's existing collision footprint.
+      if (p.vehicle === "humvee") {
         truck.rotation.y = -Math.PI / 2;
-        truck.scale.setScalar(.54);
-        truck.add(contactShadow(3.7, 8.1));
+        truck.scale.setScalar(.78);
+        truck.add(contactShadow(2.5, 5.5));
       } else truck.add(contactShadow(4.4, 2));
       Merchant.models.set(p.uid, { npc: makeNPC(p, 0, 0), truck });
     }
@@ -3627,7 +3641,7 @@ const Merchant = {
       const selling = mode === "sell", gold = Work.stock("gold");
       const sources = Game.state.storage;
       const ids = selling ? [...new Set(["timber", ...Object.keys(sources.settlement), ...Object.keys(sources.house)])]
-        : Merchant.current().stock.map(row => row[0]);
+        : Merchant.stock().map(row => row[0]);
       const group = el("div", "igroup"), scroll = list.scrollTop;
       balance.textContent = gold + " gold";
       let focus = null;
@@ -3639,7 +3653,8 @@ const Merchant = {
         const row = el("div", "irow"), icon = el("img");
         icon.alt = ""; icon.src = RES[id] ? resThumb(id) : objectThumb(id);
         const info = el("span", "irowname", units + " × " + name);
-        info.append(el("small", null, owned + " in storage"));
+        const special = !selling && Merchant.current() === TRADERS.general && Merchant.specials().some(row => row[0] === id);
+        info.append(el("small", null, (special ? "This visit · " : "") + owned + " in storage"));
         const verb = selling ? "Sell" : "Buy", rate = price + " gold";
         const action = btn("gold", (selling ? "+" : "−") + rate, verb + " " + units + " " + name + " for " + rate, () => {
           if (!Economy.exchange(mode, id)) return;
@@ -6283,6 +6298,10 @@ function openGateTalk(msg, merchant = false) {
   if (merchant) {
     b("See them", "", () => peekVisitor(Merchant.npc, p.look, true));
     opts.info = p.role;
+    if (p === TRADERS.general) b("What's new?", "", () => {
+      const [wall, floor, first, second] = Merchant.specials().map(([id]) => Economy.definition(id).name);
+      openGateTalk("Fresh off the truck! " + wall + " and " + floor + ". I also brought the " + first + " and the " + second + ". Next time it'll be a different load.", true);
+    });
     b(p.question, "", () => openGateTalk(p.project, true));
     b("Trade", "gold", () => Merchant.open());
     if (visitor) b("Talk to the other visitor", "", () => { endPeek(); openGateTalk(); });

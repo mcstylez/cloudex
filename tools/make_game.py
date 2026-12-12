@@ -1433,12 +1433,15 @@ out = {
             ["six_shooter", 1, 14], ["comet", 1, 16], ["arc", 1, 19],
         ],
         "materials": [["timber", 150, 5], ["stone", 60, 5], ["steel", 15, 10], ["cloth", 24, 5]],
+        # Only regular designs enter Marlow's rotation. Quest rewards stay exclusive.
+        "walls": [[k, 1, 3] for k, d in DECOR.items() if d["decor"] == "wall"],
+        "floors": [[k, 1, 3] for k, d in DECOR.items() if d["decor"] == "floor"],
         "stock": [
             ["timber", 50, 2], ["stone", 20, 2], ["steel", 5, 4], ["cloth", 8, 2],
             ["potato", 8, 2], ["wheat", 12, 2], ["bread", 3, 2],
             ["cooked_meat", 3, 2], ["stew", 2, 3],
-            ["lantern", 1, 2], ["chair", 1, 2], ["bed", 1, 4], ["tv", 1, 5]] + [[d, 1, 3] for d in DECOR] + [[k, 1, f["buy"]] for k, f in FURNITURE.items() if "buy" in f] + [["shotgun", 1, 8], ["revolver", 1, 10],
-        ],
+            ["lantern", 1, 2], ["chair", 1, 2], ["bed", 1, 4], ["tv", 1, 5],
+        ] + [[k, 1, f["buy"]] for k, f in FURNITURE.items() if "buy" in f],
     },
     "work": WORK,
     "time": TIME,
