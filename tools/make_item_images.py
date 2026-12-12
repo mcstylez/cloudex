@@ -14,7 +14,8 @@ import json, sys, base64, shutil, pathlib, re
 from PIL import Image
 root = pathlib.Path(__file__).resolve().parent.parent
 # item id -> processed candidate name (<search>_<n>)
-DRAWN = ["assault_rifle", "rpg"]
+SALVAGE = ["comet", "arc", "cinder", "sniper_rifle", "compact_smg", "service_pistol"]
+DRAWN = ["assault_rifle", "rpg", *SALVAGE]
 PICKS = json.loads((root / "tools" / "item_images" / "picks.json").read_text())
 px, dl = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 cands = json.loads((px / "cands.json").read_text()); meta = json.loads((dl / "meta.json").read_text())
@@ -47,7 +48,8 @@ for item, pick in PICKS.items():
     credits.append(f"| {item} | {re.sub(r'<[^>]+>', '', m.get('title') or '').strip().replace('|', '/')[:60]} | {(m.get('creator') or 'unknown').replace('|', '/')[:40]} | {lic} | [{m.get('source', '')}]({m.get('landing', '')}) |" + (" (gold tint)" if tint else ""))
 for item in DRAWN:   # sprites drawn by a script rather than cut from a photo
     out[item] = "data:image/png;base64," + base64.b64encode((root / "assets" / "items" / (item + ".png")).read_bytes()).decode()
-    credits.append(f"| {item} | drawn for the game (tools/item_images/draw_{item}.py) | | | |")
+    script = "salvage" if item in SALVAGE else item
+    credits.append(f"| {item} | drawn for the game (tools/item_images/draw_{script}.py) | | | |")
 (root / "data" / "game" / "item_images.json").write_text(json.dumps(out, separators=(",", ":")))
 (root / "docs" / "item-images").mkdir(parents=True, exist_ok=True); (root / "docs" / "item-images" / "CREDITS.md").write_text("\n".join(credits) + "\n")
 print(len(out), "item pictures")

@@ -3450,10 +3450,12 @@ const Economy = {
   offer(mode, id) {
     const def = Economy.definition(id);
     if (!def || id === "gold" || (mode !== "sell" && mode !== "buy")) return null;
-    const lot = mode === "buy" ? TRADE.stock.find(row => row[0] === id) : [id, TRADE.sell_lots[id] || 1, 1];
+    const lot = mode === "buy" ? Merchant.stock().find(row => row[0] === id) : [id, TRADE.sell_lots[id] || 1, 1];
     return lot && { id, name: def.name, units: lot[1], gold: mode === "sell" ? (def.sell_gold || (id === "shotgun" ? 4 : lot[2])) : lot[2] };
   },
   exchange(mode, id) {
+    // Keep resale values independent of the visitor for settlement wealth.
+    if (mode === "sell" && !Merchant.accepts(id)) return null;
     const offer = Economy.offer(mode, id);
     if (!offer || !Merchant.talking() || !Merchant.canTrade() || !$("gtrade").open) return null;
     const { units, gold } = offer;
@@ -3476,21 +3478,81 @@ const Economy = {
   },
 };
 
-const MERCHANT = {
-  uid: "merchant_malignant", name: "Marlow Malignant", gender: "male",
-  features: {
-    head: { id: "head_softsq", color: "#c0825a" },
-    hair: { id: "hair_sideswept", color: "#3a2416" },
-    eyebrows: { id: "brow_tapered", color: "#3a2416" },
-    eyes: { id: "eye_almond", color: "#4f8a3a" },
-    glasses: { id: "glasses_round", color: "#1b1512" },
-    mouth: { id: "mouth_smirk", color: "#1a1412" },
-    top: { id: "top_suit", color: "#253752", color2: "#3e6b3a" },
+const TRADERS = {
+  general: {
+    role: "General trader", vehicle: "merchant_pickup",
+    look: "Every receipt goes in the glove box. The truck is my office.",
+    question: "What are you funding?",
+    uid: "merchant_malignant", name: "Marlow Malignant", gender: "male",
+    features: {
+      head: { id: "head_softsq", color: "#c0825a" },
+      hair: { id: "hair_sideswept", color: "#3a2416" },
+      eyebrows: { id: "brow_tapered", color: "#3a2416" },
+      eyes: { id: "eye_almond", color: "#4f8a3a" },
+      glasses: { id: "glasses_round", color: "#1b1512" },
+      mouth: { id: "mouth_smirk", color: "#1a1412" },
+      top: { id: "top_suit", color: "#253752", color2: "#3e6b3a" },
+    },
+    greet: "Marlow Malignant. If it fits in the truck, I'll buy it. If it doesn't, I'll measure the truck again.",
+    project: "Cancers, I call them. I want to burn the infected for power and get the streetlights back on. I need gold to build the furnace. Until then, I'm financing the future one spare chair at a time.",
   },
-  greet: "Marlow Malignant. If it fits in the truck, I'll buy it. If it doesn't, I'll measure the truck again.",
-  project: "Cancers, I call them. I want to burn the infected for power and get the streetlights back on. I need gold to build the furnace. Until then, I'm financing the future one spare chair at a time.",
+  weapons: {
+    uid: "merchant_rook", name: "Rook Mercer", gender: "male",
+    role: "Weapons merchant", stock: TRADE.weapons, vehicle: "humvee",
+    features: {
+      head: { id: "head_broad", color: "#955c43" },
+      hair: { id: "hair_buzz", color: "#28232b" },
+      eyebrows: { id: "brow_angled", color: "#28232b" },
+      eyes: { id: "eye_narrow", color: "#604333" },
+      mouth: { id: "mouth_straight", color: "#321e20" },
+      hat: { id: "hat_beret", color: "#485836", color2: "#20241c" },
+      top: { id: "top_military", color: "#505e42", color2: "#293430" },
+    },
+    greet: "Rook Mercer. Mercenary by trade. My crew took the last escort job, so today I'm buying and selling weapons.",
+    look: "That's Dolly, my Humvee. The crew votes on everything except who gets the front seat. That's where the dog sits.",
+    question: "Where'd you get the Humvee?",
+    project: "A town hired us to get their doctor back. Come payday, the mayor handed me the keys to Dolly and a bill for parking.",
+  },
+  materials: {
+    uid: "merchant_nell", name: "Nell Pike", gender: "female",
+    role: "Raw materials merchant", stock: TRADE.materials, vehicle: "merchant_hauler",
+    features: {
+      head: { id: "head_round", color: "#e9aa7f" },
+      hair: { id: "hair_bob", color: "#91401f" },
+      eyebrows: { id: "brow_raised", color: "#73361e" },
+      eyes: { id: "eye_bright", color: "#366a76" },
+      mouth: { id: "mouth_grin", color: "#622c21" },
+      hat: { id: "hat_hardhat", color: "#ffb62d" },
+      top: { id: "top_overalls", color: "#246265", color2: "#ef9733" },
+    },
+    greet: "Nell Pike, from the old sawmill. Timber, stone, cloth and steel. I sell by the load and buy back leftovers.",
+    look: "See the yellow truck? My little girl picked the paint. Says she can spot me from the mill now.",
+    question: "What are you building?",
+    project: "A footbridge across the creek. School's a mile away as the crow flies. My girl's had to walk six since the flood.",
+  },
 };
+const TRADER_ORDER = Object.keys(TRADERS);
 const Merchant = {
+  current() { return TRADERS[Game.state.merchant?.visit?.trader] || TRADERS.general; },
+  specials() {
+    // One saved round per Marlow stay, independent of elapsed days and shop opens.
+    const i = Game.state.merchant.round ?? 0;
+    const { walls, floors, weapons } = TRADE;
+    const pair = (2 * i) % weapons.length;
+    return [walls[i % walls.length], floors[i % floors.length],
+      weapons[pair], weapons[(pair + 1) % weapons.length]];
+  },
+  stock() {
+    const trader = Merchant.current();
+    return trader === TRADERS.general ? [...Merchant.specials(), ...TRADE.stock] : trader.stock;
+  },
+  accepts(id) {
+    const trader = Merchant.current();
+    if (trader === TRADERS.general) return true;
+    if (trader === TRADERS.weapons) return Arms.kinds.includes(id);
+    return trader.stock.some(row => row[0] === id);
+  },
+  models: new Map(),
   ensure(s) { return s.merchant ??= { nextDay: s.day + rnd(1, 2), visit: null }; },
   present() { return !!Merchant.npc?.ch.root.parent && Game.state.merchant?.visit?.day === Clock.day(); },
   talking() { const box = $("gtalk"); return !box.hidden && box.dataset.gate === "merchant"; },
@@ -3503,33 +3565,52 @@ const Merchant = {
     truck?.parent?.remove(truck);
   },
   restore() {
-    const visit = Merchant.ensure(Game.state).visit;
-    if (visit?.day === Clock.day()) Merchant.setup();
+    const s = Merchant.ensure(Game.state);
+    // Pre-rotation saves only recorded the day of Marlow's visit.
+    if (s.visit && !s.visit.trader) {
+      s.visit.trader = "general";
+      s.nextTrader = "weapons";
+    }
+    if (s.visit?.trader === "general") s.round ??= 0;
+    if (s.visit?.day === Clock.day()) Merchant.setup();
   },
   newDay(lines) {
     Merchant.clearVisit();
     const s = Merchant.ensure(Game.state), day = Clock.day();
     s.visit = null;
     if (day < s.nextDay) return;
-    s.visit = { day };
+    const trader = s.nextTrader || "general";
+    s.visit = { day, trader };
+    if (trader === "general") s.round = (s.round ?? -1) + 1;
+    s.nextTrader = TRADER_ORDER[(TRADER_ORDER.indexOf(trader) + 1) % TRADER_ORDER.length];
     s.nextDay = day + rnd(1, 2);
     Merchant.setup();
-    lines.push(MERCHANT.name + " has parked outside the gate and is trading today.");
+    const p = Merchant.current();
+    lines.push(p.name + " (" + p.role.toLowerCase() + ") is trading outside the gate today.");
   },
   setup() {
     const scene = Game.scenes.outside.scene;
-    const n = Merchant.npc ??= makeNPC(MERCHANT, 0, 0);
+    const p = Merchant.current();
+    if (!Merchant.models.has(p.uid)) {
+      const truck = meshNode(p.vehicle, "satin");
+      // Park the Humvee broadside in the pickup's existing collision footprint.
+      if (p.vehicle === "humvee") {
+        truck.rotation.y = -Math.PI / 2;
+        truck.scale.setScalar(.78);
+        truck.add(contactShadow(2.5, 5.5));
+      } else truck.add(contactShadow(4.4, 2));
+      Merchant.models.set(p.uid, { npc: makeNPC(p, 0, 0), truck });
+    }
+    const { npc: n, truck } = Merchant.models.get(p.uid);
+    Merchant.npc = n;
+    Merchant.truck = truck;
     n.x = (GATE.x + 3.18) * TILE;
     n.z = -1.55 * TILE;
     n.dir = 0;
     scene.add(n.ch.root);
     animateNPC(n, 0, false);
-    if (!Merchant.truck) {
-      Merchant.truck = meshNode("merchant_pickup", "satin");
-      Merchant.truck.add(contactShadow(4.4, 2));
-    }
-    Merchant.truck.position.set((GATE.x + 4) * TILE, 0, -3.8 * TILE);
-    scene.add(Merchant.truck);
+    truck.position.set((GATE.x + 4) * TILE, 0, -3.8 * TILE);
+    scene.add(truck);
   },
   blocksTruck(x, z, radius) {
     if (z > -2 * TILE || !Merchant.present()) return false;
@@ -3556,7 +3637,7 @@ const Merchant = {
     const dialog = $("gtrade");
     if (!Merchant.talking() || !Merchant.canTrade() || dialog.open) return;
     const head = el("div", "row ghead");
-    const title = el("div", "header", MERCHANT.name); title.id = "gTradeTitle";
+    const title = el("div", "header", Merchant.current().name); title.id = "gTradeTitle";
     head.append(title, btn("", "✕", "Close trading", () => dialog.close()));
     const bar = el("div", "tradebar"), tabs = el("div", "pseg");
     const purse = el("span", "tradegold"), coin = el("img"), balance = el("span");
@@ -3581,18 +3662,20 @@ const Merchant = {
       const selling = mode === "sell", gold = Work.stock("gold");
       const sources = Game.state.storage;
       const ids = selling ? [...new Set(["timber", ...Object.keys(sources.settlement), ...Object.keys(sources.house)])]
-        : TRADE.stock.map(row => row[0]);
+        : Merchant.stock().map(row => row[0]);
       const group = el("div", "igroup"), scroll = list.scrollTop;
       balance.textContent = gold + " gold";
       let focus = null;
       for (const id of ids) {
         const offer = Economy.offer(mode, id), owned = Economy.owned(id);
+        if (selling && !Merchant.accepts(id)) continue;
         if (!offer || (selling && id !== "timber" && !owned && id !== focusId)) continue;
         const { name, units, gold: price } = offer;
         const row = el("div", "irow"), icon = el("img");
         icon.alt = ""; icon.src = RES[id] ? resThumb(id) : objectThumb(id);
         const info = el("span", "irowname", units + " × " + name);
-        info.append(el("small", null, owned + " in storage"));
+        const special = !selling && Merchant.current() === TRADERS.general && Merchant.specials().some(row => row[0] === id);
+        info.append(el("small", null, (special ? "This visit · " : "") + owned + " in storage"));
         const verb = selling ? "Sell" : "Buy", rate = price + " gold";
         const action = btn("gold", (selling ? "+" : "−") + rate, verb + " " + units + " " + name + " for " + rate, () => {
           if (!Economy.exchange(mode, id)) return;
@@ -3603,12 +3686,13 @@ const Merchant = {
         if (focusId === id && !action.disabled) focus = action;
         row.append(icon, info, action); group.append(row);
       }
+      if (!group.childElementCount) group.append(el("div", "irow iempty", "No matching items in storage."));
       list.replaceChildren(group);
       list.scrollTop = scroll;
       if (focusId) (focus || (selling ? sell : buy)).focus({ preventScroll: true });
     };
     dialog.replaceChildren(head, bar, list, status);
-    show("sell");
+    show(Merchant.current() === TRADERS.general ? "sell" : "buy");
     dialog.showModal();
   },
 };
@@ -4504,7 +4588,7 @@ function worldTap(e) {
   if (Game.where === "outside") for (const a of Wildlife.alive()) { v.set(a.x, .9 * TILE, a.z).project(Game.camera); if (v.z > 1) continue; const d = Math.hypot((v.x + 1) / 2 * r.width + r.left - e.clientX, (1 - v.y) / 2 * r.height + r.top - e.clientY);
     if (d < bd && d < Math.max(50, r.height * .07)) { bd = d; best = a; } }
   if (!best || bd > Math.max(40, r.height * .06)) return;
-  if (best.legs) { if (Math.hypot(best.x - Game.player.x, best.z - Game.player.z) > CB.shotgun.range * TILE) toast("Get closer to shoot"); else Gun.hunt = best; return; }
+  if (best.legs) { if (Math.hypot(best.x - Game.player.x, best.z - Game.player.z) > Gun.huntRange() * TILE) toast("Get closer to shoot"); else Gun.hunt = best; return; }
   if (Game.where === "expedition") { Expedition.control(best); return; }
   const P = Game.player; if (Math.hypot(P.x - best.x, P.z - best.z) > 3 * TILE) { toast("Walk up to " + Work.name(Settlement.find(best.uid)) + " first"); return; }
   openNpcMenu(best);
@@ -4668,7 +4752,7 @@ const Mini = {
       if (!GS.steel && !Walls.stone() && Work.stock("steel") >= CB.gate.reinforce_cost && P.z > 0 && P.z < 2.4 * TILE && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE) return { kind: "reinforce", label: "REINFORCE" };
       if ((GS.hp < Gate.max() || GS.down) && P.z > 0 && P.z < 2.4 * TILE && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE) return { kind: "repair", label: "REPAIR" }; }
     { const a = Wildlife.near(1.6); if (a && a.dead) return { kind: "butcher", label: "BUTCHER", animal: a }; }
-    { const a = Wildlife.near(CB.shotgun.range - .5); if (a && !a.dead && !Raid.here().length && Gun.hunt !== a && Arms.of(Game.state.player)) return { kind: "hunt", label: "SHOOT", animal: a }; }
+    { const a = Wildlife.near(Gun.huntRange() - .5); if (a && !a.dead && !Raid.here().length && Gun.hunt !== a && Arms.of(Game.state.player)) return { kind: "hunt", label: "SHOOT", animal: a }; }
     for (let i = 0; i < HS.inner_trees; i++) { if (felled.has(i) || Work.falling[i]) continue; const t = Work.treePos(i); if (near(t.x, t.z, 1.25)) return { kind: "chop", label: "CHOP", tree: i }; }
     if (Research.has("extraction")) { for (const st of Pit.all()) { const c = Pit.mid(st); if (near(c.x, c.z, 2.3)) return { kind: "mine", label: "DIG", pit: st }; }
       for (const i of Rocks.usable()) { const r = Rocks.pos(i); if (near(r.x, r.z, 1.3)) return { kind: "mine", label: "MINE", rock: i }; } }
@@ -5582,6 +5666,7 @@ const AIM_Z = 0;   // right arm straight ahead when aiming, so the barrels point
 const Gun = {
   state: "holstered", t: 0, shells: CB.shotgun.shells, target: null, gap: 0, recoil: 0, idle: 0, model: null,
   profile(p = Game.player) { return WEAPON[p?.weapon] || CB.shotgun; },
+  huntRange() { return Game.player?.weapon === "sniper_rifle" ? Gun.profile().range : CB.shotgun.range; },
   npcGap(w) { return WEAPON[w]?.npc_gap ?? 1.4; },   /* seconds between a settler's shots */
   six(p = Game.player) { return SIXGUNS.includes(p?.weapon); },
   make(weapon) {
@@ -6226,22 +6311,27 @@ function nearGate() { return atGate() && (Visitors.st().current || Merchant.pres
 function openGateTalk(msg, merchant = false) {
   const visitor = Visitors.preset();
   merchant ||= !visitor && Merchant.present();
-  const p = merchant ? MERCHANT : visitor;
+  const p = merchant ? Merchant.current() : visitor;
   if (!p || (merchant && !Merchant.canTrade())) return;
   const c = Visitors.st().current, known = merchant || c.seen;
-  const L = text => ({ uid: p.uid, data: merchant ? MERCHANT : p.character, who: known ? p.name : "???", unknown: !known, text });
+  const L = text => ({ uid: p.uid, data: merchant ? p : p.character, who: known ? p.name : "???", unknown: !known, text });
   const ch = [], b = (t, cls, f) => ch.push({ t, cls, f });
   const opts = { gate: merchant ? "merchant" : "visitor", choices: ch, info: known && p.carries ? "\uD83C\uDF92 " + p.carries : null };
   if (merchant) {
-    b("See them", "", () => peekVisitor(Merchant.npc, "Every receipt goes in the glove box. The truck is my office.", true));
-    b("What are you funding?", "", () => openGateTalk(p.project, true));
+    b("See them", "", () => peekVisitor(Merchant.npc, p.look, true));
+    opts.info = p.role;
+    if (p === TRADERS.general) b("What's new?", "", () => {
+      const [wall, floor, first, second] = Merchant.specials().map(([id]) => Economy.definition(id).name);
+      openGateTalk("Fresh off the truck! " + wall + " and " + floor + ". I also brought the " + first + " and the " + second + ". Next time it'll be a different load.", true);
+    });
+    b(p.question, "", () => openGateTalk(p.project, true));
     b("Trade", "gold", () => Merchant.open());
     if (visitor) b("Talk to the other visitor", "", () => { endPeek(); openGateTalk(); });
     b("Leave", "", () => Merchant.closeTalk());
     VN.say(L(msg || p.greet), opts);
     return;
   }
-  if (Merchant.present()) b("Talk to Marlow", "", () => { endPeek(); openGateTalk(null, true); });
+  if (Merchant.present()) b("Talk to " + Merchant.current().name.split(" ")[0], "", () => { endPeek(); openGateTalk(null, true); });
   b("See them", "", () => { c.seen = true; peekVisitor(Game.visitorNPC, Visitors.line("see", p)); });
   b("Are you infected?", "", () => { c.asked = true; const det = Work.settlers().find(r => TraitFX.get(r.uid).detect);
     const lines = [L(Visitors.line(c.infected ? "infected_lie" : "infected", p))];
@@ -6257,8 +6347,14 @@ function peekVisitor(n, line, merchant = false) {
   if (!n) return;
   Game.peek = true;
   const c = Game.camera;
-  c.position.set(n.x - (merchant ? .65 : 0), 1.25, n.z + (merchant ? 1.35 : 1.6));
-  c.lookAt(n.x, .75, n.z);
+  if (merchant) {
+    // Keep the vehicle in view behind the trader, clear of the gateposts.
+    c.position.set(n.x - .66, 1.36, n.z + 1.6);
+    c.lookAt(n.x + .04, 1.04, n.z);
+  } else {
+    c.position.set(n.x, 1.25, n.z + 1.6);
+    c.lookAt(n.x, .75, n.z);
+  }
   openGateTalk(line, merchant);
 }
 function endPeek() { Game.peek = false; Game.camInit = false; }
