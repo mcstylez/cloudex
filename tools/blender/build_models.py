@@ -2012,9 +2012,25 @@ def cow_leg():
     return M
 
 
-def merchant_pickup():
+def merchant_pickup(hauler=False):
     M = Model()
     paint, trim, glass = "#1b2027", "#343c46", "#4a6578"
+    if hauler:
+        paint, trim = "#e99328", "#27575a"
+        # High slatted cargo rack and a strapped load of lumber.
+        for y in (-.72, .72):
+            for x in (.79, 1.42, 2.03):
+                rbox(M, (x, y, 1.36), (.075, .08, 1.02), trim, .012)
+            for z in (1.22, 1.47, 1.72):
+                rbox(M, (1.41, y, z), (1.34, .055, .15), WOOD_L, .01)
+        for k in range(4):
+            for j in range(4):
+                rbox(M, (1.41, -.45 + j * .3, 1.02 + k * .285), (1.32, .28, .27), WOOD, .018)
+        for x in (1, 1.8):
+            rbox(M, (x, 0, 2.02), (.1, 1.26, .035), trim, .008)
+            for y in (-.61, .61):
+                rbox(M, (x, y, 1.46), (.1, .04, 1.15), trim, .01)
+        cyl(M, (0, 0, 1.59), (0, 0, 1.76), .115, "#ffb333", glow=True)
     rbox(M, (0, 0, .62), (4.16, 1.56, .47), paint, b=.12, segs=3)
     rbox(M, (-1.45, 0, .93), (1.26, 1.55, .31), paint, b=.11, segs=3)
     # Slanted windscreen, single cab and an open cargo bed.
@@ -4870,7 +4886,100 @@ def aquarium():
         ell(M, (x + math.sin(k) * .02, yf + .015, z), (.012 + k * .001, .004, .012 + k * .001), "#e8f8ff", 10, 4)
     return M
 
-FURNITURE_BUILD = {"sofa": sofa, "armchair": armchair, "coffee_table": coffee_table, "dresser": dresser, "bookshelf": bookshelf, "wardrobe": wardrobe,
+def piano():
+    M = Model()
+    walnut, ebony, brass = "#62332b", "#29202a", "#f4c56a"
+    rbox(M, (1, .32, .67), (1.8, .48, 1.34), walnut, .04)
+    rbox(M, (1, .32, 1.36), (1.9, .55, .085), ebony, .024)
+    for x in (.46, 1, 1.54):
+        rbox(M, (x, .565, 1.07), (.51, .04, .38), WOOD_D, .018)
+        rbox(M, (x, .59, 1.07), (.46, .03, .33), walnut, .012)
+    for x in (.16, 1.84):
+        cyl(M, (x, .8, .04), (x, .8, .68), .05, walnut, r2=.072)
+        rbox(M, (x, .52, .05), (.17, .86, .1), ebony, .025)
+    for x in (.9, 1, 1.1):
+        rbox(M, (x, .65, .09), (.06, .21, .035), brass, .014)
+    rbox(M, (1, .71, .7), (1.81, .41, .14), ebony, .025)
+    rbox(M, (1, .58, .86), (1.76, .04, .025), brass, .01)
+    for i in range(28):
+        x = .19 + .06 * i
+        rbox(M, (x, .742, .785), (.057, .32, .034), "#fff6df", .004)
+        if i % 7 not in (2, 6):
+            rbox(M, (x + .03, .69, .817), (.036, .19, .031), ebony, .004)
+    return M
+
+
+def ottoman():
+    M = Model()
+    lathe(M, (.5, .5, 0), [(.29, 0), (.3, .08), (.39, .11), (.4, .29), (.36, .33)], "#703659", 32)
+    for h in (.1, .3):
+        cyl(M, (.5, .5, h), (.5, .5, h + .025), .407, "#edbf75", 32)
+    lathe(M, (.5, .5, .32), [(.38, 0), (.42, .03), (.42, .08), (.37, .13), (.18, .15), (.001, .13)], "#ca5e87", 32)
+    ell(M, (.5, .5, .453), (.044, .044, .013), "#853456")
+    return M
+
+
+def writing_desk():
+    M = Model()
+    for x in (.16, 1.84):
+        for y in (.23, .77):
+            cyl(M, (x, y, 0), (x, y, .72), .045, WOOD_D, r2=.07)
+    rbox(M, (1, .5, .75), (1.9, .82, .09), WOOD_L, .028)
+    rbox(M, (1.55, .5, .46), (.53, .66, .54), WOOD_D, .02)
+    for z in (.33, .58):
+        rbox(M, (1.55, .84, z), (.48, .06, .22), WOOD, .015)
+        ell(M, (1.55, .89, z), (.044, .032, .044), "#edb546")
+    rbox(M, (.73, .5, .8), (.96, .62, .018), "#256056", .008)
+    for i in range(3):
+        rbox(M, (.69, .5, .815 + i * .008), (.33, .41, .008), "#fff4d9", .003, rot=(0, 0, 8 * i))
+    cyl(M, (1.55, .34, .79), (1.55, .34, .99), .09, "#326a94")
+    for i, color in enumerate(("#dc6351", "#ffd449", "#61b48a")):
+        cyl(M, (1.55, .34, .96), (1.46 + i * .09, .34, 1.14 + .04 * (i % 2)), .015, color)
+    return M
+
+
+def nightstand():
+    M = Model()
+    for z in (.1, .61):
+        rbox(M, (.5, .5, z), (.8, .69, .08), WOOD_L, .02)
+    for x in (.17, .83):
+        rbox(M, (x, .5, .29), (.075, .6, .58), WOOD_D, .015)
+    for i, color in enumerate(("#316b85", "#bc4940", "#edad44")):
+        rbox(M, (.47, .52, .17 + .06 * i), (.39, .47, .058), color, .008, rot=(0, 0, i * 5))
+    rbox(M, (.5, .5, .46), (.61, .63, .21), WOOD, .02)
+    ell(M, (.5, .84, .46), (.04, .04, .04), "#eabb63")
+    lathe(M, (.5, .5, .65), [(.12, 0), (.14, .075), (.04, .17), (.03, .29)], "#298b97")
+    cyl(M, (.5, .5, .88), (.5, .5, 1.13), .23, "#ffe6aa", 24, r2=.14, glow=True)
+    return M
+
+
+def salvage_arm(kind):
+    # Colour bands and silhouettes match the inventory sprites.
+    M = Model()
+    dark = "#292e41"
+    paint, light, length = {"comet": ("#20879c", "#7efbff", .96), "cinder": ("#b44029", "#ffbb4a", .74),
+                            "arc": ("#7147a2", "#d5ff81", .81)}[kind]
+    rbox(M, (0, 0, .27), (.12, .16, .46), dark, .03)
+    rbox(M, (0, .025, .45), (.14, .23, .14), paint, .025)
+    rbox(M, (0, 0, -.12), (.16, .22, .54), paint, .04)
+    cyl(M, (0, 0, -.35), (0, 0, -length), .068, dark, 12)
+    if kind == "comet":
+        rbox(M, (0, -.14, -.12), (.09, .1, .3), dark, .02)
+        rbox(M, (0, -.14, -.28), (.08, .07, .03), light, .01, glow=True)
+        rbox(M, (0, 0, -.57), (.13, .17, .39), paint, .025)
+    elif kind == "cinder":
+        cyl(M, (0, 0, -.34), (0, 0, -length), .145, dark, 10, r2=.18)
+    else:
+        cyl(M, (-.13, .1, -.23), (.13, .1, -.23), .16, dark)
+        cyl(M, (-.14, .1, -.23), (.14, .1, -.23), .1, light, glow=True)
+    for i in range(3):
+        z = -.42 - .116 * i
+        cyl(M, (0, 0, z), (0, 0, z - .046), .19 if kind == "cinder" else .11, light, 12, glow=True)
+    return M
+
+
+FURNITURE_BUILD = {"piano": piano, "ottoman": ottoman, "nightstand": nightstand, "writing_desk": writing_desk,
+                   "sofa": sofa, "armchair": armchair, "coffee_table": coffee_table, "dresser": dresser, "bookshelf": bookshelf, "wardrobe": wardrobe,
                    "house_plant": house_plant, "floor_lamp": floor_lamp, "grandfather_clock": grandfather_clock, "painting": painting, "aquarium": aquarium}
 
 DECOR_BUILD = {}
@@ -7072,7 +7181,8 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "rock0": lambda: rock(0), "rock1": lambda: rock(1), "rock2": lambda: rock(2), "fence_post": fence_post,
          "cabin_ruin": cabin_ruin, "fence_broken0": lambda: fence_broken(0), "fence_broken1": lambda: fence_broken(1), "chest": chest, "gold_pile": gold_pile,
          "deer_body": deer_body, "deer_head": deer_head, "deer_leg": deer_leg, "cow_body": cow_body, "cow_head": cow_head, "cow_leg": cow_leg,
-         "merchant_pickup": merchant_pickup,
+         "merchant_pickup": merchant_pickup, "merchant_hauler": lambda: merchant_pickup(True),
+         **{k: lambda k=k: salvage_arm(k) for k in ("comet", "cinder", "arc")},
          **{"lab_flesh" + str(i): lambda i=i: lab_flesh(i) for i in range(3)},
          "lab_wall": lab_wall, "lab_wall_clot": lab_wall_clot, "lab_console": lab_console,
          "lab_bench": lab_bench, "lab_tank": lab_tank, "lab_crate": lab_crate, "lab_flight": lab_flight, "cave_flight": cave_flight, "six_shooter": six_shooter, "lab_chair": lab_chair, "lab_desk": lab_desk, "lab_table": lab_table, "lab_shelf": lab_shelf,

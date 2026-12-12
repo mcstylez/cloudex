@@ -324,6 +324,11 @@ OBJECTS["chair"]["seats"] = [{"x": .5, "z": .48, "y": .46, "dir": 3.14159, "kind
 # ---- furniture for homes: Blender models named after the id (tools/blender/build_models.py).
 # "buy": the merchant's price in gold; "craft": made from timber with the hammering minigame, from the Furniture tab inside a home
 FURNITURE = {
+    "piano": {"name": "Upright piano", "size": [2, 1], "buy": 7, "tall": 1},
+    "ottoman": {"name": "Velvet ottoman", "size": [1, 1], "buy": 3, "seats": [{"x": .5, "z": .5, "y": .46, "dir": 0, "kind": "sit"}]},
+    "writing_desk": {"name": "Writing desk", "size": [2, 1], "cp": 5, "craft": {"cost": {"timber": 18}, "research": "woodworking"}},
+    "nightstand": {"name": "Bedside lamp table", "size": [1, 1], "cp": 3, "craft": {"cost": {"timber": 10}, "research": "rudimentary"},
+                   "light": {"y": .96, "color": "#ffcd83", "energy": .7, "range": 3}},
     "sofa": {"name": "Sofa", "size": [2, 1], "buy": 6, "seats": [{"x": .6, "z": .56, "y": .46, "dir": 0, "kind": "sit"}, {"x": 1.4, "z": .56, "y": .46, "dir": 0, "kind": "sit"}]},
     "armchair": {"name": "Armchair", "size": [1, 1], "buy": 4, "seats": [{"x": .5, "z": .56, "y": .46, "dir": 0, "kind": "sit"}]},
     "house_plant": {"name": "House plant", "size": [1, 1], "buy": 2, "tall": 1},
@@ -672,6 +677,9 @@ RESOURCES = {
     "shotgun":     {"name": "Shotgun", "tab": "items"},
     "rifle":       {"name": "Tactical rifle", "plural": "Tactical rifles", "tab": "items", "sell_gold": 12},
     "assault_rifle": {"name": "Assault rifle", "plural": "Assault rifles", "tab": "items", "sell_gold": 20},
+    "comet":       {"name": "Comet carbine", "tab": "items", "sell_gold": 9},
+    "cinder":      {"name": "Cinder scattergun", "tab": "items", "sell_gold": 7},
+    "arc":         {"name": "Arc repeater", "tab": "items", "sell_gold": 11},
     "revolver":    {"name": "Revolver", "tab": "items", "sell_gold": 6},
     "six_shooter": {"name": "Six shooter", "tab": "items", "sell_gold": 8},
     "golden_revolver": {"name": "Golden revolver", "tab": "items", "unique": True},
@@ -1034,6 +1042,12 @@ COMBAT = {
               "damage": [[4, 56], [7, 43], [99, 34]], "pellets": 1, "spread": .018, "npc_gap": .72, "model": "lab_rifle", "scale": 1.15, "tip": -.99},
     "assault_rifle": {"name": "Assault rifle", "range": 11, "shells": 30, "draw": .55, "holster_after": 2.8, "fire_gap": .11, "reload": 1.6,
                       "damage": [[4, 44], [7, 36], [99, 30]], "pellets": 1, "spread": .022, "npc_gap": .3, "model": "assault_rifle", "scale": 1.15, "tip": -1.0},
+    "comet": {"name": "Comet carbine", "range": 10.5, "shells": 4, "draw": .55, "holster_after": 2.5, "fire_gap": .56, "reload": 1.5,
+              "damage": [[4, 62], [7, 54], [99, 46]], "pellets": 1, "spread": .015, "npc_gap": .95, "model": "comet", "scale": 1.15, "tip": -.96},
+    "cinder": {"name": "Cinder scattergun", "range": 6, "shells": 3, "draw": .48, "holster_after": 2.5, "fire_gap": .46, "reload": 1.65,
+               "damage": [[3, 75], [5, 44], [99, 22]], "pellets": 6, "spread": .21, "npc_gap": 1.1, "model": "cinder", "scale": 1.15, "tip": -.74},
+    "arc": {"name": "Arc repeater", "range": 7.5, "shells": 12, "draw": .4, "holster_after": 2.5, "fire_gap": .17, "reload": 1.35,
+            "damage": [[4, 35], [6, 28], [99, 20]], "pellets": 1, "spread": .045, "npc_gap": .42, "model": "arc", "scale": 1.15, "tip": -.81},
     # six-shooters: quick single shots, a cylinder to reload; the golden one hits harder and faster
     "revolver": {"name": "Revolver", "range": 8, "shells": 6, "draw": .5, "holster_after": 2.8, "fire_gap": .3, "reload": 1.9,
                  "damage": [[4, 46], [7, 36], [99, 26]], "pellets": 1, "spread": .02, "npc_gap": .6, "model": "revolver", "scale": .95, "tip": -.52, "six": True},
@@ -1052,7 +1066,7 @@ COMBAT = {
             "damage": [[99, 0]], "pellets": 0, "spread": 0, "rocket": {"warn": .85, "radius": 2.2, "damage": 260, "speed": 26, "recoil": .55, "shake": .8},
             "npc_gap": 4.5, "model": "rpg", "scale": 1.05, "tip": -1.15},
     # every weapon there is, in the order the Arms app lists them: each one's stats are its entry above
-    "weapons": ["shotgun", "rifle", "assault_rifle", "revolver", "six_shooter", "golden_revolver", "molotov", "rpg"],
+    "weapons": ["shotgun", "comet", "cinder", "arc", "rifle", "assault_rifle", "revolver", "six_shooter", "golden_revolver", "molotov", "rpg"],
     "infected": {"hp": 100, "speed": .95, "damage": 12, "attack_every": 1.3, "reach": .85, "sight": 12},
     "infected_variants": {
         "sprinter": {"hp": 65, "speed": 3.35, "damage": 9, "attack_every": .85, "scale": .93},
@@ -1381,6 +1395,11 @@ out = {
             "stew": 2, "bread": 3, "cooked_meat": 3,
         },
         # Item, units per lot, price in gold.
+        "weapons": [
+            ["shotgun", 1, 8], ["revolver", 1, 10], ["cinder", 1, 12],
+            ["six_shooter", 1, 14], ["comet", 1, 16], ["arc", 1, 19],
+        ],
+        "materials": [["timber", 150, 5], ["stone", 60, 5], ["steel", 15, 10], ["cloth", 24, 5]],
         "stock": [
             ["timber", 50, 2], ["stone", 20, 2], ["steel", 5, 4], ["cloth", 8, 2],
             ["potato", 8, 2], ["wheat", 12, 2], ["bread", 3, 2],
