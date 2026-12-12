@@ -4090,7 +4090,7 @@ const Rocket = {
   },
   launch(a) {
     const { scene, shooter, cfg } = a, n = shooter.n, tip = new THREE.Vector3(), T = TILE;
-    if (shooter.model?.parent) shooter.model.userData.tip.getWorldPosition(tip); else tip.set(n.x, 1.1 * T, n.z);
+    const tipO = shooter.model?.parent && (shooter.model.userData.tip || shooter.model); if (tipO) { tipO.updateWorldMatrix(true, false); tipO.getWorldPosition(tip); } else tip.set(n.x, 1.1 * T, n.z);
     const to = new THREE.Vector3(a.tx, .35 * T, a.tz), dir = to.clone().sub(tip), L = dir.length(); dir.normalize();
     const m = meshNode("rpg_rocket", "satin"); m.position.copy(tip); m.lookAt(to); scene.add(m);   /* its front is +y in Blender, +z here: lookAt points it along the flight */
     Rocket.flies.push({ ...a, m, from: tip.clone(), to, L, t: 0, F: Math.max(.12, L / (cfg.speed * T)), puff: 0 });
@@ -5750,7 +5750,7 @@ const Gun = {
     const dmg = Gun.damage(S, d, P.uid || Game.state.player);
     if (T.heart) { Biolab.hitHeart(dmg); return; }
     const stagger = INFECTED[T.kind]?.stagger ?? 1;
-    T.hp -= dmg * (T.armor ?? 1); T.stagger = stagger; T.x += Math.sin(base) * .25 * stagger; T.z += Math.cos(base) * .25 * stagger;   /* armour: a vehicle takes only a share of it */
+    T.hp -= dmg * (T.armor ?? 1); T.stagger = stagger; if (!T.metal) { T.x += Math.sin(base) * .25 * stagger; T.z += Math.cos(base) * .25 * stagger; }   /* armour: a vehicle takes only a share of it, and isn't knocked back */
     FX.spawn(scene, new THREE.Vector3(T.x, T.metal ? 1 : .6, T.z), T.metal ? "ember" : "splat", new THREE.Vector3(Math.sin(base), .5, Math.cos(base)));
     if (T.legs) { Wildlife.hit(T); return; }   // an animal
     if (T.hp <= 0 && !T.dead) { T.dead = .001; T.ring.visible = false; }
@@ -9101,6 +9101,8 @@ const CivilWar = {
   finale() {
     const B = CivilWar.B, A = B.A, T = TILE, cx = (LAB.door[0] + LAB.door[1]) / 2, WZ = LAB.wall_z, S = CivilWar.sgt(), F = FAC.allies;
     CivilWar.go("finale"); Music.stop(2000); CivilWar.st().stage = 1;
+    /* the burnt-out vehicles by the door are towed out of shot */
+    B.wrecks = B.wrecks.filter(w => { const p = w.g.position; if (Math.abs(p.x / T - cx) < 8 && p.z / T < WZ + 10) { w.g.parent?.remove(w.g); return false; } return true; });
     const squad = Allies.list.filter(n => n !== S), party = Expedition.party, P = Game.player, [hx, hz] = LAB.heli;
     for (const n of [...squad, ...party, ...(S ? [S] : [])]) { n.down = false; n.hp = n.max || 100; n.ch.root.rotation.x = 0; if (n.gunModel) n.gunModel.visible = !n.ctrl; }
     /* the energy worker: overalls, a hard hat; a brick in his hand */
@@ -9108,7 +9110,7 @@ const CivilWar = {
       features: { head: { color: "#e0b896" }, hair: { color: "#6a4a2a" }, eyebrows: { color: "#6a4a2a" }, hat: { id: "hat_hardhat", color: "#f2c21a" }, glasses: { id: "glasses_square", color: "#1a1a1a" },
         top: { id: "top_overalls", color: "#e8e4dc", color2: "#14305a" }, bottom: { id: "bottom_trousers", color: "#14305a" } } }, (LAB.crate[0] + .1) * T, (LAB.crate[1] + .9) * T, A.scene);
     wk.dir = -Math.PI / 2; const brick = meshNode("coke_brick", "satin"); brick.scale.setScalar(.75 / HS.character_scale); wk.ch.rig.HandR.add(brick); brick.position.set(0, -.12, .08); brick.visible = false;
-    B.wk = wk; B.extras = [wk.ch.root]; const rpgM = B.rpgM = meshNode("rpg", "satin"); rpgM.visible = false; B.extras.push(rpgM);
+    B.wk = wk; B.extras = [wk.ch.root]; const rpgM = B.rpgM = Gun.make("rpg"); rpgM.visible = false; B.extras.push(rpgM);
     const inHand = n => { n.ch.rig.HandR.add(rpgM); rpgM.scale.setScalar(CB.rpg.scale / TILE); rpgM.position.set(0, -.02, .02); rpgM.rotation.set(0, 0, 0); rpgM.visible = true; };
     const ort = squad[0], kow = squad[1], rey = squad[2], cans = B.cans.slice(), cheer = (n, t, dt) => { animatePlayer(n, dt, false); const r = n.ch.rig, b = Math.abs(Math.sin(t * 7));
       r.ShoulderR.rotation.set(r.ShoulderR.userData.rest.x - 2.9 - b * .2, 0, r.ShoulderR.userData.rest.z + .2); r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 2.9 - b * .2, 0, r.ShoulderL.userData.rest.z - .2); n.ch.root.position.y = b * .12 * T; };
@@ -9129,7 +9131,7 @@ const CivilWar = {
         return;
       }
       if (beat === 1) {   /* the worker loading the helicopter, bricks from the crate into its open door */
-        CivilWar.shot(dt, [hx + 6.5, 2.6, hz + 5.5], [hx + 1.6, 1.2, hz], 2.5);
+        CivilWar.shot(dt, [hx + 3.6, 3.6, hz + 7], [hx + 1.2, 1.2, hz], 2.5);
         const cyc = t % 3.2, toDoor = cyc > .8 && cyc < 1.9, atDoor = cyc >= 1.9 && cyc < 2.4;
         brick.visible = cyc > .6 && cyc < 2.2;
         if (toDoor) CivilWar.walk(wk, hx + 1.75, hz, dt, 1.6); else if (atDoor) { CivilWar.face(wk, -Math.PI / 2, dt); animatePlayer(wk, dt, false); const r = wk.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.2; r.Chest.rotation.x = r.Chest.userData.rest.x + .25; }
@@ -9141,7 +9143,7 @@ const CivilWar = {
         return;
       }
       if (beat === 2) {   /* the sergeant grabs him and bangs his head on the helicopter: three times, then down */
-        CivilWar.shot(dt, [hx + 5, 2.2, hz + 3.2], [hx + 1.8, 1.4, hz], 3);
+        CivilWar.shot(dt, [hx + 3.6, 2.4, hz + 4.4], [hx + 1.4, 1.4, hz], 3);
         wk.x = (hx + 1.75) * T; wk.z = hz * T; wk.dir = -Math.PI / 2; S.x = (hx + 2.35) * T; S.z = hz * T; S.dir = -Math.PI / 2;
         animatePlayer(wk, dt, false); animatePlayer(S, dt, false); CivilWar.place(wk); CivilWar.place(S);
         const r = S.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.7; r.ShoulderL.rotation.x = r.ShoulderL.userData.rest.x - 1.3;
@@ -9176,11 +9178,11 @@ const CivilWar = {
         return;
       }
       if (beat === 5) {   /* the weapons crate: the lid comes up, Ortega nods, picks up the RPG and fires at the barricade */
-        CivilWar.shot(dt, [cx + 3.6, 2.6, WZ - 1.5], [cx - .4, 1.4, WZ - 7.5], 2.4);
+        CivilWar.shot(dt, [cx + 4.2, 3.2, WZ + .5], [cx - .6, 1.2, WZ - 7], 2.4);
         const all = [S, ...squad]; all.forEach(n => n && CivilWar.stand(n, dt));
         if (S) CivilWar.face(S, 0, dt); squad.forEach((n, i) => CivilWar.face(n, Math.atan2(cx * T - n.x, (WZ - 5.2) * T - n.z), dt));
         if (t > .6) { const r = S?.ch.rig; if (r && t < 1.8) { r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - .9; r.Chest.rotation.x = r.Chest.userData.rest.x + .5; } B.lid.rotation.x = -Math.min(1.9, (t - .8) * 2.2); }
-        if (t > 1.2 && !C.r1) { C.r1 = 1; rpgM.visible = true; rpgM.scale.setScalar(CB.rpg.scale / TILE * HS.character_scale); rpgM.position.set(cx * T, .66 * T, (WZ - 5.2) * T); rpgM.rotation.set(0, 0, Math.PI / 2); A.scene.add(rpgM); }
+        if (t > 1.2 && !C.r1) { C.r1 = 1; rpgM.visible = true; rpgM.scale.setScalar(CB.rpg.scale / TILE * HS.character_scale * 1.8); rpgM.position.set(cx * T, .66 * T, (WZ - 5.2) * T); rpgM.rotation.set(0, 0, Math.PI / 2); A.scene.add(rpgM); }
         if (ort && t > 2.2 && t < 3.6) { if (S) { const r = S.ch.rig; r.Head.rotation.x = r.Head.userData.rest.x + Math.max(0, Math.sin((t - 2.2) * 9)) * .35; } const r = ort.ch.rig; r.Head.rotation.x = r.Head.userData.rest.x + Math.max(0, Math.sin((t - 2.2) * 9)) * .4; }
         if (ort && t > 3.6 && !C.r2) { C.r2 = 1; if (ort.gunModel) ort.gunModel.visible = false; inHand(ort); }
         if (ort && t > 3.8) { ort.dir = Math.PI; CivilWar.place(ort); const r = ort.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55); }
