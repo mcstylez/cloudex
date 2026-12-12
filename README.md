@@ -539,3 +539,4 @@ Your real gun stays holstered: the emote puts a copy of your weapon in your hand
 - **Fog and ground:** the outdoor scenes, the towns and the Mossbacks woods use one far haze (`hazeFog()`), and their ground planes reach well past it. The ground no longer fades to see-through near the edge of the view.
 - **Trail chests:** a chest at a place with no gold now gives that place's own goods, and the toast names what was found. Before, it said "grabbed 0 gold".
 - **Cave exits:** the way-out ring in the Fleshheart Cave sits above the flesh carpet instead of under it.
+- **Hide all UI** (phone Settings, Display): hides every button, panel, caption and dialogue for clean screen recording. The stick still works unseen. A tiny frosted full-screen icon in the top right corner brings the UI back (`setNoUI`).

@@ -699,6 +699,15 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
 .fhint { color: #0b5a8e; font-weight: 600; }
 .hint { color: #0b5a8e; }
 #field { background: #bfe9ff; }
+#game.noui > :not(#gameView):not(#gtint):not(#ghurt):not(#gfade):not(#gsleepcap):not(#gUiBack):not(#joy) { display: none !important; }
+#game.noui #joy { opacity: 0; }
+.guiback { position: absolute; top: 8px; right: 8px; z-index: 60; width: 26px; height: 26px; padding: 0; border: 1px solid rgba(255,255,255,.5); border-radius: 8px; background: rgba(255,255,255,.14); backdrop-filter: blur(6px); opacity: .45; display: grid; place-items: center; cursor: pointer; }
+.guiback[hidden] { display: none; }
+.guiback:hover, .guiback:active { opacity: 1; }
+.iswitch { width: 51px; height: 31px; border-radius: 16px; border: 1px solid #d8dde2; background: linear-gradient(#e9edf0, #fff); position: relative; padding: 0; cursor: pointer; }
+.iswitch::after { content: ""; position: absolute; top: 1px; left: 1px; width: 27px; height: 27px; border-radius: 50%; background: linear-gradient(#fff 50%, #eef2f5); box-shadow: 0 2px 4px rgba(0,0,0,.25); }
+.iswitch.on { background: linear-gradient(#5fd97a, #34c759); border-color: #2aa84a; }
+.iswitch.on::after { left: 21px; }
 </style>
 
 <div class="wrap">
@@ -770,6 +779,7 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
   <dialog class="gmenu" id="gtrade" aria-labelledby="gTradeTitle"></dialog>
   <div class="ghurt" id="ghurt"></div>
   <div class="gfade" id="gfade"></div>
+  <button class="guiback" id="gUiBack" type="button" hidden aria-label="Show the UI" onclick="setNoUI(false)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
   <div class="gsleepcap" id="gsleepcap"></div>
 </section>
 <section id="field" hidden aria-label="The field">
@@ -11938,6 +11948,8 @@ const Phone = { app: null, store: "house", tab: "items" };
 const Oral = { tabs: [], active: "home" };
 function openPhone() { if (Game.busy) return; closeBuild(); $("phone").hidden = false; Phone.app = null; Phone.heli = false; drawPhone(); }
 function closePhone() { $("phone").hidden = true; }
+/* clean view for recording: every overlay hidden (the stick still works, unseen); a tiny corner icon brings it all back */
+function setNoUI(on) { Game.noUI = on; $("game").classList.toggle("noui", on); $("gUiBack").hidden = !on; }
 function phoneHome() { if (Phone.app) { Phone.app = null; drawPhone(); } else closePhone(); }
 const APPS = [
   { id: "oral", name: "Oral", icon: () => ICON_SVG.oral, bg: "linear-gradient(#bfeaff, #4ab4f0 55%, #0a88d8)" },
@@ -11983,6 +11995,9 @@ function drawPhone() {
       const b = el("button", "iwall" + ((Game.settings.wallpaper || "meadow") === id ? " on" : "")); b.type = "button"; b.style.backgroundImage = "url(" + DATA.wallpapers[id] + ")"; b.setAttribute("aria-label", name);
       b.append(el("span", null, name)); b.onclick = () => { Game.settings.wallpaper = id; store.set(GSET_KEY, Game.settings); drawPhone(); }; grid.append(b); }
     pane.append(grid);
+    pane.append(el("div", "igrouphd", "Display"));
+    const dg = el("div", "igroup"), dr = el("div", "irow"), sw = el("button", "iswitch" + (Game.noUI ? " on" : "")); sw.type = "button"; sw.setAttribute("aria-label", "Hide all UI");
+    sw.onclick = () => { closePhone(); setNoUI(true); }; dr.append(el("span", null, "Hide all UI"), sw); dg.append(dr); pane.append(dg);
     pane.append(el("div", "igrouphd", "About"));
     const g = el("div", "igroup"); for (const [k, v] of [["Name", "TouchAble"], ["Carrier", "TouchAble"], ["Time", Clock.time() + "  (" + Clock.label() + ")"]]) { const r = el("div", "irow"); r.append(el("span", null, k), el("span", "irowv", v)); g.append(r); } pane.append(g);
     return;
