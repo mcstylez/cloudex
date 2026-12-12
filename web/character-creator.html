@@ -5988,7 +5988,7 @@ const Crowd = {
     if (Game.where === "expedition" && Expedition.viewing) {
       const A = Game.scenes.expedition, list = [];
       for (const n of Expedition.bodies()) list.push(Crowd.body(n, n.ctrl ? .25 : 1));
-      for (const e of Raid.here()) if (!e.dead && e.kind !== "fleshball") list.push(Crowd.body(e, e.kind === "beast" ? .2 : 1));
+      for (const e of Raid.here()) if (!e.dead && e.kind !== "fleshball" && !e.metal && !e.mount) list.push(Crowd.body(e, e.kind === "beast" ? .2 : 1));
       Crowd.resolve(list, A.blocked, "expedition");
     } else if (Game.where === "outside") {
       const list = [Crowd.body(P, Game.sit ? 0 : .25)];
