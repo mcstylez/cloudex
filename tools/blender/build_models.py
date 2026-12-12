@@ -6787,51 +6787,119 @@ def rf_helipad():
 
 HELI, HELI2, HGLASS = "#1c1e22", "#2a2c31", "#3a5a72"
 def doe_heli():
-    """The Department of Energy's helicopter: a black utility helicopter on skids, a smooth lofted cabin with a big
-    glazed nose, the side cargo door slid open (the hold inside), engine housings and exhausts on top, a long tail
-    boom up to a swept fin with its tail rotor, a yellow DOE stripe. The main rotor is doe_heli_rotor (spun by the
-    game). Origin on the ground under the cabin; front +y. About 2.4 x 11 tiles."""
+    """The Department of Energy's helicopter: a sleek black utility helicopter on skids. A smooth lofted cabin with a
+    blue-and-yellow DOE band down each side, framed cockpit glazing with chin windows and wipers, cockpit doors, the
+    right cargo door slid back on its rails (troop seats and the hold showing), an engine cowling with intakes and
+    angled exhausts, the rotor head, a tapering tail boom with the drive-shaft fairing, a swept fin with its tail rotor,
+    a tailplane with end plates, a tail skid, nav lights and beacons. The main rotor is doe_heli_rotor (spun by the
+    game, mast top at z 3.3). Origin on the ground under the cabin; front +y. About 2.4 x 11 tiles."""
     M = Model(); zc = 1.45
-    loft(M, [(3.1, 0, zc - .1, .12, .12), (2.9, 0, zc - .05, .55, .55), (2.4, 0, zc + .05, .9, .85), (1.6, 0, zc + .12, 1.05, 1.0, 2.6),
-             (-.6, 0, zc + .15, 1.08, 1.02, 2.8), (-1.6, 0, zc + .25, .95, .95, 2.6), (-2.4, 0, zc + .5, .55, .6), (-2.9, 0, zc + .8, .3, .32)], HELI, segs=28)
-    # the nose glass and the cockpit windows
-    loft(M, [(3.0, 0, zc + .1, .1, .1), (2.75, 0, zc + .3, .55, .45), (2.2, 0, zc + .65, .85, .55), (1.55, 0, zc + .85, .9, .45), (1.4, 0, zc + .88, .2, .2)], HGLASS, segs=22)
-    # the open cargo door on the right (+x): the hold showing, the door slid back along its rail
-    side_decal(M, [(1.0, zc - .62), (-1.0, zc - .62), (-1.0, zc + .62), (1.0, zc + .62)], 1.075, "#0e0f11", 1)
-    rbox(M, (.85, -.05, zc - .64), (.36, 2.0, .06), "#3a3c40", b=.01)                         # the hold's floor lip
-    rbox(M, (1.1, -1.55, zc), (.06, 1.1, 1.24), HELI2, b=.03)                                   # the door, slid back
-    rbox(M, (1.12, -1.4, zc + .2), (.03, .6, .4), HGLASS, b=.01)
-    rbox(M, (1.08, -.4, zc + .66), (.05, 3.0, .05), "#4a4c50", b=.01)                           # the rail
-    side_decal(M, [(1.3, zc + .1), (1.0, zc + .1), (1.0, zc + .6), (1.3, zc + .6)], -1.07, HGLASS, -1)   # left door window
-    for sx in (-1, 1):   # a yellow stripe down each side
-        side_decal(M, [(-1.1, zc - .3), (-2.4, zc + .1), (-2.4, zc + .2), (-1.1, zc - .18)], sx * (1.0 - .02), "#f2c21a", sx)
-    # engines on the roof, exhausts, the rotor mast
-    loft(M, [(1.2, 0, zc + 1.1, .2, .1), (.9, 0, zc + 1.15, .75, .3, 2.6), (-1.4, 0, zc + 1.12, .7, .32, 2.6), (-1.9, 0, zc + 1.0, .3, .15)], HELI2, segs=20)
-    for sx in (-1, 1): cyl(M, (sx * .45, -1.5, zc + 1.2), (sx * .6, -2.0, zc + 1.25), .14, "#3a3a3a", 12, bev=.02)
-    cyl(M, (0, .1, zc + 1.4), (0, .1, zc + 1.85), .12, "#3a3c40", 12)
-    # the tail boom, fin, tailplane and tail rotor
-    loft(M, [(-2.6, 0, zc + .65, .4, .42), (-5.0, 0, zc + .85, .22, .26), (-7.2, 0, zc + 1.05, .16, .18)], HELI, segs=18)
-    side_body(M, [(-6.4, zc + .9), (-7.4, zc + 1.0), (-7.9, zc + 2.6), (-7.3, zc + 2.6)], .08, HELI, bev=.05)
-    plate(M, [(0, -6.4), (1.1, -6.7), (1.1, -7.0), (0, -7.0), (-1.1, -7.0), (-1.1, -6.7)], zc + .95, zc + 1.03, HELI, bev=.03)
-    cyl(M, (.1, -7.6, zc + 2.1), (.22, -7.6, zc + 2.1), .1, "#3a3c40", 10)
-    for k in range(4):
-        a = math.tau * k / 4 + .4; rbox(M, (.26, -7.6 + math.cos(a) * .42, zc + 2.1 + math.sin(a) * .42), (.03, .12, .85), "#2a2a2a", b=.01, rot=(math.degrees(a) + 90, 0, 0))
-    cyl(M, (-.2, -7.5, zc + 2.45), (-.2, -7.5, zc + 2.55), .07, "#e8302a", 8, glow=True)
-    # skids
+    BODY, BELLY, BAND, PIN, TRIM, GLASS = "#1d2026", "#2c3038", "#2a64b0", "#f2c21a", "#3a3e46", "#47708e"
+    def paint(co, nrm):   # the DOE band and a yellow pinstripe along the sides, a lighter belly
+        if co.z < zc - .62: return BELLY
+        if abs(co.x) > .55 and -2.3 < co.y < 2.3:
+            dz = co.z - (zc - .22 + co.y * .025)
+            if abs(dz) < .13: return BAND
+        return BODY
+    def fine(secs, n=4):   # extra sections between each pair so the painted band runs clean
+        out = []
+        for s0, s1 in zip(secs, secs[1:]):
+            p0 = s0[5] if len(s0) > 5 else 2.0; p1 = s1[5] if len(s1) > 5 else 2.0
+            for k in range(n): t = k / n; out.append(tuple(a + (b - a) * t for a, b in zip(s0[:5], s1[:5])) + (p0 + (p1 - p0) * t,))
+        return out + [tuple(secs[-1][:5]) + ((secs[-1][5] if len(secs[-1]) > 5 else 2.0),)]
+    loft(M, fine([(3.25, 0, zc - .18, .08, .08), (3.1, 0, zc - .14, .42, .4), (2.8, 0, zc - .06, .74, .7), (2.3, 0, zc + .02, .94, .88, 2.6),
+             (1.6, 0, zc + .1, 1.03, .98, 2.8), (.4, 0, zc + .12, 1.06, 1.02, 3.0), (-1.0, 0, zc + .14, 1.05, 1.0, 3.0),
+             (-1.8, 0, zc + .22, .92, .92, 2.8), (-2.4, 0, zc + .42, .62, .66, 2.4), (-2.9, 0, zc + .66, .36, .38)]), BODY, segs=72, colorfn=paint)
+    # the cockpit glazing, its frame (a centre post and two side frames), chin windows, wipers
+    loft(M, [(3.06, 0, zc + .02, .12, .1), (2.82, 0, zc + .26, .6, .44), (2.35, 0, zc + .6, .88, .54), (1.75, 0, zc + .8, .95, .45), (1.45, 0, zc + .85, .32, .2)], GLASS, segs=28)
+    tube(M, [(0, 3.0, zc + .2), (0, 2.82, zc + .72), (0, 2.35, zc + 1.12), (0, 1.75, zc + 1.24), (0, 1.48, zc + 1.06)], .035, TRIM, res=3, segs=6, bev_res=1)
     for sx in (-1, 1):
-        tube(M, [(sx * 1.05, 2.2, .18), (sx * 1.05, 1.9, .08), (sx * 1.05, -1.8, .08)], .06, "#2a2a2c", res=4, segs=8, bev_res=1)
-        for y in (1.2, -1.0): tube(M, [(sx * 1.05, y, .08), (sx * .8, y, .5), (sx * .6, y, zc - .7)], .05, "#2a2a2c", res=3, segs=8, bev_res=1)
+        tube(M, [(sx * .45, 2.98, zc + .12), (sx * .62, 2.7, zc + .55), (sx * .72, 2.3, zc + .95), (sx * .76, 1.75, zc + 1.12)], .03, TRIM, res=3, segs=6, bev_res=1)
+        tube(M, [(sx * .9, 2.32, zc + .2), (sx * .92, 2.3, zc + .9)], .03, TRIM, res=2, segs=6, bev_res=1)
+        ell(M, (sx * .36, 2.92, zc - .34), (.22, .1, .16), GLASS, segs=14, rings=8)
+        rbox(M, (sx * .28, 2.98, zc + .36), (.03, .03, .42), "#101114", b=.008, rot=(-35, 0, sx * 18))
+        # cockpit doors: a window and the door seam, a step below
+        side_decal(M, [(2.15, zc - .1), (1.35, zc - .1), (1.35, zc + .55), (2.05, zc + .62)], sx * 1.045, GLASS, sx)
+        side_decal(M, [(2.28, zc - .62), (2.24, zc - .62), (2.24, zc + .7), (2.28, zc + .7)], sx * 1.05, TRIM, sx)
+        side_decal(M, [(1.28, zc - .62), (1.24, zc - .62), (1.24, zc + .74), (1.28, zc + .74)], sx * 1.065, TRIM, sx)
+        rbox(M, (sx * 1.0, 1.8, zc - .86), (.22, .4, .04), TRIM, b=.01)
+        cyl(M, (sx * .98, 1.15, zc + .8), (sx * 1.03, 1.15, zc + .8), .05, "#e8302a" if sx < 0 else "#36d46a", 8, glow=True)   # nav lights
+    # the open cargo door on the right (+x): the dark hold with its troop seats, the door slid back on its rails
+    side_decal(M, [(1.05, zc - .66), (-1.05, zc - .66), (-1.05, zc + .66), (1.05, zc + .66)], 1.085, "#0d0e10", 1)
+    for k in range(4):
+        y = .72 - k * .48
+        side_decal(M, [(y + .17, zc - .2), (y - .17, zc - .2), (y - .17, zc + .42), (y + .17, zc + .42)], 1.09, "#4a4f58", 1)     # seat backs
+        side_decal(M, [(y + .03, zc - .18), (y - .03, zc - .18), (y - .03, zc + .4), (y + .03, zc + .4)], 1.095, "#b03a2a", 1)    # harness
+        side_decal(M, [(y + .2, zc - .3), (y - .2, zc - .3), (y - .2, zc - .2), (y + .2, zc - .2)], 1.092, "#5a606a", 1)         # seat pans
+    rbox(M, (.95, 0, zc - .7), (.3, 2.2, .07), TRIM, b=.01)                                       # the hold's floor lip
+    for z in (zc - .72, zc + .7): rbox(M, (1.1, -.6, z), (.05, 3.2, .05), "#555a62", b=.01)       # door rails
+    rbox(M, (1.16, -1.6, zc), (.06, 1.15, 1.32), BODY, b=.03)                                     # the door, slid back
+    rbox(M, (1.19, -1.5, zc + .25), (.02, .62, .42), GLASS, b=.01)
+    rbox(M, (1.19, -1.6, zc - .22), (.02, 1.15, .1), BAND, b=.005); rbox(M, (1.195, -1.6, zc - .1), (.02, 1.15, .03), PIN, b=.003)
+    rbox(M, (1.2, -1.15, zc - .1), (.03, .14, .05), "#8a9098", b=.01)                             # handle
+    side_decal(M, [(1.25, zc - .1), (.95, zc - .1), (.95, zc + .5), (1.25, zc + .5)], -1.075, GLASS, -1)   # left cabin windows
+    side_decal(M, [(.2, zc - .1), (-.5, zc - .1), (-.5, zc + .5), (.2, zc + .5)], -1.075, GLASS, -1)
+    # the engine cowling: intakes, panel seams, angled exhausts, the mast fairing and rotor head, beacons
+    loft(M, [(1.3, 0, zc + 1.05, .2, .08), (1.0, 0, zc + 1.16, .72, .3, 2.8), (-1.3, 0, zc + 1.14, .7, .34, 2.8), (-2.1, 0, zc + .98, .32, .16)], BODY, segs=24)
+    for sx in (-1, 1):
+        ell(M, (sx * .42, 1.02, zc + 1.2), (.2, .06, .14), "#08090a", segs=12, rings=6)
+        for k in range(3): rbox(M, (sx * .42, 1.05, zc + 1.12 + k * .08), (.3, .02, .02), "#3a3e46", b=.003)
+        cyl(M, (sx * .5, -1.45, zc + 1.22), (sx * .78, -2.05, zc + 1.38), .15, "#3c3a38", 14, bev=.02, r2=.13)
+        cyl(M, (sx * .77, -2.03, zc + 1.38), (sx * .79, -2.07, zc + 1.39), .1, "#0a0a0a", 12, bev=0)
+        rbox(M, (sx * .69, -.2, zc + 1.18), (.02, 1.6, .02), "#33363c", b=.004)
+    cyl(M, (0, .1, zc + 1.4), (0, .1, zc + 1.7), .3, BODY, 18, bev=.06, r2=.18)                  # mast fairing
+    cyl(M, (0, .1, zc + 1.7), (0, .1, zc + 1.95), .1, "#4a4e56", 12)                               # mast
+    cyl(M, (0, .1, zc + 1.62), (0, .1, zc + 1.7), .24, "#5a5e66", 16, bev=.01)                     # swashplate
+    cyl(M, (0, -.9, zc + 1.48), (0, -.9, zc + 1.56), .06, "#e8302a", 8, glow=True)                 # beacons
+    cyl(M, (0, -.4, zc - .99), (0, -.4, zc - 1.05), .06, "#e8302a", 8, glow=True)
+    rbox(M, (0, -1.5, zc - 1.0), (.06, .5, .14), TRIM, b=.02, rot=(0, 0, 0))                       # belly antenna
+    # the tail boom with its drive-shaft fairing and DOE roundel, the fin and tail rotor, the tailplane, the tail skid
+    loft(M, [(-2.6, 0, zc + .66, .42, .44), (-5.0, 0, zc + .86, .24, .27), (-7.3, 0, zc + 1.05, .15, .17)], BODY, segs=20)
+    loft(M, [(-2.5, 0, zc + 1.0, .1, .06), (-6.8, 0, zc + 1.2, .06, .04)], TRIM, segs=10)
+    for sx in (-1, 1):
+        rr = [(math.cos(a) * .2, math.sin(a) * .2) for a in [i * math.tau / 16 for i in range(16)]]
+        side_decal(M, [(-4.1 + dy, zc + .88 + dz) for dy, dz in rr], sx * .295, "#f4f4f4", sx)
+        side_decal(M, [(-4.1 + dy * .7, zc + .88 + dz * .7) for dy, dz in rr], sx * .3, BAND, sx)
+        side_decal(M, [(-4.1 + dy * .3, zc + .88 + dz * .3) for dy, dz in rr], sx * .305, PIN, sx)
+        side_decal(M, [(-5.0, zc + .82), (-6.2, zc + .92), (-6.2, zc + .98), (-5.0, zc + .9)], sx * (.26 - .04), "#f4f4f4", sx)
+    side_body(M, [(-6.5, zc + .95), (-7.45, zc + 1.0), (-8.05, zc + 2.75), (-7.6, zc + 2.8), (-7.15, zc + 1.6)], .07, BODY, bev=.04)
+    side_body(M, [(-7.3, zc + .95), (-7.7, zc + .95), (-7.9, zc + .3), (-7.75, zc + .3)], .05, BODY, bev=.03)   # ventral fin
+    tube(M, [(0, -7.6, zc + .32), (0, -8.0, zc + .12), (0, -8.25, zc + .14)], .03, TRIM, res=3, segs=6, bev_res=1)   # tail skid
+    plate(M, [(0, -6.2), (1.15, -6.5), (1.15, -6.85), (0, -6.8), (-1.15, -6.85), (-1.15, -6.5)], zc + .97, zc + 1.03, BODY, bev=.02)
+    for sx in (-1, 1): side_body(M, [(-6.4, zc + .85), (-6.95, zc + .85), (-6.95, zc + 1.2), (-6.5, zc + 1.2)], .02, BODY, bev=.01, at=sx * 1.15)
+    cyl(M, (-.08, -7.78, zc + 2.2), (-.28, -7.78, zc + 2.2), .1, "#4a4e56", 10)                    # tail rotor (left side)
+    for k in range(4):
+        a = math.tau * k / 4 + .4
+        rbox(M, (-.3, -7.78 + math.cos(a) * .44, zc + 2.2 + math.sin(a) * .44), (.025, .14, .86), "#25272b", b=.01, rot=(math.degrees(a) + 90, 0, 0))
+        rbox(M, (-.31, -7.78 + math.cos(a) * .82, zc + 2.2 + math.sin(a) * .82), (.03, .15, .1), PIN, b=.005, rot=(math.degrees(a) + 90, 0, 0))
+    cyl(M, (-.05, -7.85, zc + 2.78), (-.05, -7.85, zc + 2.86), .06, "#f4f4f4", 8, glow=True)
+    # skids: curled up at the front, arched cross tubes, a boarding step
+    for sx in (-1, 1):
+        tube(M, [(sx * 1.08, 2.45, .32), (sx * 1.08, 2.25, .12), (sx * 1.08, 1.9, .07), (sx * 1.08, -1.9, .07), (sx * 1.08, -2.05, .1)], .065, "#2a2c30", res=5, segs=10, bev_res=1)
+        for y in (1.25, -1.05): tube(M, [(sx * 1.08, y, .07), (sx * 1.02, y, .4), (sx * .8, y, .62), (sx * .55, y, zc - .85)], .055, "#2a2c30", res=4, segs=8, bev_res=1)
+        rbox(M, (sx * 1.22, .1, .38), (.2, .55, .04), "#3a3e46", b=.01)
+        for y in (-.1, .3): rbox(M, (sx * 1.13, y, .23), (.03, .03, .3), "#2a2c30", b=.008)
     return M
 
 def doe_heli_rotor():
-    """The main rotor: a hub and four long blades (radius 5.2), centred on the mast; spun about z."""
+    """The main rotor: a rounded hub with blade grips and pitch links, four long tapered blades (radius 5.2) with
+    yellow tips, centred on the mast; spun about z."""
     M = Model()
-    cyl(M, (0, 0, -.12), (0, 0, .12), .22, "#3a3c40", 14)
+    cyl(M, (0, 0, -.14), (0, 0, .1), .26, "#3a3c40", 16, bev=.04)
+    ell(M, (0, 0, .14), (.16, .16, .1), "#4a4e56", segs=12, rings=6)
     for k in range(4):
-        a = k * 90
-        rbox(M, (math.cos(math.radians(a)) * 2.7, math.sin(math.radians(a)) * 2.7, 0), (5.0, .32, .05), "#1a1b1e", b=.02, rot=(0, 0, a))
-        rbox(M, (math.cos(math.radians(a)) * 5.0, math.sin(math.radians(a)) * 5.0, .01), (.4, .33, .055), "#f2c21a", b=.01, rot=(0, 0, a))
+        a = math.radians(k * 90); c, s = math.cos(a), math.sin(a)
+        rbox(M, (c * .42, s * .42, 0), (.42, .16, .12), "#4a4e56", b=.03, rot=(0, 0, k * 90))                    # grip
+        cyl(M, (c * .3 - s * .14, s * .3 + c * .14, -.14), (c * .3 - s * .14, s * .3 + c * .14, .02), .025, "#8a9098", 6)   # pitch link
+        bm = bmesh.new(); L0, L1 = .6, 5.2
+        pts = [(L0, -.18), (L1 - .2, -.14), (L1, -.1), (L1, .1), (L1 - .2, .14), (L0, .2)]
+        vs = [bm.verts.new((x * c - y * s, x * s + y * c, .025)) for x, y in pts]
+        f = bm.faces.new(vs); bmesh.ops.solidify(bm, geom=[f], thickness=.05)
+        M.add_bm(bm, "#16171a", smooth=False)
+        rbox(M, (c * 5.0, s * 5.0, .03), (.38, .3, .06), PIN_Y, b=.01, rot=(0, 0, k * 90))
     return M
+
+PIN_Y = "#f2c21a"
 
 def coke_brick():
     """A brick of cocaine: a white block wrapped in clear tape, a stamped logo. 0.42 x 0.26 x 0.1 tiles, centred."""
@@ -6927,22 +6995,50 @@ def doe_helmet():
     return M
 
 def doe_mask():
-    """A full-face gas mask: a black rubber face with two round goggle lenses (dark tinted, a green glint), the
-    snout, a filter canister on the left cheek and the speech diaphragm. Fitted to a head of radius ~1; front +y."""
-    M = Model()
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=14, radius=1.0)
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < .05 or v.co.z > .65], context='VERTS')
-    bmesh.ops.scale(bm, vec=Vector((1.04, 1.08, 1.02)), verts=bm.verts)
-    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.06)
-    M.add_bm(bm, "#16171a", smooth=True)
-    for sx in (-1, 1):
-        cyl(M, (sx * .38, .86, .22), (sx * .4, 1.04, .24), .3, "#2a2c30", 20, bev=.04)
-        cyl(M, (sx * .4, 1.03, .24), (sx * .41, 1.07, .24), .24, "#1c3a34", 20, bev=.02)
-        ell(M, (sx * .36, 1.08, .3), (.07, .02, .05), "#9adccc", segs=8, rings=5, glow=True)
-    cyl(M, (0, .95, -.3), (0, 1.25, -.4), .26, "#202226", 16, bev=.05)
-    cyl(M, (0, 1.25, -.4), (0, 1.28, -.41), .2, "#3a3c40", 16, bev=0)
-    cyl(M, (-.52, 1.0, -.35), (-.95, 1.25, -.55), .24, "#2a2c30", 18, bev=.05)       # the filter on the left
-    cyl(M, (-.95, 1.25, -.55), (-1.0, 1.28, -.58), .2, "#3a3c40", 18, bev=0)
+    """A full-face respirator fitted to a head of radius ~1 (front +y): a dark rubber facepiece from brow to chin with
+    a raised sealing rim, two big tinted lenses in steel rims (a green glint on each), the round voicemitter at the
+    mouth with its grille, an olive filter canister screwed in at the left cheek, and the head harness: temple and
+    cheek straps round to a pad at the back."""
+    M = Model(); RUB, RUB2, RIM, LENS, OLIVE = "#2b2e33", "#1d1f23", "#7a7f88", "#16302c", "#5a6a3e"
+    def keep(v): return v.co.y > .28 and -.92 < v.co.z < .5 and abs(v.co.x) < .86
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=24, radius=1.0)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not keep(v)], context='VERTS')
+    for v in bm.verts:   # a little proud of the face, pushed out more round the nose and mouth
+        k = 1.06 + .1 * max(0, v.co.y - .7) * max(0, .3 - v.co.z)
+        v.co *= k
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.07)
+    M.add_bm(bm, RUB, smooth=True)
+    # the sealing rim round the edge
+    pts = []
+    for i in range(33):
+        t = math.tau * i / 32; x, z = math.sin(t) * .84, .05 + math.cos(t) * .62
+        z = max(-.9, min(.5, z)); y = math.sqrt(max(0.05, 1 - x * x - z * z)) * 1.07
+        pts.append((x, y, z))
+    tube(M, pts, .045, RUB2, res=2, segs=8, bev_res=1)
+    for sx in (-1, 1):   # the lenses: a steel rim, the tinted glass, a glint
+        c0, c1 = Vector((sx * .36, .88, .2)), Vector((sx * .43, 1.08, .22))
+        cyl(M, tuple(c0), tuple(c1), .27, RIM, 24, bev=.03)
+        cyl(M, tuple(c1 - Vector((sx * .005, .02, 0))), tuple(c1 + Vector((sx * .01, .025, 0))), .22, LENS, 24, bev=.02)
+        ell(M, (sx * .37 + .04, 1.1, .3), (.07, .02, .045), "#a8f0dc", segs=8, rings=5, glow=True)
+        # the harness: a temple strap and a cheek strap round to the back pad
+        for z0, z1 in ((.32, .42), (-.35, -.2)):
+            st = []
+            for i in range(9):
+                t = math.radians(52 + i * (150 - 52) / 8); z = z0 + (z1 - z0) * i / 8; R = math.sqrt(max(.1, 1 - z * z)) * 1.04
+                st.append((sx * math.sin(t) * R, math.cos(t) * R, z))
+            tube(M, st, .04, RUB2, res=2, segs=6, bev_res=1)
+            cyl(M, (sx * .8, .52, z0), (sx * .84, .55, z0), .07, RIM, 10, bev=.01)   # buckle
+    rbox(M, (0, -.98, .05), (.5, .1, .55), RUB2, b=.08, rot=(8, 0, 0))                          # back pad
+    # the voicemitter at the mouth: a round housing, a grille, a front cap
+    cyl(M, (0, .98, -.42), (0, 1.22, -.52), .24, RUB2, 20, bev=.04, r2=.21)
+    for k in range(3): cyl(M, (0, 1.2 + k * .01, -.51), (0, 1.22 + k * .01, -.515), .2 - k * .055, RIM if k % 2 == 0 else RUB2, 18, bev=0)
+    # the filter canister on the left cheek, screwed in, angled down and out, ribbed
+    a, b = Vector((-.52, .86, -.38)), Vector((-.98, 1.12, -.62))
+    cyl(M, tuple(a), tuple(a + (b - a) * .18), .16, RIM, 16, bev=.02)
+    cyl(M, tuple(a + (b - a) * .15), tuple(b), .21, OLIVE, 22, bev=.05)
+    for k in range(3):
+        u = .35 + k * .2; cyl(M, tuple(a + (b - a) * (u - .03)), tuple(a + (b - a) * (u + .03)), .222, "#4a5832", 22, bev=.01)
+    cyl(M, tuple(b), tuple(b + (b - a).normalized() * .03), .17, "#1a1b1d", 18, bev=0)
     return M
 
 def doe_vest():

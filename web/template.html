@@ -8832,8 +8832,8 @@ const CivilWar = {
     B.tank = meshNode("doe_tank", "satin"); B.tank.position.set(cx * T, 0, (LAB.wall_z - 17.6) * T); B.tank.rotation.y = Math.PI; A.scene.add(B.tank);
     B.crate = new THREE.Group(); B.crate.add(meshNode("weapons_crate", "satin")); B.lid = meshNode("weapons_crate_lid", "satin"); B.lid.position.set(0, .6 * T, .45 * T); B.crate.add(B.lid); B.crate.rotation.y = Math.PI;
     B.crate.position.set(cx * T, 0, (LAB.wall_z - 5.2) * T); A.scene.add(B.crate);
-    B.cans = []; for (let i = 0; i < 4; i++) { const c = meshNode("jerrycan", "satin"); c.position.set((cx - 5 + (i % 2) * .45) * T, (i > 1 ? .52 : 0) * T, (LAB.wall_z - 3.2 + (i % 2) * .1) * T); c.rotation.y = Math.PI / 2; A.scene.add(c); B.cans.push(c); }
-    B.rotor = meshNode("doe_heli_rotor", "satin"); B.rotor.position.set(LAB.heli[0] * T, 3.3 * T, (LAB.heli[1] - .1) * T); A.scene.add(B.rotor);
+    B.cans = []; for (let i = 0; i < 4; i++) { const c = meshNode("jerrycan", "satin"); c.position.set((cx - 4.6 + (i % 2) * .45) * T, 0, (LAB.wall_z - 8.6 + (i > 1 ? .5 : 0)) * T); c.rotation.y = Math.PI / 2; A.scene.add(c); B.cans.push(c); }
+    B.rotor = meshNode("doe_heli_rotor", "satin"); B.rotor.position.set(LAB.heli[0] * T, 3.42 * T, (LAB.heli[1] + .1) * T); A.scene.add(B.rotor);
     if (s.stage >= 2) { B.barricade.visible = false; CivilWar.go("done"); return; }
     if (s.stage === 1) { CivilWar.go("explore"); B.after = true; }
   },
@@ -9045,13 +9045,13 @@ const CivilWar = {
     const veh = [...(W.humvee ? ["humvee"] : []), ...(W.apc ? ["apc"] : []), ...(W.tank ? ["tank"] : [])];
     veh.forEach((v, k) => q.splice(Math.min(q.length, 3 + k * 4), 0, v));
     B.queue = q; B.next = 0; B.left = soldiers + veh.length; B.total = B.left; B.stops = i === 0 ? [[26.5, 16]] : i === 1 ? [[13.5, 16], [20, 17.2]] : [[13.5, 15.8], [20, 16.4]];
-    CivilWar.go("wave"); CivilWar.shout("WAVE " + (i + 1), 1800, "title");
+    CivilWar.go("wave");
   },
   spawnNext() {
     const B = CivilWar.B, T = TILE, k = B.queue.shift(), cx = (LAB.door[0] + LAB.door[1]) / 2;
     if (k === "s") { CivilWar.soldier(uni(cx - 3, cx + 3) * T, (LAB.wall_z - uni(.5, 2.5)) * T, null); return; }
     const stop = B.stops.shift() || [cx, 17]; CivilWar.vehicle(k, [cx, LAB.wall_z - 6], stop);
-    if (k === "tank") { CivilWar.shout("TANK", 2200, "shout"); Allies.saidAt = -99; Allies.say("Tank! They've got a tank! Spread out!"); }
+    if (k === "tank") { Allies.saidAt = -99; Allies.say("Tank! They've got a tank! Spread out!"); }
     else if (k === "apc") { Allies.saidAt = -99; Allies.say("APC coming out! Watch for troops!"); }
   },
   /* ---- cutscenes (Game.cut with cw: true) */
@@ -9060,7 +9060,6 @@ const CivilWar = {
   /* the camera eases towards a shot (pos, look in tiles) */
   shot(dt, pos, look, k = 2.2) { const C = Game.cut, cam = Game.camera, T = TILE, p = new THREE.Vector3(pos[0] * T, pos[1] * T, pos[2] * T), l = new THREE.Vector3(look[0] * T, look[1] * T, look[2] * T), u = 1 - Math.exp(-dt * k);
     cam.position.lerp(p, u); C.look.lerp(l, u); cam.lookAt(C.look); },
-  shout(text, ms, cls) { Blockade.shout(text, ms, cls); },
   /* someone walking (or running) to a spot in a cutscene, straight there; true once they've arrived */
   walk(n, x, z, dt, speed = 2.2, run = false) {
     const T = TILE, dx = x * T - n.x, dz = z * T - n.z, d = Math.hypot(dx, dz);
@@ -9073,24 +9072,50 @@ const CivilWar = {
   stand(n, dt, x, z) { if (x != null) { n.x = x * TILE; n.z = z * TILE; } animatePlayer(n, dt, false); CivilWar.place(n); },
   /* the knock: the sergeant walks up and bangs on the door; it opens on the first wave */
   knock() {
-    const B = CivilWar.B, T = TILE, S = CivilWar.sgt(), cx = (LAB.door[0] + LAB.door[1]) / 2; CivilWar.go("knock");
-    const others = [...Expedition.party, ...Allies.list.filter(n => n !== S)];
+    const B = CivilWar.B, T = TILE, S = CivilWar.sgt(), cx = (LAB.door[0] + LAB.door[1]) / 2, WZ = LAB.wall_z, F = FAC.allies; CivilWar.go("knock");
+    const others = [...Expedition.party, ...Allies.list.filter(n => n !== S)], guard = Allies.list;
+    const L = (who, text) => ({ ...who, text }), sgtVN = { data: validate(Allies.look(F.haroldson, 0, true)), who: F.haroldson.name }, box = { who: "Voice on the intercom", unknown: true };
     /* everyone starts the scene a few steps from the door, the sergeant out in front */
-    if (S) { S.x = (cx + .6) * T; S.z = (LAB.wall_z + 4.2) * T; S.path = null; CivilWar.place(S); }
-    others.forEach((n, i) => { n.x = (cx - 3 + (i % 4) * 2) * T; n.z = (LAB.wall_z + 7 + Math.floor(i / 4) * 1.4) * T; n.path = null; CivilWar.place(n); });
+    if (S) { S.x = (cx + .6) * T; S.z = (WZ + 4.2) * T; S.path = null; CivilWar.place(S); }
+    others.forEach((n, i) => { n.x = (cx - 3 + (i % 4) * 2) * T; n.z = (WZ + 7 + Math.floor(i / 4) * 1.4) * T; n.path = null; CivilWar.place(n); });
+    const shooters = [];
     CivilWar.cut(dt => {
       const C = Game.cut; C.t += dt; const t = C.t;
-      CivilWar.shot(dt, [cx + 6, 3.4, LAB.wall_z + 10.5], [cx - .5, 1.8, LAB.wall_z + 1]);
-      if (S && t < 2.6) CivilWar.walk(S, cx, LAB.wall_z + 1.2, dt, 2.6);
-      else if (S && t < 5) { CivilWar.face(S, Math.PI, dt); animatePlayer(S, dt, false); const r = S.ch.rig, k = Math.max(0, Math.sin((t - 2.6) * 9)); if (t < 4.4) { r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.6 - k * .35; r.ElbowR.rotation.x = r.ElbowR.userData.rest.x - .9 + k * .5; }
-        const hitK = Math.floor((t - 2.6) * 9 / Math.PI / 2); if (hitK !== C.hit && t < 4.4) { C.hit = hitK; B.shake = Math.max(B.shake, .15); FX.spawn(B.A.scene, new THREE.Vector3(cx * T + .3 * T, 1.5 * T, (LAB.wall_z - .1) * T), "dust"); } }
-      others.forEach((n, i) => { if (!n.down) CivilWar.walk(n, cx - 3 + (i % 4) * 2, LAB.wall_z + 4.5 + Math.floor(i / 4) * 1.4, dt, 2.4); });
-      if (t > 4.8 && !C.s1) { C.s1 = 1; CivilWar.shout("NATIONAL GUARD! OPEN UP!", 1600, "shout"); }
-      if (t > 6.4 && !C.s2) { C.s2 = 1; B.shake = .5; Music.play(TRACKS.strike); }
-      if (t > 6.4) { B.door.position.y = Math.min(5.3 * T, (t - 6.4) * 2.6 * T); if (Math.random() < dt * 10) FX.spawn(B.A.scene, new THREE.Vector3((cx + uni(-4, 4)) * T, .3, (LAB.wall_z + .3) * T), "dust"); }
-      if (t > 7.2 && !C.s3) { C.s3 = 1; CivilWar.shout("DEPARTMENT OF ENERGY", 2600, "title"); }
-      if (t > 7.6 && !C.s4) { C.s4 = 1; for (let i = 0; i < 4; i++) CivilWar.soldier((cx - 2.4 + i * 1.6) * T, (LAB.wall_z - 1.2) * T, null).mode = "out"; }
-      if (t > 9.6) {   /* the ambush: everyone back down the apron, into cover */
+      if (!C.open) CivilWar.shot(dt, [cx + 6, 3.4, WZ + 10.5], [cx - .5, 1.8, WZ + 1]);
+      else CivilWar.shot(dt, [cx - 4.5, 2.4, WZ + 9.5], [cx + .5, 1.4, WZ], 3);
+      others.forEach((n, i) => { if (!n.down) { if (C.open) CivilWar.stand(n, dt); else CivilWar.walk(n, cx - 3 + (i % 4) * 2, WZ + 4.5 + Math.floor(i / 4) * 1.4, dt, 2.4); } });
+      if (Game.cut.hold) { if (S) { CivilWar.face(S, Math.PI, dt); animatePlayer(S, dt, false); } return; }
+      if (!C.open) {
+        if (S && t < 2.6) CivilWar.walk(S, cx, WZ + 1.2, dt, 2.6);
+        else if (S && t < 4.6) {   /* three heavy knocks on the steel */
+          CivilWar.face(S, Math.PI, dt); animatePlayer(S, dt, false); const r = S.ch.rig, k = Math.max(0, Math.sin((t - 2.6) * 9));
+          if (t < 4.4) { r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.6 - k * .35; r.ElbowR.rotation.x = r.ElbowR.userData.rest.x - .9 + k * .5; }
+          const hitK = Math.floor((t - 2.6) * 9 / Math.PI / 2); if (hitK !== C.hit && t < 4.4) { C.hit = hitK; B.shake = Math.max(B.shake, .15); FX.spawn(B.A.scene, new THREE.Vector3(cx * T + .3 * T, 1.5 * T, (WZ - .1) * T), "dust"); }
+        }
+        if (t > 4.6 && !C.talk) { C.talk = 1; Game.cut.hold = true;   /* he asks; they tell him to go; then they open fire anyway */
+          VN.say([L(sgtVN, "Department of Energy! Sergeant James Haroldson, National Guard. We got your signal. We're here to reach whoever's still running this country."),
+            L(sgtVN, "Who's in charge down there? I need to speak to them."),
+            L(box, "Negative, Sergeant. This facility answers to the legitimate government of the United States."),
+            L(box, "The Guard is not part of it. Not anymore. You have no authority here. Turn around and leave the mountain."),
+            L(sgtVN, "Not part of it? Who signed that order? I want a name, I'm not leaving until..."),
+            L(box, "Open the door.")],
+            { onDone: () => { Game.cut.hold = false; C.open = true; C.t = 0; Music.play(TRACKS.strike); } });
+        }
+        return;
+      }
+      /* the door flies up and they fire straight away: no warning, no chance to leave */
+      B.door.position.y = Math.min(5.3 * T, t * 5 * T); if (Math.random() < dt * 10) FX.spawn(B.A.scene, new THREE.Vector3((cx + uni(-4, 4)) * T, .3, (WZ + .3) * T), "dust");
+      if (t < .1) B.shake = Math.max(B.shake, .5);
+      if (t > .35 && !C.s4) { C.s4 = 1; for (let i = 0; i < 4; i++) { const e = CivilWar.soldier((cx - 2.4 + i * 1.6) * T, (WZ - 1.2) * T, null); e.mode = "out"; e.dir = 0; shooters.push(e); } }
+      for (const e of shooters) {   /* rifles up, bursts at the Guard */
+        const r = e.ch.rig; e.ch.root.position.set(e.x, 0, e.z); e.ch.root.rotation.y = e.dir; animatePlayer(e, dt, false);
+        r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55);
+        if ((e.cutGap = (e.cutGap ?? Math.random() * .3) - dt) <= 0 && t > .7) { e.cutGap = uni(.08, .16);
+          const tip = new THREE.Vector3(); e.ch.root.updateMatrixWorld(true); e.gun.userData.tip.getWorldPosition(tip); const n = pick(guard.length ? guard : others);
+          const to = new THREE.Vector3(n.x + uni(-.6, .6) * T, uni(.4, 1.6) * T, n.z + uni(-.4, .4) * T); CivilWar.flash(tip, .1); CivilWar.tracer(tip, to); FX.spawn(B.A.scene, to, "dust"); }
+      }
+      if (S) { const r = S.ch.rig; S.dir = angTo(S.dir, 0, 1 - Math.exp(-dt * 8)); if (t > .6) { S.z += 4 * T * dt; S.x -= 1.5 * T * dt; animatePlayer(S, dt, true, true); } CivilWar.place(S); r.Chest.rotation.x = r.Chest.userData.rest.x + .3; }
+      if (t > 2.8) {   /* the ambush: everyone back down the apron, into cover */
         CivilWar.endCut(); B.door.position.y = 5.3 * T; const spots = [[11, 29.8], [17, 30.8], [24, 30.8], [28, 32.6], [14, 32], [21, 32.5], [8, 31], [31, 30]];
         [...Expedition.party, ...Allies.list].forEach((n, i) => { const s = spots[i % spots.length]; n.x = (s[0] + (i >= spots.length ? .8 : 0)) * T; n.z = s[1] * T; n.dir = Math.PI; n.path = null; CivilWar.place(n); });
         Allies.saidAt = -99; Allies.say("Ambush! Get to cover! Get to cover!"); CivilWar.wave(CivilWar.st().wave || 0); B.total += 4;
@@ -9124,14 +9149,14 @@ const CivilWar = {
       const C = Game.cut; C.t += dt; const t = C.t; for (const n of party) if (n.gunModel) n.gunModel.visible = false;
       B.rotor.rotation.y += dt * (beat < 2 ? 3 : 1);
       if (beat === 0) {   /* the door slams down; quiet */
-        CivilWar.shot(dt, [cx + 6, 4, WZ + 12], [cx, 2, WZ], 3); B.door.position.y = Math.max(0, 5.3 * T - Math.max(0, t - .6) * 4 * T);
+        CivilWar.shot(dt, [cx - 3, 3.2, WZ + 11], [cx + .5, 2, WZ], 3); B.door.position.y = Math.max(0, 5.3 * T - Math.max(0, t - .6) * 4 * T);
         if (B.door.position.y === 0 && !C.s0) { C.s0 = 1; B.shake = .7; for (let i = 0; i < 8; i++) FX.spawn(A.scene, new THREE.Vector3((cx + uni(-4, 4)) * T, .2, (WZ + .4) * T), "dust"); }
         party.forEach(n => CivilWar.stand(n, dt)); squad.forEach(n => CivilWar.stand(n, dt));
         if (t > 3) { beat = 1; C.t = 0; }
         return;
       }
       if (beat === 1) {   /* the worker loading the helicopter, bricks from the crate into its open door */
-        CivilWar.shot(dt, [hx + 3.6, 3.6, hz + 7], [hx + 1.2, 1.2, hz], 2.5);
+        CivilWar.shot(dt, [hx + 3.6, 2.5, hz + 7], [hx + 1.2, 1.2, hz], 2.5);
         const cyc = t % 3.2, toDoor = cyc > .8 && cyc < 1.9, atDoor = cyc >= 1.9 && cyc < 2.4;
         brick.visible = cyc > .6 && cyc < 2.2;
         if (toDoor) CivilWar.walk(wk, hx + 1.75, hz, dt, 1.6); else if (atDoor) { CivilWar.face(wk, -Math.PI / 2, dt); animatePlayer(wk, dt, false); const r = wk.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.2; r.Chest.rotation.x = r.Chest.userData.rest.x + .25; }
@@ -9143,14 +9168,14 @@ const CivilWar = {
         return;
       }
       if (beat === 2) {   /* the sergeant grabs him and bangs his head on the helicopter: three times, then down */
-        CivilWar.shot(dt, [hx + 3.6, 2.4, hz + 4.4], [hx + 1.4, 1.4, hz], 3);
+        CivilWar.shot(dt, [hx + 3.6, 2.2, hz + 4.4], [hx + 1.4, 1.4, hz], 3);
         wk.x = (hx + 1.75) * T; wk.z = hz * T; wk.dir = -Math.PI / 2; S.x = (hx + 2.35) * T; S.z = hz * T; S.dir = -Math.PI / 2;
         animatePlayer(wk, dt, false); animatePlayer(S, dt, false); CivilWar.place(wk); CivilWar.place(S);
         const r = S.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.7; r.ShoulderL.rotation.x = r.ShoulderL.userData.rest.x - 1.3;
         const k = t < .6 ? 0 : Math.min(3, Math.floor((t - .6) / .75)), ph = ((t - .6) % .75) / .75, slam = t > .6 && k < 3 ? Math.max(0, Math.sin(ph * Math.PI)) : 0;
         const wr = wk.ch.root; wr.rotation.order = "YXZ"; wr.rotation.x = slam * .75 + (k >= 3 ? 0 : .1); wk.ch.rig.Head.rotation.x = wk.ch.rig.Head.userData.rest.x + slam * .4;
         r.Chest.rotation.x = r.Chest.userData.rest.x + slam * .35;
-        if (t > .6 && k < 3 && ph > .45 && C.bang !== k) { C.bang = k; B.shake = .55; FX.spawn(A.scene, new THREE.Vector3((hx + 1.1) * T, 1.4 * T, hz * T), "dust"); CivilWar.shout(["BANG", "BANG!", "BANG!!"][k], 500, "shout"); }
+        if (t > .6 && k < 3 && ph > .45 && C.bang !== k) { C.bang = k; B.shake = .55; FX.spawn(A.scene, new THREE.Vector3((hx + 1.1) * T, 1.4 * T, hz * T), "dust"); }
         if (t > 2.9) { const u = Math.min(1, (t - 2.9) / .6); wr.rotation.x = -Math.PI / 2 * easeInOut(u); wr.position.y = .1 * T * u; }
         if (t > 4 && !C.said) { C.said = 1; Game.cut.hold = true;
           VN.say([L(sgtVN, "Department of Energy. Shooting at the National Guard, and flying this out the back door. Hope it was worth it, pal.")], { onDone: () => { Game.cut.hold = false; beat = 3; Game.cut.t = 0; } }); }
@@ -9158,7 +9183,7 @@ const CivilWar = {
       }
       if (Game.cut.hold) return;
       if (beat === 3) {   /* the garage opens with the sergeant in front of it */
-        if (t < .1 && S) { S.x = (cx + .4) * T; S.z = (WZ + 4.8) * T; S.dir = Math.PI; }
+        if (!C.b3 && S) { C.b3 = 1; S.x = (cx + .4) * T; S.z = (WZ + 4.8) * T; S.dir = Math.PI; CivilWar.place(S); }
         CivilWar.shot(dt, [cx - 2.5, 1.9, WZ + 10], [cx, 2.4, WZ + 1], 2.4);
         if (S) { CivilWar.walk(S, cx, WZ + 1.6, dt, 1.4); if (Math.hypot(S.x - cx * T, S.z - (WZ + 1.6) * T) < .1 * T) CivilWar.face(S, Math.PI, dt); }
         wk.ch.root.visible = false; party.forEach(n => CivilWar.stand(n, dt)); squad.forEach(n => CivilWar.stand(n, dt));
@@ -9177,43 +9202,50 @@ const CivilWar = {
         if (t > 4.5) { beat = 5; C.t = 0; }
         return;
       }
-      if (beat === 5) {   /* the weapons crate: the lid comes up, Ortega nods, picks up the RPG and fires at the barricade */
-        CivilWar.shot(dt, [cx + 4.2, 3.2, WZ + .5], [cx - .6, 1.2, WZ - 7], 2.4);
-        const all = [S, ...squad]; all.forEach(n => n && CivilWar.stand(n, dt));
-        if (S) CivilWar.face(S, 0, dt); squad.forEach((n, i) => CivilWar.face(n, Math.atan2(cx * T - n.x, (WZ - 5.2) * T - n.z), dt));
-        if (t > .6) { const r = S?.ch.rig; if (r && t < 1.8) { r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - .9; r.Chest.rotation.x = r.Chest.userData.rest.x + .5; } B.lid.rotation.x = -Math.min(1.9, (t - .8) * 2.2); }
+      if (beat === 5) {   /* the weapons crate: the lid comes up on an RPG. Ortega nods to the sergeant, who slings his rifle, takes it, aims and fires at the barricade */
+        CivilWar.shot(dt, t < 3.4 ? [cx + 4.2, 3.2, WZ + .5] : [cx + 3.2, 2.2, WZ - 1.2], t < 3.4 ? [cx - .6, 1.2, WZ - 7] : [cx - .3, 1.5, WZ - 8.5], 2.4);
+        squad.forEach(n => n && CivilWar.stand(n, dt));
+        squad.forEach(n => CivilWar.face(n, Math.atan2(cx * T - n.x, (WZ - 5.2) * T - n.z), dt));
+        if (S && !C.armed) { CivilWar.stand(S, dt); CivilWar.face(S, Math.PI, dt); }
+        if (t > .6) { B.lid.rotation.x = -Math.min(1.9, (t - .8) * 2.2); if (S && t < 1.8) { const r = S.ch.rig; r.Chest.rotation.x = r.Chest.userData.rest.x + .45; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - .9; } }
         if (t > 1.2 && !C.r1) { C.r1 = 1; rpgM.visible = true; rpgM.scale.setScalar(CB.rpg.scale / TILE * HS.character_scale * 1.8); rpgM.position.set(cx * T, .66 * T, (WZ - 5.2) * T); rpgM.rotation.set(0, 0, Math.PI / 2); A.scene.add(rpgM); }
-        if (ort && t > 2.2 && t < 3.6) { if (S) { const r = S.ch.rig; r.Head.rotation.x = r.Head.userData.rest.x + Math.max(0, Math.sin((t - 2.2) * 9)) * .35; } const r = ort.ch.rig; r.Head.rotation.x = r.Head.userData.rest.x + Math.max(0, Math.sin((t - 2.2) * 9)) * .4; }
-        if (ort && t > 3.6 && !C.r2) { C.r2 = 1; if (ort.gunModel) ort.gunModel.visible = false; inHand(ort); }
-        if (ort && t > 3.8) { ort.dir = Math.PI; CivilWar.place(ort); const r = ort.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55); }
-        if (ort && t > 4.4 && !C.r3) { C.r3 = 1; Rocket.aim(A.scene, "expedition", { n: ort, model: rpgM }, cx * T, (WZ - 9.6) * T, null, { ...CB.rpg.rocket, warn: .9, damage: 0 }, () => CivilWar.blowBarricade()); }
-        if (t > 7.2) { beat = 6; C.t = 0; }
+        if (ort && t > 1.9 && t < 3.1) { CivilWar.face(ort, Math.atan2(S.x - ort.x, S.z - ort.z), dt); const r = ort.ch.rig, k = Math.max(0, Math.sin((t - 2.1) * 8)); r.Head.rotation.x = r.Head.userData.rest.x + (t > 2.1 && t < 2.9 ? k * .45 : 0); }
+        if (S && t > 2.3 && t < 3.1) { const r = S.ch.rig; r.Head.rotation.x = r.Head.userData.rest.x + Math.max(0, Math.sin((t - 2.5) * 8)) * .3; }
+        if (S && t > 3.1 && !C.armed) {   /* rifle onto his back, the launcher off the crate, onto his shoulder */
+          C.armed = 1; if (S.gunModel) { S.ch.rig.Chest.add(S.gunModel); S.gunModel.position.set(.12, .32, -.3); S.gunModel.rotation.set(Math.PI, 0, .55); } inHand(S); }
+        if (S && C.armed) { S.dir = angTo(S.dir, Math.PI, 1 - Math.exp(-dt * 8)); CivilWar.place(S); animatePlayer(S, dt, false); const r = S.ch.rig;
+          const u = Math.min(1, (t - 3.1) / .6); r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45 * u; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5 * u, 0, r.ShoulderL.userData.rest.z - .55 * u); r.Head.rotation.y = r.Head.userData.rest.y + .15 * u; }
+        if (S && t > 4.2 && !C.r3) { C.r3 = 1; Rocket.aim(A.scene, "expedition", { n: S, model: rpgM }, cx * T, (WZ - 9.6) * T, null, { ...CB.rpg.rocket, warn: 1.1, damage: 0 }, () => CivilWar.blowBarricade()); }
+        if (t > 7.4) { beat = 6; C.t = 0; }
         return;
       }
       if (beat === 6) {   /* behind it: a tank. They cheer */
         CivilWar.shot(dt, [cx + 2.6, 2.2, WZ - 4.2], [cx, 1.6, WZ - 14], 1.6);
         [S, ...squad].forEach((n, i) => n && cheer(n, t + i * .4, dt));
-        if (t > .8 && !C.c1) { C.c1 = 1; CivilWar.shout("HOORAH!", 1800, "title"); }
-        if (t > 3.6) { [S, ...squad].forEach(n => { if (n) n.ch.root.position.y = 0; }); beat = 7; C.t = 0; }
+        if (t > 1.4 && !C.c1 && ort) { C.c1 = 1; Game.cut.hold = true; const oVN = { data: validate(Allies.look(F.squad[0], 1, false)), who: ort.name };
+          VN.say([L(oVN, "Hoorah! Look at her, Sarge. They had a tank down here the whole time."), L(sgtVN, "Now we have a tank. Get her fuelled.")],
+            { onDone: () => { Game.cut.hold = false; [S, ...squad].forEach(n => { if (n) n.ch.root.position.y = 0; }); beat = 7; Game.cut.t = 0; } }); }
+        if (!ort && t > 3.6) { [S, ...squad].forEach(n => { if (n) n.ch.root.position.y = 0; }); beat = 7; C.t = 0; }
         return;
       }
-      if (beat === 7) {   /* fuelling it up: jerrycans from the wall to the tank, poured in */
-        CivilWar.shot(dt, [cx + .8, 2.6, WZ - 8.5], [cx - 1, .9, WZ - 18], 1.6);
+      if (beat === 7) {   /* fuelling it up: jerrycans from the back wall, through the doorway, poured in */
+        CivilWar.shot(dt, [cx + 1.8, 3.4, WZ - 6.2], [cx - .8, .9, WZ - 15.5], 1.6);
         const carriers = [kow, rey, ort].filter(Boolean);
         carriers.forEach((n, i) => {
-          const can = cans[i]; if (!can) return; const pick0 = [cx - 5 + (i % 2) * .45, WZ - 2.6], pour = [[cx - 2.6, WZ - 19.5], [cx + 2.6, WZ - 19.5], [cx - 2.6, WZ - 17]][i];
+          const can = cans[i]; if (!can) return; const pick0 = [cx - 4.6 + (i % 2) * .45, WZ - 8 + (i > 1 ? .5 : 0)], door = [cx - 1.4 + i * .9, WZ - 9.2], pour = [[cx - 2.3, WZ - 16.4], [cx + 2.3, WZ - 16.4], [cx - 2.3, WZ - 18.6]][i];
           if (!n.cyc) n.cyc = "fetch";
           if (n.cyc === "fetch" && CivilWar.walk(n, pick0[0], pick0[1], dt, 2.6)) { n.cyc = "carry"; n.ch.rig.HandL.add(can); can.position.set(0, -.12, 0); can.rotation.set(0, Math.PI / 2, 0); can.scale.setScalar(1 / HS.character_scale); }
-          else if (n.cyc === "carry" && CivilWar.walk(n, pour[0], pour[1], dt, 2.2)) { n.cyc = "pour"; n.pourT = 0; }
-          else if (n.cyc === "pour") { n.pourT += dt; CivilWar.face(n, Math.PI, dt); const r = n.ch.rig; r.ShoulderL.rotation.x = r.ShoulderL.userData.rest.x - 1.6; r.Chest.rotation.x = r.Chest.userData.rest.x + .2; can.rotation.z = Math.min(1.4, n.pourT * 2);
+          else if (n.cyc === "carry" && CivilWar.walk(n, door[0], door[1], dt, 2.2)) n.cyc = "carry2";
+          else if (n.cyc === "carry2" && CivilWar.walk(n, pour[0], pour[1], dt, 2.2)) { n.cyc = "pour"; n.pourT = 0; }
+          else if (n.cyc === "pour") { n.pourT += dt; CivilWar.face(n, pour[0] < cx ? Math.PI / 2 : -Math.PI / 2, dt); animatePlayer(n, dt, false); const r = n.ch.rig; r.ShoulderL.rotation.x = r.ShoulderL.userData.rest.x - 1.6; r.Chest.rotation.x = r.Chest.userData.rest.x + .2; can.rotation.z = Math.min(1.4, n.pourT * 2);
             if (Math.random() < dt * 14) { const p = new THREE.Vector3(); can.getWorldPosition(p); FX.spawn(A.scene, p, "water"); } }
         });
-        if (S) { CivilWar.walk(S, cx + 2.6, WZ - 12.5, dt, 1.6); }
-        if (t > 9.5) { beat = 8; C.t = 0; carriers.forEach((n, i) => { cans[i]?.parent?.remove(cans[i]); n.cyc = null; }); if (ort?.gunModel) ort.gunModel.visible = true; rpgM.parent?.remove(rpgM); }
+        if (S) { CivilWar.walk(S, cx + 1.2, WZ - 12.8, dt, 1.6); }
+        if (t > 11) { beat = 8; C.t = 0; carriers.forEach((n, i) => { cans[i]?.parent?.remove(cans[i]); n.cyc = null; }); }
         return;
       }
       if (beat === 8) {   /* the sergeant comes out to you with the RPG */
-        if (t < .1 && S) { S.x = cx * T; S.z = (WZ - 2) * T; inHand(S); rpgM.rotation.set(-1.2, 0, 0); if (S.gunModel) S.gunModel.visible = false; }
+        if (!C.b8 && S) { C.b8 = 1; S.x = cx * T; S.z = (WZ - 2) * T; inHand(S); rpgM.rotation.set(-1.2, 0, 0); CivilWar.place(S); }
         const me = party.find(n => n.ctrl) || party[0]; CivilWar.shot(dt, [me.x / T + 3.4, 2.6, me.z / T + 4], [me.x / T - .6, 1.3, me.z / T - 1.4], 2);
         if (S && CivilWar.walk(S, me.x / T, me.z / T - 1.2, dt, 2.2)) { CivilWar.face(S, 0, dt); CivilWar.face(me, Math.PI, dt);
           if (!C.said8) { C.said8 = 1; Game.cut.hold = true;
@@ -9237,7 +9269,7 @@ const CivilWar = {
     (x.taken ??= []).includes("cw_rpg") || x.taken.push("cw_rpg"); Story.finish("civil_war", true);
     toast("+1 RPG, +15 gold, +10 bread");
     for (const o of [B.wk?.ch.root, B.rpgM]) o?.parent?.remove(o);
-    if (S) { if (S.gunModel) S.gunModel.visible = true; S.x = (LAB.door[0] + LAB.door[1]) / 2 * T; S.z = (LAB.wall_z + 1.2) * T; }
+    if (S) { if (S.gunModel) { S.ch.rig.HandR.add(S.gunModel); S.gunModel.position.set(0, -.02, .02); S.gunModel.rotation.set(0, 0, 0); S.gunModel.visible = true; } S.x = (LAB.door[0] + LAB.door[1]) / 2 * T; S.z = (LAB.wall_z + 1.2) * T; }
     CivilWar.endCut(); CivilWar.go("done"); Expedition.banner(); Expedition.drawSquad();
   },
   /* ---- failing: everyone down. The wave starts again, everyone back in cover */
@@ -9285,7 +9317,7 @@ const CivilWar = {
         if (B.queue.length && (B.next -= dt) <= 0) { B.next = CivilWar.E.every * (B.queue[0] === "s" ? 1 : 2.5); CivilWar.spawnNext(); }
         const left = CivilWar.alive().length + B.queue.length; CivilWar.bar("WAVE " + (B.wave + 1) + " · DEPARTMENT OF ENERGY", left / Math.max(1, B.total));
         if (!B.queue.length && !CivilWar.alive().length && B.t > 3) {
-          if (B.wave < CivilWar.E.waves.length - 1) { CivilWar.go("between"); CivilWar.shout("WAVE " + (B.wave + 1) + " CLEARED", 2000, "title"); Allies.saidAt = -99; Allies.say(pick(["Reload! More coming!", "Hold here! They're not done!", "Check your ammo! Here comes the next lot!"])); }
+          if (B.wave < CivilWar.E.waves.length - 1) { CivilWar.go("between"); Allies.saidAt = -99; Allies.say(pick(["Reload! More coming!", "Hold here! They're not done!", "Check your ammo! Here comes the next lot!"])); }
           else CivilWar.finale();
         }
       }
