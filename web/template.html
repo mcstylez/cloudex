@@ -2872,6 +2872,10 @@ function mossTexture() {
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
 
+/* The haze: only the ground and a few flat planes take three.js fog (every model has its own shader, without it),
+   so a near fog left the ground fading into the sky under crisp trees and houses, as if it were see-through. The fog
+   now only starts far out, past everything that's built, where the ground plane meets the sky at the horizon */
+function hazeFog() { return new THREE.Fog(0xbfe9ff, 150, 290); }
 // ---- the two areas
 function makeScene(bg) {
   const s = new THREE.Scene(); s.background = new THREE.Color(bg);
@@ -2881,9 +2885,8 @@ function makeScene(bg) {
 }
 function buildOutside() {
   const A = makeScene(0xbfe9ff); A.w = OUT.w; A.d = OUT.d;
-  A.scene.fog = new THREE.Fog(0xbfe9ff, 30, 70);
-  const gt = grassTexture(); gt.repeat.set(40, 40);
-  gt.repeat.set(86, 86); const ground = new THREE.Mesh(new THREE.PlaneGeometry(330, 330), new THREE.MeshBasicMaterial({ map: gt }));
+  A.scene.fog = hazeFog();
+  const gt = grassTexture(); gt.repeat.set(182, 182); const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshBasicMaterial({ map: gt }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(OUT.w * TILE / 2, 0, OUT.d * TILE / 2); A.root.add(ground); A.ground = ground;
   // cabin
   const cab = hasMesh("cabin_outside") ? meshNode("cabin_outside", "matte") : buildParts(HS.cabin_outside); cab.position.set(CAB.x * TILE, 0, CAB.z * TILE); A.root.add(cab);
@@ -6920,7 +6923,7 @@ const Biolab = {
     const MAX = LAB.max_awake ?? DUNGEON.MAX, WAKE = LAB.wake ?? DUNGEON.WAKE;   /* a packed place wakes more of them, closer in */
     if (awake < MAX) A.dormant = A.dormant.filter(r => { if (awake >= MAX || !near(r.x, r.z, WAKE)) return true; Biolab.wakeOne(A, r); awake++; return false; });
     for (const e of Raid.here()) {
-      if (e.alert > 0 || e.kind === "beast" || e.kind === "fleshball" || e.road || e.boss || near(e.x, e.z, DUNGEON.SLEEP)) continue;
+      if (e.alert > 0 || e.kind === "beast" || e.kind === "fleshball" || e.road || e.boss || e.moss || e.cw || e.fly || near(e.x, e.z, DUNGEON.SLEEP)) continue;
       A.dormant.push({ id: e.labId, kind: e.kind, hp: e.hp, x: e.x, z: e.z, hx: e.hx, hz: e.hz, guard: e.guard, leash: e.leash });
       for (const o of [e.ch.root, e.ring]) o.parent?.remove(o);
       Raid.enemies.splice(Raid.enemies.indexOf(e), 1);
@@ -7976,8 +7979,11 @@ const Expedition = {
     if (!S.looted && Math.hypot(P.x - XW.chest[0] * TILE, P.z - XW.chest[1] * TILE) < 1.6 * TILE) return { kind: "loot", label: "TAKE" };
     if (S.looted && Math.hypot(P.x - XW.entry[0] * TILE, P.z - XW.entry[1] * TILE) < 1.2 * TILE) return { kind: "leave", label: "LEAVE" };   // with the gold: go
     return null; },
-  take(n) { const x = Expedition.viewing; Expedition.loot(x, "gold"); Game.scenes.expedition.gold.visible = false; Game.scenes.expedition.goldLid.rotation.x = -1.9;
-    FX.spawn(Game.scene, new THREE.Vector3(XW.chest[0] * TILE, .7, XW.chest[1] * TILE), "ember"); toast(Expedition.name(n.uid) + " grabbed " + (x.carry.gold || 0) + " gold! Back to the trail"); Expedition.drawSquad(); },
+  take(n) { const x = Expedition.viewing, was = { ...x.carry }, L = Expedition.loc(x.loc);   /* the chest: gold if the place has any, else the best of what it does have */
+    Expedition.loot(x, "gold"); if ((x.carry.gold || 0) <= (was.gold || 0)) { const k = Object.keys(L.loot || {}).find(k => k !== "gold" && L.loot[k][1] > 0); if (k) Expedition.loot(x, k); }
+    Game.scenes.expedition.gold.visible = false; Game.scenes.expedition.goldLid.rotation.x = -1.9;
+    const got = Object.entries(x.carry).filter(([k, q]) => q > (was[k] || 0)).map(([k, q]) => (q - (was[k] || 0)) + " " + foodName(k, q - (was[k] || 0)));
+    FX.spawn(Game.scene, new THREE.Vector3(XW.chest[0] * TILE, .7, XW.chest[1] * TILE), "ember"); toast(Expedition.name(n.uid) + (got.length ? " grabbed " + got.join(", ") : " found the chest empty") + ". Back to the trail"); Expedition.drawSquad(); },
   act(t) {
     if (t.kind === "lab") { Biolab.act(Expedition.viewing); return; }
     if (t.kind === "loot") Expedition.take(Game.player);
@@ -8090,22 +8096,24 @@ window.Expedition = Expedition;
 //   Blockade  the director: phases, cutscenes, the Guard's minds, retries, the HUD
 // ======================================================================
 const TRACKS = { strike: "audio/mud-in-my-boots.mp3", boss: "audio/mud-in-my-boots-2.mp3", parliament: "audio/parliament-theme.mp3" };
-/* Music: one <audio> per track, kept and reused. Phones (Safari above all) only let a page start audio from inside a
-   tap, and the tracks start from the game loop, so on the road the first tap plays each track silently and pauses it
-   again (that unlocks it for later), and a track that was still refused starts on the next tap. Volume fades where
-   the browser allows it (iOS ignores volume, so there it simply starts and stops). */
+/* Music: a single <audio> element, reused for every track, so two tracks can never be heard at once. Phones (Safari
+   above all) only let a page start audio from inside a tap, and the tracks start from the game loop, so on the road the
+   first tap plays the element silently and pauses it again at once (that unlocks it for later), and a track that was
+   still refused starts on the next tap. Volume fades where the browser allows it (iOS ignores volume, so there it
+   simply starts and stops). */
 const Music = {
-  els: {}, el: null, src: null, vol: .8, want: false, unlocked: {},
-  get(src) { let a = Music.els[src]; if (!a) { a = Music.els[src] = new Audio(src); a.loop = true; a.preload = "auto"; } return a; },
-  unlock() { for (const src of Object.values(TRACKS)) { if (Music.unlocked[src]) continue; const a = Music.get(src); Music.unlocked[src] = true; if (a === Music.el) continue;
-      a.muted = true; const p = a.play(); if (p) p.then(() => { if (a !== Music.el) a.pause(); a.muted = false; }).catch(() => { a.muted = false; Music.unlocked[src] = false; }); else { a.pause(); a.muted = false; } } },
-  /* every tap / key: unlock the tracks while on the road, and start one the browser refused before */
+  a: null, el: null, src: null, vol: .8, want: false, unlocked: false,
+  audio() { let a = Music.a; if (!a) { a = Music.a = new Audio(); a.loop = true; a.preload = "auto"; } return a; },
+  load(a, src) { if (a._src === src) return; a.pause(); a._src = src; a.src = src; },
+  unlock() { if (Music.unlocked) return; Music.unlocked = true; const a = Music.audio(); if (Music.el || Music.want) return;
+    Music.load(a, Object.values(TRACKS)[0]); a.muted = true; const p = a.play(); a.pause(); if (p) p.catch(() => {}); },
+  /* every tap / key: unlock the element while on the road, and start a track the browser refused before */
   gesture() { if (typeof Blockade !== "undefined" && (Blockade.live() || CivilWar.live() || Moss.live())) Music.unlock(); const a = Music.el; if (Music.want && a && a.paused) Music.start(a); },
   start(a) { a.muted = false; const p = a.play(); Music.want = true; if (p) p.then(() => { if (Music.el === a) Music.want = false; }).catch(() => {}); else Music.want = false; },
   play(src) {
-    const a = Music.get(src); if (Music.el && Music.el !== a) Music.stop(0);
-    if (Music.el === a && !a.paused) { Music.fade(a, Music.vol, 400); return; }
-    Music.el = a; Music.src = src; clearInterval(a._fade); a.volume = 0; Music.start(a); Music.fade(a, Music.vol, 700);
+    const a = Music.audio();
+    if (Music.el === a && Music.src === src && !a.paused) { Music.fade(a, Music.vol, 400); return; }
+    clearInterval(a._fade); Music.load(a, src); Music.el = a; Music.src = src; a.volume = 0; Music.start(a); Music.fade(a, Music.vol, 700);
   },
   restart() { const a = Music.el; if (!a) return; clearInterval(a._fade); try { a.currentTime = 0; } catch (e) {} a.volume = Music.vol; Music.start(a); },
   fade(a, to, ms, done) { clearInterval(a._fade); const v0 = a.volume, t0 = performance.now();
@@ -8225,7 +8233,7 @@ const Horde = {
   },
   /* one step for everyone: down the flow map, slowed by the crowd ahead; the front ones turn real (promote) */
   update(A, dt, o) {
-    const T = TILE, W = Horde.W, d = Horde.dist, occ = Horde.occ; occ.fill(0);
+    const T = TILE, W = Horde.W, d = Horde.dist, occ = Horde.occ, mo = o.maxOcc || 60000; occ.fill(0);
     for (let i = 0; i < Horde.n; i++) if (!Horde.st[i] || Horde.st[i] === 1) { const c = Math.floor(Horde.z[i] / T) * W + Math.floor(Horde.x[i] / T); if (c >= 0 && c < occ.length && occ[c] < 60000) occ[c]++; }
     let real = o.real;
     for (let i = 0; i < Horde.n; i++) {
@@ -8243,17 +8251,20 @@ const Horde = {
       }
       const cx = Math.floor(Horde.x[i] / T), cz = Math.floor(Horde.z[i] / T), c = cz * W + cx, here = d[c] ?? 1e9;
       if (here <= o.promote && real < o.cap) { o.promote1(Horde.x[i], Horde.z[i], Horde.h[i]); real++; Horde.kill(i); i--; continue; }
-      let best = -1, bd = here;
+      /* the cell to step into: closer to them and not packed (o.maxOcc: a full cell is a wall, so the crowd spreads out
+         sideways round the front instead of piling up in one spot) */
+      let best = -1, bd = here + (occ[c] > 2 && mo < 60000 ? (occ[c] - 2) * .12 : 0);
       for (const [dx, dz, k] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [1, 1, .4], [1, -1, .4], [-1, 1, .4], [-1, -1, .4]]) {
         const tx = cx + dx, tz = cz + dz; if (!Horde.free(tx, tz) || (dx && dz && (!Horde.free(cx + dx, cz) || !Horde.free(cx, cz + dz)))) continue;
-        const v = d[tz * W + tx] + k + occ[tz * W + tx] * .12; if (v < bd) { bd = v; best = tz * W + tx; }
+        const j = tz * W + tx; if (occ[j] >= mo) continue;
+        const v = d[j] + k + occ[j] * .12; if (v < bd) { bd = v; best = j; }
       }
       let mv = 0;
       if (best >= 0 && here > o.hold) {
         const gx = (best % W + .5 + Horde.jx[i]) * T, gz = (Math.floor(best / W) + .5 + Horde.jz[i]) * T, dx = gx - Horde.x[i], dz = gz - Horde.z[i], L = Math.hypot(dx, dz) || 1;
         const crowd = occ[best] > 3 ? Math.max(.25, 1 - (occ[best] - 3) * .18) : 1, sp = Horde.sp[i] * o.speed * crowd * (Horde.solid[c] === 2 ? .55 : 1) * T;
         const nx = Horde.x[i] + dx / L * sp * dt, nz = Horde.z[i] + dz / L * sp * dt;
-        if (Horde.free(Math.floor(nx / T), Math.floor(nz / T))) { Horde.x[i] = nx; Horde.z[i] = nz; mv = sp; }
+        if (Horde.free(Math.floor(nx / T), Math.floor(nz / T))) { const nc = Math.floor(nz / T) * W + Math.floor(nx / T); if (nc !== c && nc >= 0 && nc < occ.length) { occ[c]--; occ[nc]++; } Horde.x[i] = nx; Horde.z[i] = nz; mv = sp; }
         Horde.h[i] = angTo(Horde.h[i], Math.atan2(dx, dz), 1 - Math.exp(-dt * 6));
       } else if (!Horde.free(cx, cz)) { Horde.z[i] += T * dt; }   /* caught inside something: drift out */
       Horde.ph[i] = (Horde.ph[i] + dt * (mv ? 3.2 + mv * 1.6 : .4)) % 4;
@@ -9537,7 +9548,7 @@ const Moss = {
     Moss.B = { A, x, phase: "explore", t: 0, shake: 0, zoom: 1, zoomTo: 1, said: {}, wrecks: [], extras: [], queue: [], pend: [] };
     Music.play(TRACKS.parliament);
     if (A.floor) { Moss.floor(A); return; }
-    Moss.decor(A); Horde.setup(A); Horde.clear(A);
+    Moss.decor(A); Horde.setup(A); Horde.clear(A); Moss.dead(A);
     for (const [ax, az] of M.alley) Moss.block(A, ax, az, !s.breached);
     Moss.alley(A);
     const sign = Town.sign("STATE COURTHOUSE", "#f4f0e6", "#3a3a3a", 6, .7, "#d8cfbe"); sign.position.set((M.door[0] + M.door[1] + 1) / 2 * T, 7.2 * T, (M.court[3] + 4.3) * T); A.scene.add(sign); Moss.B.extras.push(sign);
@@ -9552,6 +9563,7 @@ const Moss = {
     const B = Moss.B, s = Moss.st(), F = Moss.F, T = TILE; B.A = A; B.extras = []; B.wrecks = []; B.heli = null;
     if (!A.floor) return;
     Moss.go(s.stage >= 4 ? "out" : "inside");
+    if (A.floor === 2) { if (!A.pcModel) { const [px, pz] = LAB.moss.pc, m = A.pcModel = meshNode("court_pc", "satin"); m.position.set(px * T, 0, pz * T); A.scene.add(m); } A.pcModel.visible = s.stage < 4; }
     const key = "f" + A.floor; if (s.dead[key]) return; s.dead[key] = true;
     const n = F.inside[A.floor - 1], cells = [], plan = LAB.floors[A.floor].cells, arr = A.floor === 1 ? LAB.moss.inside : Biolab.head(LAB.stairs[0]);
     for (let z = 0; z < LAB.d; z++) for (let x = 0; x < LAB.w; x++) if ("mr,".includes(plan[z][x]) && walkable((x + .5) * T, (z + .5) * T, A.blocked, "expedition") && Math.hypot(x + .5 - arr[0], z + .5 - arr[1]) > 7) cells.push([x + .5, z + .5]);
@@ -9574,8 +9586,14 @@ const Moss = {
   say(text) { Allies.saidAt = -99; Allies.say(text); },
   bar(name, u) { const b = $("gBoss"); Moss.B.barAt = Game.t; b.hidden = false; b.className = "gboss doe";
     const nm = b.querySelector("b"), f = b.querySelector("i"); if (nm.textContent !== name) nm.textContent = name; f.style.width = Math.max(0, u * 100).toFixed(1) + "%"; },
-  /* the State Courthouse (the domed centre block and its two wings) over the solid block the level leaves for it */
-  decor(A) { const T = TILE; for (const [k, x, z] of [["court_house", 38, 17], ["court_wing", 24.5, 17], ["court_wing", 51.5, 17]]) { const m = meshNode(k, "satin"); m.position.set(x * T, 0, z * T); A.scene.add(m); } },
+  /* the town's dead, lying where they fell: on the streets, the pavements and the plaza, some burnt (flat sprites, as the horde's) */
+  dead(A) {
+    const T = TILE, c = LAB.floors[0].cells, [hx, hz] = LAB.moss.heli; let n = 0;
+    for (let k = 0; k < 900 && n < 170; k++) { const x = 1 + Math.random() * (LAB.w - 2), z = 26 + Math.random() * 120, ch = c[Math.floor(z)]?.[Math.floor(x)];
+      if (!"=_cg".includes(ch || "#") || Math.hypot(x - hx, z - hz) < 9) continue; Horde.corpse(x * T, z * T, Math.random() * 6.28, Math.floor(Math.random() * Horde.V), Math.random() < .25 ? .85 : 0); n++; }
+  },
+  /* the State Courthouse (the domed centre block and its two wings) over the solid block the level leaves for it (once a scene) */
+  decor(A) { if (A.courtDecor) return; A.courtDecor = true; const T = TILE; for (const [k, x, z] of [["court_house", 38, 17], ["court_wing", 24.5, 17], ["court_wing", 51.5, 17]]) { const m = meshNode(k, "satin"); m.position.set(x * T, 0, z * T); A.scene.add(m); } },
   /* a cell the infected (and everyone else) can't pass: the alley barricade */
   block(A, x, z, on) { const k = x + "," + z; if (on) A.blocked.add(k); else A.blocked.delete(k); if (Horde.solid) Horde.solid[z * Horde.W + x] = on ? 1 : 0; if (!on) Horde.opened.push([x, z]); },
   alley(A) {
@@ -9877,17 +9895,17 @@ const Moss = {
     const L = (who, text) => ({ ...who, text }), sgtVN = { data: validate(Allies.look(F.haroldson, 0, true)), who: F.haroldson.name }, oVN = { data: validate(Allies.look(F.squad[0], 1, false)), who: F.squad[0].name };
     Moss.go("pcCut"); const P = Game.player, all = Moss.everyone();
     all.forEach((n, i) => { n.x = (px - 2.2 + (i % 4) * 1.4) * T; n.z = (pz + 2 + Math.floor(i / 4) * 1.1) * T; n.dir = Math.PI; n.path = null; CivilWar.place(n); });
-    if (S) { S.x = px * T; S.z = (pz + 1.1) * T; CivilWar.place(S); }
+    if (S) { S.x = (px + .3) * T; S.z = (pz + 1.1) * T; CivilWar.place(S); }   /* square to the monitor */
     Moss.cut(dt => {
       const C = Game.cut; C.t += dt; const t = C.t; for (const n of all) if (!n.down) animatePlayer(n, dt, false);
-      /* the room, then close on the sergeant's face from behind the monitor while he reads it (the screen itself is never shown) */
+      /* the room, then close on the sergeant's face from the screen's side of the desk while he reads it (the screen
+         itself is never shown, and the computer is out of the shot: the camera stands where it is) */
       if (t < 2.5 || !S) CivilWar.shot(dt, [px + 3, 2.6, pz + 4.5], [px, 1, pz], 2);
-      else {   /* just his face, from where the screen is: everyone else out of the shot */
-        if (!C.close) { C.close = 1; for (const n of all) if (n !== S) n.ch.root.visible = false; }
-        const hd = new THREE.Vector3(); S.ch.root.updateMatrixWorld(true); S.ch.rig.Head.getWorldPosition(hd); hd.y += .12 * T;
-        const f = new THREE.Vector3(Math.sin(S.dir), 0, Math.cos(S.dir)), side = new THREE.Vector3(f.z, 0, -f.x), cam = Game.camera;
-        const want = hd.clone().addScaledVector(f, 1.7 * T).addScaledVector(side, .35 * T).add(new THREE.Vector3(0, -.1 * T, 0)), u = 1 - Math.exp(-dt * 4);   /* his face in the top half, over the dialogue */
-        cam.position.lerp(want, u); C.look.lerp(hd.clone().add(new THREE.Vector3(0, -.5 * T, 0)), u); cam.lookAt(C.look);
+      else {   /* just his face: everyone else out of the shot */
+        if (!C.close) { C.close = 1; for (const n of all) if (n !== S) n.ch.root.visible = false; if (A.pcModel) A.pcModel.visible = false; }
+        const hd = new THREE.Vector3(); S.ch.root.updateMatrixWorld(true); S.ch.rig.Head.getWorldPosition(hd); hd.y += .08 * T;
+        const want = new THREE.Vector3(hd.x, hd.y + .1 * T, (pz - .4) * T), u = 1 - Math.exp(-dt * 4), cam = Game.camera;   /* across the desk, level with his eyes */
+        cam.position.lerp(want, u); C.look.lerp(hd.clone().add(new THREE.Vector3(0, -.3 * T, 0)), u); cam.lookAt(C.look);   /* his face in the top half, over the dialogue */
       }
       if (S) { CivilWar.face(S, Math.PI, dt); const h = S.ch.rig.Head; h.rotation.x = h.userData.rest.x + .18 + Math.sin(t * .7) * .03; h.rotation.y = h.userData.rest.y + Math.sin(t * .45) * .12; }
       if (t > 3.4 && !C.talk) { C.talk = 1; Game.cut.hold = true;
@@ -9900,7 +9918,7 @@ const Moss = {
           { info: "Papers · Computer", onDone: () => { Game.cut.hold = false; C.end = t; } }); }
       if (C.end != null) {   /* a soldier pulls the plugs and carries it */
         if (t - C.end > .9) { Moss.st().stage = 4; (x.taken ??= []).includes("ma_pc") || x.taken.push("ma_pc"); x.carry.napalm_pc = 1;
-          const pcm = A.pcModel; if (pcm) pcm.visible = false; for (const n of all) n.ch.root.visible = true; toast("Took the courthouse computer"); Moss.endCut(); Moss.go("out"); Expedition.banner(); Expedition.drawSquad(); Biolab.refresh(A, x); }
+          if (A.pcModel) A.pcModel.visible = false; for (const n of all) n.ch.root.visible = true; toast("Took the courthouse computer"); Moss.endCut(); Moss.go("out"); Expedition.banner(); Expedition.drawSquad(); Biolab.refresh(A, x); }
       }
     });
   },
@@ -9909,20 +9927,23 @@ const Moss = {
     const B = Moss.B, x = B.x, M = LAB.moss, T = TILE, s = Moss.st(); if (B.going) return; B.going = true; Game.busy = true;
     await fade(true, 500); Biolab.record(x); Expedition.clearEnemies(); x.floor = 0;
     const A = buildExpeditionScene(x); Game.scenes.expedition = A; setArea("expedition"); B.A = A; B.extras = []; B.wrecks = [];
-    Moss.decor(A); Horde.setup(A); Horde.clear(A); for (const [ax, az] of M.alley) Moss.block(A, ax, az, false);
+    Moss.decor(A); Horde.setup(A); Horde.clear(A); Moss.dead(A); for (const [ax, az] of M.alley) Moss.block(A, ax, az, false);
     const [rx, rz] = M.rear, all = Moss.everyone();
     all.forEach((n, i) => { n.x = (rx - 3 + (i % 4) * 1.6) * T; n.z = (rz + 2.4 + Math.floor(i / 4)) * T; n.dir = 0; n.down = false; n.ch.root.rotation.x = 0; n.ch.root.visible = true; A.scene.add(n.ch.root); CivilWar.place(n); });
-    const H = B.heli = Moss.heli(A, rx, rz - 1.2, Math.PI / 2); H.spin = 7;
-    /* the front: the crowd up the steps, and the last deputies at the doors */
-    const cx = (M.door[0] + M.door[1] + 1) / 2; for (let k = 0; k < 900; k++) { const px = uni(13, 62), pz = uni(27, 41); if (Horde.free(Math.floor(px), Math.floor(pz))) Horde.add(px * T, pz * T, 0); }
-    for (let k = 0; k < 400; k++) { const px = uni(30, 46), pz = uni(42, 70); if (Horde.free(Math.floor(px), Math.floor(pz))) Horde.add(px * T, pz * T, 0); }
+    const H = B.heli = Moss.heli(A, rx, rz - 1.2, -Math.PI / 2); H.spin = 7; H.g.rotation.order = "YXZ";   /* nose east: home */
+    /* the front: a crowd that fills the plaza and the streets round it, a body's width apart, closing on the doors;
+       the last deputies at the top of the steps */
+    const cx = (M.door[0] + M.door[1] + 1) / 2, dz = M.court[3] + 1;
+    for (let z = 25.5; z < 78; z += .9) for (let x = 1.5; x < LAB.w - 1.5; x += .9) {
+      const px = x + uni(-.25, .25), pz = z + uni(-.25, .25), d = Math.hypot(px - cx, (pz - dz) * 1.25);
+      if (d < 8 || d > 34 || Math.random() < .2 || !Horde.free(Math.floor(px), Math.floor(pz))) continue; Horde.add(px * T, pz * T, 0); }
     const last = []; for (let i = 0; i < 6; i++) { const e = Moss.sheriff((cx - 3 + i * 1.2) * T, (M.court[3] + 1.3 + (i % 2) * .7) * T); e.mode = "cut"; e.dir = 0; last.push(e); }
     B.going = false; s.stage = 5; await fade(false, 500);
     Moss.cut(dt => {
       const C = Game.cut; C.t += dt; const t = C.t, cam = Game.camera;
       H.rotor.rotation.y += dt * H.spin;
       Horde.flow([[Math.floor(cx), M.court[3] + 1], [Math.floor(cx) - 2, M.court[3] + 1], [Math.floor(cx) + 2, M.court[3] + 1]]);
-      Horde.update(A, dt, { real: 0, cap: 0, promote: -1, hold: 0, speed: 1.6, mill: 999, promote1: () => {} }); Horde.draw(A);
+      Horde.update(A, dt, { real: 0, cap: 0, promote: -1, hold: 1, speed: 1.05, mill: 999, promote1: () => {}, maxOcc: 3 }); Horde.draw(A);
       if (t < 11) {   /* from above: the plaza full of them, the last of the sheriffs at the doors */
         cam.position.set(cx * T + Math.sin(t * .08) * 4 * T, 26 * T, (M.court[3] + 26 - t * .6) * T); cam.lookAt(cx * T, 0, (M.court[3] + 6) * T);
         last.forEach((e, i) => { if (e.dead) { e.dead += dt; const r = e.ch.root, u = Math.min(1, e.dead / .6); r.rotation.order = "YXZ"; r.rotation.x = -Math.PI / 2 * easeInOut(u); return; }
@@ -9935,9 +9956,10 @@ const Moss = {
       }
       /* round the back: everyone aboard, and up and away over the dome */
       if (!C.back) { C.back = 1; for (const e of last) Moss.drop(e); }
-      const u = t - 11; cam.position.lerp(new THREE.Vector3((rx + 9) * T, 6 * T, (rz - 9) * T), 1 - Math.exp(-dt * 3)); C.look.lerp(H.g.position.clone().add(new THREE.Vector3(0, 1.5 * T, 0)), 1 - Math.exp(-dt * 3)); cam.lookAt(C.look);
+      const u = t - 11; cam.position.lerp(new THREE.Vector3((rx - 11) * T, (3.2 + Math.max(0, u - 5) * .5) * T, (rz + 2.2) * T), 1 - Math.exp(-dt * 3)); C.look.lerp(H.g.position.clone().add(new THREE.Vector3(0, 1.5 * T, 0)), 1 - Math.exp(-dt * 3)); cam.lookAt(C.look);
       all.forEach((n, i) => { if (!n.ch.root.visible) return; const go = u - i * .3; if (go < 0) { animatePlayer(n, dt, false); return; } if (Moss.walk(n, rx, rz - .2, dt, 3.2, true)) n.ch.root.visible = false; });
-      if (u > 4.5) { const k = u - 4.5; H.g.position.y = k * k * .8 * T; H.g.position.x += dt * k * 2.4 * T; H.g.rotation.z = -Math.min(.18, k * .05); H.g.rotation.x = Math.min(.1, k * .03);
+      if (u > 4.5) { const k = u - 4.5; H.g.position.y = k * k * .8 * T; H.g.position.x += dt * Math.max(0, k - .8) * 2.6 * T;   /* up, then nose down and away the way it's pointing */
+        H.g.rotation.x = -Math.min(.16, Math.max(0, k - .5) * .06); H.g.rotation.z = Math.sin(k * .8) * .04;
         if (Math.random() < dt * 20) FX.spawn(A.scene, new THREE.Vector3((rx + uni(-5, 5)) * T, .2, (rz + uni(-4, 4)) * T), "dust"); }
       if (u > 9.5 && !C.done) { C.done = 1; Moss.finish(); }
     });
@@ -10009,7 +10031,7 @@ const Moss = {
         for (const v of B.apc || []) if (!v.dead) for (const [ox, oz] of [[-2, 0], [2, 0], [0, -4], [0, 4]]) t.push([Math.floor(v.x / T) + ox, Math.floor(v.z / T) + oz]);
         Horde.flow(t);
         const real = Raid.here().filter(e => e.road).length, H = F.horde;
-        Horde.update(A, dt, { real, cap: H.front, promote: H.promote, hold: 0, speed: H.speed, mill: 999, promote1: Blockade.promote });
+        Horde.update(A, dt, { real, cap: H.front, promote: H.promote, hold: H.promote, speed: H.speed, mill: 999, promote1: Blockade.promote, maxOcc: 3 });   /* the billboards never reach anyone: they wait their turn to come on as real ones */
         Moss.collide();
       }
       Horde.draw(A);
@@ -10262,7 +10284,7 @@ function buildBiolabFloor(x) {
       beam.position.y = 1.5 * TILE / e.node.scale.y; beam.scale.setScalar(1 / e.node.scale.x); e.node.add(beam); }
     else {
       e.node = new THREE.Mesh(new THREE.RingGeometry(.55, .69, 40), new THREE.MeshBasicMaterial({ color: cave ? 0x5ab8ff : 0xff8a2a, transparent: true, opacity: .85, side: THREE.DoubleSide }));
-      e.node.rotation.x = -Math.PI / 2; e.node.position.set(ex.at[0] * TILE, .035, ex.at[1] * TILE); A.root.add(e.node); A.mark = e.node;
+      e.node.rotation.x = -Math.PI / 2; e.node.position.set(ex.at[0] * TILE, cell(Math.floor(ex.at[0]), Math.floor(ex.at[1])) === "~" ? .2 * TILE : .035, ex.at[1] * TILE);   /* over the flesh, not under it */ A.root.add(e.node); A.mark = e.node;
     }
     A.exits.push(e);
   }
@@ -10573,6 +10595,83 @@ function makeStatue() {
   halo.position.set(0, 2.28 * TILE, -.3 * TILE); g.add(halo);
   g.userData.statue = ch; return g;
 }
+/* ---- the land round Port Alder (a town whose plan says sea: "west"): the Pacific off the west edge with its beach, the
+   piers and the boats, the cannery on its wharf and the harbour light; Route 20 running away south through the woods;
+   and forested hills rising all round the rest, so there's no edge of the world to see from anywhere, in the landing
+   or the last look from above. The hills and the woods beyond the map are cheap flat-shaded meshes (thousands of trees) */
+const Coast = {
+  /* the hills: flat by the town, rising away from it; nothing west of the beach (that's the sea) */
+  h(x, z) {
+    const W = LAB.w, D = LAB.d, e = Math.max(0, x - W - 2), n = Math.max(0, -z - 2), s = Math.max(0, z - D - 2) * clamp((Math.abs(x - 37.5) - 7) / 14, 0, 1);
+    const d = Math.max(e, n, s); if (!d || x < -3) return 0;
+    const k = .6 + .5 * (Math.sin(x * .09 + z * .05) * .5 + Math.sin(x * .031 - z * .07 + 1.3) * .5);
+    return (1 - Math.exp(-d / 22)) * 24 * k * clamp((x + 3) / 6, 0, 1);
+  },
+  tex(draw, n = 128) { const c = document.createElement("canvas"); c.width = c.height = n; draw(c.getContext("2d"), n); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; },
+  plane(A, x0, z0, x1, z1, y, mat) { const m = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) * TILE, (z1 - z0) * TILE), mat); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2 * TILE, y, (z0 + z1) / 2 * TILE); A.root.add(m); return m; },
+  build(A, instance) {
+    const T = TILE, W = LAB.w, D = LAB.d, hf = (a, b) => hashF(Math.round(a * 7 + 3), Math.round(b * 11 + 5));
+    /* the sea: deep blue, wave dashes drifting; surf along the sand */
+    const sea = Coast.tex((g, n) => { g.fillStyle = "#2f86b8"; g.fillRect(0, 0, n, n); for (let i = 0; i < 70; i++) { const x = hashF(i, 3) * n, y = hashF(i, 7) * n, w = 6 + hashF(i, 9) * 18;
+      g.strokeStyle = i % 3 ? "rgba(255,255,255,.22)" : "rgba(10,50,90,.25)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - 3, x + w, y); g.stroke(); } });
+    sea.repeat.set(60, 60); const sm = new THREE.MeshBasicMaterial({ map: sea }); A.sea = sea;
+    Coast.plane(A, -420, -200, -6, D + 260, .03, sm);
+    const sand = Coast.tex((g, n) => { g.fillStyle = "#dccba0"; g.fillRect(0, 0, n, n); for (let i = 0; i < 400; i++) { g.fillStyle = i % 2 ? "rgba(255,250,230,.5)" : "rgba(150,130,90,.35)"; g.fillRect(hashF(i, 1) * n, hashF(i, 2) * n, 2, 2); } });
+    sand.repeat.set(2, 80); Coast.plane(A, -6, -40, 0, D + 200, .015, new THREE.MeshBasicMaterial({ map: sand }));
+    Coast.plane(A, -6.6, -200, -5.7, D + 260, .04, new THREE.MeshBasicMaterial({ color: 0xe8f6fa, transparent: true, opacity: .75 }));
+    for (let z = -36; z < D + 190; z += 2.2) { const k = hf(z, 1); if (k > .55) instance("rock" + Math.floor(k * 9) % 3, -5.2 + hf(z, 2) * 1.5, z, k * 6.28, 0, .6 + hf(z, 3) * .7); }
+    /* the harbour: three piers off the beach, boats tied up beside them and more out at anchor; the cannery on its
+       wharf by the car park; the light on its rocks at the north end */
+    for (const z of [56, 86, 110]) { instance("pier", -10.5, z, Math.PI / 2);
+      instance("fishing_boat", -12, z + 3.1, Math.PI / 2 + .04, -.75); if (z !== 86) instance("fishing_boat", -13.5, z - 3.1, -Math.PI / 2 - .05, -.75); }
+    A.boats = [];
+    for (const [x, z, yaw] of [[-30, 38, 1.1], [-44, 96, 2.2], [-26, 140, -.6], [-62, 70, .4], [-38, 168, 2.8], [-80, 120, 1.9]]) {
+      const b = meshNode("fishing_boat", "satin"); b.position.set(x * T, -.75 * T, z * T); b.rotation.y = yaw; A.root.add(b); A.boats.push({ b, ph: x * .3 + z, yaw }); }
+    const wharf = new THREE.Mesh(new THREE.BoxGeometry(10 * T, .5 * T, 19 * T), new THREE.MeshBasicMaterial({ color: 0x7a6044 })); wharf.position.set(-11 * T, .25 * T, 131 * T); A.root.add(wharf);
+    instance("cannery", -11, 131, 0, .5);
+    const cs = Town.sign("SALMON CANNERY", "#8a3e30", "#f4ecd8", 4.2, .7, "#f4ecd8"); cs.position.set(-6 * T + .08 * T, 3.0 * T, 131 * T); cs.rotation.y = Math.PI / 2; A.root.add(cs);
+    instance("lighthouse", -17, 6, 0, 0);
+    /* Route 20, out south through the woods: the double yellow, a few wrecks, the town's welcome */
+    const road = Coast.tex((g, n) => { g.fillStyle = "#4a4c50"; g.fillRect(0, 0, n, n); for (let i = 0; i < 200; i++) { g.fillStyle = i % 2 ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.12)"; g.fillRect(hashF(i, 4) * n, hashF(i, 5) * n, 2, 2); }
+      g.fillStyle = "#f2c230"; g.fillRect(n / 2 - 7, 0, 4, n); g.fillRect(n / 2 + 3, 0, 4, n); g.fillStyle = "#e8e8e4"; g.fillRect(6, 0, 3, n); g.fillRect(n - 9, 0, 3, n); });
+    road.repeat.set(1, 50); Coast.plane(A, 34, D, 42, D + 220, .01, new THREE.MeshBasicMaterial({ map: road }));
+    for (const [k, x, z, yaw] of [["burnt_car0", 36, 158, .3], ["police_car", 40.2, 164, -.4], ["town_car1", 35.6, 176, 2.9], ["burnt_van", 39.8, 191, .15], ["burnt_car1", 36.4, 212, -.2]]) instance(k, x, z, yaw);
+    const ws = Town.sign("WELCOME TO PORT ALDER", "#2a5a7a", "#ffffff", 3.2, .8, "#f4ecd8"); ws.position.set(31 * T, 1.3 * T, 168 * T); ws.rotation.y = 0; A.root.add(ws);
+    const sub = Town.sign("WHERE ROUTE 20 MEETS THE PACIFIC", "#2a5a7a", "#ffffff", 3.2, .3, "#2a5a7a"); sub.position.set(31 * T, .82 * T, 168 * T + .01); A.root.add(sub);
+    /* the hills, flat-shaded from the light */
+    const L = new THREE.Vector3(-.4, .8, .45).normalize(), x0 = -4, x1 = W + 170, z0 = -170, z1 = D + 230, st = 4, nx = Math.ceil((x1 - x0) / st), nz = Math.ceil((z1 - z0) / st);
+    const gp = new THREE.PlaneGeometry((x1 - x0) * T, (z1 - z0) * T, nx, nz); gp.rotateX(-Math.PI / 2); const pos = gp.attributes.position, cols = [];
+    for (let i = 0; i < pos.count; i++) { const x = (pos.getX(i) / T) + (x0 + x1) / 2, z = (pos.getZ(i) / T) + (z0 + z1) / 2; pos.setY(i, Coast.h(x, z) * T - .15); }
+    gp.computeVertexNormals(); const nr = gp.attributes.normal, base = new THREE.Color("#3f7e52"), hi = new THREE.Color("#5c9a62");
+    for (let i = 0; i < pos.count; i++) { const k = clamp(nr.getX(i) * L.x + nr.getY(i) * L.y + nr.getZ(i) * L.z, 0, 1), c = base.clone().lerp(hi, hashF(i, 3) * .3).multiplyScalar(.62 + k * .5); cols.push(c.r, c.g, c.b); }
+    gp.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+    const hills = new THREE.Mesh(gp, new THREE.MeshBasicMaterial({ vertexColors: true })); hills.position.set((x0 + x1) / 2 * T, 0, (z0 + z1) / 2 * T); A.root.add(hills);
+    /* the woods: firs on every slope, thick near the town and thinning out far off */
+    const parts = [], add = (g, col) => { const c = new THREE.Color(col), a = []; g.computeVertexNormals(); const n = g.attributes.normal;
+      for (let i = 0; i < n.count; i++) { const k = clamp(n.getX(i) * L.x + n.getY(i) * L.y + n.getZ(i) * L.z, 0, 1), cc = c.clone().multiplyScalar(.55 + k * .6); a.push(cc.r, cc.g, cc.b); }
+      g.setAttribute("color", new THREE.Float32BufferAttribute(a, 3)); parts.push(g.toNonIndexed ? g.index ? g.toNonIndexed() : g : g); };
+    const trunk = new THREE.CylinderGeometry(.09, .13, .9, 5); trunk.translate(0, .45, 0); add(trunk, "#5a3e2a");
+    [[1.05, 1.5, .7], [.82, 1.3, 1.6], [.55, 1.1, 2.4]].forEach(([r, h, y], i) => { const c = new THREE.ConeGeometry(r, h, 7); c.translate(0, y + h / 2, 0); add(c, ["#2c6440", "#347048", "#3e7e52"][i]); });
+    const merged = new THREE.BufferGeometry(), arr = { position: [], color: [] }; for (const g of parts) { const gg = g.index ? g.toNonIndexed() : g; arr.position.push(...gg.attributes.position.array); arr.color.push(...gg.attributes.color.array); }
+    merged.setAttribute("position", new THREE.Float32BufferAttribute(arr.position, 3)); merged.setAttribute("color", new THREE.Float32BufferAttribute(arr.color, 3));
+    const spots = [];
+    for (let z = z0 + 2; z < z1 - 2; z += 2.5) for (let x = -1; x < x1 - 2; x += 2.5) {
+      const tx = x + (hf(x, z) - .5) * 2, tz = z + (hf(z, x) - .5) * 2; if (tx > -2 && tx < W + 1 && tz > -9 && tz < D + 1) continue;   /* the town itself has its own trees */
+      if (tz > D - 2 && Math.abs(tx - 38) < 7) continue; if (tx < 0 && tz > -4) continue;   /* the road; the beach */
+      const far = Math.max(tx - W, -tz, tz - D, 0); if (far > 60 && hf(tx * 3, tz) > Math.max(.15, 1 - (far - 60) / 50)) continue;
+      spots.push([tx, tz, Coast.h(tx, tz), .9 + hf(tz, tx * 2) * .9]);
+    }
+    const woods = new THREE.InstancedMesh(merged, new THREE.MeshBasicMaterial({ vertexColors: true }), spots.length), o = new THREE.Object3D();
+    spots.forEach(([x, z, y, sc], i) => { o.position.set(x * T, y * T - .1, z * T); o.rotation.y = hf(i, 9) * 6.28; o.scale.set(sc * T, sc * T * (.9 + hf(i, 4) * .5), sc * T); o.updateMatrix(); woods.setMatrixAt(i, o.matrix); });
+    A.root.add(woods); A.woods = spots.length;
+  },
+  update(A, dt) {
+    if (!A.sea) return; A.sea.offset.x = (A.sea.offset.x + dt * .004) % 1; A.sea.offset.y = (A.sea.offset.y + dt * .0015) % 1;
+    for (const B of A.boats || []) { const t = Game.t + B.ph; B.b.rotation.set(Math.sin(t * .9) * .04, B.yaw + Math.sin(t * .3) * .03, Math.sin(t * .7) * .06); B.b.position.y = (-.75 + Math.sin(t * 1.1) * .06) * TILE; }
+  },
+};
+window.Coast = Coast;
+
 const Town = {
   SOLID: "#XTF",
   /* the highway through a town: its first and last lanes (x, in cells) */
@@ -10593,7 +10692,7 @@ const Town = {
       else if (road2 && c === "_") key = "s" + (road(at(x + 1, z)) ? 1 : 0) + (road(at(x - 1, z)) ? 1 : 0) + Math.floor(k * 3);   /* a gravel shoulder */
       else if (road2 && soft(c)) { if (cas) continue; key = "v" + Math.floor(k * 4) + (k > .9 ? "f" : ""); }   /* the Mossbacks: the moss plane underneath, no tile edges */
       else if (road2 && c === "d") key = "d" + (soft(at(x + 1, z)) ? 1 : 0) + (soft(at(x - 1, z)) ? 1 : 0) + (soft(at(x, z + 1)) ? 1 : 0) + (soft(at(x, z - 1)) ? 1 : 0) + Math.floor(k * 3);
-      else if (c === "_" || c === "g") key = c + (road(at(x + 1, z)) ? 1 : 0) + (road(at(x - 1, z)) ? 1 : 0) + (road(at(x, z + 1)) ? 1 : 0) + (road(at(x, z - 1)) ? 1 : 0) + Math.floor(k * 3) + (c === "g" && k > .8 ? "s" : "");
+      else if (c === "_" || c === "g") key = c + (road(at(x + 1, z)) ? 1 : 0) + (road(at(x - 1, z)) ? 1 : 0) + (road(at(x, z + 1)) ? 1 : 0) + (road(at(x, z - 1)) ? 1 : 0) + Math.floor(k * 3) + (c === "g" && k > .955 ? "s" : "");
       else if (c === ",") key = "," + (x % 4);
       else if (c === ":") key = ":";
       else if (c === "c") key = "c" + Math.floor(k * 3);
@@ -10620,7 +10719,7 @@ const Town = {
         g.fillStyle = c === "g" ? pick(["#c8c6c0", "#c2c0ba", "#cccac4"], v) : pick(["#c8c4bc", "#d0ccc4", "#c4c0b8"], v); g.fillRect(0, 0, px, px);
         for (let i = 0; i < 10; i++) { g.fillStyle = h(v, i) > .5 ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.07)"; g.fillRect(h(v, i, 1) * 30, h(v, i, 2) * 30, 2, 2); }
         g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(0, 0, px, 2); g.fillRect(0, 0, 2, px);
-        if (key.includes("s")) { g.fillStyle = "rgba(30,30,40,.25)"; g.beginPath(); g.ellipse(16, 16, 11, 7, v, 0, 7); g.fill(); }
+        if (key.includes("s")) { g.fillStyle = "rgba(30,30,40,.16)"; for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(10 + h(v, i, 3) * 12, 10 + h(v, i, 4) * 12, 3 + h(v, i, 5) * 5, 2 + h(v, i, 6) * 3, v + i, 0, 7); g.fill(); } }   /* an oil stain, now and then */
         g.fillStyle = "#8a8680"; const kb = key.slice(1, 5);   /* the kerb, along the road side */
         if (kb[0] === "1") g.fillRect(px - 4, 0, 4, px); if (kb[1] === "1") g.fillRect(0, 0, 4, px); if (kb[2] === "1") g.fillRect(0, px - 4, px, 4); if (kb[3] === "1") g.fillRect(0, 0, px, 4);
       } else if (c === "s") {   /* gravel: grey-brown, stones picked out, a white edge line along the road */
@@ -10786,7 +10885,7 @@ const Town = {
       pl.rotation.y = { n: Math.PI, s: 0, e: Math.PI / 2, w: -Math.PI / 2 }[s.dir]; upper.add(pl);
     }
     if (b.kind === "church") { const st = meshNode("town_steeple", "satin"), rise = (x1 - x0 + T) / 2 * .55; st.position.set(((x0 + x1 + 1) / 2) * TILE, (H + rise * .7 - 2.3 - L) * TILE, (z1 + .1) * TILE); upper.add(st);
-      const nb = Town.sign("ST MARY'S", "#2a4a7a", "#ffffff", 2.2, .45, "#e6b52c"); nb.position.set(((x0 + x1 + 1) / 2) * TILE, (2.25 - L) * TILE, (z1 + .62) * TILE); upper.add(nb); }
+      const nb = Town.sign(b.label || "ST MARY'S", "#2a4a7a", "#ffffff", 2.2, .45, "#e6b52c"); nb.position.set(((x0 + x1 + 1) / 2) * TILE, (2.25 - L) * TILE, (z1 + .62) * TILE); upper.add(nb); }
     A.root.add(lower, upper);
     return { b, upper, cut: 0 };
   },
@@ -10795,10 +10894,10 @@ const Town = {
     for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (Town.SOLID.includes(at(x, z)) || z < (LAB.wall_z ?? 0)) A.blocked.add(x + "," + z);   /* north of wall_z: an invisible wall, the road beyond only to look at */
     A.root.add(Town.floor(cells));
     /* the land round about: grass to the horizon, the highway running on south, woods all round */
-    const cas = LAB.biome === "cascadia", gt = grassTexture(LAB.biome); gt.repeat.set(60, 60);   /* the same grass as the settlement (The Mossbacks: its own), a tile of it every few cells */
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshBasicMaterial({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.set(W * TILE / 2, -.02, D * TILE / 2); A.root.add(ground); A.ground = ground;
+    const cas = LAB.biome === "cascadia", gt = grassTexture(LAB.biome); gt.repeat.set(175, 175);   /* the same grass as the settlement (The Mossbacks: its own), a tile of it every few cells */
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshBasicMaterial({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.set(W * TILE / 2, -.02, D * TILE / 2); A.root.add(ground); A.ground = ground;
     A.tint = [];   /* unlit things that should still darken at night: [material, its daytime colour] */
-    A.scene.fog = new THREE.Fog(0xbfe9ff, cas ? 22 : 30, cas ? 60 : 75);   /* The Mossbacks: damp, the far trees lost in mist */
+    A.scene.fog = hazeFog();
     const ashby = LAB.id === "ashby", [h0, h1] = Town.hw(), lane = x => x >= h0 - 5 && x <= h1 + 5;   /* Ashby: the highway runs on south; the camp: it runs straight through, north and south */
     for (const [zc, len] of LAB.no_south_road ? [] : ashby || LAB.no_north_road ? [[D + 20, 40]] : [[D + 20, 40], [-20, 40]]) {
       const hw = new THREE.Mesh(new THREE.PlaneGeometry((h1 - h0 + 1) * TILE, len * TILE), new THREE.MeshBasicMaterial({ color: 0x4a4c50 })); A.tint.push([hw.material, new THREE.Color(0x4a4c50)]); hw.rotation.x = -Math.PI / 2; hw.position.set((h0 + h1 + 1) / 2 * TILE, -.01, zc * TILE); A.root.add(hw); }
@@ -10806,7 +10905,7 @@ const Town = {
       const inside = x >= 0 && z >= 0 && x < W && z < D, c = inside ? at(x, z) : null, k = hashF(x * 7 + 3, z * 11 + 1);
       if (inside ? c !== "T" || k > (cas ? 1 : .62) || (lane(x) && (!ashby || z > 60)) : (lane(x) && (!ashby || z >= D)) || k > .5) continue;
       if (inside && (z === 1 || z === 2) && x > 0 && x < W - 1) { if (k > .35) continue; }
-      if (cas && !inside && (x < -5 || x > W + 4 || z < -6 || z > D + 5 || k > .38)) continue;   /* The Mossbacks' trees are heavy: a band round the edge, the rest lost in the mist */
+      if (cas && !inside && (x < -5 || x > W + 4 || z < -6 || z > D + 5 || k > .38 || (LAB.sea && x < 0))) continue;   /* The Mossbacks' trees are heavy: a band round the edge, the rest lost in the mist */
       if (cas && inside && D > 100 && k > .55) continue;   /* a big map (Port Alder): its woods thinner */
       if (LAB.town === "road" && (inside ? (x <= 2 || x >= W - 3) && k > .3 : x < -3 || x > W + 2 || z < -8 || z > D + 4 || k > .3)) continue;   /* the long highway: the woods thin out away from the road (a lot of trees otherwise) */
       const tx = x + .5 + (hashF(x, z * 3) - .5) * .5, tz = z + .5 + (hashF(z * 3, x) - .5) * .5, kt = hashF(z, x * 3);
@@ -10828,6 +10927,7 @@ const Town = {
       const [gx, gz] = LAB.gate_sign, ws = Town.sign(Expedition.loc(LAB.id).name.toUpperCase(), "#3a4428", "#ffffff", 2.2, .5, "#f4f0e0"); ws.position.set(gx * TILE, 1.45 * TILE, gz * TILE); ws.rotation.y = Math.PI / 2; A.root.add(ws);
       const sub = Town.sign("QUARANTINE ZONE \u00B7 NO ENTRY", "#c8302a", "#ffffff", 2.2, .3, "#c8302a"); sub.position.set(gx * TILE, 1.0 * TILE, gz * TILE); sub.rotation.y = Math.PI / 2; A.root.add(sub);
     }
+    if (LAB.sea) Coast.build(A, instance);
     const seen = new Set(A.tint.map(t => t[0]));   /* signs, awnings and the rest of the unlit bits darken at night too */
     A.root.traverse(o => { const m = o.material; if (m?.isMeshBasicMaterial && o !== ground && !seen.has(m)) { seen.add(m); A.tint.push([m, m.color.clone()]); } });
   },
@@ -10876,7 +10976,7 @@ const Town = {
   },
   /* a building's top lifts away while you're in it or just north of it (it would hide you from the camera) */
   update(A, dt) {
-    const T = DAY_TINT.value; for (const [m, c] of A.tint || []) m.color.setRGB(c.r * T.x, c.g * T.y, c.b * T.z);
+    const T = DAY_TINT.value; for (const [m, c] of A.tint || []) m.color.setRGB(c.r * T.x, c.g * T.y, c.b * T.z); Coast.update(A, dt);
     const P = Game.player; if (!P || !A.buildings) return; const px = P.x / TILE, pz = P.z / TILE;
     for (const B of A.buildings) {
       const [x0, z0, x1, z1] = B.b.rect, inside = px > x0 && px < x1 + 1 && pz > z0 && pz < z1 + 1, behind = px > x0 - 1 && px < x1 + 2 && pz < z0 + .5 && z0 - pz < 4.5 + ((B.b.storeys || 1) - 1) * 2.6;   /* taller: it hides you from further back */
@@ -11118,9 +11218,9 @@ const Mall = {
 };
 window.Mall = Mall;
 function buildCabinWoods() {
-  const A = makeScene(0xbfe9ff); A.w = XW.w; A.d = XW.d; A.scene.fog = new THREE.Fog(0xbfe9ff, 24, 60); const blocked = new Set(), hf = (a, b) => hashF(Math.round(a * 13 + 3), Math.round(b * 17 + 1));
-  const gt = grassTexture(); gt.repeat.set(30, 30);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), new THREE.MeshBasicMaterial({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.set(XW.w * TILE / 2, 0, XW.d * TILE / 2); A.root.add(ground); A.ground = ground;
+  const A = makeScene(0xbfe9ff); A.w = XW.w; A.d = XW.d; A.scene.fog = hazeFog(); const blocked = new Set(), hf = (a, b) => hashF(Math.round(a * 13 + 3), Math.round(b * 17 + 1));
+  const gt = grassTexture(); gt.repeat.set(190, 190);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshBasicMaterial({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.set(XW.w * TILE / 2, 0, XW.d * TILE / 2); A.root.add(ground); A.ground = ground;
   // the trail in, from the bottom edge to the gap in the fence and up to the door
   const [fx0, fz0, fx1, fz1] = XW.fence, trail = [];
   for (let z = fz1 - 1; z < XW.d; z++) for (const x of [15, 16]) trail.push({ t: "box", c: [x + .5, .012, z + .5], s: [1, .02, 1], col: hf(x, z) > .5 ? "#9a7448" : "#8e6a40" });

@@ -78,7 +78,14 @@ HOUSES = [
     {"id": "house_e3", "rect": [65, 82, 73, 89], "doors": [[69, 82]], "front": "n", "wall": "#e4e4d4", "roof": "#7a4a2a"},
     {"id": "house_e4", "rect": [65, 94, 73, 101], "doors": [[65, 97]], "front": "w", "wall": "#c8b8d8", "roof": "#3a3a4a"},
 ]
-BUILDINGS = blocks() + [{**h, "name": "House", "kind": "house", "floor": ",", "trim": "#ffffff", "roof": ["gable_x", h["roof"]], "height": 1.9} for h in HOUSES]
+# off Main Street at the south end, either side of the car park: the gas station and St Peter's (the fishermen's church)
+EXTRA = [
+    {"id": "gas", "name": "Alder Gas & Go", "kind": "shop", "rect": [4, 121, 14, 129], "doors": [[14, 125], [14, 126]], "floor": ":", "wall": "#f4ecd8",
+     "trim": "#c8302a", "roof": ["flat", "#4a4644"], "front": "e", "sign": ["ALDER GAS & GO", "#c8302a", "#ffffff"], "awning": ["#c8302a", "#f4f4ec"], "height": 2.1},
+    {"id": "church", "name": "St Peter's", "kind": "church", "rect": [58, 118, 70, 130], "doors": [[63, 130], [64, 130]], "floor": "c", "label": "ST PETER'S",
+     "wall": "#efe6d4", "trim": "#b89a70", "roof": ["gable_z", "#3a4a5a"], "front": "s", "height": 2.7},
+]
+BUILDINGS = blocks() + [{**h, "name": "House", "kind": "house", "floor": ",", "trim": "#ffffff", "roof": ["gable_x", h["roof"]], "height": 1.9} for h in HOUSES] + EXTRA
 
 
 def street_floor():
@@ -107,7 +114,7 @@ def street_floor():
     fill(1, 74, 74, 79, "=")                                        # 2nd Street
     fill(1, 73, 74, 73, "_"); fill(1, 80, 74, 80, "_")
     fill(23, 118, 52, 147, "g")                                     # the car park at the south end (the landing zone)
-    fill(1, 142, 22, 148, "T"); fill(53, 142, 74, 148, "T")
+    fill(1, 137, 22, 148, "T"); fill(53, 137, 74, 148, "T")
     for b in BUILDINGS:
         x0, z0, x1, z1 = b["rect"]
         fill(x0, z0, x1, z1, b["floor"])
@@ -131,6 +138,8 @@ def street_floor():
         c[z][1] = c[z][74] = "X"
     for z in range(35, 41):
         c[z][74] = "X"
+    for x in range(34, 42):   # Route 20 out of town, south through the woods, barricaded at the town line
+        c[148][x] = "="; c[149][x] = "X"
     return c
 
 
@@ -165,6 +174,142 @@ def put(f, model, x, z, turns=0, w=1, d=1, yaw=0.0):
     PROPS[f].append([model, x, z, turns, w, d, 0, round(yaw, 3)])
 
 
+def free(f, x, z, w, d):
+    """Is a w x d footprint at (x, z) open ground: no wall, no prop, not a doorway or the cell inside one, not a loot spot?"""
+    cells = CELLS
+    taken = blocked_by(f)
+    keep = set()
+    for b in BUILDINGS:
+        for dx, dz in b["doors"]:
+            for i in (-1, 0, 1):
+                for j in (-1, 0, 1):
+                    keep.add((dx + i, dz + j))
+    for i in range(w):
+        for j in range(d):
+            c = (x + i, z + j)
+            if not (0 <= c[0] < W and 0 <= c[1] < D) or cells[c[1]][c[0]] in SOLID + "^v" or c in taken or c in keep or c in LOOT_CELLS:
+                return False
+    return True
+
+
+SKIPPED = []
+
+
+def deco(model, x, z, turns=0, w=1, d=1, yaw=0.0, corner=0):
+    """A prop for the look of the place: dropped (and noted) if it would land on something."""
+    ew, ed = (d, w) if turns % 2 else (w, d)
+    if not free(0, x, z, ew, ed):
+        SKIPPED.append((model, x, z)); return
+    PROPS[0].append([model, x, z, turns, w, d, corner, round(yaw, 3)])
+
+
+def shop_interior(k, b, rng):
+    """Each business furnished for what it sold: the back wall opposite the door, the counter by it."""
+    x0, z0, x1, z1 = b["rect"]
+    west = b["front"] == "e"
+    bx = (lambda dx, w=1: x0 + 1 + dx) if west else (lambda dx, w=1: x1 - dx - w)   # dx cells in from the back wall
+    name = b["name"].upper()
+    mz = (z0 + z1) // 2
+    deco("town_counter3", bx(7, 1), z0 + 2, 1, 3, 1)
+    if "HARDWARE" in name:
+        for z in (z0 + 1, z1 - 2): deco("town_shelf", bx(0, 3), z, 0, 3, 1)
+        deco("town_timber_stack", bx(4, 2), z0 + 1, 0, 2, 2); deco("town_tyres", bx(0, 1), mz, 0); deco("camp_crate", bx(1, 1), mz + 1, 0)
+    elif "CANNERY" in name:
+        for z in (z0 + 1, z0 + 3, z1 - 2): deco("town_crate_meat", bx(0, 1), z, 0)
+        deco("town_crate_meat", bx(1, 1), z1 - 2, 0); deco("town_shelf", bx(3, 3), z1 - 1, 0, 3, 1)
+    elif "BANK" in name:
+        deco("town_counter3", bx(4, 1), mz - 1, 1, 3, 1); deco("bunker_desk", bx(0, 2), z0 + 1, 0, 2, 1); deco("bunker_desk", bx(0, 2), z1 - 1, 0, 2, 1)
+        deco("camp_crate_steel", bx(0, 1), mz, 0); deco("court_cabinet", bx(1, 1), mz, 0)
+    elif "TV" in name:
+        for i, z in enumerate((z0 + 1, z0 + 3, z1 - 2)): deco("tv", bx(0, 2), z, 0, 2, 1, corner=1)
+        deco("radio", bx(3, 1), z0 + 1, 0); deco("town_shelf", bx(3, 3), z1 - 1, 0, 3, 1)
+    elif "DINER" in name:
+        for z in (z0 + 1, z0 + 3, z1 - 2): deco("town_booth", bx(0, 2), z, 0, 2, 1)
+        deco("town_table", bx(4, 2), z1 - 2, 0, 2, 1); deco("town_stew_pot", bx(7, 1), z1 - 1, 0)
+    elif "JEWEL" in name or "PAWN" in name:
+        deco("town_counter3", bx(3, 1), mz - 1, 1, 3, 1); deco("town_shelf", bx(0, 3), z0 + 1, 0, 3, 1); deco("town_shelf", bx(0, 3), z1 - 1, 0, 3, 1)
+        if "PAWN" in name: deco("tv", bx(0, 2), mz + 1, 0, 2, 1, corner=1); deco("town_tyres", bx(5, 1), z1 - 1, 0)
+    elif "GENERAL" in name or "GROCERY" in name:
+        for z in (z0 + 1, z1 - 1): deco("town_shelf", bx(2, 3), z, 0, 3, 1)
+        for i, kind in enumerate(("potato", "carrot", "corn", "cloth" if "GENERAL" in name else "potato")): deco("town_crate_" + kind, bx(i % 2, 1), mz - 1 + i // 2, 0)
+    elif "PHARMACY" in name:
+        for z in (z0 + 1, mz, z1 - 1): deco("town_shelf", bx(0, 3), z, 0, 3, 1)
+    elif "HOTEL" in name:
+        deco("town_sofa", bx(0, 2), z0 + 1, 0, 2, 1); deco("town_sofa", bx(0, 2), z1 - 1, 0, 2, 1); deco("town_table", bx(1, 2), mz, 0, 2, 1); deco("town_bed", bx(4, 1), z1 - 2, 0, 1, 2)
+    elif "BAKERY" in name:
+        for z in (z0 + 1, z0 + 3, z1 - 2): deco("town_bread_rack", bx(0, 1), z, 0)
+        deco("town_table", bx(3, 2), z1 - 2, 0, 2, 1)
+    elif "GAS" in name:
+        deco("town_shelf", bx(0, 3), z0 + 1, 0, 3, 1); deco("town_shelf", bx(0, 3), z1 - 1, 0, 3, 1); deco("camp_drums", bx(0, 1), mz, 0)
+
+
+def town_fill(rng):
+    """Everything that makes it a town and not a test map: the evacuation point on the car park, the gas station's
+    pumps, the church's pews, cars in the driveways, gardens and yards, the shops furnished, the side streets lit."""
+    for k, b in enumerate(BUILDINGS):
+        if b["kind"] == "shop":
+            shop_interior(k, b, rng)
+        elif b["kind"] == "house":
+            x0, z0, x1, z1 = b["rect"]
+            deco("town_bed", x0 + 1, z0 + 2, 0, 1, 2); deco("town_sofa", x1 - 3, z1 - 2, 0, 2, 1); deco("town_table", x0 + 3, z1 - 2, 0, 2, 1)
+            east = x0 > 40   # the yard on the side toward Main Street: the car in the drive, a planter, a bench
+            yx = x0 - 4 if east else x1 + 2
+            deco(rng.choice(["town_car0", "town_car1", "burnt_car0"]), yx, z0 + 1, 0, 2, 4, rng.uniform(-.15, .15))
+            deco("planter", yx, z1 - 1, 0); deco("planter", yx + 1, z1 - 1, 0)
+        elif b["kind"] == "church":
+            x0, z0, x1, z1 = b["rect"]
+            for z in range(z0 + 4, z1 - 1, 2):
+                deco("town_pew", x0 + 2, z, 0, 3, 1); deco("town_pew", x1 - 4, z, 0, 3, 1)
+            deco("town_altar", (x0 + x1) // 2, z0 + 1, 0, 2, 1)
+    # the evacuation point on the car park, overrun: tents, cots, the field hospital, the trucks that never left
+    for x, z in ((24, 119), (24, 122)): deco("camp_tent", x, z, 0, 3, 2)
+    deco("hospital_tent", 28, 119, 0, 3, 3)
+    for x in (24, 25.0, 26, 28, 29):
+        deco("camp_bunk", int(x), 125, 0, 1, 2)
+    deco("camp_truck", 44, 118, 0, 2, 4, .05); deco("camp_truck", 47, 118, 0, 2, 4, -.08)
+    for x, z, m in ((50, 118, "camp_crate"), (51, 118, "camp_crate"), (50, 119, "camp_crate"), (50, 121, "camp_drums"), (51, 122, "camp_drums"),
+                    (44, 123, "camp_crate"), (45, 124, "camp_drums"), (31, 121, "camp_crate")):
+        deco(m, x, z, 0)
+    for x, z in ((31, 118), (43, 125), (31, 125)): deco("town_sandbags", x, z, 0, 2, 1)
+    deco("camp_flood", 32, 123, 0, 0, 0); deco("camp_flood", 43, 121, 0, 0, 0)
+    # the cars left in the car park, down both sides (the landing zone clear)
+    for x, z, m in ((24, 129, "town_car0"), (24, 134, "burnt_car0"), (24, 139, "town_car1"), (27, 131, "police_car"), (24, 144, "town_car0"),
+                    (50, 128, "town_car1"), (50, 133, "town_car0"), (50, 138, "burnt_car1"), (47, 143, "town_car0"), (50, 143, "burnt_car0")):
+        deco(m, x, z, 0, 2, 4, rng.uniform(-.2, .2))
+    # the gas station: pumps under the canopy, a car still at one of them
+    deco("town_pump", 18, 123, 0); deco("town_pump", 18, 127, 0); deco("town_canopy", 19, 125, 0, 0, 0); deco("town_car1", 20, 122, 0, 2, 4, .05)
+    deco("camp_drums", 3, 131, 0); deco("camp_drums", 4, 131, 0); deco("town_trash", 15, 120, 0)
+    # St Peter's: the graveyard's benches, a planter at the door
+    for x in (60, 66): deco("park_bench", x, 133, 0, 2, 1)
+    deco("planter", 61, 131, 0); deco("planter", 66, 131, 0)
+    # gardens between the houses: vegetable plots and a scarecrow (west), picnic tables and benches (east)
+    for x in range(3, 11, 2):
+        for z in (65, 67, 69):
+            deco("farm_plot", x, z, 0)
+    deco("scarecrow", 11, 67, 0); deco("town_table", 3, 106, 0, 2, 1); deco("town_table", 7, 109, 0, 2, 1); deco("park_bench", 3, 112, 0, 2, 1)
+    for x, z in ((66, 66), (70, 69), (66, 106), (70, 109)): deco("town_table", x, z, 0, 2, 1)
+    deco("park_bench", 68, 113, 0, 2, 1); deco("burnt_car1", 63, 65, 0, 2, 4, .3); deco("town_car0", 9, 104, 0, 2, 4, -.4)
+    # the service alleys behind the blocks: bins, drums, a van
+    for z in (47, 58, 69, 86, 97, 108):
+        deco("town_trash", 16, z, 0); deco("camp_drums", 59, z, 0)
+    # the side streets: lamps along State Street and 2nd Street, benches, mailboxes, hydrants
+    for x in range(4, 72, 8):
+        if 30 <= x <= 45: continue
+        deco("town_lamp", x, 41, 0); deco("town_lamp", x, 73, 0); deco("town_lamp", x + 4, 80, 0)
+    for x, z, m in ((14, 41, "town_bench"), (54, 41, "town_bench"), (22, 73, "town_mailbox"), (54, 80, "town_hydrant"), (26, 80, "town_trash"),
+                    (66, 41, "town_hydrant"), (48, 73, "town_bench")):
+        deco(m, x, z, 0, 2 if m == "town_bench" else 1, 1)
+    # the plaza: the sheriffs' cruisers parked at its corners, planters along the courthouse front
+    deco("police_car", 25, 27, 1, 2, 4, -.15); deco("police_car", 46, 27, 1, 2, 4, .2)
+    for x in (22, 27, 48, 53):
+        deco("planter", x, 25, 0)
+    # down Main Street: cruisers in the wreckage, the bus stop, papers and bins
+    deco("police_car", 39, 58, 0, 2, 4, .4); deco("police_car", 35, 100, 0, 2, 4, -.3)
+    deco("town_canopy", 32, 77, 0, 0, 0); deco("town_bench", 31, 86, 1, 2, 1)
+    for x, z in ((43, 46), (32, 59), (43, 70), (32, 93), (43, 99), (32, 110)):
+        deco("town_trash", x, z, 0)
+
+
 def build_props():
     rng = random.Random(2077)
     # the sheriffs' line across the plaza: sandbags and barriers with gaps, a burnt car pushed into it
@@ -190,20 +335,7 @@ def build_props():
         put(0, m, x, z, 0, 1, 1)
     for x in (14, 24, 50, 60):
         put(0, "town_lamp", x, 26, 0, 1, 1)
-    # the car park: a few wrecks round the edge, the landing zone left clear
-    for x, z, t in [(25, 121, 0), (48, 122, 0), (25, 140, 0), (49, 139, 0)]:
-        put(0, "burnt_car0" if t else "town_car1", x, z, t, 2, 4, rng.uniform(-.2, .2))
-    # the shops: shelves and counters on the shop floors
-    for b in BUILDINGS:
-        x0, z0, x1, z1 = b["rect"]
-        if b["kind"] == "shop":
-            west = b["front"] == "e"
-            put(0, "town_shelf", x0 + 2 if west else x0 + 8, z0 + 2, 0, 3, 1)
-            put(0, "town_shelf", x0 + 2 if west else x0 + 8, z1 - 2, 0, 3, 1)
-            put(0, "town_counter", x1 - 3 if west else x0 + 2, z0 + 3, 1, 2, 1)
-        else:
-            put(0, "town_bed", x0 + 1, z0 + 2, 0, 1, 2)
-            put(0, "town_sofa", x1 - 3, z1 - 2, 0, 2, 1)
+    town_fill(rng)
     # the courthouse, ground floor: columns round the rotunda, benches in the courtroom, the judge's bench, the clerks'
     # desks and cabinets
     for x, z in [(32, 14), (43, 14), (32, 21), (43, 21)]:
@@ -220,31 +352,35 @@ def build_props():
     for z in (17, 20):
         for x in (24, 25, 26, 29, 30, 31):   # rows of filing cabinets, back to back
             put(2, "court_cabinet", x, z, 0, 1, 1)
-    put(2, "court_desk", 39, 19, 0, 2, 1)
+    put(2, "court_desk_bare", 39, 19, 0, 2, 1)   # the computer on it is its own model (court_pc, web: Moss.floor)
     put(2, "court_cabinet", 35, 14, 0, 1, 1); put(2, "court_cabinet", 44, 14, 0, 1, 1)
     put(2, "town_sofa", 36, 22, 0, 2, 1)
 
 
-build_props()
-PC = [40.0, 19.5]           # the computer on the chief clerk's desk (floor 2)
+
+
 
 LOOT = [
-    # Main Street's shops: TVs, gold, food
-    {"item": "tv", "qty": 1, "floor": 0, "at": [55.0, 98.5], "label": "TAKE THE TV", "model": "tv", "corner": [2, 1], "size": [2, 1], "key": "pa_tv1"},
-    {"item": "tv", "qty": 1, "floor": 0, "at": [22.0, 68.5], "label": "TAKE THE TV", "model": "tv", "corner": [2, 1], "size": [2, 1], "key": "pa_tv2"},
-    {"item": "gold", "qty": 20, "floor": 0, "at": [52.5, 45.5], "label": "TAKE GOLD", "key": "pa_gold1"},
-    {"item": "gold", "qty": 15, "floor": 0, "at": [21.5, 46.5], "label": "TAKE GOLD", "key": "pa_gold2"},
-    {"item": "gold", "qty": 12, "floor": 0, "at": [53.5, 110.5], "label": "TAKE GOLD", "key": "pa_gold3"},
-    {"item": "cooked_meat", "qty": 14, "floor": 0, "at": [22.5, 106.5], "label": "TAKE MEAT", "model": "town_crate_meat", "key": "pa_meat"},
-    {"item": "bread", "qty": 16, "floor": 0, "at": [53.5, 85.5], "label": "TAKE BREAD", "model": "town_bread_rack", "key": "pa_bread"},
-    {"item": "raw_meat", "qty": 20, "floor": 0, "at": [26.5, 56.5], "label": "TAKE SALMON", "model": "town_crate_meat", "key": "pa_fish"},
-    {"item": "potato", "qty": 20, "floor": 0, "at": [53.5, 66.5], "label": "TAKE POTATOES", "model": "town_crate_potato", "key": "pa_potato"},
-    {"item": "cloth", "qty": 20, "floor": 0, "at": [5.5, 47.5], "label": "TAKE CLOTH", "model": "town_crate_cloth", "key": "pa_cloth"},
+    # Main Street's shops, each with what it sold: TVs, gold, food, steel and cloth
+    {"item": "tv", "qty": 1, "floor": 0, "at": [24.0, 87.5], "label": "TAKE THE TV", "model": "tv", "corner": [2, 1], "size": [2, 1], "key": "pa_tv1"},
+    {"item": "tv", "qty": 1, "floor": 0, "at": [51.0, 87.5], "label": "TAKE THE TV", "model": "tv", "corner": [2, 1], "size": [2, 1], "key": "pa_tv2"},
+    {"item": "gold", "qty": 20, "floor": 0, "at": [23.5, 68.5], "label": "TAKE GOLD", "key": "pa_gold1"},
+    {"item": "gold", "qty": 15, "floor": 0, "at": [23.5, 109.5], "label": "TAKE GOLD", "key": "pa_gold2"},
+    {"item": "gold", "qty": 12, "floor": 0, "at": [51.5, 84.5], "label": "TAKE GOLD", "key": "pa_gold3"},
+    {"item": "cooked_meat", "qty": 14, "floor": 0, "at": [23.5, 97.5], "label": "TAKE MEAT", "model": "town_crate_meat", "key": "pa_meat"},
+    {"item": "bread", "qty": 16, "floor": 0, "at": [51.5, 97.5], "label": "TAKE BREAD", "model": "town_bread_rack", "key": "pa_bread"},
+    {"item": "raw_meat", "qty": 20, "floor": 0, "at": [23.5, 58.5], "label": "TAKE SALMON", "model": "town_crate_meat", "key": "pa_fish"},
+    {"item": "potato", "qty": 20, "floor": 0, "at": [51.5, 109.5], "label": "TAKE POTATOES", "model": "town_crate_potato", "key": "pa_potato"},
+    {"item": "cloth", "qty": 20, "floor": 0, "at": [51.5, 47.5], "label": "TAKE CLOTH", "model": "town_crate_cloth", "key": "pa_cloth"},
+    {"item": "steel", "qty": 15, "floor": 0, "at": [23.5, 47.5], "label": "TAKE STEEL", "model": "camp_crate_steel", "key": "pa_steel"},
+    {"item": "corn", "qty": 15, "floor": 0, "at": [8.5, 125.5], "label": "TAKE CORN", "model": "town_crate_corn", "key": "pa_corn"},
     {"item": "gold", "qty": 8, "floor": 0, "at": [69.5, 86.5], "label": "TAKE GOLD", "key": "pa_gold4"},
+    {"item": "gold", "qty": 10, "floor": 0, "at": [64.5, 121.5], "label": "TAKE THE COLLECTION", "key": "pa_gold5"},
+    {"item": "carrot", "qty": 12, "floor": 0, "at": [5.5, 98.5], "label": "TAKE CARROTS", "model": "town_crate_carrot", "key": "pa_carrot"},
     # the courthouse: the papers (the objective, the Guard keep them)
     {"item": "stem_papers", "qty": 1, "floor": 2, "at": [26.5, 22.4], "label": "TAKE THE PAPERS", "model": "stem_papers", "key": "ma_papers", "reach": 1.8},
 ]
-
+LOOT_CELLS = {(int(l["at"][0]) + i, int(l["at"][1]) + j) for l in LOOT if l["floor"] == 0 for i in (-1, 0, 1) for j in (-1, 0, 1)}
 
 def reachable(cells, start, blocked):
     seen, todo = {start}, [start]
@@ -266,6 +402,10 @@ def blocked_by(f):
             for j in range(ed):
                 out.add((x + i, z + j))
     return out
+
+
+build_props()
+PC = [40.0, 19.5]           # the computer on the chief clerk's desk (floor 2)
 
 
 def make():
@@ -317,7 +457,7 @@ def make():
     return {
         "id": "port_alder", "dungeon": True, "theme": "town", "outdoor": True, "version": 1, "biome": "cascadia",
         "w": W, "d": D, "floor_h": FLOOR_H, "entry": ENTRY, "stairs": STAIRS, "floor_names": NAMES, "hw": [34, 41],
-        "no_north_road": True, "no_south_road": True, "town_plan": plan,
+        "no_north_road": True, "no_south_road": True, "town_plan": plan, "sea": "west",
         "exits": [{"floor": 0, "at": ENTRY, "label": "EXTRACT"},
                   {"floor": 1, "at": BACK, "label": "OUT THE BACK", "needs": "ma_pc"}],
         "arrivals": {"1": INSIDE},

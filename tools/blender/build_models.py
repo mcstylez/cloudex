@@ -7699,9 +7699,122 @@ def court_flight():
         tube(M, [(x, L / 2 - .25, .95), (x, -L / 2 + .25, H + .93)], .045, "#c8a050", res=1, segs=10)
     return M
 
+def court_desk_bare():
+    """The chief clerk's desk once the computer's gone (and in the close-up, where the camera stands at the screen): papers only."""
+    M = Model()
+    rbox(M, (0, 0, .7), (1.9, .85, .06), "#8a5a34", b=.02)
+    for x in (-.85, .85): rbox(M, (x, 0, .35), (.12, .8, .7), "#6a4426", b=.02)
+    rbox(M, (-.75, .2, .74), (.3, .22, .03), "#ffffff", b=.005)
+    return M
+
+def court_pc():
+    """The computer on that desk, on its own (taken in the cutscene): the monitor, its stand, the tower, the keyboard."""
+    M = Model()
+    rbox(M, (.3, .05, 1.05), (.62, .5, .55), "#d8d0bc", b=.05)
+    rbox(M, (.3, .31, 1.07), (.48, .02, .38), "#2a6a9a", b=.01, glow=True)
+    rbox(M, (.3, -.05, .76), (.3, .3, .06), "#d8d0bc", b=.02)
+    rbox(M, (-.45, 0, 1.0), (.22, .55, .55), "#d8d0bc", b=.03)
+    rbox(M, (.3, .3, .74), (.55, .18, .03), "#c8c0ac", b=.01)
+    return M
+
+def police_car():
+    """A sheriff's cruiser, abandoned: white with black doors, the light bar on the roof (2 x 4 tiles)."""
+    M = town_car("#f2f2ec", 7); Wd = 1.5
+    for sx in (-1, 1):
+        rbox(M, (sx * (Wd / 2 - .01), -.1, .52), (.05, 1.5, .34), "#16181c", b=.02)
+        rbox(M, (sx * (Wd / 2 + .01), -.1, .58), (.02, .7, .1), "#e6b52c", b=.01)        # the gold stripe
+    rbox(M, (0, 1.25, .74), (Wd * .9, .9, .06), "#16181c", b=.03)                           # the black hood
+    rbox(M, (0, -.15, 1.2), (1.05, .26, .12), "#2a2a2e", b=.04)
+    rbox(M, (-.27, -.15, 1.28), (.46, .22, .1), "#e8303a", b=.04, glow=True)
+    rbox(M, (.27, -.15, 1.28), (.46, .22, .1), "#2a7aff", b=.04, glow=True)
+    return M
+
+def fishing_boat():
+    """A salmon troller at its mooring: a white hull with a blue stripe, the wheelhouse aft, the mast and booms, buoys
+    and the net drum. About 2.4 x 7 tiles; the keel at z 0 (it sits half under the water)."""
+    M = Model(); L, Wb, hd = 7.0, 1.2, 1.5
+    bm = bmesh.new(); secs = []
+    n = 14
+    for k in range(n + 1):
+        t = k / n; y = -L / 2 + t * L
+        w = Wb * (1 - max(0, t - .55) / .45 * .96) ** .8 if t > .55 else Wb * (.82 + .18 * min(1, t / .25))
+        z0 = .05 + max(0, t - .7) * 1.6; top = hd + max(0, t - .7) * 1.1
+        half = [(w, top), (w * .995, top - .22), (w * .985, top - .44), (w * .93, .6), (w * .9, .5), (w * .62, z0 + .15)]   # bands: rail, stripe, topsides, waterline, bottom
+        sec = [(-x, z) for x, z in half] + [(0, z0)] + [(x, z) for x, z in reversed(half)]
+        secs.append([bm.verts.new((x, y, z)) for x, z in sec])
+    for a, b in zip(secs, secs[1:]):
+        for j in range(len(a) - 1):
+            bm.faces.new((a[j], a[j + 1], b[j + 1], b[j]))
+        bm.faces.new((a[-1], a[0], b[0], b[-1]))
+    bm.faces.new(list(reversed(secs[0])))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    def hull(c, nrm):
+        if nrm.z > .9 and c.z > hd - .2: return "#b89a6a"                   # the deck boards
+        if c.z < .55: return "#2a3a4a"
+        top = hd + max(0, (c.y + L / 2) / L - .7) * 1.1
+        if top - .45 < c.z < top - .2 and nrm.z < .5: return "#2a6a9a"
+        return "#f2f2ea"
+    M.add_bm(bm, "#f2f2ea", smooth=False, colorfn=hull)
+    rbox(M, (0, -1.3, hd + .75), (1.6, 1.9, 1.5), "#f2f2ea", b=.08)                  # the wheelhouse
+    rbox(M, (0, -1.3, hd + 1.55), (1.8, 2.1, .12), "#2a6a9a", b=.04)
+    for sx in (-1, 1): rbox(M, (sx * .81, -1.2, hd + 1.0), (.03, 1.3, .5), "#3a5a72", b=.01)
+    rbox(M, (0, -.34, hd + 1.0), (1.2, .03, .5), "#3a5a72", b=.01)
+    cyl(M, (0, .9, hd), (0, .9, hd + 4.2), .08, "#d8d8d0", 10)                         # the mast and the trolling poles
+    for sx in (-1, 1): cyl(M, (0, .9, hd + 3.6), (sx * 2.4, .6, hd + 1.2), .045, "#c8c8c0", 8)
+    cyl(M, (-.6, -2.9, hd + .5), (.6, -2.9, hd + .5), .42, "#3a7a4a", 16)               # the net drum
+    for sx, y in ((-1, .2), (1, -.2), (-1, 1.6)): ell(M, (sx * 1.05, y, hd + .2), (.22, .22, .22), "#ff7a1a", 10, 8)
+    rbox(M, (0, 2.0, hd + .25), (1.0, 1.0, .5), "#c8a060", b=.05)                      # fish boxes
+    return M
+
+def pier():
+    """A timber fishing pier: planks on creosoted piles, bollards along the edge (3 x 10 tiles, deck at z .5)."""
+    M = Model(); W, L = 3.0, 10.0
+    r = _rng(41)
+    for k in range(int(L / .34)):
+        y = -L / 2 + .17 + k * .34; c = r.choice(["#8a6a4a", "#7e6044", "#94744e", "#86664a"])
+        rbox(M, (0, y, .48), (W, .3, .08), c, b=.015)
+    for sx in (-1, 1):
+        rbox(M, (sx * (W / 2 - .1), 0, .36), (.16, L, .18), "#5a4a3a", b=.02)
+        for k in range(6):
+            y = -L / 2 + .4 + k * (L - .8) / 5
+            cyl(M, (sx * (W / 2 - .12), y, -1.6), (sx * (W / 2 - .12), y, .52), .16, "#4a3a2c", 10)
+            if k % 2: cyl(M, (sx * (W / 2 - .3), y, .52), (sx * (W / 2 - .3), y, .8), .1, "#2a2a2c", 10)
+    return M
+
+def lighthouse():
+    """The harbour light on its rocks: white tower with red bands, the gallery, the lamp room, a red cap (3 x 3 tiles, 12 tall)."""
+    M = Model()
+    for c, s in (((0, 0, .3), (1.8, 1.6, .9)), ((.9, .6, .2), (1.2, 1.0, .7)), ((-.8, .7, .25), (1.0, .9, .6)), ((.5, -.9, .2), (1.1, .8, .6))):
+        ell(M, c, s, "#6a6a66", 10, 6)
+    lathe(M, (0, 0, .6), [(1.25, 0), (1.1, 3), (.95, 6), (.85, 8.6)], "#f4f2ea", 24)
+    for z0 in (2.0, 5.2):
+        lathe(M, (0, 0, .6 + z0), [(1.13 - z0 * .045, 0), (1.1 - z0 * .045 - .05, 1.1)], "#c8282a", 24)
+    cyl(M, (0, 0, 9.1), (0, 0, 9.3), 1.25, "#2a2a2e", 24)
+    for k in range(12):
+        a = k / 12 * math.tau; cyl(M, (math.cos(a) * 1.15, math.sin(a) * 1.15, 9.3), (math.cos(a) * 1.15, math.sin(a) * 1.15, 9.8), .03, "#2a2a2e", 6)
+    cyl(M, (0, 0, 9.3), (0, 0, 10.5), .72, "#ffe9a0", 16, glow=True)
+    lathe(M, (0, 0, 10.5), [(.85, 0), (.7, .45), (.3, .85), (.05, 1.05)], "#c8282a", 20)
+    return M
+
+def cannery():
+    """The salmon cannery on the waterfront: a long weathered shed, a gabled tin roof, roller doors (8 x 16 tiles)."""
+    M = Model(); W, L, H = 8.0, 16.0, 3.6
+    def wall(c, n):
+        return "#8a3e30" if vnoise(c.x * 2 + c.y, c.z * 3) > .35 else "#9a4a3a"
+    rbox(M, (0, 0, H / 2), (W, L, H), "#9a4a3a", b=.05, cuts=6, colorfn=wall)
+    for sx in (-1, 1):
+        rbox(M, (sx * W / 4, 0, H + .9), (W / 2 + .5, L + .4, .14), "#8a9096", b=.03, rot=(0, sx * -24, 0))
+        for k in range(4):
+            rbox(M, (sx * (W / 2 + .02), -L / 2 + 2 + k * 4, 1.4), (.06, 2.4, 2.6), "#c8c0a8", b=.02)
+            rbox(M, (sx * (W / 2 + .03), -L / 2 + 2 + k * 4, 3.0), (.05, 2.6, .35), "#3a4a5a", b=.01)
+    for sy in (-1, 1): rbox(M, (0, sy * (L / 2 + .02), 2.6), (W * .6, .05, .9), "#3a4a5a", b=.01)
+    cyl(M, (2.4, -5, H), (2.4, -5, H + 3.5), .35, "#5a5a5e", 12)
+    return M
+
 MOSS_BUILD = {"court_house": court_house, "court_wing": court_wing, "court_column": court_column, "court_judge": court_judge, "court_desk": court_desk,
               "court_cabinet": court_cabinet, "stem_papers": stem_papers, "napalm_pc": napalm_pc, "sheriff_hat": sheriff_hat, "sheriff_badge": sheriff_badge,
-              "court_flight": court_flight}
+              "court_flight": court_flight, "court_desk_bare": court_desk_bare, "court_pc": court_pc, "police_car": police_car,
+              "fishing_boat": fishing_boat, "pier": pier, "lighthouse": lighthouse, "cannery": cannery}
 
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_trophy": deer_trophy, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,

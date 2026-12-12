@@ -1364,7 +1364,7 @@ EXPEDITIONS["port_alder"]["fight"] = {
                 "mix": ["six_shooter", "six_shooter", "revolver", "revolver", "rifle"], "vs_infected": 2.2},
     "apc": {"hp": 2400, "armor": .3, "speed": 2.2, "mg": {"gap": .09, "range": 15, "kill": .55}, "cannon": {"every": [3.5, 5], "radius": 1.6, "range": 18},
             "nibble": 1.6},
-    "horde": {"trickle": [2, 5], "wave1": 360, "wave2": 760, "flood": 520, "front": 46, "promote": 9, "speed": 1.55},
+    "horde": {"trickle": [1, 3], "wave1": 360, "wave2": 760, "flood": 520, "front": 46, "promote": 9, "speed": 1.15},
 }
 
 # Factions: the other groups out there and how they feel about you, -100 (at war) to +100 (sworn allies). Shown in the
