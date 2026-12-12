@@ -618,6 +618,16 @@
     "secondary": true
    },
    {
+    "id": "hat_beret",
+    "name": "Military Beret",
+    "kind": "beret",
+    "line": [
+     0.33,
+     0.53
+    ],
+    "secondary": true
+   },
+   {
     "id": "hat_beanie",
     "name": "Beanie",
     "kind": "beanie",

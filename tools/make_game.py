@@ -681,6 +681,9 @@ RESOURCES = {
     "comet":       {"name": "Comet carbine", "tab": "items", "sell_gold": 9},
     "cinder":      {"name": "Cinder scattergun", "tab": "items", "sell_gold": 7},
     "arc":         {"name": "Arc repeater", "tab": "items", "sell_gold": 11},
+    "sniper_rifle": {"name": "Sniper rifle", "tab": "items", "sell_gold": 10},
+    "service_pistol": {"name": "Service pistol", "tab": "items", "sell_gold": 8},
+    "compact_smg": {"name": "Compact SMG", "plural": "Compact SMGs", "tab": "items", "sell_gold": 12},
     "revolver":    {"name": "Revolver", "tab": "items", "sell_gold": 6},
     "six_shooter": {"name": "Six shooter", "tab": "items", "sell_gold": 8},
     "golden_revolver": {"name": "Golden revolver", "tab": "items", "unique": True},
@@ -1049,6 +1052,12 @@ COMBAT = {
                "damage": [[3, 75], [5, 44], [99, 22]], "pellets": 6, "spread": .21, "npc_gap": 1.1, "model": "cinder", "scale": 1.15, "tip": -.74},
     "arc": {"name": "Arc repeater", "range": 7.5, "shells": 12, "draw": .4, "holster_after": 2.5, "fire_gap": .17, "reload": 1.35,
             "damage": [[4, 35], [6, 28], [99, 20]], "pellets": 1, "spread": .045, "npc_gap": .42, "model": "arc", "scale": 1.15, "tip": -.81},
+    "sniper_rifle": {"name": "Sniper rifle", "range": 16, "shells": 3, "draw": .68, "holster_after": 2.5, "fire_gap": .84, "reload": 1.65,
+                      "damage": [[4, 120], [10, 110], [99, 100]], "pellets": 1, "spread": .014, "npc_gap": 1.1, "model": "sniper_rifle", "scale": 1.15, "tip": -.96},
+    "service_pistol": {"name": "Service pistol", "range": 8, "shells": 10, "draw": .36, "holster_after": 2.5, "fire_gap": .24, "reload": 1.25,
+                       "damage": [[4, 39], [7, 32], [99, 24]], "pellets": 1, "spread": .02, "npc_gap": .52, "model": "service_pistol", "scale": 1, "tip": -.48, "six": True},
+    "compact_smg": {"name": "Compact SMG", "range": 7, "shells": 18, "draw": .4, "holster_after": 2.5, "fire_gap": .13, "reload": 1.6,
+                    "damage": [[4, 29], [6, 23], [99, 17]], "pellets": 1, "spread": .055, "npc_gap": .36, "model": "compact_smg", "scale": 1.15, "tip": -.81},
     # six-shooters: quick single shots, a cylinder to reload; the golden one hits harder and faster
     "revolver": {"name": "Revolver", "range": 8, "shells": 6, "draw": .5, "holster_after": 2.8, "fire_gap": .3, "reload": 1.9,
                  "damage": [[4, 46], [7, 36], [99, 26]], "pellets": 1, "spread": .02, "npc_gap": .6, "model": "revolver", "scale": .95, "tip": -.52, "six": True},
@@ -1067,7 +1076,7 @@ COMBAT = {
             "damage": [[99, 0]], "pellets": 0, "spread": 0, "rocket": {"warn": .85, "radius": 2.2, "damage": 260, "speed": 26, "recoil": .55, "shake": .8},
             "npc_gap": 4.5, "model": "rpg", "scale": 1.05, "tip": -1.15},
     # every weapon there is, in the order the Arms app lists them: each one's stats are its entry above
-    "weapons": ["shotgun", "comet", "cinder", "arc", "rifle", "assault_rifle", "revolver", "six_shooter", "golden_revolver", "molotov", "rpg"],
+    "weapons": ["shotgun", "comet", "cinder", "arc", "sniper_rifle", "service_pistol", "compact_smg", "rifle", "assault_rifle", "revolver", "six_shooter", "golden_revolver", "molotov", "rpg"],
     "infected": {"hp": 100, "speed": .95, "damage": 12, "attack_every": 1.3, "reach": .85, "sight": 12},
     "infected_variants": {
         "sprinter": {"hp": 65, "speed": 3.35, "damage": 9, "attack_every": .85, "scale": .93},
@@ -1431,6 +1440,7 @@ out = {
         "weapons": [
             ["shotgun", 1, 8], ["revolver", 1, 10], ["cinder", 1, 12],
             ["six_shooter", 1, 14], ["comet", 1, 16], ["arc", 1, 19],
+            ["service_pistol", 1, 15], ["sniper_rifle", 1, 18], ["compact_smg", 1, 21],
         ],
         "materials": [["timber", 150, 5], ["stone", 60, 5], ["steel", 15, 10], ["cloth", 24, 5]],
         # Only regular designs enter Marlow's rotation. Quest rewards stay exclusive.
