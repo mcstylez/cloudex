@@ -7063,6 +7063,170 @@ ROAD_BUILD = {"burnt_car0": lambda: burnt_car(1, "#9a3a2e"), "burnt_car1": lambd
               "strike_jet": strike_jet, "bomb": bomb, "mega_roller": mega_roller, "apc": apc, "tank": tank}
 
 
+
+# ================================================================ Cascadia: the wet west-coast forest past the mountains
+# Douglas fir, western red cedar, western hemlock with its drooping leader, a moss-hung bigleaf maple, sword ferns and
+# mossy nurse logs. Blue-green, deep and damp next to the home woods' bright pines.
+def wlathe(M, c, prof, col, segs=20, wob=None, colorfn=None, cap=True):
+    """A lathe whose radius wobbles with the angle: wob(a, t) -> scale (t: 0 at the first ring, 1 at the last)."""
+    bm = bmesh.new(); rings = []
+    for j, (r, z) in enumerate(prof):
+        t = j / max(1, len(prof) - 1); ring = []
+        for k in range(segs):
+            a = math.tau * k / segs; rr = r * (wob(a, t) if wob else 1)
+            ring.append(bm.verts.new((c[0] + math.cos(a) * rr, c[1] + math.sin(a) * rr, c[2] + z)))
+        rings.append(ring)
+    for j in range(len(rings) - 1):
+        for k in range(segs):
+            bm.faces.new((rings[j][k], rings[j][(k + 1) % segs], rings[j + 1][(k + 1) % segs], rings[j + 1][k]))
+    if cap:
+        for ring, top in ((rings[0], False), (rings[-1], True)):
+            if prof[-1 if top else 0][0] > 1e-4: bm.faces.new(ring if top else list(reversed(ring)))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    M.add_bm(bm, col, colorfn=colorfn)
+
+def _casc_paint(base, under, hi, seed=0):
+    """Foliage paint: light on top, dark underneath, a little patchy (a few shades only, so the palette stays small)."""
+    def f(co, n):
+        v = vnoise(co.x * 2.3 + seed, co.y * 2.3 - co.z * 1.1)
+        if n.z < -.15: return under
+        if n.z > .55 and v > .55: return hi
+        return _shade(base, .92 if v < .4 else 1.06 if v > .7 else 1)
+    return f
+
+def _bark(base, dark, n=12):
+    def f(co, nv):
+        a = math.atan2(co.y, co.x); return dark if math.cos(a * n + co.z * 1.3) > .55 else base
+    return f
+
+def _skirt(M, z, r, h, droop, lobes, phase, paint, segs=36, under=.18, off=(0, 0), rag=.2):
+    """One tier of boughs: a lobed, ragged cone whose rim hangs down past its base, closed underneath."""
+    rnd = random.Random(int(phase * 1000)); bumps = [rnd.uniform(-1, 1) for _ in range(segs)]
+    def wob(a, t):
+        k = int(round(a / math.tau * segs)) % segs
+        return 1 + t * (rag * math.cos(lobes * a + phase) + .07 * math.cos(lobes * 2.3 * a + phase * 2) + rag * .6 * bumps[k] * t)
+    prof = [(.06, -under * .3), (r * .55, -droop * .55), (r * .96, -droop), (r, -droop * .7), (r * .78, h * .22), (r * .42, h * .58), (.0001, h)]
+    wlathe(M, (off[0], off[1], z), prof, "#2d5a4a", segs, wob, paint)
+
+def casc_fir():
+    """Douglas fir: a tall straight trunk, thick furrowed red-brown bark bare low down, then tiers of drooping
+    dark blue-green boughs to a narrow spire."""
+    M = Model()
+    wlathe(M, (0, 0, 0), [(.34, 0), (.26, .12), (.2, .5), (.17, 1.6), (.12, 3.2), (.05, 4.6), (.0001, 5.0)], "#6a4030", 14,
+           lambda a, t: 1 + .1 * math.cos(9 * a + t * 4) * (1 - t), _bark("#7a4a34", "#4e2e22", 9))
+    paint = _casc_paint("#2f5e50", "#1c3a34", "#4a7c62", 1)
+    tiers = [(1.45, .9, .7, .34), (1.85, 1.0, .75, .3), (2.3, .82, .7, .3), (2.7, .88, .7, .26), (3.1, .66, .66, .24), (3.45, .58, .6, .2), (3.8, .42, .58, .16), (4.1, .3, .55, .12)]
+    for i, (z, r, h, dr) in enumerate(tiers):
+        _skirt(M, z, r, h, dr, 5 + i % 3, i * 1.7 + .4, paint if i % 2 else _casc_paint("#2a5648", "#1c3a34", "#467862", 2), 26 - i, off=(.06 * math.cos(i * 2.1), .06 * math.sin(i * 2.1)), rag=.3)
+    lathe(M, (0, 0, 4.55), [(.0001, 0), (.08, .05), (.0001, .55)], "#3e6e58", 8)
+    # a few dead stubs on the bare trunk
+    for k, (z, a) in enumerate(((.7, .4), (1.0, 2.6), (.85, 4.4))):
+        cyl(M, (math.cos(a) * .15, math.sin(a) * .15, z), (math.cos(a) * .42, math.sin(a) * .42, z - .1), .025, "#5a3a2a", 6, bev=0)
+    return M
+
+def casc_cedar():
+    """Western red cedar: a huge flared, buttressed base with stringy cinnamon bark, drooping J-shaped sprays of
+    yellow-green foliage and a limp leader."""
+    M = Model()
+    wlathe(M, (0, 0, 0), [(.62, 0), (.44, .1), (.32, .3), (.25, .7), (.21, 1.4), (.15, 2.8), (.06, 4.0), (.0001, 4.3)], "#9a5a3a", 18,
+           lambda a, t: 1 + (.28 * max(0, math.cos(5 * a)) ** 2) * max(0, 1 - t * 3) + .05 * math.cos(16 * a), _bark("#a8643e", "#6e3a24", 16))
+    paint = _casc_paint("#5e8a3c", "#34522a", "#86b05a", 3)
+    tiers = [(1.0, 1.2, 1.1, .5), (1.65, 1.08, 1.0, .46), (2.25, .92, .95, .4), (2.8, .76, .85, .34), (3.3, .58, .78, .28), (3.72, .4, .66, .2)]
+    for i, (z, r, h, dr) in enumerate(tiers):
+        _skirt(M, z, r, h, dr, 11 + i % 2, i * 2.3, paint, 32 - i * 2, .25, rag=.16)
+    tube(M, [(0, 0, 4.0), (.03, 0, 4.4), (.12, 0, 4.62), (.22, 0, 4.66)], .05, "#6a9446", r_end=.015, res=4, segs=6, bev_res=1)
+    # the buttress roots spreading over the ground
+    for k in range(5):
+        a = k * math.tau / 5 + .3
+        tube(M, [(math.cos(a) * .3, math.sin(a) * .3, .25), (math.cos(a) * .62, math.sin(a) * .62, .06), (math.cos(a) * .9, math.sin(a) * .9, -.02)], .1, "#8a4e32", r_end=.03, res=3, segs=8, bev_res=1)
+    return M
+
+def casc_hemlock():
+    """Western hemlock: slender, soft feathery tiers and the drooping leader that gives it away; moss on the trunk."""
+    M = Model()
+    wlathe(M, (0, 0, 0), [(.22, 0), (.16, .15), (.13, 1.0), (.09, 2.6), (.04, 3.6), (.0001, 3.8)], "#5a4a3e", 12,
+           lambda a, t: 1 + .05 * math.cos(7 * a), lambda co, n: "#6e9a3e" if (n.x * .6 + n.y * .8) > .5 and co.z < 1.6 else "#5a4a3e")
+    paint = _casc_paint("#3c7048", "#22422e", "#5e9466", 7)
+    tiers = [(.9, .7, .7, .34), (1.35, .66, .7, .32), (1.8, .58, .66, .3), (2.2, .5, .62, .26), (2.6, .4, .58, .22), (2.95, .3, .52, .16), (3.25, .2, .45, .1)]
+    for i, (z, r, h, dr) in enumerate(tiers):
+        _skirt(M, z, r, h, dr, 9, i * 1.1 + .5, paint, 28 - i * 2, .2)
+    # the leader nodding over at the top
+    tube(M, [(0, 0, 3.55), (.02, 0, 3.86), (.1, 0, 3.98), (.18, 0, 3.92)], .05, "#3c7048", r_end=.014, res=4, segs=6, bev_res=1)
+    return M
+
+def casc_maple():
+    """Bigleaf maple: a leaning trunk and spreading limbs furred with moss, curtains of hanging moss, a broad
+    round crown of big bright leaves."""
+    M = Model()
+    moss = lambda co, n: "#7a9a3a" if n.z > -.2 and vnoise(co.x * 5, co.z * 4 + co.y * 5) > .3 else "#5e5240"
+    tube(M, [(0, 0, -.05), (.05, 0, .8), (.2, .05, 1.6)], .22, "#5e5240", r_end=.15, res=6, segs=14, bev_res=2)
+    blobs(M, [('ELLIPSOID', (.04 + .035 * k, -.06 + .04 * (k % 2), .1 + k * .2), .24, (1.15, 1.1, 1.3)) for k in range(8)], "#6a8a34", res=.04, thresh=.9,
+          colorfn=lambda co, n: "#86a844" if vnoise(co.z * 5, co.x * 5) > .4 else "#6a8a34")
+    limbs = [[(.2, .05, 1.5), (.7, .2, 2.0), (1.1, .3, 2.4)], [(.2, .05, 1.55), (-.4, .2, 2.1), (-.85, .3, 2.35)], [(.2, .05, 1.6), (.3, -.5, 2.2), (.4, -.9, 2.5)],
+             [(.2, .05, 1.6), (.25, .4, 2.4), (.2, .7, 2.8)]]
+    for pts in limbs:
+        tube(M, pts, .1, "#5e5240", r_end=.05, res=4, segs=10, bev_res=1)
+    # moss over the trunk and the tops of the limbs: lumpy green on the upper side
+    blobs(M, [('ELLIPSOID', (.02 + .02 * k, .04, .3 + k * .28), .2, (1, 1, 1.2)) for k in range(5)], "#7a9a3a", res=.05, thresh=.6,
+          colorfn=lambda co, n: "#86a844" if n.z > .2 else "#6a8a34" if vnoise(co.z * 6, co.x * 6) > .45 else "#5e5240")
+    for pts in limbs:
+        a, b, c = pts; blobs(M, [('BALL', (a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t + .06), .13, (1, 1, 1)) for t in (.35, .6, .85)], "#7a9a3a", res=.05)
+    # the crown
+    crown = [(.9, .3, 2.55, .7), (-.7, .3, 2.5, .68), (.35, -.75, 2.65, .66), (.2, .6, 2.9, .68), (.1, 0, 3.05, .8), (-.3, -.4, 2.7, .62), (.7, -.3, 2.9, .6), (-.5, .5, 2.9, .55)]
+    blobs(M, [('BALL', (x, y, z), r) for x, y, z, r in crown], "#6aa448", res=.07, thresh=.7, colorfn=_casc_paint("#6aa448", "#3e6a2e", "#9ccc6a", 5))
+    # hanging moss: thin pale-green drapes under the limbs
+    for pts in limbs:
+        for t in (.45, .8):
+            a, b, c = pts; x, y, z = a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t
+            for j in range(3):
+                dx, dy = (j - 1) * .07, (j % 2) * .05 - .02; L = .45 + .2 * ((j + int(t * 10)) % 3) / 2
+                tube(M, [(x + dx, y + dy, z - .02), (x + dx * 1.2, y + dy, z - L * .5), (x + dx * 1.3, y + dy, z - L)], .025, "#a4c070", r_end=.006, res=2, segs=4, bev_res=0)
+    return M
+
+def casc_fern():
+    """A sword fern: a clump of long arching fronds with leaflets down both sides (each frond two-sided)."""
+    M = Model(); bm = bmesh.new(); rnd = random.Random(7)
+    def quad(a, b, c, d):
+        vs = [bm.verts.new(p) for p in (a, b, c, d)]; bm.faces.new(vs); bm.faces.new([bm.verts.new(p) for p in (d, c, b, a)])
+    for k in range(14):
+        ang = k * math.tau / 14 + rnd.uniform(-.2, .2); L = rnd.uniform(.55, .8); rise = rnd.uniform(.35, .55); ca, sa = math.cos(ang), math.sin(ang)
+        pts = []
+        for i in range(7):
+            t = i / 6; d = L * t; z = rise * math.sin(t * 2.3) * (1 - t * .25) + .02
+            pts.append((ca * d, sa * d, z))
+        for i in range(6):
+            (x0, y0, z0), (x1, y1, z1) = pts[i], pts[i + 1]; w0 = .09 * (1 - i / 6) + .01; w1 = .09 * (1 - (i + 1) / 6) + .01
+            px, py = -sa, ca
+            quad((x0 - px * w0, y0 - py * w0, z0 - .02), (x1 - px * w1, y1 - py * w1, z1 - .02), (x1 + px * w1, y1 + py * w1, z1 - .02), (x0 + px * w0, y0 + py * w0, z0 - .02))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    M.add_bm(bm, "#3e7a3a", smooth=False, colorfn=lambda co, n: "#56984a" if co.z > .25 else "#3e7a3a" if co.z > .1 else "#2e5e2e")
+    return M
+
+def casc_log():
+    """A fallen nurse log along x: furrowed bark, moss thick on top, cut ends with rings, a shelf fungus and a fern."""
+    M = Model()
+    m = lambda co, n: ("#7aa040" if vnoise(co.x * 3, co.y * 3) > .35 else "#6a9038") if n.z > .25 else "#5a3e2c" if math.cos(co.x * 14) > .4 else "#6e4c36"
+    bm = bmesh.new(); segs = 18; rings = []
+    for j in range(9):
+        x = -1.2 + j * .3; r = .3 - .02 * abs(j - 4) / 4; ring = []
+        for k in range(segs):
+            a = math.tau * k / segs; rr = r * (1 + .05 * math.cos(9 * a + j))
+            ring.append(bm.verts.new((x, math.cos(a) * rr, .24 + math.sin(a) * rr)))
+        rings.append(ring)
+    for j in range(8):
+        for k in range(segs): bm.faces.new((rings[j][k], rings[j][(k + 1) % segs], rings[j + 1][(k + 1) % segs], rings[j + 1][k]))
+    bm.faces.new(list(reversed(rings[0]))); bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    M.add_bm(bm, "#5a3e2c", colorfn=m)
+    for x in (-1.205, 1.205):
+        for k, r in enumerate((.26, .18, .1)):
+            cyl(M, (x, 0, .24), (x + (.004 if x > 0 else -.004) * (k + 1), 0, .24), r, ["#c89a6a", "#a87a50", "#c89a6a"][k], 16, bev=0)
+    blobs(M, [('ELLIPSOID', (-.4 + k * .35, .02 * k, .5), .2, (1.5, .9, .5)) for k in range(4)], "#7aa040", res=.05, colorfn=lambda co, n: "#86ac48" if n.z > .4 else "#6a9038")
+    ell(M, (.5, -.31, .32), (.12, .06, .025), "#d8b070", 10, 4); ell(M, (.6, -.3, .22), (.09, .05, .02), "#c89a5a", 10, 4)
+    return M
+
+CASC_BUILD = {"casc_tree0": casc_fir, "casc_tree1": casc_cedar, "casc_tree2": casc_hemlock, "casc_tree3": casc_maple, "casc_fern": casc_fern, "casc_log": casc_log}
+
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_trophy": deer_trophy, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "rug": rug,
@@ -7096,7 +7260,7 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "camp_crate_steel": camp_crate_steel, "camp_crate_stone": camp_crate_stone, "camp_fence_post": camp_fence_post, "camp_door_locked": camp_door_locked,
          "brick_house_outside": brick_house_outside, **{"brick_house_inside" + ("" if p == "rest" else "_" + p): (lambda p=p: room_part(brick_house_inside, p)) for p in ("rest", "walls", "floor")}, "brick_door": door_brick, "brick_door_in": lambda: door_brick(z0=0),
          "tv": tv, "lamppost": lamppost, "park_bench": park_bench, "planter": planter, "scarecrow": scarecrow, "signpost": signpost,
-         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD, **MALL_BUILD, **DEF_BUILD, **BUNKER_BUILD, **ROAD_BUILD, **CW_BUILD}
+         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD, **MALL_BUILD, **DEF_BUILD, **BUNKER_BUILD, **ROAD_BUILD, **CW_BUILD, **CASC_BUILD}
 
 if __name__ == "__main__":
     import sys

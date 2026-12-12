@@ -21,6 +21,7 @@ from guard_bunker import BUNKER
 from quarantine_camp import CAMP
 from road_blockade import ROAD_BLOCKADE
 from ravensfell_bunker import RAVENSFELL
+from cascadia_grove import GROVE
 
 root = pathlib.Path(__file__).resolve().parent.parent
 R = random.Random(7)
@@ -1153,12 +1154,17 @@ def _loc(**k):
     return k
 EXPEDITIONS = {
     "map": {"size": 32768, "seed": 4127, "base": MAP_BASE,
+            # Cascadia: the wet west-coast country past the home woods (x below 0, the far side of the map from Ashby),
+            # rainforest, a volcano and the Pacific. Under cloud on the map until the Civil War is over (the DOE bunker).
+            "cascadia": {"x0": -14336, "x1": 0, "coast": -13300, "unveil": {"story": "civil_war", "done": True}},
             # mountains: peak position, height (m) and footprint radius (m); everything else is forest
             "peaks": [{"name": "Greyhorn", "x": 12100, "y": 4300, "h": 2480, "r": 5300},
                       {"name": "Kestrel Peak", "x": 16900, "y": 5300, "h": 2210, "r": 4600},
                       {"name": "Ravensfell", "x": 6600, "y": 5900, "h": 1960, "r": 4300},
                       {"name": "Mount Ashby", "x": 27400, "y": 15600, "h": 1840, "r": 4800},
-                      {"name": "Old Man of Larch", "x": 5200, "y": 27100, "h": 1520, "r": 4200}],
+                      {"name": "Old Man of Larch", "x": 5200, "y": 27100, "h": 1520, "r": 4200},
+                      # Cascadia's volcano, snow all year
+                      {"name": "Mount Kalama", "x": -6900, "y": 6800, "h": 3150, "r": 5400}],
             # area names, drawn like a map's natural-feature labels
             "labels": [{"name": "Greyhorn Range", "x": 12000, "y": 1500, "min": 0, "max": 3.2, "kind": "range"},
                        {"name": "Larchwood", "x": 6800, "y": 21500, "min": 0, "max": 4.5, "kind": "forest"},
@@ -1166,17 +1172,28 @@ EXPEDITIONS = {
                        {"name": "Whitepine Forest", "x": 21500, "y": 10500, "min": 0, "max": 4.5, "kind": "forest"},
                        {"name": "Hollow Wood", "x": 3800, "y": 13500, "min": .8, "max": 4.5, "kind": "forest"},
                        {"name": "Ashby Woods", "x": 28500, "y": 23000, "min": .8, "max": 4.5, "kind": "forest"},
-                       {"name": "Fernmoor", "x": 15500, "y": 30000, "min": .8, "max": 4.5, "kind": "forest"}],
-            # roads (metres, drawn smoothed through the points): Highway 9 runs north-south through Ashby
+                       {"name": "Fernmoor", "x": 15500, "y": 30000, "min": .8, "max": 4.5, "kind": "forest"},
+                       {"name": "Cascadia", "x": -7000, "y": 14000, "min": 0, "max": 2.6, "kind": "range"},
+                       {"name": "Mossback Rainforest", "x": -4600, "y": 22500, "min": .8, "max": 4.5, "kind": "forest"},
+                       {"name": "Salal Coast", "x": -12200, "y": 12500, "min": .8, "max": 4.5, "kind": "forest"}],
+            # roads (metres, drawn smoothed through the points): Highway 9 runs north-south through Ashby; Route 20 leaves it
+            # south of Ashby and runs west the whole width of the map, through the Larchwood and over into Cascadia to
+            # the coast at Port Alder. Your home has no road: the woods all round it are trackless (so is the way to the
+            # DOE's bunker under Ravensfell). Lanes are gravel tracks off the roads.
             "roads": [{"name": "Highway 9", "kind": "highway", "pts": [[23500, 32768], [23900, 28500], [24150, 24000], [24400, 19800], [24700, 17200], [25300, 14300], [26600, 11000], [28300, 7400], [29600, 3600], [30400, 0]]},
-                      # Starlit Drive: off the highway just south of Ashby, east through Ashby Woods to the mall
+                      {"name": "Route 20", "kind": "highway", "pts": [[24150, 24000], [21600, 24700], [18700, 24600], [15600, 25000], [12200, 23800], [9300, 22800], [6400, 21900], [3400, 20900], [0, 19900], [-2600, 19000], [-5000, 18300], [-8000, 19300], [-10400, 20500], [-12300, 21300]]},
                       # the old service road from Highway 9 north of Ashby east to the Guard's bunker
                       {"name": "Fort Road", "kind": "road", "pts": [[24600, 18300], [25300, 18150], [26000, 18000], [26500, 17700]]},
-                      # Ravensfell Road: the old access road north-west from the home valley up to the Department of Energy's bunker
-                      {"name": "Ravensfell Road", "kind": "road", "pts": [[14600, 19400], [13400, 16200], [11900, 12900], [10700, 10400], [9900, 9200]]},
-                      {"name": "Starlit Drive", "kind": "road", "pts": [[24300, 20500], [25200, 20900], [26300, 21000], [27300, 21500], [28200, 22100], [28900, 22300]]}],
+                      # Starlit Drive: off the highway just south of Ashby, east through Ashby Woods to the mall
+                      {"name": "Starlit Drive", "kind": "road", "pts": [[24300, 20500], [25200, 20900], [26300, 21000], [27300, 21500], [28200, 22100], [28900, 22300]]},
+                      {"name": "Logging road", "kind": "lane", "pts": [[9300, 22800], [9100, 24400], [8900, 25700], [8700, 26700]]},
+                      {"name": "Lodge lane", "kind": "lane", "pts": [[23900, 28500], [22300, 27800], [20100, 26900]]},
+                      {"name": "Coast road", "kind": "road", "pts": [[-12300, 21300], [-12200, 23200], [-12500, 25200], [-12400, 27100]]},
+                      {"name": "Lookout road", "kind": "lane", "pts": [[-8000, 19300], [-8300, 16600], [-8000, 13600], [-7700, 11200]]},
+                      {"name": "Hollow trail", "kind": "lane", "pts": [[-5000, 18300], [-5100, 17500], [-5200, 16900]]}],
             # towns: the built-up area drawn round the pin (a few streets and blocks), radius in metres
-            "towns": [{"id": "ashby", "name": "Ashby", "x": 24400, "y": 19800, "r": 520}]},
+            "towns": [{"id": "ashby", "name": "Ashby", "x": 24400, "y": 19800, "r": 520},
+                      {"id": "port_alder", "name": "Port Alder", "x": -12300, "y": 21300, "r": 420, "road": "Coast road", "west": True}]},
     "gun_needed": True,                                       # someone in the party must carry a shotgun
     "join_gun_chance": .5,                                    # (old saves) chance a survivor who joins brings a shotgun
     # what newcomers bring: one roll, so at most one weapon each (the rest come empty-handed)
@@ -1237,12 +1254,27 @@ EXPEDITIONS = {
         _loc(id="ravensfell_bunker", name="Ravensfell Bunker", icon="bunker", x=9850, y=9100, infected=0,
              loot={l["item"]: [l["qty"], l["qty"]] for l in RAVENSFELL["loot"]},
              scene="ravensfell_bunker", once=True, unveil={"story": "civil_war"},
-             about="A garage door in the cliffs under Ravensfell, at the end of an old access road. Government plates on the trucks."),
+             about="A garage door in the cliffs under Ravensfell, up a track nobody's driven in years. Government plates on the trucks."),
         _loc(id="guard_bunker", name="Secret bunker", icon="bunker", x=26550, y=17650,
              infected=sum(len(floor["enemies"]) for floor in BUNKER["floors"]),
              loot={l["item"]: [l["qty"], l["qty"]] for l in BUNKER["loot"] if l["item"] != "radar"},
              scene="guard_bunker", once=True, unveil={"story": "guard_bunker"},
              about="A blast door in the hillside at the end of Fort Road. Four floors of diamond plate going down, and nobody has opened it since."),
+        # Cascadia, past the mountains on the far west: on the map once the Civil War is over
+        _loc(id="cedar_hollow", name="Cedar Hollow", icon="tower", x=-5200, y=16900,
+             infected=len(GROVE["floors"][0]["enemies"]),
+             loot={l["item"]: [l["qty"], l["qty"]] for l in GROVE["loot"]},
+             scene="cedar_hollow", once=True, unveil={"story": "civil_war", "done": True},
+             about="A ranger station in the old growth, at the end of a muddy trail. Cedars as wide as a car, moss on everything, and something moving between the trunks."),
+        _loc(id="port_alder", name="Port Alder", icon="town", x=-12300, y=21300, infected=6, loot={"raw_meat": [6, 12], "cloth": [4, 8], "steel": [0, 3]},
+             unveil={"story": "civil_war", "done": True},
+             about="A fishing town where Route 20 meets the Pacific. Boats rotting at the pier, and a cannery full of salmon."),
+        _loc(id="kalama_lookout", name="Kalama lookout", icon="hut", x=-7700, y=11200, infected=2, loot={"cloth": [3, 6], "bread": [2, 4], "stone": [10, 20]},
+             unveil={"story": "civil_war", "done": True},
+             about="A fire lookout on the shoulder of Mount Kalama. On a clear day you can see all the way home."),
+        _loc(id="driftwood_cove", name="Driftwood cove", icon="logs", x=-12400, y=27100, infected=1, loot={"timber": [60, 110], "raw_meat": [1, 4]},
+             unveil={"story": "civil_war", "done": True},
+             about="A grey beach piled high with bleached driftwood logs, at the end of the coast road."),
     ],
     # the infected cabin, walked in person: 32 x 30 tiles, entered (and left) from the trail at the bottom
     "cabin_woods": {"w": 32, "d": 30, "entry": [16, 27.5], "cabin": [13, 7], "chest": [16, 8.6], "fence": [8, 3, 24, 17], "fence_gaps": [15, 16, 9, 21],
@@ -1255,6 +1287,7 @@ EXPEDITIONS = {
     "guard_bunker": BUNKER,
     "road_blockade": ROAD_BLOCKADE,
     "ravensfell_bunker": RAVENSFELL,
+    "cedar_hollow": GROVE,
 }
 # the Road Blockade's event (web/template.html Blockade, Horde, Air): the horde that comes through the blockade, the air
 # strike that holds it and the landing. Times in seconds from the end of the retreat cutscene; places in tiles.

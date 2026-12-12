@@ -2836,9 +2836,14 @@ function instMat(col, perInstance) {
       vN = normalize(mat3(modelMatrix) * n); gl_Position = projectionMatrix * modelViewMatrix * p; }`,
     fragmentShader: LIGHT + `uniform vec3 col; varying vec3 vN; varying vec3 vC; void main() { gl_FragColor = vec4(shade(col * vC, vN), 1.0); }` });
 }
-function grassTexture() {
-  const g = new PC(64, 64, hex("#79c45e"), 2);
-  for (let k = 0; k < 700; k++) g.ellipse(hashF(k, 1) * 64, hashF(k, 2) * 64, .5 + hashF(k, 3) * .9, .4 + hashF(k, 4) * .5, hex(k % 3 ? "#6ab450" : "#8fd270"));
+/* the grass: home's bright meadow green, or Cascadia's (biome "cascadia"): deep emerald moss and clover, a cooler
+   blue-green with paler moss cushions and the odd little white flower */
+function grassTexture(biome) {
+  const cas = biome === "cascadia", g = new PC(64, 64, hex(cas ? "#3f9a6a" : "#79c45e"), 2);
+  if (cas) { for (let k = 0; k < 40; k++) g.ellipse(hashF(k, 7) * 64, hashF(k, 8) * 64, 2 + hashF(k, 9) * 4, 1.5 + hashF(k, 5) * 3, hex(k % 2 ? "#5cb06a" : "#357f5a"));
+    for (let k = 0; k < 900; k++) g.ellipse(hashF(k, 1) * 64, hashF(k, 2) * 64, .4 + hashF(k, 3) * .8, .4 + hashF(k, 4) * .6, hex(["#358a5e", "#4fae78", "#6cc07a", "#2e7a54"][k % 4]));
+    for (let k = 0; k < 14; k++) g.ellipse(hashF(k, 11) * 64, hashF(k, 12) * 64, .6, .6, hex(k % 3 ? "#f4f8f0" : "#d8f0a0")); }
+  else for (let k = 0; k < 700; k++) g.ellipse(hashF(k, 1) * 64, hashF(k, 2) * 64, .5 + hashF(k, 3) * .9, .4 + hashF(k, 4) * .5, hex(k % 3 ? "#6ab450" : "#8fd270"));
   const t = new THREE.CanvasTexture(g.canvas()); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 
@@ -5191,7 +5196,7 @@ const Story = {
     S.active = S.active.filter(x => x !== id); (ok ? S.done : S.failed).push({ id, day: Clock.day(), why });
     if (ok) { Work.add("gold", M.reward); for (const [k, q] of Object.entries(M.items || {})) Work.add(k, q); }
     const t = ok ? "Mission complete: " + M.title + " (+" + Story.rewardText(M) + ")." : "Mission failed: " + M.title + (why ? ". " + why : ".");
-    Settlement.get().log.push({ day: Clock.day(), text: t }); setTimeout(() => toast(t), 1500); if (!$("phone").hidden) drawPhone();
+    Settlement.get().log.push({ day: Clock.day(), text: t }); setTimeout(() => toast(t), 1500); setTimeout(() => Expedition.unveil(), 4500); if (!$("phone").hidden) drawPhone();
   },
 };
 window.Story = Story;
@@ -6156,10 +6161,10 @@ const GuardCut = {
       "Same deal as before. We go in together, you watch our backs. You in?"],
       yes: "Knew I could count on you. Highway 9, north of town. Bring everything you've got." },
     civil_war: { ask: ["I didn't want to put this on the radio. We've re-established communications. With someone. Someone official.",
-      "They gave us a location: the Ravensfell Bunker. A government hangar in the cliffs under Ravensfell, at the end of the old access road.",
+      "They gave us a location: the Ravensfell Bunker. A government hangar in the cliffs under Ravensfell, up an old track off the map.",
       "If there's anything left of the government, that's where it is. We need to get there, and we need to go now, before whoever's in there changes their mind.",
       "I'd feel a lot better with you watching our backs. You in?"],
-      yes: "Good. Ravensfell Road, north-west of here, all the way to the cliffs. Stay sharp. I don't know who's going to open that door." },
+      yes: "Good. North-west of here, cross country through the woods to the cliffs. Stay sharp. I don't know who's going to open that door." },
   },
   ask() {
     const F = FAC.allies, id = GuardCut.id || "guard_bunker", M = STORY[id], P = GuardCut.PITCH[id], me = { data: validate(Allies.look(F.haroldson, 0, true)), who: "Sgt. James Haroldson" }, L = text => ({ ...me, text });
@@ -7565,9 +7570,14 @@ const Expedition = {
   loc(id) { return EX.locations.find(l => l.id === id); },
   /* some places only go on the map once someone has told you about them (the cave: once Dr. Vale is found) */
   seen(id) { const L = Expedition.loc(id), u = L?.unveil;
+    if (u?.story && u.done) return Expedition.storyDone(u.story) || Expedition.locSt(id).visits > 0;   /* Cascadia: once that mission is over */
     if (u?.story) { const S = Story.st(); return S.active.includes(u.story) || S.done.some(d => d.id === u.story) || S.failed.some(d => d.id === u.story) || Expedition.locSt(id).visits > 0; }   /* a mission put it there */
     return !u || !!Expedition.locSt(u.loc).lab?.[u.flag] || Expedition.locSt(id).visits > 0; },
-  unveil() { for (const L of EX.locations) if (L.unveil && Expedition.seen(L.id) && !Game.state["shown_" + L.id]) { Game.state["shown_" + L.id] = true; toast("New on the map: " + L.name); } },
+  storyDone(id) { const S = Story.st(); return S.done.some(d => d.id === id) || S.failed.some(d => d.id === id); },   /* over, either way (a lost mission doesn't keep the west shut for ever) */
+  /* the west (Cascadia) is under cloud on the map until the Civil War is over */
+  westOpen() { const u = EX.map.cascadia?.unveil; return !u || Expedition.storyDone(u.story); },
+  unveil() { if (Expedition.westOpen() && !Game.state.shown_cascadia) { Game.state.shown_cascadia = true; Game.state.nav_focus = "cedar_hollow"; toast("The clouds have lifted over Cascadia"); }
+    for (const L of EX.locations) if (L.unveil && Expedition.seen(L.id) && !Game.state["shown_" + L.id]) { Game.state["shown_" + L.id] = true; toast("New on the map: " + L.name); } },
   locSt(id) { const L = Expedition.st().locs; if (!L[id]) L[id] = { infected: Expedition.loc(id).infected, looted: false, visits: 0 }; return L[id]; },
   abs() { return (Clock.day() - 1) * PHASES.length + ((Game.state && Game.state.phase) || 0); },
   now() { return Expedition.abs() + Clock.frac(); },
@@ -9404,9 +9414,9 @@ function buildBiolabFloor(x) {
   Object.assign(A, { floor, lab: true, town, outdoor: !!LAB.outdoor, where: "expedition", w: LAB.w, d: LAB.d,
     blocked: new Set(), sealTiles: [], chests: new Map(), spit: [], coins: [], exits: [], dormant: [] });
   const batches = new Map();
-  const instance = (key, x, z, yaw = 0, y = 0) => {
+  const instance = (key, x, z, yaw = 0, y = 0, sc = 1) => {
     if (!batches.has(key)) batches.set(key, []);
-    batches.get(key).push([x, z, yaw, y]);
+    batches.get(key).push([x, z, yaw, y, sc]);
   };
   const solid = c => c === "#" || c === "P";   /* can't walk there (a plasma vent is open floor with a crater on it, not a wall) */
   const cell = (x, z) => plan.cells[z]?.[x] ?? "#", open = (x, z) => cell(x, z) !== "#", H = LAB.floor_h;
@@ -9599,9 +9609,9 @@ function buildBiolabFloor(x) {
     for (const part of meshGeos(key)) {
       const set = new THREE.InstancedMesh(part.geo, vcMat(part.glow ? "glow" : "satin"), transforms.length);   /* everything in the lab is glossy */
       const transform = new THREE.Object3D();
-      transforms.forEach(([x, z, yaw, y], i) => {
+      transforms.forEach(([x, z, yaw, y, sc], i) => {
         transform.position.set(x * TILE, y * TILE, z * TILE);
-        transform.rotation.y = yaw;
+        transform.rotation.y = yaw; transform.scale.setScalar(sc || 1);
         transform.updateMatrix();
         set.setMatrixAt(i, transform.matrix);
       });
@@ -9832,7 +9842,7 @@ const Town = {
      Grass, dirt and the ground under walls, fences and barricades is left to the grass plane underneath */
   floor(cells) {
     const W = cells[0].length, D = cells.length, at = (x, z) => cells[z]?.[x] ?? "T", road = c => c === "=", hc = (x, z, k = 0) => hashF(x * 3 + k * 17 + 1, z * 7 + k * 5 + 2);
-    const [h0, h1] = Town.hw(), ashby = LAB.id === "ashby", keys = new Map(), quads = [], mid = Math.floor((h0 + h1) / 2), wide = h1 - h0 >= 7, road2 = LAB.town === "road";
+    const [h0, h1] = Town.hw(), ashby = LAB.id === "ashby", keys = new Map(), quads = [], mid = Math.floor((h0 + h1) / 2), wide = h1 - h0 >= 7, cas = LAB.biome === "cascadia", road2 = LAB.town === "road" || cas;
     const soft = c => c === "." || c === "T";   /* the open highway: the verges are grass and dirt tiles too, not one big plane */
     for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
       const c = at(x, z), k = hc(x, z); let key;
@@ -9878,12 +9888,14 @@ const Town = {
         g.fillStyle = "#5a5c60"; if (key[1] === "1") g.fillRect(px - 3, 0, 3, px); if (key[2] === "1") g.fillRect(0, 0, 3, px);
       } else if (c === "v" || c === "d") {   /* grass (lit: a touch brighter than the plane beyond, so they meet evenly) and bare dirt */
         const dirt = c === "d";
-        g.fillStyle = dirt ? pick(["#a07c56", "#9a7650", "#a8845c"], v) : pick(["#88d86a", "#84d466", "#8cdc6e", "#82d064"], v); g.fillRect(0, 0, px, px);
+        /* Cascadia: emerald moss and clover, dark wet mud on the trail */
+        g.fillStyle = dirt ? pick(cas ? ["#6e563e", "#66503a", "#745c42"] : ["#a07c56", "#9a7650", "#a8845c"], v) : pick(cas ? ["#48aa74", "#44a670", "#4cae78", "#42a26c"] : ["#88d86a", "#84d466", "#8cdc6e", "#82d064"], v); g.fillRect(0, 0, px, px);
+        if (cas && !dirt) for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? "#62bc7a" : "#3a9264"; g.beginPath(); g.ellipse(h(v, i, 7) * 30, h(v, i, 8) * 30, 3 + h(v, i, 9) * 4, 2 + h(v, i, 6) * 3, 0, 0, 7); g.fill(); }
         for (let i = 0; i < (dirt ? 18 : 40); i++) { const x2 = h(v, i, 1) * 31, y2 = h(v, i, 2) * 31;
-          if (dirt) { g.fillStyle = i % 3 ? "rgba(70,46,24,.35)" : "rgba(255,240,210,.35)"; g.fillRect(x2, y2, 2, 1 + (i % 2)); }
-          else { g.fillStyle = i % 3 ? "#76c25a" : "#a2e482"; g.fillRect(x2, y2, 1, 2 + (i % 2)); } }
-        if (key.includes("f")) for (let i = 0; i < 3; i++) { g.fillStyle = ["#ffffff", "#ffe36a", "#ff9ad0"][(v + i) % 3]; g.fillRect(4 + h(v, i, 3) * 22, 4 + h(v, i, 4) * 22, 2, 2); }
-        if (dirt) { g.fillStyle = "#84d466"; const e = key.slice(1, 5);   /* grass creeping in at the edges */
+          if (dirt) { g.fillStyle = i % 3 ? "rgba(40,28,16,.4)" : cas ? "rgba(140,190,210,.3)" : "rgba(255,240,210,.35)"; g.fillRect(x2, y2, 2, 1 + (i % 2)); }
+          else { g.fillStyle = cas ? (i % 3 ? "#368c5e" : "#78cc8a") : i % 3 ? "#76c25a" : "#a2e482"; g.fillRect(x2, y2, 1, 2 + (i % 2)); } }
+        if (key.includes("f")) for (let i = 0; i < 3; i++) { g.fillStyle = (cas ? ["#ffffff", "#f4f0ff", "#ffd0e8"] : ["#ffffff", "#ffe36a", "#ff9ad0"])[(v + i) % 3]; g.fillRect(4 + h(v, i, 3) * 22, 4 + h(v, i, 4) * 22, 2, 2); }
+        if (dirt) { g.fillStyle = cas ? "#44a670" : "#84d466"; const e = key.slice(1, 5);   /* grass creeping in at the edges */
           for (let i = 0; i < 12; i++) { const t2 = h(v, i, 5) * 30, d2 = h(v, i, 6) * 3;
             if (e[0] === "1") g.fillRect(px - 2 - d2, t2, 2 + d2, 2); if (e[1] === "1") g.fillRect(0, t2, 2 + d2, 2);
             if (e[2] === "1") g.fillRect(t2, px - 2 - d2, 2, 2 + d2); if (e[3] === "1") g.fillRect(t2, 0, 2, 2 + d2); } }
@@ -10027,19 +10039,21 @@ const Town = {
     for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (Town.SOLID.includes(at(x, z)) || z < (LAB.wall_z ?? 0)) A.blocked.add(x + "," + z);   /* north of wall_z: an invisible wall, the road beyond only to look at */
     A.root.add(Town.floor(cells));
     /* the land round about: grass to the horizon, the highway running on south, woods all round */
-    const gt = grassTexture(); gt.repeat.set(60, 60);   /* the same grass as the settlement, a tile of it every few cells */
+    const cas = LAB.biome === "cascadia", gt = grassTexture(LAB.biome); gt.repeat.set(60, 60);   /* the same grass as the settlement (Cascadia: its own), a tile of it every few cells */
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshBasicMaterial({ map: gt })); ground.rotation.x = -Math.PI / 2; ground.position.set(W * TILE / 2, -.02, D * TILE / 2); A.root.add(ground); A.ground = ground;
     A.tint = [];   /* unlit things that should still darken at night: [material, its daytime colour] */
-    A.scene.fog = new THREE.Fog(0xbfe9ff, 30, 75);
+    A.scene.fog = new THREE.Fog(0xbfe9ff, cas ? 22 : 30, cas ? 60 : 75);   /* Cascadia: damp, the far trees lost in mist */
     const ashby = LAB.id === "ashby", [h0, h1] = Town.hw(), lane = x => x >= h0 - 5 && x <= h1 + 5;   /* Ashby: the highway runs on south; the camp: it runs straight through, north and south */
-    for (const [zc, len] of ashby || LAB.no_north_road ? [[D + 20, 40]] : [[D + 20, 40], [-20, 40]]) {
+    for (const [zc, len] of LAB.no_south_road ? [] : ashby || LAB.no_north_road ? [[D + 20, 40]] : [[D + 20, 40], [-20, 40]]) {
       const hw = new THREE.Mesh(new THREE.PlaneGeometry((h1 - h0 + 1) * TILE, len * TILE), new THREE.MeshBasicMaterial({ color: 0x4a4c50 })); A.tint.push([hw.material, new THREE.Color(0x4a4c50)]); hw.rotation.x = -Math.PI / 2; hw.position.set((h0 + h1 + 1) / 2 * TILE, -.01, zc * TILE); A.root.add(hw); }
     for (let z = ashby ? -12 : -30; z < D + 30; z++) for (let x = -12; x < W + 12; x++) {
       const inside = x >= 0 && z >= 0 && x < W && z < D, c = inside ? at(x, z) : null, k = hashF(x * 7 + 3, z * 11 + 1);
-      if (inside ? c !== "T" || k > .62 || (lane(x) && (!ashby || z > 60)) : (lane(x) && (!ashby || z >= D)) || k > .5) continue;
+      if (inside ? c !== "T" || k > (cas ? 1 : .62) || (lane(x) && (!ashby || z > 60)) : (lane(x) && (!ashby || z >= D)) || k > .5) continue;
       if (inside && (z === 1 || z === 2) && x > 0 && x < W - 1) { if (k > .35) continue; }
       if (LAB.town === "road" && (inside ? (x <= 2 || x >= W - 3) && k > .3 : x < -3 || x > W + 2 || z < -8 || z > D + 4 || k > .3)) continue;   /* the long highway: the woods thin out away from the road (a lot of trees otherwise) */
-      instance("tree" + Math.floor(hashF(z, x * 3) * 3), x + .5 + (hashF(x, z * 3) - .5) * .5, z + .5 + (hashF(z * 3, x) - .5) * .5, k * 6.28);
+      const tx = x + .5 + (hashF(x, z * 3) - .5) * .5, tz = z + .5 + (hashF(z * 3, x) - .5) * .5, kt = hashF(z, x * 3);
+      if (cas) instance("casc_tree" + (kt < .35 ? 0 : kt < .6 ? 1 : kt < .85 ? 2 : 3), tx, tz, k * 6.28, 0, ((inside && x > 2 && x < W - 3 && z > 1) || z >= D - 2 ? .5 : .85) + hashF(x * 5, z * 3) * (inside || z >= D ? .15 : .45));   /* Cascadia's own: fir, cedar, hemlock, mossy maple; young ones where you walk (the camera sees over them), the giants round the edge */
+      else instance("tree" + Math.floor(kt * 3), tx, tz, k * 6.28);
     }
     /* the barricades: one piece a cell, turned along the line it makes */
     for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
@@ -10442,8 +10456,15 @@ const Terrain = (() => {
   const octs = (wave, mpp, max) => { let n = 1; while (n < max && wave / (1 << n) > 1.6 * mpp) n++; return n; };
   function fbm(x, y, n) { let s = 0, a = 1, f = 1; for (let i = 0; i < n; i++) { s += a * noise(x * f + i * 17.3, y * f - i * 9.1); a *= .4; f *= 2.03; } return s; }
   function ridged(x, y, n) { let s = 0, a = .55, f = 1, w = 1; for (let i = 0; i < n; i++) { let r = 1 - Math.abs(noise(x * f - i * 7.7, y * f + i * 3.1)); r *= r * w; w = Math.min(1, r * 1.6); s += a * r; a *= .44; f *= 2.1; } return s; }
-  const peaks = M.peaks;
-  function height(x, y, mpp) {
+  const peaks = M.peaks, CW = M.cascadia;
+  /* the tiles cover a square from O, TS metres across: the home lands (0..size) and Cascadia to the west of them,
+     with cloud above and below; zoom levels still count in the home lands' size (SZ) */
+  const TS = M.size - (CW ? CW.x0 : 0), O = [CW ? CW.x0 : 0, CW ? -(TS - M.size) / 2 : 0];
+  /* the Pacific: Cascadia's coast wanders north-south; land runs down to it in a strip of beach */
+  const coastX = y => CW.coast + 700 * noise(y / 6000 + 1.3, 4.1) + 260 * noise(y / 1500 - 2.7, 7.7);
+  function height(x, y, mpp) { const h0 = height0(x, y, mpp); if (!CW || x > CW.x0 + 4200) return h0;
+    const d = x - coastX(y); return d < 0 ? Math.max(-90, d * .06) - 1 : 2 + (h0 - 2) * sst(0, 2200, d); }
+  function height0(x, y, mpp) {
     let h = 300 + 150 * fbm(x / 7000, y / 7000, octs(7000, mpp, 9));
     // mountains: a warped bump per peak (so they're lobed, not round) carved by ridged noise into ridges and gullies
     let m = 0; const wx = x + 1300 * noise(x / 6500 + 3.3, y / 6500 - 1.7) + 350 * noise(x / 1900 - 2.2, y / 1900 + 6.1), wy = y + 1300 * noise(x / 6500 - 8.1, y / 6500 + 4.4) + 350 * noise(x / 1900 + 9.4, y / 1900 - .7);
@@ -10453,23 +10474,38 @@ const Terrain = (() => {
     return h; }
   // a peak's real height (the label shows what the map draws)
   const peakH = peaks.map(P => { let best = 0; for (let dx = -300; dx <= 300; dx += 50) for (let dy = -300; dy <= 300; dy += 50) best = Math.max(best, height(P.x + dx, P.y + dy, 2)); return best; });
+  function sst(a, b, t) { t = (t - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
   const hashT = (x, y) => { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + 1013904223) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
-  const sst = (a, b, t) => { t = (t - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
   // colours for the two looks: Map (bright and clean, with contours) and Satellite (the real canopy, tree by tree close up)
   const PAL = {
     map: { dec: [138, 198, 108], con: [78, 150, 92], bir: [176, 210, 112], alp: [196, 204, 158], rock: [192, 184, 172], snow: [250, 252, 255], mead: [184, 222, 134], clear: [200, 228, 160], dirt: [214, 196, 150], bg: "#cfe6c4" },
     sat: { dec: [72, 110, 48], con: [36, 72, 44], bir: [108, 126, 56], alp: [128, 132, 96], rock: [132, 124, 112], snow: [236, 242, 248], mead: [126, 150, 74], clear: [134, 150, 84], dirt: [150, 132, 98], bg: "#3a5a34" },
   };
+  /* Cascadia's own colours: emerald moss and grass, deep blue-green fir and cedar, bigleaf maple in place of birch;
+     the sea, the beach and the cloud over places not yet on the map */
+  const PALC = {
+    map: { dec: [92, 184, 132], con: [40, 120, 106], bir: [128, 200, 120], alp: [176, 200, 170], rock: [176, 172, 168], snow: [250, 252, 255], mead: [132, 214, 150], clear: [172, 228, 172], dirt: [200, 186, 150],
+           sea: [150, 210, 240], deep: [92, 172, 226], sand: [238, 226, 192], cloud: [238, 246, 252] },
+    sat: { dec: [56, 112, 74], con: [28, 74, 60], bir: [88, 130, 64], alp: [112, 124, 100], rock: [120, 116, 110], snow: [236, 242, 248], mead: [72, 132, 80], clear: [96, 140, 86], dirt: [130, 116, 90],
+           sea: [34, 78, 104], deep: [18, 46, 72], sand: [176, 166, 140], cloud: [206, 218, 228] },
+  };
+  /* palettes part way between home and Cascadia, for the strip where one turns into the other */
+  const PMIX = {}; for (const st of ["map", "sat"]) PMIX[st] = [...Array(17).keys()].map(i => { const o = {}; for (const k in PAL[st]) if (k !== "bg") o[k] = PAL[st][k].map((v, j) => v + (PALC[st][k][j] - v) * i / 16); return o; });
   const B = M.base, BW = HS.outside.w * HS.tile / 2 + 6, BD = HS.outside.d * HS.tile / 2 + 6, LOCS = EX.locations;
   // one 256 px tile at zoom z: the world is 256 * 2^z px across at that zoom
-  function tile(z, tx, ty, style) {
-    const N = 256, G = N + 2, mpp = SZ / (N * (1 << z)), x0 = tx * N * mpp, y0 = ty * N * mpp, H = new Float32Array(G * G), C = PAL[style], sat = style === "sat";
+  function tile(z, tx, ty, style, west) {
+    const N = 256, G = N + 2, mpp = TS / (N * (1 << z)), x0 = O[0] + tx * N * mpp, y0 = O[1] + ty * N * mpp, H = new Float32Array(G * G), sat = style === "sat", CC = PALC[style];
+    const lx0 = CW && west ? CW.x0 : 0;
     for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) H[j * G + i] = height(x0 + (i - .5) * mpp, y0 + (j - .5) * mpp, mpp);
     const cv = document.createElement("canvas"); cv.width = cv.height = N; const cx = cv.getContext("2d"), img = cx.createImageData(N, N), D = img.data;
     const ex = 1 + Math.log2(Math.max(mpp, 1)) * .16, cI = mpp > 7 ? 100 : mpp > 1.6 ? 50 : 20, cIdx = cI * 5, crowns = sat && mpp < 2.2, cs = 7;
     const near = LOCS.filter(L => L.x > x0 - 200 && L.x < x0 + N * mpp + 200 && L.y > y0 - 200 && L.y < y0 + N * mpp + 200);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const k = (j + 1) * G + i + 1, h = H[k], x = x0 + (i + .5) * mpp, y = y0 + (j + .5) * mpp;
+      const k = (j + 1) * G + i + 1, h = H[k], x = x0 + (i + .5) * mpp, y = y0 + (j + .5) * mpp, o = (j * N + i) * 4;
+      if (x < lx0 || x > SZ || y < 0 || y > SZ) {   /* off the map (or Cascadia, not yet): soft white cloud */
+        const t = .94 + .05 * noise(x / 3400 + 9.1, y / 3400 - 4.4) + .03 * noise(x / 900, y / 900), e = Math.min(Math.abs(x - lx0), Math.abs(x - SZ), Math.abs(y), Math.abs(y - SZ)), sh = 1 - .06 * sst(1400, 0, e);
+        D[o] = CC.cloud[0] * t * sh; D[o + 1] = CC.cloud[1] * t * sh; D[o + 2] = Math.min(255, CC.cloud[2] * t * sh + 6); D[o + 3] = 255; continue; }
+      const cas = CW && x < 3000 ? sst(900, -900, x + 1700 * noise(y / 5200 + 3.7, 1.9) + 500 * noise(y / 1300 - 1.1, x / 1300)) : 0,   /* the line between home's woods and Cascadia's wanders */ C = cas <= 0 ? PAL[style] : cas >= 1 ? PMIX[style][16] : PMIX[style][Math.round(cas * 16)];
       const gx = (H[k + 1] - H[k - 1]) / (2 * mpp), gy = (H[k + G] - H[k - G]) / (2 * mpp), sl = Math.sqrt(gx * gx + gy * gy);
       const c1 = noise(x / 2300 + 41.7, y / 2300 - 12.2) + .5 * noise(x / 560 - 3.1, y / 560 + 8.8), c2 = noise(x / 1300 - 21.5, y / 1300 + 5.9), c3 = mpp < 30 ? noise(x / 140 + 5.5, y / 140 - 2.2) : 0;
       // forest: stands of broadleaf, birch and conifer, more conifers as it climbs; then alpine grass, rock on the steeps, snow on the tops
@@ -10487,7 +10523,11 @@ const Terrain = (() => {
       let cl = 0; if (Math.abs(x - B[0]) < BW && Math.abs(y - B[1]) < BD) cl = 1;
       for (const L of near) { const d = Math.hypot(x - L.x, y - L.y); if (d < 60) cl = Math.max(cl, sst(60, 36, d)); }
       if (cl > 0) { const cc = sat ? C.clear : C.clear; r += (cc[0] - r) * cl; g += (cc[1] - g) * cl; b += (cc[2] - b) * cl; }
-      const woods = (1 - al) * (1 - cl) * (1 - md * .8);
+      // the Pacific: pale aqua over the shallows, deeper blue further out; a strip of sand along the shore
+      if (h < 4 && cas > 0) { if (h < 0) { const dp = sst(0, -60, h); r = CC.sea[0] + (CC.deep[0] - CC.sea[0]) * dp; g = CC.sea[1] + (CC.deep[1] - CC.sea[1]) * dp; b = CC.sea[2] + (CC.deep[2] - CC.sea[2]) * dp;
+          if (mpp < 30) { const wv = 1 + .03 * noise(x / 160, y / 60); r *= wv; g *= wv; b *= wv; } D[o] = r; D[o + 1] = g; D[o + 2] = b; D[o + 3] = 255; continue; }
+        const sd = sst(4, 1, h); r += (CC.sand[0] - r) * sd; g += (CC.sand[1] - g) * sd; b += (CC.sand[2] - b) * sd; }
+      const woods = (1 - al) * (1 - cl) * (1 - md * .8) * (cas > 0 && h < 4 ? sst(1, 4, h) : 1);
       // texture: soft canopy mottling, and close up on Satellite every tree crown, lit from the north-west
       if (sat) { const t = .9 + .14 * c3 + (mpp < 12 ? .12 * noise(x / 34, y / 34) + .07 * noise(x / 9, y / 9) : 0); r *= t; g *= t; b *= t; }
       else if (mpp < 10) { const t = 1 + .045 * noise(x / 70, y / 70) * woods; r *= t; g *= t; b *= t; }
@@ -10502,17 +10542,19 @@ const Terrain = (() => {
       // contours on Map: every cI metres, a darker one every 5
       if (!sat && mpp < 26) { const a = Math.floor(h / cI); if (a !== Math.floor(H[k + 1] / cI) || a !== Math.floor(H[k + G] / cI)) {
         const big = Math.floor(h / cIdx) !== Math.floor(H[k + 1] / cIdx) || Math.floor(h / cIdx) !== Math.floor(H[k + G] / cIdx), f = big ? .72 : .86 + .06 * sst(6, 26, mpp); r = r * f + 20 * (1 - f); g = g * f + 8 * (1 - f); b *= f; } }
-      const o = (j * N + i) * 4; D[o] = r; D[o + 1] = g; D[o + 2] = b; D[o + 3] = 255; }
+      D[o] = r; D[o + 1] = g; D[o + 2] = b; D[o + 3] = 255; }
     cx.putImageData(img, 0, 0); return cv; }
-  return { height, tile, peakH, noise, PAL, SZ };
+  return { height, tile, peakH, noise, PAL, SZ, TS, O };
 })();
 
 // ---- the map view: tiles, pins, labels and parties; drag to move, pinch / wheel / buttons to zoom, tap a pin
 const NavMap = {
   v: null, style: "map", tiles: new Map(), need: [], ptr: new Map(), vel: [0, 0], fly: null, dirty: true, running: false, pinEls: {},
-  MAXZ: 8.6, TMAX: 10,
+  MAXZ: 8.6, TMAX: 11,
   ppm(z = NavMap.v.z) { return 256 * Math.pow(2, z) / Terrain.SZ; },   // css px per metre
-  minZ() { const w = NavMap.W || 280, h = NavMap.H || 400; return Math.log2(Math.min(w, h) / 256) - .05; },
+  minZ() { const w = NavMap.W || 280, h = NavMap.H || 400; return Math.log2(Math.min(w, h) / 256 * Terrain.SZ / (Terrain.SZ - NavMap.x0())) - .05; },
+  /* the west edge of what's on the map: 0, or Cascadia's far coast once the clouds lift */
+  x0() { return NavMap.west && EX.map.cascadia ? EX.map.cascadia.x0 : 0; },
   build() {
     const N = NavMap, root = el("div", "nmview"); N.el = root; N.cv = el("canvas", "nmcanvas"); N.ctx = N.cv.getContext("2d");
     N.layer = el("div", "nmlayer"); root.append(N.cv, N.layer);
@@ -10540,13 +10582,13 @@ const NavMap = {
     root.addEventListener("pointerup", e => NavMap.up(e)); root.addEventListener("pointercancel", e => NavMap.up(e, true));
     root.addEventListener("wheel", e => { if (e.target.closest(".nmsheet,.nmchips")) return; e.preventDefault(); const r = N.cv.getBoundingClientRect(); N.fly = null; N.zoomAt(e.clientX - r.left, e.clientY - r.top, N.v.z - e.deltaY * (e.deltaMode ? .05 : .0022)); }, { passive: false });
     root.addEventListener("dblclick", e => { if (e.target.closest(".nmsheet,.nmchips,.nmside")) return; const r = N.cv.getBoundingClientRect(), [wx, wy] = N.toWorld(e.clientX - r.left, e.clientY - r.top); N.flyTo(wx, wy, N.v.z + 1, 350, [e.clientX - r.left, e.clientY - r.top]); });
-    N.v = { x: EX.map.base[0], y: EX.map.base[1] - 5200, z: 1.15 };
+    N.v = { x: EX.map.base[0], y: EX.map.base[1] - 5200, z: 1.15 }; N.west = Expedition.westOpen();
   },
   /* the places changed (a group's camp came or went): rebuild the pins, keep the view */
   reset() { const N = NavMap, v = N.v; if (!N.el) return; N.el.remove(); N.pinEls = {}; N.build(); N.v = v; N.dirty = true; if (Phone.app === "navigation" && !$("phone").hidden) drawPhone(); },
   toWorld(sx, sy) { const N = NavMap, p = N.ppm(); return [N.v.x + (sx - N.W / 2) / p, N.v.y + (sy - N.H / 2) / p]; },
   toScreen(wx, wy) { const N = NavMap, p = N.ppm(); return [N.W / 2 + (wx - N.v.x) * p, N.H / 2 + (wy - N.v.y) * p]; },
-  clampView() { const v = NavMap.v, S = Terrain.SZ; v.z = clamp(v.z, NavMap.minZ(), NavMap.MAXZ); v.x = clamp(v.x, 0, S); v.y = clamp(v.y, 0, S); NavMap.dirty = true; },
+  clampView() { const v = NavMap.v, S = Terrain.SZ; v.z = clamp(v.z, NavMap.minZ(), NavMap.MAXZ); v.x = clamp(v.x, NavMap.x0(), S); v.y = clamp(v.y, 0, S); NavMap.dirty = true; },
   zoomAt(sx, sy, z) { const N = NavMap, [wx, wy] = N.toWorld(sx, sy); N.v.z = clamp(z, N.minZ(), N.MAXZ); const p = N.ppm(); N.v.x = wx - (sx - N.W / 2) / p; N.v.y = wy - (sy - N.H / 2) / p; N.clampView(); },
   zoomBy(d) { const N = NavMap; N.flyTo(N.v.x, N.v.y, Math.round(N.v.z + d), 280); },
   // a smooth move: pan and zoom together; with keep, the world point under that screen spot stays put
@@ -10584,16 +10626,17 @@ const NavMap = {
     if (N.fly) { const F = N.fly; F.t = Math.min(1, F.t + dt * 1000 / F.ms); const e = F.t < .5 ? 4 * F.t ** 3 : 1 - (-2 * F.t + 2) ** 3 / 2;
       N.v.z = F.a.z + (F.b.z - F.a.z) * e; N.v.x = F.a.x + (F.b.x - F.a.x) * e; N.v.y = F.a.y + (F.b.y - F.a.y) * e; N.clampView(); if (F.t >= 1) N.fly = null; }
     else if (!N.ptr.size && Math.hypot(N.vel[0], N.vel[1]) > .02) { const q = N.ppm(); N.v.x -= N.vel[0] * dt * 1000 / q; N.v.y -= N.vel[1] * dt * 1000 / q; const k = Math.exp(-dt * 5); N.vel = [N.vel[0] * k, N.vel[1] * k]; N.clampView(); }
+    const west = Expedition.westOpen(); if (west !== N.west) { N.west = west; N.tiles.clear(); N.need = []; N.clampView(); }   /* Cascadia came out from under the cloud */
     if (N.dirty || Expedition.st().list.length) { N.draw(); N.place(); N.dirty = false; }
     // make missing tiles, the ones nearest the middle first, for about 10 ms a frame
     if (N.need.length) { const t0 = performance.now(); N.need.sort((a, b) => a[4] - b[4]);
-      while (N.need.length && performance.now() - t0 < 10) { const [z, tx, ty, key] = N.need.shift(); if (!N.tiles.has(key)) { N.tiles.set(key, Terrain.tile(z, tx, ty, N.style)); N.dirty = true; } }
+      while (N.need.length && performance.now() - t0 < 10) { const [z, tx, ty, key] = N.need.shift(); if (!N.tiles.has(key)) { N.tiles.set(key, Terrain.tile(z, tx, ty, N.style, N.west)); N.dirty = true; } }
       if (N.tiles.size > 260) for (const k of [...N.tiles.keys()].slice(0, N.tiles.size - 220)) N.tiles.delete(k); }
     requestAnimationFrame(N.frame); },
   getTile(z, tx, ty) { const k = NavMap.style + "/" + z + "/" + tx + "/" + ty, t = NavMap.tiles.get(k); if (t) { NavMap.tiles.delete(k); NavMap.tiles.set(k, t); } return t; },
   draw() { const N = NavMap, c = N.ctx, W = N.W, H = N.H, dpr = N.dpr, v = N.v, p = N.ppm(); c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.fillStyle = Terrain.PAL[N.style].bg; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = true;
-    const tz = clamp(Math.ceil(v.z + Math.log2(dpr) - .2), 0, N.TMAX), n = 1 << tz, ts = 256 * Math.pow(2, v.z - tz), ox = W / 2 - v.x * p, oy = H / 2 - v.y * p;
+    const K = Terrain.TS / Terrain.SZ, tz = clamp(Math.ceil(v.z + Math.log2(dpr * K) - .2), 0, N.TMAX), n = 1 << tz, ts = 256 * Math.pow(2, v.z - tz) * K, ox = W / 2 - (v.x - Terrain.O[0]) * p, oy = H / 2 - (v.y - Terrain.O[1]) * p;
     const ax = clamp(Math.floor(-ox / ts), 0, n - 1), bx = clamp(Math.floor((W - ox) / ts), 0, n - 1), ay = clamp(Math.floor(-oy / ts), 0, n - 1), by = clamp(Math.floor((H - oy) / ts), 0, n - 1);
     N.need = [];
     for (let ty = ay; ty <= by; ty++) for (let tx = ax; tx <= bx; tx++) { const dx = ox + tx * ts, dy = oy + ty * ts, t = N.getTile(tz, tx, ty);
@@ -10604,7 +10647,7 @@ const NavMap = {
       for (const k of [2, 4]) if (tz - k >= 0) { const pz = tz - k, key = N.style + "/" + pz + "/" + (tx >> k) + "/" + (ty >> k); if (!N.tiles.has(key) && !N.need.some(q => q[3] === key)) N.need.push([pz, tx >> k, ty >> k, key, -1e6 + pz]); } }
     N.drawRoads(c, p);
     // the world's edge
-    c.strokeStyle = "rgba(2,136,209,.35)"; c.lineWidth = 2; c.strokeRect(ox, oy, Terrain.SZ * p, Terrain.SZ * p);
+    { const [ex, ey] = N.toScreen(N.x0(), 0); c.strokeStyle = "rgba(2,136,209,.35)"; c.lineWidth = 2; c.strokeRect(ex, ey, (Terrain.SZ - N.x0()) * p, Terrain.SZ * p); }
     // close up: the palisade and the cabin at home, and little buildings at the key points
     if (p > .5) { const B = EX.map.base, bw = HS.outside.w * HS.tile, bd = HS.outside.d * HS.tile, [sx, sy] = N.toScreen(B[0] - bw / 2, B[1] - bd / 2), a = clamp((p - .5) / .6, 0, 1);
       c.globalAlpha = a; c.strokeStyle = "#7a5230"; c.lineWidth = Math.max(1.2, p * .5); c.strokeRect(sx, sy, bw * p, bd * p);
@@ -10620,11 +10663,13 @@ const NavMap = {
      and blocks that shows more as you zoom in. Both stay readable zoomed right out. */
   drawRoads(c, p) {
     const N = NavMap, sat = N.style === "sat", M = EX.map;
+    c.save(); { const [ax, ay] = N.toScreen(N.x0(), 0); c.beginPath(); c.rect(ax, ay, (Terrain.SZ - N.x0()) * p, Terrain.SZ * p); c.clip(); }   /* nothing drawn over the cloud */
     const path = pts => { const q = pts.map(([x, y]) => N.toScreen(x, y)), g = i => q[Math.max(0, Math.min(q.length - 1, i))]; c.beginPath(); c.moveTo(q[0][0], q[0][1]);
       for (let i = 0; i < q.length - 1; i++) { const a = g(i - 1), b = g(i), d = g(i + 1), e = g(i + 2);   /* Catmull-Rom through every point */
         c.bezierCurveTo(b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6, d[0] - (e[0] - b[0]) / 6, d[1] - (e[1] - b[1]) / 6, d[0], d[1]); } };
     for (const T of M.towns || []) {   /* the town: a soft built-up patch along the highway, then Main Street, cross streets and buildings */
-      const [tx, ty] = N.toScreen(T.x, T.y), R = Math.max(16, T.r * p), hw = (M.roads || []).find(r => r.kind === "highway");
+      if (T.west && !N.west) continue;
+      const [tx, ty] = N.toScreen(T.x, T.y), R = Math.max(16, T.r * p), hw = (M.roads || []).find(r => T.road ? r.name === T.road : r.kind === "highway");
       let ang = 0; if (hw) { let bi = 1, bd = 1e18; hw.pts.forEach((q, i) => { const d = (q[0] - T.x) ** 2 + (q[1] - T.y) ** 2; if (d < bd) { bd = d; bi = i; } });
         const a = hw.pts[Math.max(0, bi - 1)], b = hw.pts[Math.min(hw.pts.length - 1, bi + 1)]; ang = Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.PI / 2; }
       c.save(); c.translate(tx, ty); c.rotate(ang); c.scale(1, 1.35);
@@ -10650,16 +10695,18 @@ const NavMap = {
       path(R.pts); c.setLineDash(R.kind === "lane" && pass ? [w * 1.6, w * 1.2] : []);
       c.strokeStyle = pass ? fill : edge; c.lineWidth = pass ? w : w + 2.2; c.stroke(); }
     c.setLineDash([]);
-    /* a shield on the highway now and then: "9" */
-    for (const R of M.roads || []) { if (R.kind !== "highway") continue;
-      for (const i of [1, 6, 8]) { const [hx, hy] = N.toScreen(R.pts[i][0], R.pts[i][1]); if (hx < -20 || hy < -20 || hx > N.W + 20 || hy > N.H + 20) continue;
+    /* a shield on each highway now and then: its number ("9", "20") */
+    for (const R of M.roads || []) { if (R.kind !== "highway") continue; const num = R.name.replace(/\D/g, "");
+      for (const i of [1, 6, 8, 12].filter(i => i < R.pts.length - 1)) { const [hx, hy] = N.toScreen(R.pts[i][0], R.pts[i][1]); if (hx < -20 || hy < -20 || hx > N.W + 20 || hy > N.H + 20) continue;
         c.fillStyle = "#fff"; c.strokeStyle = "#0b4a8a"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(hx - 8, hy - 8); c.lineTo(hx + 8, hy - 8); c.lineTo(hx + 8, hy + 2); c.quadraticCurveTo(hx + 8, hy + 8, hx, hy + 10); c.quadraticCurveTo(hx - 8, hy + 8, hx - 8, hy + 2); c.closePath(); c.fill(); c.stroke();
-        c.fillStyle = "#0b4a8a"; c.font = "900 11px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("9", hx, hy); } }
+        c.fillStyle = "#0b4a8a"; c.font = "900 11px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(num, hx, hy); } }
+    c.restore();
   },
   // pins and labels follow the map; some only show from a certain zoom, and labels that would overlap a pin hide
   place() { const N = NavMap, z = N.v.z, S = Expedition.st();
     for (const d of N.layer.children) { if (!d._w) continue; const [sx, sy] = N.toScreen(d._w[0], d._w[1]); let show = sx > -80 && sx < N.W + 80 && sy > -40 && sy < N.H + 60;
       if (d.classList.contains("nmarea")) show = show && z >= +d.dataset.min && z <= +d.dataset.max;
+      if (d._w[0] < 0 && !N.west) show = false;   /* Cascadia's names stay under the cloud */
       if (d.dataset.loc && !Expedition.seen(d.dataset.loc)) show = false;
       if (d.classList.contains("nmpeak")) show = show && z >= .9;
       if (d.classList.contains("nmpin")) d.classList.toggle("lab", z >= 2.6 || d.dataset.loc === Phone.navSel || !!d.dataset.base);
