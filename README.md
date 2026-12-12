@@ -496,7 +496,7 @@ Your real gun stays holstered: the emote puts a copy of your weapon in your hand
 - **Its own colours:** emerald moss and meadow, deep blue-green fir and cedar instead of the home woods' bright greens. The line between the two wanders. There is a sandy beach and a pale-aqua sea that deepens offshore (`PALC` in `Terrain`). On Satellite it is darker and wetter.
 - **Places:**
   - **Cedar Hollow:** a ranger station in the old growth. You can lead a party there (`tools/cascadia_grove.py`, 44 x 60 tiles, 34 infected, rangers' gold, cloth, smoked salmon and 150 cedar).
-  - **Port Alder:** a fishing town on the coast, drawn as a town.
+  - **Port Alder:** a coastal town, only reached by the Guard's helicopter in the mission below. Navigation draws its real streets, blocks, courthouse and landing zone from the level (`town_plan`, `NavMap.drawPlan`).
   - **Kalama lookout:** a fire lookout on the side of the volcano.
   - **Driftwood cove:** a beach piled with driftwood.
 - **The scene:** a muddy trail winds north through the trees, past fallen nurse logs, sword ferns and boulders, to the ranger station's clearing. The ground is the Mossbacks' own: emerald moss and clover with tiny white flowers (`grassTexture("cascadia")`, and the grass and mud tiles when `LAB.biome` is `"cascadia"`). The mist comes in closer than at home. The tall old trees stand round the edges and younger ones grow where you walk, so the camera can see over them.
@@ -512,3 +512,19 @@ Your real gun stays holstered: the emote puts a copy of your weapon in your hand
   - In the Mossbacks there is a coast road to Driftwood cove, a lookout road up Mount Kalama and the trail to Cedar Hollow.
   - Roads, towns and names in the Mossbacks stay hidden under the cloud until it lifts.
 - **How the map grew:** the tiles now cover a 47.1 km square that starts west of the old map. Anything outside the land is drawn as cloud. Zoom levels still count in the home lands' size, so the old zooms are unchanged. Group camps still only appear in the home lands.
+
+## The Mossbacks: the State Courthouse in Port Alder (web)
+
+- **The mission** (`STORY.mossbacks`): offered 4 days after the Civil War. Sgt. Haroldson drives up and asks in person: classified stem cell research is locked in Port Alder's State Courthouse. Reward 40 gold plus 10 gold and 10 cooked chicken.
+- **Only by helicopter** (`HeliPost`): while the mission is open the captured DOE helicopter waits on the grass outside the gate with the sergeant and two of his men. Walk up and press **TALK**, then **PICK THE TEAM**. Navigation opens on Port Alder with the party list only (no food) and a green **Fly** button. Sending a party any other way is refused (`Expedition.why`).
+- **Port Alder** (`tools/port_alder.py`, 76 x 150 tiles, ~700 infected): a car park landing zone, Main Street lined with twelve three-storey shops (`storeys` in `Town.building`), 2nd Street, State Street, houses off the side, barricades and burnt-out cars. Loot: TVs, gold, meat, bread, salmon, potatoes, cloth.
+- **What happens** (`Moss`, the director):
+  1. The helicopter flies in over the town, lands in a storm of dust and everyone climbs out. The Parliament theme (`web/audio/parliament-theme.mp3`) plays until the flight home.
+  2. Near the courthouse steps the sheriffs come out of the doors and open fire. Deputies wear tan shirts, campaign hats and gold stars and carry six shooters, revolvers and tactical rifles (30, then 18 more).
+  3. It is a three-way fight: the sheriffs shoot the infected, and the infected go for anyone (`Moss.prey`). The shooting draws the town's dead in waves (the crowd renderer, `Horde`).
+  4. When half the sheriffs are down, two black sheriff APCs roll out either side of the courthouse and spray the crowd. After the first wave, reinforcements come out. In the second wave the crowd climbs over the APCs and eats them.
+  5. The barricade in Court Alley gives way, the dead flood the plaza, and the sergeant orders everyone inside.
+  6. Inside, deputies hold the ground floor and the records floor. The papers are in the records room on the second floor. The chief clerk's computer is still on. The camera stays on the sergeant's face as he reads it (the screen is never shown), and the dialogue reveals that the DOE, the CDC, most sheriffs, what is left of the federal government and the whole Army except the National Guard and the Air Force have joined the **Napalm Front**. The squad takes the computer home (`napalm_pc`).
+  7. Out the back door: from above, the front of the courthouse is overrun and the last sheriffs are killed. The helicopter lifts off the rear lawn and flies home.
+- If everyone goes down during the street fight, they regroup behind the wrecks on State Street and the fight starts over.
+- **Models** (`tools/blender/build_models.py`, `MOSS_BUILD`): `court_house` (columned portico, pediment and a copper dome), `court_wing`, `court_flight`, courtroom furniture (`court_column`, `court_judge`, `court_desk`, `court_cabinet`), `stem_papers`, `napalm_pc`, `sheriff_hat` and `sheriff_badge`. The courthouse floors use their own marble, carpet and oak theme (`theme: "court"`, `COURT_SKIN`).

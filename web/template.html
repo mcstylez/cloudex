@@ -751,6 +751,7 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
   <div class="joy" id="joy" aria-label="Move"><div class="joyknob" id="joyKnob"></div></div>
   <button class="gsit" id="gSit" type="button" hidden>SIT</button>
   <button class="gsit" id="gGate" type="button" hidden>GATE</button>
+  <button class="gsit" id="gHeli" type="button" hidden>TALK</button>
   <button class="gsit" id="gSleep" type="button" hidden>SLEEP</button>
   <button class="gsit" id="gListen" type="button" hidden>LISTEN</button>
   <button class="gsit" id="gWork" type="button" hidden>WORK</button>
@@ -3149,6 +3150,7 @@ function initGameRenderer() {
   $("gBuild").onclick = () => Game.build.on ? closeBuild() : openBuild();
   $("gSit").onclick = () => startSit();
   $("gGate").onclick = () => openGateTalk();
+  $("gHeli").onclick = () => HeliPost.talk();
   $("phoneHome").onclick = () => phoneHome();
   $("phone").addEventListener("click", e => { if (e.target.id === "phone") closePhone(); });
   addEventListener("keydown", e => { if (Game.on && VN.on() && (e.key === "Enter" || e.key === " ") && !(e.target && e.target.closest && e.target.closest("button,input,textarea"))) { e.preventDefault(); VN.next(); return; } }, true);
@@ -5062,13 +5064,14 @@ const Raid = {
     if (e.kind === "fleshball") { Ball.update(e, dt, A, floorY); return; }
     if (e.kind === "megaroller") { Roller.update(e, dt, A, floorY); return; }
     if (e.fly) { Blockade.fly(e, dt, floorY); return; }
-    if (e.cw) { CivilWar.unit(e, dt, A, floorY); return; }   /* the Department of Energy (Civil War) */   /* thrown out of the roller */
+    if (e.cw) { CivilWar.unit(e, dt, A, floorY); return; }
+    if (e.moss) { Moss.unit(e, dt, A, floorY); return; }   /* the sheriffs and their APCs (the Mossbacks) */   /* the Department of Energy (Civil War) */   /* thrown out of the roller */
     if (!e.dead && Squish.run(e, dt)) { e.ch.root.position.y = floorY; return; }   /* flattened by the ball: can't move for a moment */
     if (e.dead && e.kind === "beast") { e.dead += dt; const u = Math.min(1, e.dead / 1.2); e.ch.body.scale.set(1 + u * .25, 1 - u * .7, 1 + u * .15); e.ch.root.position.y = floorY - (e.dead > 2 ? (e.dead - 2) * .3 : 0); return; }
     if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); e.ch.root.rotation.order = "YXZ"; e.ch.root.rotation.x = -Math.PI / 2 * easeInOut(u); e.ch.root.position.y = floorY - (e.dead > 1.6 ? (e.dead - 1.6) * .4 : 0); return; }
     if (Game.busy) return;
     let tgt = null, d = Infinity, best = Infinity;
-    for (const n of Expedition.bodies()) {   /* whoever is nearest (the squad or the Guard), but the one you're playing draws them a little more */
+    for (const n of (Moss.live() && !Moss.B.A?.floor ? Moss.prey() : Expedition.bodies())) {   /* whoever is nearest (the squad or the Guard, and in Port Alder the sheriffs), but the one you're playing draws them a little more */
       const distance = Math.hypot(n.x - e.x, n.z - e.z), score = distance * (n.ctrl ? .7 : 1);
       if (score < best) { best = score; d = distance; tgt = n; }
     }
@@ -5099,7 +5102,8 @@ const Raid = {
     e.t += dt;
     e.stagger = Math.max(0, e.stagger - dt * 3);
     const moving = !spit && e.stagger <= 0 && Math.hypot(tx - e.x, tz - e.z) > (chase ? stats.reach * .82 : .2);
-    if (moving && chase && A.lab && (e.horde || !e.leash)) Biolab.rush(A, e, tgt, d, stats.speed * (e.horde ? LAB.horde?.speed ?? 1 : 1), dt);   /* the shared flow map: round walls and fences, no lost paths */
+    if (moving && chase && tgt.moss) PathNav.go(A, e, tx, tz, stats.speed, dt);
+    else if (moving && chase && A.lab && (e.horde || !e.leash)) Biolab.rush(A, e, tgt, d, stats.speed * (e.horde ? LAB.horde?.speed ?? 1 : 1), dt);   /* the shared flow map: round walls and fences, no lost paths */
     else if (moving) PathNav.go(A, e, tx, tz, stats.speed * (chase ? 1 : .45), dt);
     if (spit) e.dir = angTo(e.dir, Math.atan2(tx - e.x, tz - e.z), 1 - Math.exp(-dt * 10));
     const sprint = e.kind === "sprinter" && moving && chase;
@@ -5118,7 +5122,7 @@ const Raid = {
     } else if (chase && d < stats.reach && e.atk <= 0 && visible) {
       e.atk = stats.attack_every; e.lunge = 1;
       FX.spawn(Game.scene, new THREE.Vector3(tgt.x, .6, tgt.z), "splat");
-      Expedition.hurtMember(tgt, stats.damage);
+      if (tgt.moss) Moss.hurt(tgt, stats.damage); else Expedition.hurtMember(tgt, stats.damage);
     }
   },
   shamble(e) { const r = e.ch.rig, Rr = k => r[k].userData.rest, lunge = Math.max(0, e.lunge || 0);
@@ -5271,6 +5275,15 @@ const STORY = {
     desc: "Sgt. Haroldson has something to tell you, and says it has to be in person.",
     goal: "Meet the Guard at the Ravensfell Bunker.", map: "ravensfell_bunker", objective: "cw_rpg", series: "main",
     arrive: () => GuardCut.queue("civil_war"),
+  },
+  /* the Guard, 4 days after the Civil War: classified research in Port Alder's State Courthouse, over the Mossbacks. Only
+     by their helicopter (HeliPost, outside the gate). The sheriffs, the waves, the Napalm Front are Moss's. Done when
+     the papers are home */
+  mossbacks: {
+    title: "The Mossbacks", after: { id: "civil_war", days: 4 }, reward: 40, items: { gold: 10, cooked_chicken: 10 }, from: "Sgt. James Haroldson, National Guard", faction: "guard",
+    desc: "Classified stem cell research, locked in the State Courthouse in Port Alder, over the Mossbacks. The Guard will fly you in.",
+    goal: "Meet the Guard's helicopter outside the gate.", map: "port_alder", objective: "ma_papers", series: "main",
+    arrive: () => GuardCut.queue("mossbacks"),
   },
 };
 /* the Main Quests: the Guard's story, in order (listed first in Missionary) */
@@ -6271,6 +6284,11 @@ const GuardCut = {
       "If there's anything left of the government, that's where it is. We need to get there, and we need to go now, before whoever's in there changes their mind.",
       "I'd feel a lot better with you watching our backs. You in?"],
       yes: "Good. North-west of here, cross country through the woods to the cliffs. Stay sharp. I don't know who's going to open that door." },
+    mossbacks: { ask: ["That helicopter we took off the DOE? My boys got her flying. And we found something on the radio logs from Ravensfell.",
+      "Port Alder. Over the Mossbacks, on the coast. Before it all went down, the state moved classified research into the courthouse there. Stem cell work.",
+      "If anybody was close to understanding what this thing is, it's in those papers. We want them before somebody else does.",
+      "Town's crawling. Hundreds of them. We fly in, walk up Main Street, grab the papers, fly out. You in?"],
+      yes: "Good. The bird'll be on the grass outside your gate. Pick your people and come find me. Leave the food, it's a short hop." },
   },
   ask() {
     const F = FAC.allies, id = GuardCut.id || "guard_bunker", M = STORY[id], P = GuardCut.PITCH[id], me = { data: validate(Allies.look(F.haroldson, 0, true)), who: "Sgt. James Haroldson" }, L = text => ({ ...me, text });
@@ -6542,7 +6560,7 @@ function gameFrame(now) {
   updateSitButton(); updateSleepButton(); Mini.update();
   if (A.fires) for (const f of A.fires) updateFire(f, dt, Game.t); // particle fires
   Visitors.tick(); updateNPCs(dt); Work.update(dt); if (!Game.opening) Raid.update(dt); Expedition.update(dt); Crowd.update(); Wildlife.update(dt); updateGateArrow(); Clock.tick();
-  Merchant.update(dt); GuardCut.tick(dt); Story.tick(); Blockade.update(dt); CivilWar.update(dt); Rocket.update(dt); Groups.tick(); updateTV(dt, A);
+  Merchant.update(dt); GuardCut.tick(dt); Story.tick(); Blockade.update(dt); CivilWar.update(dt); Moss.update(dt); HeliPost.tick(dt); Rocket.update(dt); Groups.tick(); updateTV(dt, A);
   if (!$("phone").hidden && Phone.app === "navigation" && (Game.navT = (Game.navT || 0) + dt) > .25) { Game.navT = 0; navTick(); }
   $("gGate").hidden = !(nearGate() && $("gtalk").hidden && !Game.build.on && !Game.busy && $("phone").hidden && $("gmenu").hidden && $("greport").hidden);
   if (Game.opening) runOpening(dt); else if (Game.cut) (Game.cut.run || WallCut.run)(dt); else if (!Game.peek) followCamera(dt);
@@ -6964,6 +6982,7 @@ const Biolab = {
   /* where a squad stands on reaching floor f the usual way (from above in a cave, from below in a building) */
   arrive(f) {
     if (!f) return { at: LAB.entry, back: 1 };
+    if (LAB.arrivals?.[f]) return { at: LAB.arrivals[f], back: 1 };
     const s = LAB.descend ? LAB.stairs.find(s => s.bottom === f) : LAB.stairs.find(s => s.top === f);
     return LAB.descend ? { at: Biolab.foot(s), back: 1 } : { at: Biolab.head(s), back: -1 };
   },
@@ -7056,6 +7075,7 @@ const Biolab = {
     const target = Biolab.target(x), A = Game.scenes.expedition, lab = Biolab.state();
     if (!target) return;
     if (target.action === "exit") {
+      if (LAB.moss && Moss.exit(target.exit)) return;
       if (!Expedition.up().every(n => Biolab.near(n, target.exit.at, 3.2))) { toast("Wait for the squad to catch up."); return; }
       Expedition.finish(false);
       return;
@@ -7276,6 +7296,7 @@ const Biolab = {
     Allies.arrive(A, spot, up ? -1 : 1);
     Biolab.spawn(A);
     Biolab.wake(A);
+    if (LAB.moss) Moss.floor(A);
     Gun.target = null;
     Game.camInit = false;
     followCamera(0);
@@ -7320,6 +7341,7 @@ const Biolab = {
   goalText(x) {
     if (LAB.event && Blockade.live()) return Blockade.goalText(x);
     if (LAB.civil && CivilWar.live()) return CivilWar.goalText(x);
+    if (LAB.moss && Moss.live()) return Moss.goalText(x);
     const A = Game.scenes.expedition, lab = Biolab.state(), f = A.floor, left = Raid.here().length + (A.dormant?.length || 0);
     if (LAB.id === "valley_biolab") {
       if (f === 2) return lab.rescued ? (lab.parted ? "Survivor found · She made her own way" : "Survivor found · Bring her home") : lab.breached ? (Biolab.beast() ? "Something guards the far office" : "Someone barricaded the far office") : "Find the survivor · Something is behind the flesh ward";
@@ -7503,7 +7525,7 @@ const Allies = {
       if (Squish.run(n, dt) || Ball.dodge(A, n, dt) || Blockade.dodge(A, n, dt) || CivilWar.dodge(A, n, dt)) continue;
       let foe = null, fd = Gun.profile(n).range * TILE, moving = false, running = false;
       for (const e of Raid.here()) { const d = Math.hypot(e.x - n.x, e.z - n.z); if (d < fd && PathNav.clear(A, n.x, n.z, e.x, e.z)) { fd = d; foe = e; } }
-      if (LAB.allies.free) { (LAB.civil ? CivilWar : Blockade).ally(A, n, dt, foe, fd); continue; }   /* their own posts round the fight (Road Blockade) */
+      if (LAB.allies.free) { (LAB.civil ? CivilWar : LAB.moss ? Moss : Blockade).ally(A, n, dt, foe, fd); continue; }   /* their own posts round the fight (Road Blockade) */
       if (foe) {   /* a clear shot: stand and fire in bursts; too close, step back first */
         n.calm = 0; n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1 - Math.exp(-dt * 10)); n.cool -= dt;
         if (fd < 1.5 * TILE) { const sp = PathNav.away(A, n, foe.x, foe.z, 1.6); if (sp) { moving = PathNav.go(A, n, sp[0], sp[1], 2.8, dt); n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), 1); } }
@@ -7714,6 +7736,8 @@ const Expedition = {
     if (members.some(u => (Settlement.find(u) || {}).injury > 0)) return "Someone is injured";
     if (Biolab.active({ loc: locId }) && Expedition.st().list.some(x => x.loc === locId && x.leg !== "back")) return "A party is already at the biolab";
     if (L.once && S.looted && !S.infected) return "Nothing left there";
+    if (L.heli && !Phone.heli) return "Only by the Guard's helicopter, outside the gate";
+    if (L.heli && L.unveil && !Story.st().active.includes(L.unveil.story)) return "The Guard aren't going yet";
     return null;
   },
   send(locId, members, supplies) {
@@ -7835,6 +7859,7 @@ const Expedition = {
     if (lab && LAB.allies) Allies.spawn(A, Biolab.entry(x), Biolab.floor(x) ? -1 : 1);
     if (lab && LAB.event) Blockade.enter(A, x);
     if (lab && LAB.civil) CivilWar.enter(A, x);
+    if (lab && LAB.moss) Moss.enter(A, x);
     const first = Expedition.party.find(n => n.uid === x.control && !n.down) || Expedition.up()[0];
     Expedition.control(first); Game.camInit = false;
     setArea("expedition");
@@ -7899,6 +7924,7 @@ const Expedition = {
   record(x) {
     if (Blockade.live()) Blockade.abort();
     if (CivilWar.live()) CivilWar.abort();
+    if (Moss.live()) Moss.abort();
     x.pos = {}; x.hits = {}; x.control = Game.player.uid;
     for (const n of Expedition.party) {
       x.pos[n.uid] = [n.x / TILE, n.z / TILE]; x.hp[n.uid] = n.hp; x.hits[n.uid] = n.hits;
@@ -7910,7 +7936,7 @@ const Expedition = {
   clearScene() {
     for (const n of Expedition.party || []) n.ch.root.parent?.remove(n.ch.root);
     Expedition.party = [];
-    Blockade.leave(); CivilWar.leave();
+    Blockade.leave(); CivilWar.leave(); Moss.leave();
     Allies.clear();
     Expedition.clearEnemies();
     $("gLabObjective").hidden = true;
@@ -8009,7 +8035,7 @@ const Expedition = {
     }
     if (Allies.list.length) Allies.update(A, dt);
     // all down: it's over. Gold in hand and everyone standing on the trail: time to go
-    const up = Expedition.up(); if (!up.length) { if (Blockade.wipe() || CivilWar.wipe()) return; Expedition.finish(true); return; }
+    const up = Expedition.up(); if (!up.length) { if (Blockade.wipe() || CivilWar.wipe() || Moss.wipe()) return; Expedition.finish(true); return; }
     if (Game.player.down) Expedition.control(up[0]);
     if (!lab && S.looted && up.every(n => Math.hypot(n.x - XW.entry[0] * TILE, n.z - XW.entry[1] * TILE) < 1.6 * TILE)) Expedition.finish(false);
     if ((Expedition.sqT = (Expedition.sqT || 0) + dt) > .3) { Expedition.sqT = 0; Expedition.drawSquad(true); }
@@ -8060,7 +8086,7 @@ window.Expedition = Expedition;
 //   Roller    the boss: a charging bull of a flesh ball
 //   Blockade  the director: phases, cutscenes, the Guard's minds, retries, the HUD
 // ======================================================================
-const TRACKS = { strike: "audio/mud-in-my-boots.mp3", boss: "audio/mud-in-my-boots-2.mp3" };
+const TRACKS = { strike: "audio/mud-in-my-boots.mp3", boss: "audio/mud-in-my-boots-2.mp3", parliament: "audio/parliament-theme.mp3" };
 /* Music: one <audio> per track, kept and reused. Phones (Safari above all) only let a page start audio from inside a
    tap, and the tracks start from the game loop, so on the road the first tap plays each track silently and pauses it
    again (that unlocks it for later), and a track that was still refused starts on the next tap. Volume fades where
@@ -8071,7 +8097,7 @@ const Music = {
   unlock() { for (const src of Object.values(TRACKS)) { if (Music.unlocked[src]) continue; const a = Music.get(src); Music.unlocked[src] = true; if (a === Music.el) continue;
       a.muted = true; const p = a.play(); if (p) p.then(() => { if (a !== Music.el) a.pause(); a.muted = false; }).catch(() => { a.muted = false; Music.unlocked[src] = false; }); else { a.pause(); a.muted = false; } } },
   /* every tap / key: unlock the tracks while on the road, and start one the browser refused before */
-  gesture() { if (typeof Blockade !== "undefined" && (Blockade.live() || CivilWar.live())) Music.unlock(); const a = Music.el; if (Music.want && a && a.paused) Music.start(a); },
+  gesture() { if (typeof Blockade !== "undefined" && (Blockade.live() || CivilWar.live() || Moss.live())) Music.unlock(); const a = Music.el; if (Music.want && a && a.paused) Music.start(a); },
   start(a) { a.muted = false; const p = a.play(); Music.want = true; if (p) p.then(() => { if (Music.el === a) Music.want = false; }).catch(() => {}); else Music.want = false; },
   play(src) {
     const a = Music.get(src); if (Music.el && Music.el !== a) Music.stop(0);
@@ -8892,8 +8918,8 @@ const Blockade = {
     if (B.barAt !== Game.t) $("gBoss").hidden = true;
   },
   /* the camera: shaken by blasts, pulled back while the horde's on the road */
-  zoom() { return Blockade.live() ? Blockade.B.zoom : CivilWar.live() ? CivilWar.B.zoom : 1; },
-  preRender() { const s = Math.max(Blockade.live() ? Blockade.B.shake : 0, CivilWar.shakeNow()); if (s < .01) return null; const o = new THREE.Vector3(uni(-1, 1), uni(-1, 1), uni(-1, 1)).multiplyScalar(s * .18 * TILE); Game.camera.position.add(o); return o; },
+  zoom() { return Blockade.live() ? Blockade.B.zoom : CivilWar.live() ? CivilWar.B.zoom : Moss.live() ? Moss.B.zoom : 1; },
+  preRender() { const s = Math.max(Blockade.live() ? Blockade.B.shake : 0, CivilWar.shakeNow(), Moss.live() ? Moss.B.shake : 0); if (s < .01) return null; const o = new THREE.Vector3(uni(-1, 1), uni(-1, 1), uni(-1, 1)).multiplyScalar(s * .18 * TILE); Game.camera.position.add(o); return o; },
   postRender(o) { if (o) Game.camera.position.sub(o); },
   goalText(x) {
     const B = Blockade.B, n = Blockade.count(), inf = " · " + n.toLocaleString() + " infected", R = Roller.find();
@@ -9471,6 +9497,586 @@ const CivilWar = {
 };
 window.CivilWar = CivilWar;
 
+// ======================================================================
+// The Mossbacks (EX.port_alder, LAB.moss): the Guard fly the squad into Port Alder in the captured DOE helicopter, after
+// classified stem cell research in the State Courthouse. Up Main Street; at the top the sheriffs come down the steps
+// and open fire; the shooting draws the town's dead in waves, and everyone fights everyone: the sheriffs shoot the
+// infected too and the infected eat the sheriffs. When half the sheriffs are down two black APCs roll out and spray the
+// crowd; more sheriffs come out after the first wave; in the second the APCs are slowly eaten. Then the alley
+// barricade west of the plaza gives way, and the sergeant gets everyone inside. Some resistance indoors; the papers
+// on the second floor, the computer (the cutscene: the Napalm Front), out the back, and the last look at the plaza.
+// The Parliament theme plays from the helicopter in to the helicopter out.
+// ======================================================================
+const Moss = {
+  B: { shake: 0, zoom: 1, zoomTo: 1 },
+  st() { const lab = Biolab.state(); return (lab.moss ??= { stage: 0, dead: {} }); },   /* stage: 0 not landed, 1 landed, 3 inside, 4 computer taken, 5 out */
+  live() { const A = Moss.B.A; return !!A && A === Game.scenes.expedition && Game.where === "expedition"; },
+  busy() { return Moss.live() && ["fight", "wave1", "reinforce", "wave2", "run"].includes(Moss.B.phase); },
+  units() { return Raid.enemies.filter(e => e.moss && e.area === "expedition"); },
+  alive() { return Moss.units().filter(e => !e.dead); },
+  sheriffs() { return Moss.units().filter(e => !e.dead && !e.metal); },
+  T(k) { return Moss.F[k]; },
+  /* the sheriffs' black APCs: the Guard's APC, repainted (glass, white, red and yellow kept) */
+  col(h) {
+    const c = new THREE.Color(h), r = c.r, g = c.g, b = c.b, mx = Math.max(r, g, b);
+    if ((b > r + .08 && b > g) || mx > .82 || (r > .6 && g < .3) || (r > .8 && g > .6 && b < .3)) return h;
+    const v = .07 + mx * .22; return "#" + new THREE.Color(v, v * 1.02, v * 1.1).getHexString();
+  },
+  init() {
+    if (Moss.ok) return; Moss.ok = true; const F = Moss.F = EX.port_alder.fight, S = F.sheriff;
+    if (DATA.meshes.apc) DATA.meshes.sheriff_apc = DATA.meshes.apc.map(p => ({ ...p, pal: p.pal.map(Moss.col) }));
+    INFECTED.sheriff = { ...INFECTED.standard, hp: S.hp, speed: S.speed, sight: 30, scale: S.scale, stagger: .4 };
+    INFECTED.sheriff_apc = { ...INFECTED.standard, hp: F.apc.hp, speed: F.apc.speed, sight: 40, scale: 5.6, stagger: 0 };
+  },
+  /* ---- in and out */
+  enter(A, x) {
+    if (!LAB.moss) return; Moss.init(); const s = Moss.st(), M = LAB.moss, T = TILE;
+    Moss.B = { A, x, phase: "explore", t: 0, shake: 0, zoom: 1, zoomTo: 1, said: {}, wrecks: [], extras: [], queue: [], pend: [] };
+    Music.play(TRACKS.parliament);
+    if (A.floor) { Moss.floor(A); return; }
+    Moss.decor(A); Horde.setup(A); Horde.clear(A);
+    for (const [ax, az] of M.alley) Moss.block(A, ax, az, !s.breached);
+    Moss.alley(A);
+    const sign = Town.sign("STATE COURTHOUSE", "#f4f0e6", "#3a3a3a", 6, .7, "#d8cfbe"); sign.position.set((M.door[0] + M.door[1] + 1) / 2 * T, 7.2 * T, (M.court[3] + 4.3) * T); A.scene.add(sign); Moss.B.extras.push(sign);
+    /* the helicopter on the car park, rotor turning over slowly */
+    Moss.B.heli = Moss.heli(A, M.heli[0], M.heli[1], 0);
+    if (s.stage === 0) { Moss.intro(); return; }
+    if (s.stage >= 3) { Moss.go("done"); return; }
+    Moss.go("explore");
+  },
+  /* a floor of the courthouse: its sheriffs (the ones still standing) */
+  floor(A) {
+    const B = Moss.B, s = Moss.st(), F = Moss.F, T = TILE; B.A = A; B.extras = []; B.wrecks = []; B.heli = null;
+    if (!A.floor) return;
+    Moss.go(s.stage >= 4 ? "out" : "inside");
+    const key = "f" + A.floor; if (s.dead[key]) return; s.dead[key] = true;
+    const n = F.inside[A.floor - 1], cells = [], plan = LAB.floors[A.floor].cells, arr = A.floor === 1 ? LAB.moss.inside : Biolab.head(LAB.stairs[0]);
+    for (let z = 0; z < LAB.d; z++) for (let x = 0; x < LAB.w; x++) if ("mr,".includes(plan[z][x]) && walkable((x + .5) * T, (z + .5) * T, A.blocked, "expedition") && Math.hypot(x + .5 - arr[0], z + .5 - arr[1]) > 7) cells.push([x + .5, z + .5]);
+    for (let i = 0; i < n && cells.length; i++) { const [cx, cz] = cells.splice(Math.floor(Math.random() * cells.length), 1)[0]; const e = Moss.sheriff(cx * T, cz * T); e.mode = "guard"; e.dir = Math.random() * 6.28; }
+  },
+  leave() {
+    const B = Moss.B, A = B.A; Music.stop(800); if (!A) { Moss.B = { shake: 0, zoom: 1, zoomTo: 1 }; return; }
+    for (const e of Moss.units()) Moss.drop(e);
+    for (const o of [B.heli?.g, ...(B.extras || []), ...(B.wrecks || []).map(w => w.g), ...(B.gate || [])]) o?.parent?.remove(o);
+    if (!A.floor) Horde.clear(A);
+    $("gBoss").hidden = true; $("gcaption").classList.remove("show", "shout", "title"); $("game").classList.remove("cine");
+    if (Game.cut?.moss) Game.cut = null;
+    Moss.B = { shake: 0, zoom: 1, zoomTo: 1 };
+  },
+  /* walked out mid-fight: back to before the ambush next time */
+  abort() { if (Moss.busy()) toast("The Guard pull back to the helicopter. Port Alder will still be there."); },
+  go(ph) { const B = Moss.B; B.phase = ph; B.t = 0; B.zoomTo = ["fight", "wave1", "reinforce", "wave2", "run"].includes(ph) ? 1.35 : 1; },
+  drop(e) { for (const o of [e.ch.root, e.ring]) o?.parent?.remove(o); const i = Raid.enemies.indexOf(e); if (i >= 0) Raid.enemies.splice(i, 1); },
+  sgt() { return Allies.list.find(n => n.lead); },
+  say(text) { Allies.saidAt = -99; Allies.say(text); },
+  bar(name, u) { const b = $("gBoss"); Moss.B.barAt = Game.t; b.hidden = false; b.className = "gboss doe";
+    const nm = b.querySelector("b"), f = b.querySelector("i"); if (nm.textContent !== name) nm.textContent = name; f.style.width = Math.max(0, u * 100).toFixed(1) + "%"; },
+  /* the State Courthouse (the domed centre block and its two wings) over the solid block the level leaves for it */
+  decor(A) { const T = TILE; for (const [k, x, z] of [["court_house", 38, 17], ["court_wing", 24.5, 17], ["court_wing", 51.5, 17]]) { const m = meshNode(k, "satin"); m.position.set(x * T, 0, z * T); A.scene.add(m); } },
+  /* a cell the infected (and everyone else) can't pass: the alley barricade */
+  block(A, x, z, on) { const k = x + "," + z; if (on) A.blocked.add(k); else A.blocked.delete(k); if (Horde.solid) Horde.solid[z * Horde.W + x] = on ? 1 : 0; if (!on) Horde.opened.push([x, z]); },
+  alley(A) {
+    const B = Moss.B, T = TILE; B.gate = [];
+    if (Moss.st().breached) return;
+    for (const [x, z] of LAB.moss.alley) { const m = meshNode("town_barricade" + (z % 3), "satin"); m.position.set((x + .5) * T, 0, (z + .5) * T); m.rotation.y = Math.PI / 2; A.scene.add(m); B.gate.push(m); }
+  },
+  /* the helicopter: the body and its rotor in a group (origin on the ground under the cabin, nose to -z) */
+  heli(A, x, z, yaw) {
+    const g = new THREE.Group(), body = meshNode("doe_heli", "satin"), rotor = meshNode("doe_heli_rotor", "satin"); body.rotation.y = Math.PI; rotor.position.y = 3.42 * TILE; rotor.position.z = -.1 * TILE;
+    g.add(body, rotor); const sh = contactShadow(3, 9); g.add(sh); g.position.set(x * TILE, 0, z * TILE); g.rotation.y = yaw; A.scene.add(g);
+    return { g, body, rotor, sh, spin: .4 };
+  },
+  /* ---- the sheriffs: tan shirts, brown trousers, campaign hats and gold stars; six shooters, revolvers, rifles */
+  sheriff(x, z) {
+    const A = Moss.B.A, S = Moss.F.sheriff, c = randomCharacter(), F = c.features;
+    c.name = "Sheriff's deputy"; c.traits = [];
+    Object.assign(F, { hat: { id: "hat_none" }, glasses: { id: Math.random() < .35 ? "glasses_sun" : "glasses_none", color: "#1a1a1a" }, markings: { id: "mark_none" }, backpack: { id: "pack_none" },
+      top: { id: "top_buttonup", color: "#c8a872", color2: "#8a6a44" }, bottom: { id: "bottom_trousers", color: "#4a3a2a" } });
+    if (Math.random() < .4) F.mustache = { id: pick(["mustache_classic", "mustache_walrus"]), color: F.hair?.color || "#3a2618" };
+    const ch = new Character(); ch.apply(validate(c)); ch.root.scale.setScalar(HS.character_scale * S.scale); A.scene.add(ch.root);
+    const h = ch.head, H = h.H, w = h.halfWidthAt ? h.halfWidthAt(H * .2) : H * .9, d = h.depth || w;
+    const hat = meshNode("sheriff_hat", "satin"); hat.scale.set(w, H, d).multiplyScalar(1 / TILE); hat.position.y = H * .32 / TILE; ch.rig.Head.add(hat);
+    const badge = meshNode("sheriff_badge", "satin"); badge.scale.set(.8, .8, .5); ch.rig.Chest.add(badge);
+    const weapon = pick(S.mix), gun = Gun.make(weapon); ch.rig.HandR.add(gun); gun.position.set(0, -.02, .02);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.36, .46, 36), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; A.scene.add(ring);
+    const e = { area: "expedition", kind: "sheriff", moss: true, weapon, ch, gun, gunModel: gun, x, z, dir: 0, t: Math.random() * 9, seed: Math.random() * 9, walk: 0, run: 0, hp: S.hp, atk: 1, ring, dead: 0, stagger: 0,
+      mode: "cover", cool: uni(.4, 1.4), burst: 0 };
+    ch.root.position.set(x, 0, z); Raid.enemies.push(e); return e;
+  },
+  /* where a sheriff takes cover on the plaza: behind the sandbag line, or near the steps */
+  coverSpot(A) {
+    const M = LAB.moss, L = M.line_z;
+    for (let k = 0; k < 14; k++) { const px = uni(13.5, 62) * TILE, pz = uni(L - 3.6, L - .5) * TILE; if (walkable(px, pz, A.blocked, "expedition") && !Moss.inVehicle(px, pz, .4)) return [px, pz]; }
+    return [38 * TILE, (L - 2) * TILE];
+  },
+  /* the door: they come out of it onto the steps */
+  doorSpot() { const M = LAB.moss; return [uni(M.door[0], M.door[1] + 1) * TILE, (M.court[3] + 1.2) * TILE]; },
+  /* the nearest thing worth shooting: the squad and the Guard, or the infected (close ones come first) */
+  target(e, range, sight = true) {
+    const A = Moss.B.A, T = TILE; let see = null, sd = Infinity, best = null, bd = Infinity;
+    const look = (n, k) => { const d = Math.hypot(n.x - e.x, n.z - e.z), s = d * k; if (s < bd) { bd = s; best = n; } if (d < range * T && s < sd && (!sight || PathNav.clear(A, e.x, e.z, n.x, n.z))) { sd = s; see = n; } };
+    for (const n of Expedition.bodies()) look(n, n.ctrl ? .85 : 1);
+    for (const n of Raid.enemies) if (!n.dead && !n.moss && n.area === "expedition") { const d = Math.hypot(n.x - e.x, n.z - e.z); if (d < range * T) look(n, d < 5 * T ? .55 : 1.05); }
+    return { see, best };
+  },
+  tracer(from, to, col = 0xfff0a0, ms = 80) { const sc = Moss.B.A.scene, line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, to]), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: .95 })); sc.add(line); setTimeout(() => sc.remove(line), ms); },
+  flash(at, s = .14) { const sc = Moss.B.A.scene, f = new THREE.Mesh(FX.geo, new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true })); f.position.copy(at); f.scale.setScalar(s); sc.add(f); setTimeout(() => sc.remove(f), 70); },
+  /* a shot at n: the squad and the Guard through hurtMember, an infected straight off its hp */
+  bullet(from, n, G, range) {
+    const T = TILE, d = Math.hypot(n.x - from.x, n.z - from.z), hit = Math.random() < G.aim * clamp(1.25 - d / (range * T), .25, 1);
+    const a = Math.atan2(n.x - from.x, n.z - from.z) + (hit ? uni(-.03, .03) : uni(.08, .2) * (Math.random() < .5 ? -1 : 1)), L = d + (hit ? 0 : 2 * T);
+    const to = new THREE.Vector3(from.x + Math.sin(a) * L, uni(.45, .9) * T * (hit ? 1 : .8), from.z + Math.cos(a) * L);
+    Moss.tracer(from, to); if (!hit) { if (Math.random() < .3) FX.spawn(Moss.B.A.scene, to.clone().setY(.1), "dust"); return; }
+    FX.spawn(Moss.B.A.scene, new THREE.Vector3(n.x, .6 * T, n.z), "splat"); const dmg = rnd(G.damage[0], G.damage[1]);
+    if (n.party || n.ally || Expedition.party.includes(n)) Expedition.hurtMember(n, dmg);
+    else { n.hp -= dmg * Moss.F.sheriff.vs_infected; n.stagger = INFECTED[n.kind]?.stagger ?? .3; if (n.hp <= 0 && !n.dead) { n.dead = .001; n.ring.visible = false; } }
+  },
+  /* hurt by the infected (from Raid.wild) */
+  hurt(e, dmg) { if (e.dead) return; e.hp -= dmg * (e.metal ? .3 : 1.4); e.stagger = e.metal ? 0 : .3; if (e.hp <= 0) { e.dead = .001; e.ring.visible = false; } },
+  /* who the infected go for: everyone (Raid.wild), the squad and the Guard first */
+  prey() { if (Moss.preyAt !== Game.t) { Moss.preyAt = Game.t; Moss.preyL = Expedition.bodies().concat(Moss.sheriffs()); } return Moss.preyL; },
+  /* ---- every sheriff and APC, every frame (from Raid.wild) */
+  unit(e, dt, A, floorY) {
+    if (e.metal) { Moss.drive(e, dt, A); return; }
+    const S = Moss.F.sheriff, G = S.guns[e.weapon], T = TILE, r = e.ch.root;
+    e.ring.position.set(e.x, .03 + floorY, e.z); e.ring.scale.setScalar(Gun.target === e ? 1 + Math.sin(Game.t * 10) * .12 : 1);
+    if (e.dead) { e.dead += dt; const u = Math.min(1, e.dead / .6); r.rotation.order = "YXZ"; r.rotation.x = -Math.PI / 2 * easeInOut(u); r.position.y = floorY - (e.dead > 1.6 ? (e.dead - 1.6) * .4 : 0);
+      if (e.dead > 1.3 && !e.counted) { e.counted = true; Moss.B.killed = (Moss.B.killed || 0) + 1; } return; }
+    if (Game.busy) { animatePlayer(e, dt, false); return; }
+    e.t += dt; e.stagger = Math.max(0, e.stagger - dt * 3); e.recoil = Math.max(0, (e.recoil || 0) - dt * 6);
+    let moving = false, running = false; const { see, best } = Moss.target(e, S.range, true);
+    if (e.mode === "guard") { if (see && Math.hypot(see.x - e.x, see.z - e.z) < S.range * T) e.mode = "fight"; else { animatePlayer(e, dt, false); return; } }
+    if (e.mode === "out") {   /* down the steps to their post */
+      if (!e.post) e.post = Moss.coverSpot(A); e.mode = "cover";
+    }
+    if (e.mode === "cover") {
+      e.coverT = (e.coverT || 0) + dt; const d = e.coverT > 6 ? 0 : Math.hypot(e.post[0] - e.x, e.post[1] - e.z); if (d > .3 * T && e.stagger <= 0) { running = true; moving = PathNav.go(A, e, e.post[0], e.post[1], S.speed * 1.5, dt); } else { e.mode = "fight"; e.blind = 0; }
+    } else if (e.mode === "fight" && !see && best && e.stagger <= 0) {   /* nobody to shoot from here: push up towards them */
+      e.blind = (e.blind || 0) + dt;
+      if (e.blind > 2) { const a = Math.atan2(best.x - e.x, best.z - e.z), d = Math.hypot(best.x - e.x, best.z - e.z), go = Math.max(0, d - S.range * .55 * T);
+        moving = PathNav.go(A, e, e.x + Math.sin(a) * go, e.z + Math.cos(a) * go, S.speed, dt); }
+    }
+    if (see) e.blind = 0;
+    animatePlayer(e, dt, moving, running); r.position.y = floorY;
+    const shooting = see && !(e.mode === "cover" && moving);
+    if (see) { e.dir = angTo(e.dir, Math.atan2(see.x - e.x, see.z - e.z), moving ? 1 : 1 - Math.exp(-dt * 10)); r.rotation.y = e.dir; }
+    if (shooting) { const rg = e.ch.rig, two = e.weapon === "rifle"; rg.ShoulderR.rotation.x = rg.ShoulderR.userData.rest.x - 1.45 - e.recoil * .3;
+      if (two) rg.ShoulderL.rotation.set(rg.ShoulderL.userData.rest.x - 1.5, 0, rg.ShoulderL.userData.rest.z - .55); }
+    if (!shooting || (e.cool -= dt) > 0) return;
+    if (!e.burst) e.burst = rnd(G.burst[0], G.burst[1]);
+    e.burst--; e.cool = e.burst > 0 ? G.gap : uni(G.rest[0], G.rest[1]); e.recoil = 1;
+    const tip = new THREE.Vector3(); e.ch.root.updateMatrixWorld(true); e.gun.userData.tip.getWorldPosition(tip); Moss.flash(tip, .1);
+    Moss.bullet(tip, see, G, S.range);
+  },
+  /* ---- the APCs: out of their bays beside the courthouse to the plaza's flanks; the machine gun and the cannon on the crowd */
+  VEH: { hw: 1.3, hl: 3.7, cannon: [-.25, 2.46, 3.72], mg: [-.55, 2.86, 1.4] },
+  apc(at, stop) {
+    const A = Moss.B.A, T = TILE, V = Moss.VEH, cfg = Moss.F.apc, g = new THREE.Group(), body = meshNode("sheriff_apc", "satin");
+    g.add(body); g.add(contactShadow(V.hw * 2.4, V.hl * 2.3)); A.scene.add(g);
+    for (const sx of [-1, 1]) { const s = Town.sign("SHERIFF", "#14181f", "#f2c21a", 2.2, .45, "#f2c21a"); s.position.set(sx * (V.hw + .02) * T, 1.55 * T, -.6 * T); s.rotation.y = sx * Math.PI / 2; g.add(s); }
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.36, .46, 48), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .7, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; A.scene.add(ring);
+    const e = { area: "expedition", kind: "sheriff_apc", moss: true, metal: true, armor: cfg.armor, half: V.hw, ch: { root: g, rig: null }, body, x: at[0] * T, z: at[1] * T, dir: Math.PI,
+      t: 0, hp: cfg.hp, ring, dead: 0, stagger: 0, mode: "drive", stop: [stop[0] * T, stop[1] * T], via: [at[0] * T, stop[1] * T - 4 * T], cool: uni(1.5, 2.5), mgCool: .5 };
+    g.position.set(e.x, 0, e.z); g.rotation.y = e.dir; Raid.enemies.push(e); return e;
+  },
+  local(e, p) { const c = Math.cos(e.dir), s = Math.sin(e.dir), T = TILE; return new THREE.Vector3(e.x + (p[0] * c + p[2] * s) * T, p[1] * T, e.z + (-p[0] * s + p[2] * c) * T); },
+  inVehicle(x, z, pad = 0) {
+    for (const e of Moss.units()) { if (!e.metal) continue; const V = Moss.VEH, dx = x - e.x, dz = z - e.z, c = Math.cos(e.dir), s = Math.sin(e.dir);
+      const lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < (V.hw + pad) * TILE && Math.abs(lz) < (V.hl + pad) * TILE) return e; }
+    return null;
+  },
+  collide() {
+    const T = TILE, V = Moss.VEH, bodies = [...Expedition.bodies(), ...Moss.sheriffs(), ...Raid.here().filter(e => !e.moss)];
+    for (const v of Moss.units()) { if (!v.metal || v.mode === "drive") continue; const c = Math.cos(v.dir), s = Math.sin(v.dir);
+      for (const n of bodies) { const dx = n.x - v.x, dz = n.z - v.z, lx = dx * c - dz * s, lz = dx * s + dz * c, ex = (V.hw + .3) * T - Math.abs(lx), ez = (V.hl + .3) * T - Math.abs(lz);
+        if (ex <= 0 || ez <= 0) continue; let nx = lx, nz = lz; if (ex < ez) nx = Math.sign(lx || 1) * (V.hw + .3) * T; else nz = Math.sign(lz || 1) * (V.hl + .3) * T;
+        const wx = v.x + nx * c + nz * s, wz = v.z - nx * s + nz * c; if (walkable(wx, wz, Moss.B.A.blocked, "expedition")) { n.x = wx; n.z = wz; } } }
+  },
+  /* the nearest of the crowd to (x, z) in range: a real one, or one of the billboards (sampled) */
+  crowdNear(x, z, R) {
+    let best = null, bd = R;
+    for (const e of Raid.here()) if (!e.moss) { const d = Math.hypot(e.x - x, e.z - z); if (d < bd) { bd = d; best = { e, x: e.x, z: e.z }; } }
+    for (let k = 0; k < 60 && Horde.n; k++) { const i = Math.floor(Math.random() * Horde.n); if (Horde.st[i] === 2) continue; const d = Math.hypot(Horde.x[i] - x, Horde.z[i] - z); if (d < bd) { bd = d; best = { i, x: Horde.x[i], z: Horde.z[i] }; } }
+    return best;
+  },
+  /* how many of the infected are on top of it */
+  swarm(x, z, R) { let n = 0; for (let i = 0; i < Horde.n; i++) if (Horde.st[i] !== 2 && Math.abs(Horde.x[i] - x) < R && Math.abs(Horde.z[i] - z) < R) n++;
+    for (const e of Raid.here()) if (!e.moss && Math.hypot(e.x - x, e.z - z) < R) n += 2; return n; },
+  drive(e, dt, A) {
+    const T = TILE, V = Moss.VEH, cfg = Moss.F.apc, g = e.ch.root;
+    e.ring.scale.setScalar(5.6 * (Gun.target === e ? 1 + Math.sin(Game.t * 10) * .06 : 1)); e.ring.position.set(e.x, .04, e.z);
+    if (e.dead) { e.ring.visible = false; if (!e.wrecked) Moss.wreck(e); e.dead = Math.min(e.dead + dt, 3); if (Math.random() < dt * 5) FX.spawn(A.scene, new THREE.Vector3(e.x + uni(-.6, .6) * T, 1.8 * T, e.z + uni(-.8, .8) * T), Math.random() < .3 ? "ember" : "smoke"); return; }
+    if (Game.busy && !Game.cut?.apcs) return;
+    e.t += dt;
+    if (e.mode === "drive") {
+      const tgt = e.via || e.stop, dx = tgt[0] - e.x, dz = tgt[1] - e.z, d = Math.hypot(dx, dz), sp = cfg.speed * T * Math.min(1, d / (1.5 * T) + .3);
+      if (d < (e.via ? 1.2 : .6) * T) { if (e.via) e.via = null; else { e.mode = "fight"; } }
+      else { e.dir = angTo(e.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * (d < 3 * T ? 6 : 2.5))); e.x += Math.sin(e.dir) * Math.min(d, sp * dt); e.z += Math.cos(e.dir) * Math.min(d, sp * dt);
+        if (Math.random() < dt * 8) FX.spawn(A.scene, Moss.local(e, [uni(-V.hw, V.hw), .1, -V.hl]), "dust"); }
+      g.position.set(e.x, Math.abs(Math.sin(e.t * 9)) * .015 * T, e.z); g.rotation.y = e.dir;
+      return;
+    }
+    g.position.set(e.x, 0, e.z); g.rotation.y = e.dir;
+    /* eaten: in the second wave the crowd climbs all over it */
+    if (Moss.B.nibble) { const n = Moss.swarm(e.x, e.z, 3.4 * T); if (n) { e.hp -= Math.min(n, 30) * cfg.nibble * dt * 14; if (Math.random() < dt * Math.min(n, 20) * .3) FX.spawn(A.scene, Moss.local(e, [uni(-V.hw, V.hw), uni(.6, 2), uni(-V.hl, V.hl)]), Math.random() < .5 ? "splat" : "ember"); if (e.hp <= 0) { e.dead = .001; } } }
+    const tg = Moss.crowdNear(e.x, e.z, cfg.mg.range * T); if (!tg) return;
+    const want = Math.atan2(tg.x - e.x, tg.z - e.z);
+    if ((e.mgCool -= dt) <= 0) { e.mgCool = cfg.mg.gap;   /* the machine gun, spraying */
+      const from = Moss.local(e, V.mg); Moss.flash(from, .13); Moss.tracer(from, new THREE.Vector3(tg.x + uni(-.4, .4) * T, .5 * T, tg.z + uni(-.4, .4) * T));
+      if (Math.random() < cfg.mg.kill) { if (tg.e) { tg.e.hp -= 45; tg.e.stagger = .3; if (tg.e.hp <= 0 && !tg.e.dead) { tg.e.dead = .001; tg.e.ring.visible = false; } }
+        else if (tg.i < Horde.n && Horde.st[tg.i] !== 2) { if (Math.random() < .3) FX.spawn(A.scene, new THREE.Vector3(Horde.x[tg.i], .5 * T, Horde.z[tg.i]), "splat"); Horde.corpse(Horde.x[tg.i], Horde.z[tg.i], Math.random() * 6.28, Horde.v[tg.i], 0); Horde.kill(tg.i); Horde.killed++; } } }
+    e.dir = angTo(e.dir, want, 1 - Math.exp(-dt * .7));
+    const C = cfg.cannon; if ((e.cool -= dt) <= 0 && Math.hypot(tg.x - e.x, tg.z - e.z) < C.range * T) { e.cool = uni(C.every[0], C.every[1]);   /* the cannon: a round into the thick of them */
+      const from = Moss.local(e, V.cannon), tx = tg.x, tz = tg.z; Moss.flash(from, .22); Moss.tracer(from, new THREE.Vector3(tx, .3 * T, tz), 0xffb040, 120);
+      setTimeout(() => { if (!Moss.live()) return; Moss.boom(tx, tz, C.radius); }, 110); }
+  },
+  boom(x, z, r) {
+    const A = Moss.B.A, T = TILE, R = r * T, sc = A.scene, at = new THREE.Vector3(x, .4 * T, z);
+    Boom.sprite(sc, at.clone(), { col: "#fff4d0", add: true, s0: .4 * T, s1: R * 2.4, life: .26 });
+    for (let i = 0; i < 4; i++) Boom.sprite(sc, at.clone().add(new THREE.Vector3(uni(-.4, .4) * R, uni(0, .6) * T, uni(-.4, .4) * R)), { col: pick(["#ffd070", "#ff9a3a", "#ff6a1a"]), add: true, s0: .6 * T, s1: R * uni(1, 1.5), life: uni(.4, .7), v: new THREE.Vector3(0, uni(2, 4), 0), rise: 2 });
+    for (let i = 0; i < 3; i++) Boom.sprite(sc, at.clone().add(new THREE.Vector3(uni(-.4, .4) * R, uni(.4, 1) * T, uni(-.4, .4) * R)), { col: pick(["#3e3a36", "#55504a"]), op: .6, s0: R * .6, s1: R * uni(2, 3), life: uni(1.4, 2.2), v: new THREE.Vector3(0, uni(1, 2.5), 0), rise: .4, drag: .6 });
+    FX.spawn(sc, at.clone(), "dirt"); Air.scorch(A, x, z, R * .7); Horde.blast(x, z, R * 1.2, .8);
+    for (const e of Raid.here()) if (!e.moss && Math.hypot(e.x - x, e.z - z) < R) { e.hp -= 120; if (e.hp <= 0 && !e.dead) { e.dead = .001; e.ring.visible = false; } }
+    for (const n of Expedition.bodies()) { const d = Math.hypot(n.x - x, n.z - z); if (d < R * .8) Expedition.hurtMember(n, 18 * (1 - d / R)); }
+    const P = Game.player; Moss.B.shake = Math.max(Moss.B.shake, clamp(1 - Math.hypot(P.x - x, P.z - z) / (20 * T), .05, .5));
+  },
+  wreck(e) {
+    const A = Moss.B.A, T = TILE; e.wrecked = true; Moss.boom(e.x, e.z, 2.2);
+    for (let i = 0; i < 8; i++) Boom.sprite(A.scene, new THREE.Vector3(e.x + uni(-1, 1) * T, uni(.5, 2) * T, e.z + uni(-1.5, 1.5) * T), { col: pick(["#ffd070", "#ff8a2a", "#ffb050"]), add: true, s0: T, s1: uni(2.5, 4) * T, life: uni(.6, 1.1), v: new THREE.Vector3(0, uni(2, 5), 0), rise: 2 });
+    const mat = CivilWar.burnt(); e.body.traverse(o => { if (o.isMesh && !o.userData.glow) o.material = mat; }); e.body.rotation.z = uni(-.04, .04);
+    Moss.say(pick(["They've eaten the APC!", "There goes their armour!", "That APC's gone! They're everywhere!"]));
+  },
+  /* ---- the crowd: billboards in the side streets and down Main Street, flowing at everyone; the front ones turn real */
+  ZONES: { south: [33, 96, 42, 114], west: [1, 35, 7, 40], east: [66, 35, 73, 40], alley: [1, 27, 9, 30], west2: [2, 74, 12, 79], east2: [62, 74, 72, 79] },
+  surge(n, zones, rate = 30) { Moss.B.pend.push({ n, zones, rate, acc: 0 }); },
+  feed(dt) {
+    const T = TILE; for (const p of Moss.B.pend) { p.acc += p.rate * dt;
+      while (p.acc >= 1 && p.n > 0) { p.acc--; const Z = Moss.ZONES[pick(p.zones)];
+        for (let tries = 0; tries < 8; tries++) { const x0 = uni(Z[0], Z[2] + 1), z0 = uni(Z[1], Z[3] + 1); if (!Horde.free(Math.floor(x0), Math.floor(z0))) continue; Horde.add(x0 * T, z0 * T, 0); break; }
+        p.n--; Moss.B.spawned = (Moss.B.spawned || 0) + 1; } }
+    Moss.B.pend = Moss.B.pend.filter(p => p.n > 0);
+  },
+  pending() { return Moss.B.pend.reduce((a, p) => a + p.n, 0); },
+  crowd() { return Horde.n + Raid.here().filter(e => !e.moss && e.road).length + Moss.pending(); },
+  /* ---- cutscenes (Game.cut with moss: true) */
+  cut(run, extra = {}) { Game.busy = true; Gun.reset(); Game.cut = { t: 0, moss: true, run, cam0: Game.camera.position.clone(), look: Game.player.ch.root.position.clone(), ...extra }; $("game").classList.add("cine"); },
+  endCut() { Game.cut = null; Game.busy = false; Game.camInit = false; $("game").classList.remove("cine"); $("gcaption").classList.remove("show", "title", "shout"); },
+  caption(text, cls = "title", ms = 2600) { const c = $("gcaption"); c.textContent = text; c.classList.remove("shout", "title"); c.classList.add("show", cls); clearTimeout(Moss.capT); Moss.capT = setTimeout(() => c.classList.remove("show", "shout", "title"), ms); },
+  everyone() { return [...Expedition.party, ...Allies.list]; },
+  /* the landing: in low over the town, down onto the car park in a storm of dust, everyone out of the cargo door */
+  intro() {
+    const B = Moss.B, A = B.A, M = LAB.moss, T = TILE, H = B.heli, [hx, hz] = M.heli, all = Moss.everyone();
+    Moss.go("intro"); for (const n of all) n.ch.root.visible = false;
+    H.g.position.set(hx * T, 14 * T, (hz + 40) * T); H.g.rotation.y = .3; H.spin = 6;
+    Moss.cut(dt => {
+      const C = Game.cut; C.t += dt; const t = C.skip ? 99 : C.t, cam = Game.camera;
+      H.rotor.rotation.y += dt * H.spin;
+      const u = smoothstep(0, 7, t), down = smoothstep(4.5, 8, t);
+      H.g.position.z = lerp((hz + 40) * T, hz * T, 1 - Math.pow(1 - u, 2)); H.g.position.y = lerp(14 * T, 0, down) + (t < 8 ? Math.sin(t * 2.3) * .08 * T : 0);
+      H.g.rotation.y = lerp(.3, 0, smoothstep(2, 7, t)); H.g.rotation.x = t < 7 ? -.12 * (1 - smoothstep(4, 7, t)) : 0;
+      if (t > 4 && t < 10 && Math.random() < dt * 30) FX.spawn(A.scene, new THREE.Vector3((hx + uni(-6, 6)) * T, .2, (hz + uni(-6, 6)) * T), "dust");
+      if (t < 5) { cam.position.lerp(new THREE.Vector3((hx + 12) * T, 19 * T, (hz + 30) * T), 1 - Math.exp(-dt * 2)); C.look.lerp(H.g.position, 1 - Math.exp(-dt * 4)); }
+      else { cam.position.lerp(new THREE.Vector3((hx + 9) * T, 3.2 * T, (hz + 8) * T), 1 - Math.exp(-dt * 1.4)); C.look.lerp(new THREE.Vector3((hx + 1.5) * T, 1.2 * T, hz * T), 1 - Math.exp(-dt * 2)); }
+      cam.lookAt(C.look);
+      if (t > 8.6) { H.spin = lerp(H.spin, 2.5, 1 - Math.exp(-dt)); all.forEach((n, i) => {   /* out of the cargo door one after another, into a line behind it */
+        const go = t - 8.8 - i * .35; if (go < 0) return; if (!n.ch.root.visible) { n.ch.root.visible = true; n.x = (hx + 1.6) * T; n.z = (hz + uni(-.6, .6)) * T; n.dir = Math.PI / 2; }
+        const sx = hx + 3 + (i % 4) * 1.3, sz = hz + 3.5 + Math.floor(i / 4) * 1.3; Moss.walk(n, sx, sz, dt, 2.6); }); }
+      if (t > 14.5) {
+        for (const n of all) { n.ch.root.visible = true; n.dir = Math.PI; } H.g.position.set(hx * T, 0, hz * T); H.g.rotation.set(0, 0, 0); H.spin = .4;
+        Moss.st().stage = 1; Moss.endCut(); Moss.go("explore"); Moss.caption("PORT ALDER", "title", 3000);
+        Moss.say("Courthouse is at the top of Main Street. Quiet and quick. Stay off the radio."); Expedition.banner();
+      }
+    });
+  },
+  walk(n, x, z, dt, speed = 2.2, run = false) { return CivilWar.walk(n, x, z, dt, speed, run); },
+  /* the ambush: deputies come out of the courthouse doors and down the steps, straight at the squad, and open fire */
+  ambush() {
+    const B = Moss.B, A = B.A, M = LAB.moss, T = TILE, cx = (M.door[0] + M.door[1] + 1) / 2, S = Moss.sgt(), F = FAC.allies;
+    Moss.go("ambushCut"); const first = [];
+    for (let i = 0; i < 8; i++) { const e = Moss.sheriff((cx - 2.8 + (i % 4) * 1.9) * T, (M.court[3] + 1.2 + Math.floor(i / 4) * .8) * T); e.dir = 0; e.mode = "cut"; first.push(e); }
+    const L = (who, text) => ({ ...who, text }), sgtVN = { data: validate(Allies.look(F.haroldson, 0, true)), who: F.haroldson.name }, dep = { who: "Sheriff's deputy", unknown: true };
+    const P = Game.player;
+    Moss.cut(dt => {
+      const C = Game.cut; C.t += dt; const t = C.t;
+      CivilWar.shot(dt, [cx + 7, 5, M.court[3] + 15], [cx, 1.6, M.court[3] + 4], 2);
+      for (const e of first) { if (C.fire) break; const tz = M.court[3] + 6 + (first.indexOf(e) % 3) * .8; if (e.z < tz * T) { e.z += 2.6 * T * dt; animatePlayer(e, dt, true); } else animatePlayer(e, dt, false); e.ch.root.position.set(e.x, 0, e.z); e.ch.root.rotation.y = e.dir;
+        const r = e.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.3; }
+      for (const n of Moss.everyone()) if (!n.down) { CivilWar.face(n, Math.atan2(cx * T - n.x, (M.court[3] + 4) * T - n.z), dt); animatePlayer(n, dt, false); }
+      if (t > 3.2 && !C.talk) { C.talk = 1; Game.cut.hold = true;
+        VN.say([L(dep, "That's far enough! Port Alder Sheriff's Department. This building is closed by order of the Front."),
+          L(sgtVN, "Sergeant James Haroldson, National Guard. Deputy, we're on the same side. We just need into the records office."),
+          L(dep, "There's no same side any more, Sergeant. Not for you."),
+          L(dep, "Light them up!")], { onDone: () => { Game.cut.hold = false; C.fire = true; C.ft = 0; } }); }
+      if (C.fire) { C.ft += dt;   /* they open up; everyone dives for the wrecks */
+        for (const e of first) { const r = e.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; animatePlayer(e, dt, false);
+          if ((e.cutGap = (e.cutGap ?? Math.random() * .3) - dt) <= 0) { e.cutGap = uni(.2, .4); const tip = new THREE.Vector3(); e.ch.root.updateMatrixWorld(true); e.gun.userData.tip.getWorldPosition(tip); const n = pick(Moss.everyone());
+            const to = new THREE.Vector3(n.x + uni(-.6, .6) * T, uni(.4, 1.6) * T, n.z + uni(-.4, .4) * T); Moss.flash(tip, .1); Moss.tracer(tip, to); FX.spawn(A.scene, to, "dust"); } }
+        if (C.ft > 1.6) {
+          Moss.endCut(); for (const e of first) { e.mode = "fight"; e.post = Moss.coverSpot(A); }
+          Moss.say("Ambush! Get behind the cars! Return fire!"); Moss.fight();
+        } }
+    });
+  },
+  fight() {
+    const B = Moss.B, F = Moss.F; Moss.go("fight"); B.total = F.sheriffs; B.killed = 0; B.queue = Array(F.sheriffs - 8).fill("s"); B.next = 1; B.trickle = true;
+    Moss.st().stage = 2; Moss.caption("THE SHERIFFS", "shout", 2200);
+  },
+  /* half of them down: their APCs come out of the alleys either side of the courthouse */
+  apcs() {
+    const B = Moss.B, M = LAB.moss, T = TILE; Moss.go("apcCut");
+    B.apc = M.bays.map((b, i) => Moss.apc(b, M.stops[i]));
+    Moss.cut(dt => {
+      const C = Game.cut; C.t += dt; const t = C.t, v = B.apc[C.t < 3 ? 0 : 1];
+      const L = v.x / T < 38 ? -1 : 1; CivilWar.shot(dt, [v.x / T - L * 3, 5.5, Math.max(v.z / T + 10, 33)], [v.x / T, 1.2, v.z / T], 2.4);
+      if (t > .3 && !C.s) { C.s = 1; Moss.caption("SHERIFF APCs", "shout", 2400); }
+      if (t > 6) { Moss.endCut(); Moss.say("APCs! Hold on... they're shooting the infected!"); Moss.wave(1); }
+    }, { apcs: true });
+  },
+  wave(k) {
+    const B = Moss.B, H = Moss.F.horde; Moss.go(k === 1 ? "wave1" : "wave2"); B.trickle = false;
+    if (k === 1) { Moss.surge(H.wave1, ["south", "west", "east", "west2", "east2"], 22); Moss.caption("THEY HEARD THE GUNS", "shout", 2600); Moss.say("All this noise... here they come! Hundreds of them!"); }
+    else { Moss.surge(H.wave2, ["south", "west", "east", "west2", "east2", "south"], 26); B.nibble = true; Moss.caption("SECOND WAVE", "shout", 2600); Moss.say("Second wave! Keep them off us!"); }
+  },
+  reinforce() { const B = Moss.B, F = Moss.F; Moss.go("reinforce"); B.queue.push(...Array(F.reinforce).fill("s")); B.total += F.reinforce; Moss.say("More deputies out of the courthouse!"); Moss.caption("REINFORCEMENTS", "shout", 2200); },
+  /* the alley barricade west of the plaza gives way and the crowd behind it pours in; the sergeant gets everyone inside */
+  breach() {
+    const B = Moss.B, A = B.A, M = LAB.moss, T = TILE, F = FAC.allies, s = Moss.st(); Moss.go("breachCut");
+    const L = (who, text) => ({ ...who, text }), sgtVN = { data: validate(Allies.look(F.haroldson, 0, true)), who: F.haroldson.name };
+    Moss.surge(Moss.F.horde.flood, ["alley"], 90);
+    Moss.cut(dt => {
+      const C = Game.cut; C.t += dt; const t = C.t;
+      CivilWar.shot(dt, [17, 5, 36], [9, 1, 28.5], 2.2);
+      if (t > 1 && !C.b) { C.b = 1; s.breached = true; B.shake = .7; for (const [x, z] of M.alley) Moss.block(A, x, z, false);
+        for (const m of B.gate || []) { const v = new THREE.Vector3(uni(2, 5), uni(4, 7), uni(-2, 2)).multiplyScalar(T), sp = uni(-6, 6); let k = 0; const fly = () => { k += 1 / 60; v.y -= 20 * T / 60; m.position.addScaledVector(v, 1 / 60); m.rotation.z += sp / 60; if (m.position.y <= 0) { m.position.y = 0; return; } if (k < 3) requestAnimationFrame(fly); }; fly(); }
+        for (let i = 0; i < 12; i++) FX.spawn(A.scene, new THREE.Vector3(11.5 * T, uni(.3, 2) * T, uni(27, 31) * T), i % 3 ? "dust" : "rock"); }
+      if (t > 1) Moss.feed(dt);
+      if (t > 4.5 && !C.talk) { C.talk = 1; Game.cut.hold = true;
+        VN.say([L(sgtVN, "The alley's gone! There's too many of them, we can't hold the street!"), L(sgtVN, "Everybody inside the courthouse! Up the steps, through the doors! Move, move, move!")],
+          { onDone: () => { Game.cut.hold = false; Moss.endCut(); Moss.go("run"); Moss.say("Get inside! Now!"); } }); }
+    });
+  },
+  /* through the front doors (a fade): the courthouse's ground floor */
+  async inside() {
+    const B = Moss.B, x = B.x, s = Moss.st(); if (B.going) return; B.going = true; Game.busy = true;
+    await fade(true, 300); Biolab.record(x); Expedition.clearEnemies(); for (const w of B.wrecks) w.g.parent?.remove(w.g); Horde.clear(B.A);
+    s.stage = Math.max(s.stage, 3); x.floor = 1;
+    const A = buildExpeditionScene(x); Game.scenes.expedition = A; setArea("expedition"); const spot = LAB.moss.inside;
+    for (const n of Expedition.party) { const p = Biolab.formation(n.idx, spot, 1); n.x = p[0] * TILE; n.z = p[1] * TILE; n.dir = Math.PI; n.path = null; n.target = null; A.scene.add(n.ch.root); animatePlayer(n, 0, false); }
+    Allies.arrive(A, spot, 1); Biolab.spawn(A); Moss.floor(A); B.going = false; B.shake = 0;
+    Gun.target = null; Game.camInit = false; followCamera(0); Expedition.banner(); Expedition.drawSquad(); await fade(false, 300); Game.busy = false;
+    Moss.say("Doors! Get something against those doors! Deputies inside, watch it!");
+  },
+  /* the papers are in hand: the chief clerk's computer is still on. The Napalm Front */
+  pc() {
+    const B = Moss.B, A = B.A, T = TILE, F = FAC.allies, x = B.x, S = Moss.sgt(), [px, pz] = LAB.moss.pc; if (Moss.st().stage >= 4) return;
+    const L = (who, text) => ({ ...who, text }), sgtVN = { data: validate(Allies.look(F.haroldson, 0, true)), who: F.haroldson.name }, oVN = { data: validate(Allies.look(F.squad[0], 1, false)), who: F.squad[0].name };
+    Moss.go("pcCut"); const P = Game.player, all = Moss.everyone();
+    all.forEach((n, i) => { n.x = (px - 2.2 + (i % 4) * 1.4) * T; n.z = (pz + 2 + Math.floor(i / 4) * 1.1) * T; n.dir = Math.PI; n.path = null; CivilWar.place(n); });
+    if (S) { S.x = px * T; S.z = (pz + 1.1) * T; CivilWar.place(S); }
+    Moss.cut(dt => {
+      const C = Game.cut; C.t += dt; const t = C.t; for (const n of all) if (!n.down) animatePlayer(n, dt, false);
+      /* the room, then close on the sergeant's face from behind the monitor while he reads it (the screen itself is never shown) */
+      if (t < 2.5 || !S) CivilWar.shot(dt, [px + 3, 2.6, pz + 4.5], [px, 1, pz], 2);
+      else {   /* just his face, from where the screen is: everyone else out of the shot */
+        if (!C.close) { C.close = 1; for (const n of all) if (n !== S) n.ch.root.visible = false; }
+        const hd = new THREE.Vector3(); S.ch.root.updateMatrixWorld(true); S.ch.rig.Head.getWorldPosition(hd); hd.y += .12 * T;
+        const f = new THREE.Vector3(Math.sin(S.dir), 0, Math.cos(S.dir)), side = new THREE.Vector3(f.z, 0, -f.x), cam = Game.camera;
+        const want = hd.clone().addScaledVector(f, 1.7 * T).addScaledVector(side, .35 * T).add(new THREE.Vector3(0, -.1 * T, 0)), u = 1 - Math.exp(-dt * 4);   /* his face in the top half, over the dialogue */
+        cam.position.lerp(want, u); C.look.lerp(hd.clone().add(new THREE.Vector3(0, -.5 * T, 0)), u); cam.lookAt(C.look);
+      }
+      if (S) { CivilWar.face(S, Math.PI, dt); const h = S.ch.rig.Head; h.rotation.x = h.userData.rest.x + .18 + Math.sin(t * .7) * .03; h.rotation.y = h.userData.rest.y + Math.sin(t * .45) * .12; }
+      if (t > 3.4 && !C.talk) { C.talk = 1; Game.cut.hold = true;
+        VN.say([L(sgtVN, "Hold on. This thing's still on. Look at this..."),
+          L(sgtVN, "The Department of Energy. The CDC. The sheriffs, most of them. What's left of Washington. The Army, all of it..."),
+          L(oVN, "The Napalm Front? Sarge, what the hell is the Napalm Front?"),
+          L(sgtVN, "Everyone but us. Everyone but the Guard and the Air Force. That's why nobody's been answering."),
+          L(sgtVN, "Unplug it. The whole thing comes with us. I want every file on there, and I want to study it somewhere safe."),
+          L(sgtVN, "Papers, computer. We're done here. Out the back, the bird'll meet us on the lawn.")],
+          { info: "Papers · Computer", onDone: () => { Game.cut.hold = false; C.end = t; } }); }
+      if (C.end != null) {   /* a soldier pulls the plugs and carries it */
+        if (t - C.end > .9) { Moss.st().stage = 4; (x.taken ??= []).includes("ma_pc") || x.taken.push("ma_pc"); x.carry.napalm_pc = 1;
+          const pcm = A.pcModel; if (pcm) pcm.visible = false; for (const n of all) n.ch.root.visible = true; toast("Took the courthouse computer"); Moss.endCut(); Moss.go("out"); Expedition.banner(); Expedition.drawSquad(); Biolab.refresh(A, x); }
+      }
+    });
+  },
+  /* out of the back door: the last look at the plaza, and the helicopter off the rear lawn */
+  async outro() {
+    const B = Moss.B, x = B.x, M = LAB.moss, T = TILE, s = Moss.st(); if (B.going) return; B.going = true; Game.busy = true;
+    await fade(true, 500); Biolab.record(x); Expedition.clearEnemies(); x.floor = 0;
+    const A = buildExpeditionScene(x); Game.scenes.expedition = A; setArea("expedition"); B.A = A; B.extras = []; B.wrecks = [];
+    Moss.decor(A); Horde.setup(A); Horde.clear(A); for (const [ax, az] of M.alley) Moss.block(A, ax, az, false);
+    const [rx, rz] = M.rear, all = Moss.everyone();
+    all.forEach((n, i) => { n.x = (rx - 3 + (i % 4) * 1.6) * T; n.z = (rz + 2.4 + Math.floor(i / 4)) * T; n.dir = 0; n.down = false; n.ch.root.rotation.x = 0; n.ch.root.visible = true; A.scene.add(n.ch.root); CivilWar.place(n); });
+    const H = B.heli = Moss.heli(A, rx, rz - 1.2, Math.PI / 2); H.spin = 7;
+    /* the front: the crowd up the steps, and the last deputies at the doors */
+    const cx = (M.door[0] + M.door[1] + 1) / 2; for (let k = 0; k < 900; k++) { const px = uni(13, 62), pz = uni(27, 41); if (Horde.free(Math.floor(px), Math.floor(pz))) Horde.add(px * T, pz * T, 0); }
+    for (let k = 0; k < 400; k++) { const px = uni(30, 46), pz = uni(42, 70); if (Horde.free(Math.floor(px), Math.floor(pz))) Horde.add(px * T, pz * T, 0); }
+    const last = []; for (let i = 0; i < 6; i++) { const e = Moss.sheriff((cx - 3 + i * 1.2) * T, (M.court[3] + 1.3 + (i % 2) * .7) * T); e.mode = "cut"; e.dir = 0; last.push(e); }
+    B.going = false; s.stage = 5; await fade(false, 500);
+    Moss.cut(dt => {
+      const C = Game.cut; C.t += dt; const t = C.t, cam = Game.camera;
+      H.rotor.rotation.y += dt * H.spin;
+      Horde.flow([[Math.floor(cx), M.court[3] + 1], [Math.floor(cx) - 2, M.court[3] + 1], [Math.floor(cx) + 2, M.court[3] + 1]]);
+      Horde.update(A, dt, { real: 0, cap: 0, promote: -1, hold: 0, speed: 1.6, mill: 999, promote1: () => {} }); Horde.draw(A);
+      if (t < 11) {   /* from above: the plaza full of them, the last of the sheriffs at the doors */
+        cam.position.set(cx * T + Math.sin(t * .08) * 4 * T, 26 * T, (M.court[3] + 26 - t * .6) * T); cam.lookAt(cx * T, 0, (M.court[3] + 6) * T);
+        last.forEach((e, i) => { if (e.dead) { e.dead += dt; const r = e.ch.root, u = Math.min(1, e.dead / .6); r.rotation.order = "YXZ"; r.rotation.x = -Math.PI / 2 * easeInOut(u); return; }
+          animatePlayer(e, dt, false); const r = e.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; e.ch.root.position.set(e.x, 0, e.z); e.ch.root.rotation.y = e.dir;
+          if ((e.cutGap = (e.cutGap ?? Math.random() * .3) - dt) <= 0) { e.cutGap = uni(.25, .5); const tip = new THREE.Vector3(); e.ch.root.updateMatrixWorld(true); e.gun.userData.tip.getWorldPosition(tip);
+            const to = new THREE.Vector3(e.x + uni(-3, 3) * T, .5 * T, e.z + uni(3, 7) * T); Moss.flash(tip, .1); Moss.tracer(tip, to); }
+          if (t > 3 + i * 1.2) { e.dead = .001; e.ring.visible = false; FX.spawn(A.scene, new THREE.Vector3(e.x, .6 * T, e.z), "splat"); for (let k = 0; k < 4; k++) Horde.add(e.x + uni(-.8, .8) * T, e.z + uni(-.4, .8) * T, 0); } });
+        if (t > 1 && !C.c1) { C.c1 = 1; Moss.caption("THE STATE COURTHOUSE", "title", 3500); }
+        return;
+      }
+      /* round the back: everyone aboard, and up and away over the dome */
+      if (!C.back) { C.back = 1; for (const e of last) Moss.drop(e); }
+      const u = t - 11; cam.position.lerp(new THREE.Vector3((rx + 9) * T, 6 * T, (rz - 9) * T), 1 - Math.exp(-dt * 3)); C.look.lerp(H.g.position.clone().add(new THREE.Vector3(0, 1.5 * T, 0)), 1 - Math.exp(-dt * 3)); cam.lookAt(C.look);
+      all.forEach((n, i) => { if (!n.ch.root.visible) return; const go = u - i * .3; if (go < 0) { animatePlayer(n, dt, false); return; } if (Moss.walk(n, rx, rz - .2, dt, 3.2, true)) n.ch.root.visible = false; });
+      if (u > 4.5) { const k = u - 4.5; H.g.position.y = k * k * .8 * T; H.g.position.x += dt * k * 2.4 * T; H.g.rotation.z = -Math.min(.18, k * .05); H.g.rotation.x = Math.min(.1, k * .03);
+        if (Math.random() < dt * 20) FX.spawn(A.scene, new THREE.Vector3((rx + uni(-5, 5)) * T, .2, (rz + uni(-4, 4)) * T), "dust"); }
+      if (u > 9.5 && !C.done) { C.done = 1; Moss.finish(); }
+    });
+  },
+  /* home: the Guard keep the papers, the computer comes home; a short flight back */
+  finish() {
+    const x = Moss.B.x; Music.stop(3000); Moss.endCut(); for (const n of Moss.everyone()) n.ch.root.visible = true;
+    Expedition.finish(false); x.arrive = x.start + 1; Moss.B.phase = "done";
+  },
+  /* ---- failing: everyone down. Back behind the wrecks on State Street; the fight starts over */
+  wipe() { if (!Moss.busy() || Moss.B.retrying) return false; Moss.fail("Everyone went down"); return true; },
+  async fail(why) {
+    const B = Moss.B, A = B.A, T = TILE; if (B.retrying) return; B.retrying = true; Game.busy = true; toast(why + ". Again!"); await fade(true, 700);
+    for (const e of Moss.units()) Moss.drop(e); for (const w of B.wrecks) w.g.parent?.remove(w.g); B.wrecks = []; B.pend = []; B.nibble = false;
+    for (const e of Raid.here()) if (e.road) Blockade.drop(e); Horde.clear(A);
+    const spots = [[30, 37], [35, 41], [40, 41], [45, 37], [32, 43], [43, 43], [36, 46], [39, 46]];
+    Moss.everyone().forEach((n, i) => { const s = spots[i % spots.length]; n.down = false; n.hp = n.ally ? n.max : 100; n.x = s[0] * T; n.z = s[1] * T; n.dir = Math.PI; n.path = null;
+      n.ch.root.rotation.x = 0; if (n.gunModel) n.gunModel.visible = !n.ctrl; animatePlayer(n, 0, false); });
+    Expedition.control(Expedition.party.find(n => n.uid === Game.player.uid) || Expedition.party[0]); Expedition.drawSquad(); Game.camInit = false;
+    if (A.floor) { B.retrying = false; await fade(false, 600); Game.busy = false; return; }
+    B.retrying = false; await fade(false, 600); Game.busy = false;
+    for (let i = 0; i < 8; i++) { const [px, pz] = Moss.coverSpot(A); const e = Moss.sheriff(px, pz); e.mode = "fight"; e.post = [px, pz]; }
+    Moss.fight(); B.queue = Array(Moss.F.sheriffs - 8).fill("s");
+  },
+  /* ---- the Guard in the fight: round you, shooting whatever's closest (sheriffs and infected alike) */
+  ally(A, n, dt, foe, fd) {
+    const T = TILE, P = Game.player, k = Math.max(0, Allies.list.indexOf(n)), a = P.dir + Math.PI + (k - 1.5) * .6, px = P.x + Math.sin(a) * 2.4 * T, pz = P.z + Math.cos(a) * 2.4 * T;
+    const d = Math.hypot(px - n.x, pz - n.z); let moving = false, running = false;
+    if (d > .8 * T) { running = d > 3 * T || !foe; moving = PathNav.go(A, n, px, pz, running ? 4.9 : 2.6, dt); }
+    if (foe) { n.calm = 0; n.dir = angTo(n.dir, Math.atan2(foe.x - n.x, foe.z - n.z), moving ? 1 : 1 - Math.exp(-dt * 10));
+      animatePlayer(n, dt, moving, running && moving); const r = n.ch.rig; r.ShoulderR.rotation.x = r.ShoulderR.userData.rest.x - 1.45; r.ShoulderL.rotation.set(r.ShoulderL.userData.rest.x - 1.5, 0, r.ShoulderL.userData.rest.z - .55);
+      if (!running && (n.cool -= dt) <= 0) { n.burst = (n.burst || 0) + 1; n.cool = n.burst % 4 ? Gun.npcGap(n.weapon) : 1 + Math.random() * .5; Expedition.shoot(n, foe, fd, A.scene); }
+      return; }
+    if (!moving) n.dir = angTo(n.dir, P.dir, 1 - Math.exp(-dt * 3));
+    animatePlayer(n, dt, moving, running);
+  },
+  /* the exits: the car park (only before the shooting starts) and the back door (the ending) */
+  exit(ex) {
+    if (ex.floor === 1) { Moss.outro(); return true; }
+    if (Moss.busy() || Moss.B.phase === "run") { toast("The street's blocked. No way back to the helicopter."); return true; }
+    return false;
+  },
+  /* ---- every frame */
+  update(dt) {
+    if (!Moss.live()) return;
+    const B = Moss.B, A = B.A, T = TILE, P = Game.player, M = LAB.moss, F = Moss.F, ph = B.phase; if (!B.retrying) B.t += dt;
+    if (B.heli && !Game.cut) B.heli.rotor.rotation.y += dt * B.heli.spin;
+    Boom.update(dt);
+    if (!A.floor) {
+      if (!Game.busy && !B.retrying) {
+        if (ph === "explore" && Moss.st().stage < 3 && Expedition.up().some(n => n.z < M.ambush_z * T && n.z > (M.line_z - 2) * T)) Moss.ambush();
+        else if (ph === "explore" && P.z < (M.ambush_z + 22) * T && !B.said.near) { B.said.near = 1; Moss.say("That's the courthouse. Something's not right. Too many sandbags."); }
+        if (["fight", "wave1", "reinforce", "wave2", "run"].includes(ph)) {
+          if (B.queue.length && (B.next -= dt) <= 0) { B.next = F.every; B.queue.shift(); const [dx, dz] = Moss.doorSpot(); const e = Moss.sheriff(dx, dz); e.mode = "out"; e.dir = 0; }
+          if (B.trickle && (B.trk = (B.trk || 0) - dt) <= 0) { B.trk = 1; Moss.surge(rnd(F.horde.trickle[0], F.horde.trickle[1]), ["south", "west", "east"], 8); }
+          const left = Moss.sheriffs().length + B.queue.length;
+          if (ph !== "run") Moss.bar(ph === "fight" ? "SHERIFF'S DEPARTMENT" : ph === "wave2" ? "SECOND WAVE" : "THE DEAD", ph === "fight" ? left / Math.max(1, B.total) : Math.min(1, Moss.crowd() / Math.max(1, ph === "wave1" ? F.horde.wave1 : F.horde.wave2)));
+        }
+        if (ph === "fight" && (B.killed || 0) >= F.sheriffs / 2) Moss.apcs();
+        else if (ph === "wave1" && B.t > 25 && !Moss.pending() && Moss.crowd() < 25) Moss.reinforce();
+        else if (ph === "reinforce" && B.t > 9) Moss.wave(2);
+        else if (ph === "wave2" && (B.t > 55 || (B.t > 20 && (B.apc || []).every(v => v.dead)))) Moss.breach();
+        else if (ph === "run" && Math.abs(P.x - (M.door[0] + M.door[1] + 1) / 2 * T) < 3 * T && P.z < (M.court[3] + 2.2) * T) Moss.inside();
+        if (ph === "wave2" && !B.said.eat && (B.apc || []).some(v => !v.dead && v.hp < Moss.F.apc.hp * .6)) { B.said.eat = 1; Moss.say("They're all over the APCs! They're tearing them open!"); }
+      }
+      if (["fight", "wave1", "reinforce", "wave2", "breachCut", "run", "apcCut"].includes(ph)) {
+        Moss.feed(dt);
+        const t = Expedition.bodies().concat(Moss.sheriffs()).map(n => [Math.floor(n.x / T), Math.floor(n.z / T)]);
+        for (const v of B.apc || []) if (!v.dead) for (const [ox, oz] of [[-2, 0], [2, 0], [0, -4], [0, 4]]) t.push([Math.floor(v.x / T) + ox, Math.floor(v.z / T) + oz]);
+        Horde.flow(t);
+        const real = Raid.here().filter(e => e.road).length, H = F.horde;
+        Horde.update(A, dt, { real, cap: H.front, promote: H.promote, hold: 0, speed: H.speed, mill: 999, promote1: Blockade.promote });
+        Moss.collide();
+      }
+      Horde.draw(A);
+      if ((B.demoteT = (B.demoteT || 0) - dt) <= 0) { B.demoteT = 1; for (const e of Raid.here()) if (e.road && !walkable(e.x, e.z, A.blocked, "expedition")) { Blockade.drop(e); Horde.add(e.x, e.z, 0); } }
+      for (const e of Raid.enemies) if (e.area === "expedition" && e.road && e.dead > 1.3 && e.dead < 3 && !e.corpsed) { e.corpsed = true; Horde.corpse(e.x, e.z, e.dir || 0, Math.floor(Math.random() * Horde.V), 0); e.dead = 9; }
+    } else if (ph === "inside" && A.floor === 2 && Biolab.hasLoot(B.x, "ma_papers") && !Game.busy && Moss.st().stage < 4 && !Moss.sheriffs().some(e => Math.hypot(e.x - P.x, e.z - P.z) < 9 * T)) Moss.pc();
+    B.shake = Math.max(0, B.shake - dt * 1.4); B.zoom = lerp(B.zoom, B.zoomTo, 1 - Math.exp(-dt * 1.2));
+    if (B.barAt !== Game.t && !Blockade.live() && !CivilWar.live()) $("gBoss").hidden = true;
+  },
+  goalText(x) {
+    const B = Moss.B, inf = " · " + Moss.count().toLocaleString() + " infected";
+    switch (B.phase) {
+      case "intro": return "Port Alder";
+      case "explore": return "Get to the State Courthouse at the top of Main Street" + inf;
+      case "ambushCut": case "fight": return "Survive the sheriffs · " + (Moss.sheriffs().length + B.queue.length) + " deputies" + inf;
+      case "apcCut": case "wave1": case "reinforce": case "wave2": return "Hold the street · The dead are coming" + inf;
+      case "breachCut": case "run": return "Get inside the courthouse!" + inf;
+      case "inside": return B.A?.floor === 2 ? (Biolab.hasLoot(x, "ma_papers") ? "Papers recovered" : "Find the research papers in the records room") : "Up the stairs in the east wing · The records are on the second floor";
+      case "pcCut": return "The chief clerk's computer";
+      case "out": return B.A?.floor === 2 ? "Back down the stairs · Out the back" : "Out the back door · The helicopter's on the lawn";
+      default: return "Port Alder";
+    }
+  },
+  count() { const A = Moss.B.A; return Raid.enemies.filter(e => e.area === "expedition" && !e.dead && !e.moss).length + (A?.dormant?.length || 0) + (A && !A.floor ? Horde.n + Moss.pending() : 0); },
+};
+window.Moss = Moss;
+
+/* ---- The Guard's helicopter outside the camp ("The Mossbacks", accepted): the captured DOE helicopter on the grass north
+   of the gate, Sgt. Haroldson and two of his men beside it. Walk up to him (TALK), pick who goes (no food needed:
+   it's a short hop), and they're flown straight in. Gone while a party's out there. */
+const HeliPost = {
+  want() { const S = Story.st(); return S.active.includes("mossbacks") && !Expedition.st().list.some(x => x.loc === "port_alder") && Game.where === "outside"; },
+  spot() { const gx = (GATE.x + 1.5) * TILE; return { x: gx + 9 * TILE, z: -9.5 * TILE }; },
+  build() {
+    const A = Game.scenes.outside, F = FAC.allies, p = HeliPost.spot(), T = TILE; HeliPost.clear();
+    const g = new THREE.Group(), body = meshNode("doe_heli", "satin"), rotor = meshNode("doe_heli_rotor", "satin"); body.rotation.y = Math.PI; rotor.position.set(0, 3.42 * T, -.1 * T);
+    g.add(body, rotor, contactShadow(3, 9)); g.position.set(p.x, 0, p.z); g.rotation.y = Math.PI / 2; A.scene.add(g);
+    const men = [F.haroldson, ...F.squad.slice(0, 2)].map((L, i) => { const n = makeNPC(Allies.look(L, i, i === 0), p.x + (i === 0 ? -2.2 : -3.4 - i * .6) * T, p.z + (i === 0 ? 2.6 : 1.2 + i * 1.1) * T);
+      const gun = Gun.make(F.weapon); n.ch.rig.HandR.add(gun); gun.position.set(0, -.02, .02); n.dir = Math.PI / 4; return n; });
+    HeliPost.g = { g, rotor, men };
+  },
+  clear() { const G = HeliPost.g; if (!G) return; const sc = Game.scenes.outside.scene; sc.remove(G.g); for (const n of G.men) sc.remove(n.ch.root); HeliPost.g = null; },
+  near() { const G = HeliPost.g, P = Game.player; return !!G && Game.where === "outside" && Math.hypot(P.x - G.men[0].x, P.z - G.men[0].z) < 2.6 * TILE; },
+  tick(dt) {
+    if (!Game.scenes.outside) return; const want = HeliPost.want();
+    if (want && !HeliPost.g && !GuardCut.g) HeliPost.build(); else if (!want && HeliPost.g && Game.where === "outside") HeliPost.clear();
+    const G = HeliPost.g; if (!G) { $("gHeli").hidden = true; return; }
+    G.rotor.rotation.y += dt * .3; const P = Game.player;
+    for (const n of G.men) { const d = Math.hypot(P.x - n.x, P.z - n.z); if (d < 6 * TILE) n.dir = angTo(n.dir, Math.atan2(P.x - n.x, P.z - n.z), 1 - Math.exp(-dt * 4)); n.ch.root.position.set(n.x, 0, n.z); n.ch.root.rotation.y = n.dir; animateNPC(n, dt, false); }
+    $("gHeli").hidden = !(HeliPost.near() && !Game.busy && $("phone").hidden && $("gtalk").hidden && $("greport").hidden && !VN.on());
+  },
+  talk() {
+    const F = FAC.allies, me = { data: validate(Allies.look(F.haroldson, 0, true)), who: F.haroldson.name }, L = text => ({ ...me, text });
+    VN.say([L(pick(["Bird's fuelled and ready. Port Alder's a short hop over the mountains.", "She's warmed up. Say the word and we're over the Mossbacks in no time."])),
+      L("Who are you sending with us? Don't worry about food, we'll have you back before supper.")],
+      { choices: [{ t: "PICK THE TEAM", cls: "gold", f: () => HeliPost.pick() }, { t: "NOT YET", f: () => VN.say([L("We'll be right here.")]) }] });
+  },
+  /* the team picker: Navigation, opened on Port Alder, people only */
+  pick() { openPhone(); Phone.app = "navigation"; Phone.navSel = "port_alder"; Phone.heli = true; Phone.navPick = { members: [], supplies: {} }; drawPhone(); },
+  /* off they go: straight there, and you lead them in */
+  fly(members) {
+    const S = Expedition.st(), L = Expedition.loc("port_alder"), a = Expedition.abs();
+    const x = { id: "x" + (++S.made), loc: L.id, members: members.slice(), supplies: {}, leg: "there", start: a, arrive: a, waitTill: a + 2, carry: {}, hurt: {}, hp: {}, heli: true };
+    S.list.push(x); Expedition.locSt(L.id).visits++; Phone.heli = false; Phone.navPick = null; Phone.navSel = null;
+    Settlement.get().log.push({ day: Clock.day(), text: members.map(Expedition.name).join(", ") + " flew out to Port Alder with the National Guard." });
+    $("gtalk").hidden = true; HeliPost.clear(); spawnResidents(); Expedition.watch(x);
+  },
+};
+window.HeliPost = HeliPost;
+
 // ---- weapon slots: you and every settler have one. Take a weapon out and it goes into storage;
 // put one in from storage. Settlers on an expedition (or you, while leading one) can't swap.
 const Arms = {
@@ -9526,9 +10132,10 @@ function buildExpeditionScene(x) {
   return Expedition.cabinScene ??= buildCabinWoods();
 }
 function buildBiolabFloor(x) {
-  const floor = Biolab.floor(x), plan = LAB.floors[floor], cave = LAB.theme === "cave", town = LAB.theme === "town", mall = LAB.theme === "mall", bunker = LAB.theme === "bunker", lab = Biolab.state();
-  const A = makeScene(cave ? 0x1c1014 : town ? 0xbfe9ff : mall ? 0x150c28 : bunker ? 0x1e262c : 0xf3e2d0);   /* the bunker: steel and olive under cold strip lights */   /* DORFic: warm white light round glossy orange; the cave: dark and red; the town: open sky; the mall: a dim violet night, all neon */
-  Object.assign(A, { floor, lab: true, town, outdoor: !!LAB.outdoor, where: "expedition", w: LAB.w, d: LAB.d,
+  const floor = Biolab.floor(x), plan = LAB.floors[floor], theme = plan.theme || LAB.theme, cave = theme === "cave", town = theme === "town", mall = theme === "mall", bunker = theme === "bunker", court = theme === "court", lab = Biolab.state();
+  /* a floor can have its own look (Port Alder: the town outside, the courthouse's marble and walnut inside) */
+  const A = makeScene(cave ? 0x1c1014 : town ? 0xbfe9ff : mall ? 0x150c28 : bunker ? 0x1e262c : court ? 0xf4ead8 : 0xf3e2d0);   /* the bunker: steel and olive under cold strip lights */   /* DORFic: warm white light round glossy orange; the cave: dark and red; the town: open sky; the mall: a dim violet night, all neon */
+  Object.assign(A, { floor, lab: true, town, outdoor: !!LAB.outdoor && !court, where: "expedition", w: LAB.w, d: LAB.d,
     blocked: new Set(), sealTiles: [], chests: new Map(), spit: [], coins: [], exits: [], dormant: [] });
   const batches = new Map();
   const instance = (key, x, z, yaw = 0, y = 0, sc = 1) => {
@@ -9538,8 +10145,8 @@ function buildBiolabFloor(x) {
   const solid = c => c === "#" || c === "P";   /* can't walk there (a plasma vent is open floor with a crater on it, not a wall) */
   const cell = (x, z) => plan.cells[z]?.[x] ?? "#", open = (x, z) => cell(x, z) !== "#", H = LAB.floor_h;
   if (town) { Town.dress(A, plan, instance); for (const [k, dx, dz, yaw] of LAB.decor || []) instance(k, dx, dz, yaw || 0); } else if (mall) Mall.dress(A, plan, instance, floor); else {
-  A.root.add(labFloorPlane(plan.cells, LAB.theme));
-  const walls = new LabGeo(), glow = new LabGeo(), runs = new Map(), skin = cave ? CAVE_SKIN : bunker ? BUNKER_SKIN : LAB_SKIN;
+  A.root.add(labFloorPlane(plan.cells, theme));
+  const walls = new LabGeo(), glow = new LabGeo(), runs = new Map(), skin = cave ? CAVE_SKIN : bunker ? BUNKER_SKIN : court ? COURT_SKIN : LAB_SKIN;
   const sides = [[0, -1, 0], [0, 1, Math.PI], [1, 0, -Math.PI / 2], [-1, 0, Math.PI / 2]];
   for (let z = 0; z < LAB.d; z++) for (let x = 0; x < LAB.w; x++) {
     const c = cell(x, z);
@@ -9557,6 +10164,7 @@ function buildBiolabFloor(x) {
       if ((c === "~" || cave) && h > (cave ? .55 : .22)) instance("lab_wall_clot", wx, wz, yaw);
       if (dz > 0 || c === "v" || c === "^") continue;
       if (cave) { if (h > .9) instance("cave_pod", wx - dx * .25, wz - dz * .25, yaw); continue; }
+      if (court) { if (h > .74 && (dz ? x : z) % 4 === 1) instance("lab_light", wx, wz, yaw); continue; }   /* the courthouse: plain panelled walls, a light now and then */
       if (bunker) { if (h > .72 && (dz ? x : z) % 3 === 0) instance(c === "~" ? "lab_alarm" : "bunker_light", wx, wz, yaw); else if (h < .07) instance("bunker_vent", wx, wz, yaw); continue; }
       if (h > .8 && (dz ? x : z) % 2) instance(c === "~" ? "lab_alarm" : "lab_light", wx, wz, yaw);
       else if (c !== "~" && hashF(x * 7 + floor, z * 5 + dx * 3) < .16) instance("lab_window", wx, wz, yaw);   /* big round light windows */
@@ -9586,12 +10194,12 @@ function buildBiolabFloor(x) {
   /* the flights: up out of this floor, and down into the stairwell to the floor below */
   for (const s of LAB.stairs) {
     const at = [(s.x[0] + s.x[1] + 1) / 2, (s.z[0] + s.z[1] + 1) / 2];
-    const flight = mall ? "mall_escalator" : cave ? "cave_flight" : bunker ? "bunker_flight" : "lab_flight";
+    const flight = mall ? "mall_escalator" : cave ? "cave_flight" : bunker ? "bunker_flight" : court ? "court_flight" : "lab_flight";
     if (s.bottom === floor) instance(flight, at[0], at[1], 0);
     if (s.top === floor) {
       instance(flight, at[0], at[1], 0, -H);
       const pit = new THREE.Mesh(new THREE.PlaneGeometry((s.x[1] - s.x[0] + 1) * TILE, (s.z[1] - s.z[0] + 1) * TILE), new THREE.MeshBasicMaterial({ color: cave ? 0x3a2a2c : mall ? 0x3a2c50 : bunker ? 0x3a4248 : 0xe8e2da }));
-      pit.rotation.x = -Math.PI / 2; pit.position.set(at[0] * TILE, -H * TILE + .01, at[1] * TILE); A.root.add(pit);
+      pit.rotation.x = -Math.PI / 2; pit.position.set(at[0] * TILE, -H * TILE + .01, at[1] * TILE); A.root.add(pit); if (court) pit.material.color.set(0xd8cfbe);
     }
   }
   for (const [key, x, z, turns, w, d, corner, skew] of plan.props) {
@@ -9864,6 +10472,9 @@ const CAVE_SKIN = { top: CV("#2a1d20"), side: CV("#3b2c2e"), pit: CV("#4d3a3c"),
 /* the bunker: olive-drab steel over a grey plinth, a black and yellow hazard band at knee height, a riveted cap */
 const BUNKER_SKIN = { top: CV("#3a4248"), side: CV("#58626a"), pit: CV("#4a545c"), glow: CV("#dff4ff"), layers: [[-.08, .08, 0, 1.645, CV("#5a6450")], [-.07, .1, 0, .22, CV("#6a747c")],
   [-.06, .115, .26, .36, CV("#f2c21a")], [-.05, .09, .5, 1.25, CV("#6c7860")], [-.065, .1, 1.25, 1.36, CV("#8a949c")], [-.1, .14, 1.5, 1.66, CV("#7a848c")]] };
+/* the State Courthouse inside (Port Alder): walnut wainscot and a dado rail under cream plaster, a moulded cornice */
+const COURT_SKIN = { top: CV("#d8cdb8"), side: CV("#efe6d2"), pit: CV("#d8cfbe"), glow: CV("#fff4d8"), layers: [[-.08, .08, 0, 1.645, CV("#efe6d2")], [-.07, .1, 0, .12, CV("#3a2414")],
+  [-.06, .095, .12, .62, CV("#6a3e22")], [-.07, .105, .6, .67, CV("#8a5634")], [-.05, .085, .67, 1.5, CV("#f2ead8")], [-.08, .12, 1.5, 1.6, CV("#fbf6ea")]] };
 function labWallRun(G, glow, axis, line, a, b, s, k, y0, skin = LAB_SKIN) {
   const put = (geo, n0, n1, h0, h1, col, end) => {
     const u0 = a - end, u1 = b + 1 + end, p0 = line + s * n0, p1 = line + s * n1, lo = Math.min(p0, p1), hi = Math.max(p0, p1);
@@ -9885,6 +10496,16 @@ function labFloorPlane(cells, theme) {
       g.fillStyle = wall(c) ? "#1e1416" : c === "~" ? "#5e2236" : ["#4e3c3e", "#56423f", "#4a3a3c"][Math.floor(h * 3)];
       g.fillRect(x * px, z * px, px, px);
       if (!wall(c)) for (let k = 0; k < 3; k++) { g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(x * px + hashF(x, z * 3 + k) * 12, z * px + hashF(x * 5 + k, z) * 12, 4, 3); }
+      continue;
+    }
+    if (theme === "court") {   /* the courthouse: cream marble squares with dark keys, red carpet in the courtroom, oak boards in the offices */
+      if (wall(c)) { g.fillStyle = "#cfc4b0"; g.fillRect(x * px, z * px, px, px); continue; }
+      if (c === "r") { g.fillStyle = "#9a2430"; g.fillRect(x * px, z * px, px, px); g.fillStyle = "rgba(230,180,60,.5)"; if (at(x - 1, z) === "#") g.fillRect(x * px + 2, z * px, 1, px); if (at(x + 1, z) === "#") g.fillRect(x * px + px - 3, z * px, 1, px); continue; }
+      if (c === ",") { for (let i = 0; i < 4; i++) { g.fillStyle = ["#b07c4a", "#a87444", "#b8844e", "#9e6e40"][(x + i * 3 + z) % 4]; g.fillRect(x * px, z * px + i * 4, px, 4); g.fillStyle = "rgba(60,30,10,.3)"; g.fillRect(x * px + ((x * 5 + i * 7) % 4) * 4, z * px + i * 4, 1, 4); } continue; }
+      g.fillStyle = (x + z) % 2 ? "#f2ece0" : "#e8e0d0"; g.fillRect(x * px, z * px, px, px);
+      g.fillStyle = "rgba(160,150,130,.35)"; g.fillRect(x * px, z * px, px, 1); g.fillRect(x * px, z * px, 1, px);
+      g.fillStyle = "#3a4a5a"; g.fillRect(x * px - 2, z * px - 2, 4, 4);
+      if (h > .7) { g.strokeStyle = "rgba(150,140,120,.3)"; g.beginPath(); g.moveTo(x * px + 2, z * px + h * 14); g.lineTo(x * px + 14, z * px + 4 + h * 8); g.stroke(); }
       continue;
     }
     if (theme === "bunker") {   /* heavy diamond plate in steel tiles, hazard stripes along every wall foot */
@@ -10064,7 +10685,8 @@ const Town = {
     const split = (s, u0, u1, y0, y1, n0, n1, col) => {   /* a piece of wall that may straddle the cut line */
       if (y0 < L) box(low, s, u0, u1, y0, Math.min(y1, L), n0, n1, y0 < .02 && y1 <= L ? base : col);
       if (y1 > L) box(up, s, u0, u1, Math.max(y0, L), y1, n0, n1, col); };
-    const front = b.kind === "shop" ? b.front : null, extra = b.kind === "shop" ? .4 : 0;
+    const front = b.kind === "shop" ? b.front : null, extra = b.kind === "shop" && !b.storeys ? .4 : 0;
+    const S = b.storeys || 1, UPH = 1.95, Ht = H + (S - 1) * UPH;   /* more storeys (Port Alder's Main Street): offices and flats over the shop, a row of windows each */
     for (const s of sides) {
       const shop = s.dir === front;
       for (let u = s.a; u <= s.b; u++) {
@@ -10092,6 +10714,20 @@ const Town = {
       if (shop) {   /* the shop's sign band along the top of the front */
         box(up, s, s.a + .5, s.b + .5, H - .02, H + .22, s.out * T / 2, s.out * (T / 2 + .05), trim);
       }
+      for (let f = 1; f < S; f++) {   /* the upper storeys: a band of wall a floor, a window in every other cell (every cell on the front), a string course */
+        const y0 = H + (f - 1) * UPH, y1 = y0 + UPH, sill = y0 + .5, head = y0 + 1.45;
+        box(up, s, s.a + .5 - T / 2, s.b + .5 + T / 2, y0 - .03, y0 + .07, s.out * (T / 2 - .01), s.out * (T / 2 + .07), trim);
+        for (let u = s.a; u <= s.b; u++) {
+          const corner = u === s.a || u === s.b, u0 = corner ? (u === s.a ? u + .5 - T / 2 : u) : u, u1 = corner ? (u === s.a ? u + 1 : u + .5 + T / 2) : u + 1, k = hashF(u * 7 + x0 + f * 13, z0 * 5 + s.dir.charCodeAt(0) + f);
+          if (corner || !(shop || (u - s.a) % 2 === 1)) { box(up, s, u0, u1, y0, y1, -T / 2, T / 2, wall); continue; }
+          box(up, s, u, u + 1, y0, sill, -T / 2, T / 2, wall); box(up, s, u, u + 1, head, y1, -T / 2, T / 2, wall);
+          box(up, s, u + .12, u + .88, sill - .05, sill + .02, -T / 2 - .06, T / 2 + .06, trim); box(up, s, u + .08, u + .92, head - .02, head + .1, -T / 2 - .05, T / 2 + .05, trim);
+          box(up, s, u, u + .12, sill, head, -T / 2, T / 2, wall); box(up, s, u + .88, u + 1, sill, head, -T / 2, T / 2, wall);
+          box(glass, s, u + .12, u + .88, sill, head, -.02, .02, k > .72 ? dark : pane);
+          box(up, s, u + .48, u + .52, sill, head, -.035, .035, trim);
+          if (k < .3) for (let i = 0; i < 2; i++) { const y = sill + .25 + i * .5; box(up, s, u + .02, u + .98, y - .06, y + .06, s.out * (T / 2 + .03), s.out * (T / 2 + .07), i ? board2 : board); }
+        }
+      }
     }
     const upper = new THREE.Group(), lower = new THREE.Group(); upper.position.y = L * TILE;
     const um = up.mesh("satin"); um.position.y = -L * TILE; upper.add(um);
@@ -10099,12 +10735,12 @@ const Town = {
     /* the roof */
     const roof = new LabGeo(), rc = CV(b.roof[1]), rx0 = x0 + .5 - T / 2, rx1 = x1 + .5 + T / 2, rz0 = z0 + .5 - T / 2, rz1 = z1 + .5 + T / 2;
     if (b.roof[0] === "flat") {
-      roof.box(rx0, rx1, H - .02, H + .04, rz0, rz1, rc, rc);
-      for (const [a0, a1, c0, c1] of [[rx0, rx1, rz0, rz0 + .1], [rx0, rx1, rz1 - .1, rz1], [rx0, rx0 + .1, rz0, rz1], [rx1 - .1, rx1, rz0, rz1]]) roof.box(a0, a1, H, H + .14, c0, c1, trim, trim);
-      const k = hashF(x0, z0); roof.box(x0 + 2, x0 + 3.2, H + .04, H + .5, z0 + 2, z0 + 3, CV("#a8acb0"), CV("#8a8e92")); if (k > .4) roof.box(x1 - 2.5, x1 - 1.5, H + .04, H + .3, z1 - 2.5, z1 - 1.8, CV("#6a6e72"));
+      roof.box(rx0, rx1, Ht - .02, Ht + .04, rz0, rz1, rc, rc);
+      for (const [a0, a1, c0, c1] of [[rx0, rx1, rz0, rz0 + .1], [rx0, rx1, rz1 - .1, rz1], [rx0, rx0 + .1, rz0, rz1], [rx1 - .1, rx1, rz0, rz1]]) roof.box(a0, a1, Ht, Ht + .14, c0, c1, trim, trim);
+      const k = hashF(x0, z0); roof.box(x0 + 2, x0 + 3.2, Ht + .04, Ht + .5, z0 + 2, z0 + 3, CV("#a8acb0"), CV("#8a8e92")); if (k > .4) roof.box(x1 - 2.5, x1 - 1.5, Ht + .04, Ht + .3, z1 - 2.5, z1 - 1.8, CV("#6a6e72"));
     } else {
       const alongX = b.roof[0] === "gable_x", o = .3, a0 = alongX ? rx0 - o : rz0 - o, a1 = alongX ? rx1 + o : rz1 + o, c0 = alongX ? rz0 - o : rx0 - o, c1 = alongX ? rz1 + o : rx1 + o;
-      const cm = (c0 + c1) / 2, rise = (c1 - c0) / 2 * (b.kind === "church" ? .55 : .62), y0 = H, y1 = H + rise, rows = 7;
+      const cm = (c0 + c1) / 2, rise = (c1 - c0) / 2 * (b.kind === "church" ? .55 : .62), y0 = Ht, y1 = Ht + rise, rows = 7;
       const P = (a, c, y) => alongX ? [a, y, c] : [c, y, a];
       for (const side of [-1, 1]) {
         const ce = side < 0 ? c0 : c1, len = Math.hypot(cm - ce, rise), ny = (cm - ce) * side / len * side, nn = rise / len;
@@ -10117,11 +10753,11 @@ const Town = {
       }
       for (const [a, s] of [[alongX ? rx0 : rz0, -1], [alongX ? rx1 : rz1, 1]]) {   /* the gable ends */
         const n = alongX ? [s, 0, 0] : [0, 0, s], cA = alongX ? rz0 : rx0, cB = alongX ? rz1 : rx1;
-        if (s < 0) roof.quad(P(a, cA, H), P(a, cB, H), P(a, cm, H + rise * (cB - cA) / (c1 - c0)), P(a, cm, H + rise * (cB - cA) / (c1 - c0)), n, wall);
-        else roof.quad(P(a, cB, H), P(a, cA, H), P(a, cm, H + rise * (cB - cA) / (c1 - c0)), P(a, cm, H + rise * (cB - cA) / (c1 - c0)), n, wall);
+        if (s < 0) roof.quad(P(a, cA, Ht), P(a, cB, Ht), P(a, cm, Ht + rise * (cB - cA) / (c1 - c0)), P(a, cm, Ht + rise * (cB - cA) / (c1 - c0)), n, wall);
+        else roof.quad(P(a, cB, Ht), P(a, cA, Ht), P(a, cm, Ht + rise * (cB - cA) / (c1 - c0)), P(a, cm, Ht + rise * (cB - cA) / (c1 - c0)), n, wall);
       }
       roof.box(alongX ? a0 : cm - .06, alongX ? a1 : cm + .06, y1 - .02, y1 + .06, alongX ? cm - .06 : a0, alongX ? cm + .06 : a1, CV(b.roof[1]).multiplyScalar(.7));
-      if (b.kind === "house") roof.box(x1 - 1.6, x1 - 1.0, H + .2, y1 + .45, z0 + 1.6, z0 + 2.2, CV("#8a4a3a"), CV("#7a3a2a"));   /* a chimney */
+      if (b.kind === "house") roof.box(x1 - 1.6, x1 - 1.0, Ht + .2, y1 + .45, z0 + 1.6, z0 + 2.2, CV("#8a4a3a"), CV("#7a3a2a"));   /* a chimney */
     }
     const rm = roof.mesh("satin"); rm.position.y = -L * TILE; upper.add(rm);
     /* shops: an awning over the front and a sign hanging out over the pavement, facing down the street */
@@ -10167,6 +10803,8 @@ const Town = {
       const inside = x >= 0 && z >= 0 && x < W && z < D, c = inside ? at(x, z) : null, k = hashF(x * 7 + 3, z * 11 + 1);
       if (inside ? c !== "T" || k > (cas ? 1 : .62) || (lane(x) && (!ashby || z > 60)) : (lane(x) && (!ashby || z >= D)) || k > .5) continue;
       if (inside && (z === 1 || z === 2) && x > 0 && x < W - 1) { if (k > .35) continue; }
+      if (cas && !inside && (x < -5 || x > W + 4 || z < -6 || z > D + 5 || k > .38)) continue;   /* The Mossbacks' trees are heavy: a band round the edge, the rest lost in the mist */
+      if (cas && inside && D > 100 && k > .55) continue;   /* a big map (Port Alder): its woods thinner */
       if (LAB.town === "road" && (inside ? (x <= 2 || x >= W - 3) && k > .3 : x < -3 || x > W + 2 || z < -8 || z > D + 4 || k > .3)) continue;   /* the long highway: the woods thin out away from the road (a lot of trees otherwise) */
       const tx = x + .5 + (hashF(x, z * 3) - .5) * .5, tz = z + .5 + (hashF(z * 3, x) - .5) * .5, kt = hashF(z, x * 3);
       if (cas) instance("casc_tree" + (kt < .35 ? 0 : kt < .6 ? 1 : kt < .85 ? 2 : 3), tx, tz, k * 6.28, 0, ((inside && x > 2 && x < W - 3 && z > 1) || z >= D - 2 ? .5 : .85) + hashF(x * 5, z * 3) * (inside || z >= D ? .15 : .45));   /* The Mossbacks' own: fir, cedar, hemlock, mossy maple; young ones where you walk (the camera sees over them), the giants round the edge */
@@ -10238,7 +10876,7 @@ const Town = {
     const T = DAY_TINT.value; for (const [m, c] of A.tint || []) m.color.setRGB(c.r * T.x, c.g * T.y, c.b * T.z);
     const P = Game.player; if (!P || !A.buildings) return; const px = P.x / TILE, pz = P.z / TILE;
     for (const B of A.buildings) {
-      const [x0, z0, x1, z1] = B.b.rect, inside = px > x0 && px < x1 + 1 && pz > z0 && pz < z1 + 1, behind = px > x0 - 1 && px < x1 + 2 && pz < z0 + .5 && z0 - pz < 4.5;
+      const [x0, z0, x1, z1] = B.b.rect, inside = px > x0 && px < x1 + 1 && pz > z0 && pz < z1 + 1, behind = px > x0 - 1 && px < x1 + 2 && pz < z0 + .5 && z0 - pz < 4.5 + ((B.b.storeys || 1) - 1) * 2.6;   /* taller: it hides you from further back */
       B.cut = lerp(B.cut, inside || behind ? 1 : 0, 1 - Math.exp(-dt * 7));
       B.upper.scale.y = Math.max(.001, 1 - B.cut); B.upper.visible = B.cut < .985;
     }
@@ -10714,7 +11352,7 @@ const NavMap = {
     N.fly = { a: { ...N.v }, b: { x, y, z }, t: 0, ms }; N.dirty = true; },
   // centre a point in the part of the map the sheet doesn't cover
   focus(x, y, z) { const N = NavMap, sh = N.sheet && !N.sheet.classList.contains("min") ? N.sheet.offsetHeight : 0, p = 256 * Math.pow(2, z) / Terrain.SZ; N.flyTo(x, y + Math.min(sh, N.H * .6) / 2 / p, z); },
-  select(id) { const N = NavMap; if (Phone.navSel !== id) Phone.navPick = null; Phone.navSel = id; N.sheet.classList.remove("min"); N.sheetScroll = 0; drawPhone();
+  select(id) { const N = NavMap; if (Phone.navSel !== id) { Phone.navPick = null; Phone.heli = false; } Phone.navSel = id; N.sheet.classList.remove("min"); N.sheetScroll = 0; drawPhone();
     const L = Expedition.loc(id); requestAnimationFrame(() => N.focus(L.x, L.y, Math.max(N.v.z, Math.min(5.6, Math.max(4.2, N.v.z + 1))))); },
   setStyle(s) { const N = NavMap; N.style = s; N.tiles.clear(); N.el.classList.toggle("sat", s === "sat"); N.dirty = true; },
   down(e) { const N = NavMap; if (e.target.closest(".nmsheet,.nmchips,.nmside")) return; N.el.setPointerCapture(e.pointerId);
@@ -10778,6 +11416,32 @@ const NavMap = {
     N.scale.querySelector("i").style.width = nice * p + "px"; N.scale.querySelector("span").textContent = fmtKm(nice); },
   /* roads, smoothed through their points (casing, then fill), and towns: a built-up patch with a grid of streets
      and blocks that shows more as you zoom in. Both stay readable zoomed right out. */
+  /* a town you can walk (Port Alder): its level drawn to scale, street by street. Main Street, the cross streets, the
+     shops and houses, the State Courthouse with its dome and plaza, and the landing zone */
+  drawPlan(c, T, tx, ty, ang, m, sat) {
+    const P = T.plan, ox = -P.w / 2, oz = -P.d / 2, X = x => (x + ox) * m, Z = z => (z + oz) * m;
+    c.save(); c.translate(tx, ty); c.rotate(ang);
+    const ground = sat ? "rgba(120,128,104,.55)" : "rgba(226,236,214,.9)"; c.fillStyle = ground; c.fillRect(X(0), Z(0), P.w * m, P.d * m);
+    const [lx0, lz0, lx1, lz1] = P.lz; c.fillStyle = sat ? "#8a8a84" : "#e4e0d8"; c.fillRect(X(lx0), Z(lz0), (lx1 - lx0 + 1) * m, (lz1 - lz0 + 1) * m);
+    const C = P.court; c.fillStyle = sat ? "#c8c0b0" : "#f6efe2"; c.fillRect(X(C[0] - 8), Z(C[3] + 1), (C[2] - C[0] + 17) * m, 10 * m);   /* the plaza */
+    for (const pass of [0, 1]) { c.fillStyle = pass ? (sat ? "#d8d2c4" : "#ffffff") : (sat ? "#3a3632" : "#c4b49c"); const g = pass ? 0 : Math.max(.6, m * .12);
+      for (const [x0, z, x1, k] of P.streets) if (k === "=") c.fillRect(X(x0) - g, Z(z) - g, (x1 - x0 + 1) * m + g * 2, m + g * 2); }
+    const roofs = sat ? ["#6a5a52", "#7a7068", "#5a4a44", "#8a7a6a"] : ["#d89a7a", "#c8b4a0", "#b88a6a", "#d8c0a4"];
+    P.buildings.forEach((b, i) => { if (b === P.court) return; const [x0, z0, x1, z1] = b; c.fillStyle = roofs[i % 4]; c.fillRect(X(x0), Z(z0), (x1 - x0) * m, (z1 - z0) * m);
+      c.strokeStyle = sat ? "rgba(0,0,0,.4)" : "rgba(120,80,50,.5)"; c.lineWidth = 1; c.strokeRect(X(x0), Z(z0), (x1 - x0) * m, (z1 - z0) * m); });
+    /* the courthouse: pale stone, its portico and the copper dome */
+    const cw = (C[2] - C[0]) * m, cd = (C[3] - C[1]) * m, cx = X((C[0] + C[2]) / 2), cz = Z((C[1] + C[3]) / 2);
+    const g2 = c.createLinearGradient(0, Z(C[1]), 0, Z(C[3])); g2.addColorStop(0, sat ? "#d8d0c0" : "#ffffff"); g2.addColorStop(1, sat ? "#b0a898" : "#e8dfd0");
+    c.fillStyle = g2; c.fillRect(X(C[0]), Z(C[1]), cw, cd); c.strokeStyle = sat ? "#3a3632" : "#a89880"; c.lineWidth = Math.max(1, m * .25); c.strokeRect(X(C[0]), Z(C[1]), cw, cd);
+    c.fillStyle = sat ? "#e0d8c8" : "#fbf6ec"; c.fillRect(cx - 5 * m, Z(C[3]), 10 * m, 2.6 * m); c.strokeRect(cx - 5 * m, Z(C[3]), 10 * m, 2.6 * m);
+    const dg = c.createRadialGradient(cx - m, cz - m, 0, cx, cz, 4.5 * m); dg.addColorStop(0, "#9ee0c8"); dg.addColorStop(1, "#3a9a7a");
+    c.fillStyle = dg; c.beginPath(); c.arc(cx, cz - 1.5 * m, 4.5 * m, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = Math.max(1, m * .2); c.stroke();
+    /* the landing zone: a white ring with an H */
+    const hx = X((lx0 + lx1 + 1) / 2), hz = Z(lz0 + (lz1 - lz0) * .6), hr = Math.max(5, 4 * m);
+    c.fillStyle = "#34c759"; c.beginPath(); c.arc(hx, hz, hr, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = Math.max(1.2, hr * .16); c.stroke();
+    c.beginPath(); c.moveTo(hx - hr * .4, hz - hr * .5); c.lineTo(hx - hr * .4, hz + hr * .5); c.moveTo(hx + hr * .4, hz - hr * .5); c.lineTo(hx + hr * .4, hz + hr * .5); c.moveTo(hx - hr * .4, hz); c.lineTo(hx + hr * .4, hz); c.stroke();
+    c.restore();
+  },
   drawRoads(c, p) {
     const N = NavMap, sat = N.style === "sat", M = EX.map;
     c.save(); { const [ax, ay] = N.toScreen(N.x0(), 0); c.beginPath(); c.rect(ax, ay, (Terrain.SZ - N.x0()) * p, Terrain.SZ * p); c.clip(); }   /* nothing drawn over the cloud */
@@ -10792,6 +11456,7 @@ const NavMap = {
       c.save(); c.translate(tx, ty); c.rotate(ang); c.scale(1, 1.35);
       const gr = c.createRadialGradient(0, 0, 0, 0, 0, R); gr.addColorStop(0, sat ? "rgba(160,150,140,.9)" : "rgba(240,230,218,.95)"); gr.addColorStop(.7, sat ? "rgba(140,132,122,.7)" : "rgba(236,222,206,.85)"); gr.addColorStop(1, "rgba(236,222,206,0)");
       c.fillStyle = gr; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill(); c.restore();
+      if (T.plan) { if (R > 24) NavMap.drawPlan(c, T, tx, ty, ang, (T.plan_m || 6) * p, sat); continue; }   /* a town with a real level: its own streets */
       if (R > 30) { const m = p, cs = [-300, -120, 60, 240]; c.save(); c.translate(tx, ty); c.rotate(ang); c.lineCap = "round";
         const st = sat ? "rgba(215,208,196,.95)" : "#ffffff", ed = sat ? "#3a3632" : "#bba890";
         for (const pass of [0, 1]) { c.strokeStyle = pass ? st : ed; c.lineWidth = Math.max(1.4, 8 * m) + (pass ? 0 : 1.6);
@@ -10898,6 +11563,14 @@ function drawNavigation(pane) {
     const st2 = el("span", "npstate"); if (Expedition.hasGun(r.uid)) st2.innerHTML += gunSvg(Expedition.weapon(r.uid)); if (hurt) st2.innerHTML += '<svg viewBox="0 0 16 16" width="18" height="18"><rect x="1" y="1" width="14" height="14" rx="4" fill="#fff" stroke="#e0302a"/><path d="M8 4v8M4 8h8" stroke="#e0302a" stroke-width="2.4"/></svg>';
     if (away) st2.innerHTML += '<svg viewBox="0 0 16 16" width="18" height="18"><path d="M2 8h10M8 4l4 4-4 4" stroke="#ff9a1a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'; row.append(st2); g.append(row); }
   box.append(g);
+  if (Phone.heli && L.heli) {   /* the Guard's helicopter: people only, no food (a short hop), and FLY */
+    const why = Expedition.why(L.id, pick2.members), row = el("div", "nsend");
+    if (why) row.append(el("span", "nwhy", why));
+    const fly = el("button", "imbtn green nsendbtn"); fly.type = "button"; fly.id = "gFly"; fly.disabled = !!why;
+    fly.innerHTML = '<svg viewBox="0 0 24 16" width="22" height="16"><path d="M2 3h20" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M12 3v3" stroke="#fff" stroke-width="1.6"/><path d="M6 9a4 3.2 0 0 1 4-3h5a3 3 0 0 1 3 3v1.5a2 2 0 0 1-2 2H9a3 3 0 0 1-3-3.5zM18 9h4" fill="#fff" stroke="#1a7a3a" stroke-width=".8"/><path d="M9 14.5h8" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>Fly';
+    fly.onclick = () => { if (Expedition.why(L.id, pick2.members)) return; const m = pick2.members.slice(); $("phone").hidden = true; HeliPost.fly(m); };
+    row.append(fly); box.append(row); requestAnimationFrame(() => { box.scrollTop = keep; }); return;
+  }
   // food to take: + / - per food; a bar shows how much of the trip there and back it covers
   box.append(el("div", "nmhd", "Supplies")); const sg = el("div", "igroup"), foods = Food.foods().filter(k => Work.stock(k) > 0);
   if (!foods.length) sg.append(el("div", "irow iempty", "No food in storage."));
@@ -11160,7 +11833,7 @@ window.VN = VN;
 // ======================================================================
 const Phone = { app: null, store: "house", tab: "items" };
 const Oral = { tabs: [], active: "home" };
-function openPhone() { if (Game.busy) return; closeBuild(); $("phone").hidden = false; Phone.app = null; drawPhone(); }
+function openPhone() { if (Game.busy) return; closeBuild(); $("phone").hidden = false; Phone.app = null; Phone.heli = false; drawPhone(); }
 function closePhone() { $("phone").hidden = true; }
 function phoneHome() { if (Phone.app) { Phone.app = null; drawPhone(); } else closePhone(); }
 const APPS = [

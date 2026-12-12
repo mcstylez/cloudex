@@ -22,6 +22,7 @@ from quarantine_camp import CAMP
 from road_blockade import ROAD_BLOCKADE
 from ravensfell_bunker import RAVENSFELL
 from cascadia_grove import GROVE
+from port_alder import PORT_ALDER
 
 root = pathlib.Path(__file__).resolve().parent.parent
 R = random.Random(7)
@@ -689,6 +690,9 @@ RESOURCES = {
     "golden_revolver": {"name": "Golden revolver", "tab": "items", "unique": True},
     "molotov":     {"name": "Molotov cocktail", "plural": "Molotov cocktails", "tab": "items", "sell_gold": 10},
     "rpg":         {"name": "RPG", "plural": "RPGs", "tab": "items", "sell_gold": 40},
+    # The Mossbacks: what the squad brings out of the State Courthouse (the papers go to the Guard, the computer home)
+    "stem_papers": {"name": "Classified stem cell research", "tab": "items"},
+    "napalm_pc":   {"name": "Courthouse computer", "tab": "items"},
 }
 WORK = {
     "jobs": [
@@ -1216,7 +1220,8 @@ EXPEDITIONS = {
                       {"name": "Hollow trail", "kind": "lane", "pts": [[-5000, 18300], [-5100, 17500], [-5200, 16900]]}],
             # towns: the built-up area drawn round the pin (a few streets and blocks), radius in metres
             "towns": [{"id": "ashby", "name": "Ashby", "x": 24400, "y": 19800, "r": 520},
-                      {"id": "port_alder", "name": "Port Alder", "x": -12300, "y": 21300, "r": 420, "road": "Coast road", "west": True}]},
+                      {"id": "port_alder", "name": "Port Alder", "x": -12300, "y": 21300, "r": 420, "road": "Coast road", "west": True,
+                       "plan": PORT_ALDER["town_plan"], "plan_m": 5}]},   # its streets drawn from the walkable level (plan_m: metres a cell)
     "gun_needed": True,                                       # someone in the party must carry a shotgun
     "join_gun_chance": .5,                                    # (old saves) chance a survivor who joins brings a shotgun
     # what newcomers bring: one roll, so at most one weapon each (the rest come empty-handed)
@@ -1289,9 +1294,12 @@ EXPEDITIONS = {
              loot={l["item"]: [l["qty"], l["qty"]] for l in GROVE["loot"]},
              scene="cedar_hollow", once=True, unveil={"story": "civil_war", "done": True},
              about="A ranger station in the old growth, at the end of a muddy trail. Cedars as wide as a car, moss on everything, and something moving between the trunks."),
-        _loc(id="port_alder", name="Port Alder", icon="town", x=-12300, y=21300, infected=6, loot={"raw_meat": [6, 12], "cloth": [4, 8], "steel": [0, 3]},
-             unveil={"story": "civil_war", "done": True},
-             about="A fishing town where Route 20 meets the Pacific. Boats rotting at the pier, and a cannery full of salmon."),
+        # the fishing town at the end of Route 20: only on the map (and only reachable, by the Guard's helicopter) once you
+        # take "The Mossbacks". About 700 infected, the sheriffs and the State Courthouse
+        _loc(id="port_alder", name="Port Alder", icon="town", x=-12300, y=21300, infected=len(PORT_ALDER["floors"][0]["enemies"]),
+             loot={k: [sum(l["qty"] for l in PORT_ALDER["loot"] if l["item"] == k)] * 2 for k in dict.fromkeys(l["item"] for l in PORT_ALDER["loot"]) if k != "stem_papers"},
+             scene="port_alder", once=True, unveil={"story": "mossbacks"}, heli=True,
+             about="A fishing town where Route 20 meets the Pacific. Three storeys of brick down Main Street, burnt-out cars, barricades, and the State Courthouse at the top of town. The Guard's helicopter is the only way in."),
         _loc(id="kalama_lookout", name="Kalama lookout", icon="hut", x=-7700, y=11200, infected=2, loot={"cloth": [3, 6], "bread": [2, 4], "stone": [10, 20]},
              unveil={"story": "civil_war", "done": True},
              about="A fire lookout on the shoulder of Mount Kalama. On a clear day you can see all the way home."),
@@ -1311,6 +1319,7 @@ EXPEDITIONS = {
     "road_blockade": ROAD_BLOCKADE,
     "ravensfell_bunker": RAVENSFELL,
     "cedar_hollow": GROVE,
+    "port_alder": PORT_ALDER,
 }
 # the Road Blockade's event (web/template.html Blockade, Horde, Air): the horde that comes through the blockade, the air
 # strike that holds it and the landing. Times in seconds from the end of the retreat cutscene; places in tiles.
@@ -1340,6 +1349,22 @@ EXPEDITIONS["ravensfell_bunker"]["war"] = {
     "tank": {"hp": 2600, "armor": .25, "speed": 1.6,
              "shell": {"every": [6.5, 8.5], "warn": 1.7, "radius": 2.5, "damage": 75, "range": 22},
              "mg": {"burst": [10, 14], "gap": .08, "rest": [1.8, 2.6], "damage": [5, 8], "range": 12}},
+}
+
+# The Mossbacks (web/template.html Moss): the sheriffs at the State Courthouse, their APCs and the waves of infected the
+# shooting draws in. Sheriffs carry six shooters, revolvers and tactical rifles; there are a lot of them. The APCs come
+# out when half the first lot are down and shoot only the infected, until the infected eat them. Times in seconds,
+# distances in tiles, horde: billboard crowd sizes (Horde), "front" how many of them may be real at once.
+EXPEDITIONS["port_alder"]["fight"] = {
+    "sheriffs": 30, "reinforce": 18, "inside": [9, 7], "every": .8,
+    "sheriff": {"hp": 95, "speed": 2.4, "range": 10, "scale": 1,
+                "guns": {"six_shooter": {"damage": [7, 11], "aim": .5, "gap": .55, "burst": [2, 4], "rest": [1.2, 2.2]},
+                         "revolver": {"damage": [8, 12], "aim": .52, "gap": .6, "burst": [2, 3], "rest": [1.2, 2.0]},
+                         "rifle": {"damage": [9, 14], "aim": .6, "gap": .45, "burst": [1, 3], "rest": [1.4, 2.4]}},
+                "mix": ["six_shooter", "six_shooter", "revolver", "revolver", "rifle"], "vs_infected": 2.2},
+    "apc": {"hp": 2400, "armor": .3, "speed": 2.2, "mg": {"gap": .09, "range": 15, "kill": .55}, "cannon": {"every": [3.5, 5], "radius": 1.6, "range": 18},
+            "nibble": 1.6},
+    "horde": {"trickle": [2, 5], "wave1": 360, "wave2": 760, "flood": 520, "front": 46, "promote": 9, "speed": 1.55},
 }
 
 # Factions: the other groups out there and how they feel about you, -100 (at war) to +100 (sworn allies). Shown in the

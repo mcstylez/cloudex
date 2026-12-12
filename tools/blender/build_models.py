@@ -7496,6 +7496,213 @@ def casc_log():
 
 CASC_BUILD = {"casc_tree0": casc_fir, "casc_tree1": casc_cedar, "casc_tree2": casc_hemlock, "casc_tree3": casc_maple, "casc_fern": casc_fern, "casc_log": casc_log}
 
+# ---------------------------------------------------------------- The Mossbacks: Port Alder and its State Courthouse
+STONE, STONE_L, STONE_D, BRONZE, COPPER = "#f2eee4", "#fbf9f4", "#d4ccbc", "#8a6a3a", "#5fae9c"
+
+def _win(M, x, y, z, w, h, out):
+    """A tall window on a wall facing +y (out=1) or -y (out=-1): a stone surround, dark blue glass, a white sash cross."""
+    rbox(M, (x, y + out * .05, z), (w + .3, .12, h + .3), STONE_L, b=.03)
+    rbox(M, (x, y + out * .1, z), (w, .06, h), "#2a4058", b=.01)
+    rbox(M, (x, y + out * .14, z), (.06, .03, h), "#f4f4f0", b=.005); rbox(M, (x, y + out * .14, z + h * .15), (w, .03, .06), "#f4f4f0", b=.005)
+    rbox(M, (x, y + out * .16, z + h / 2 + .2), (w + .5, .16, .14), STONE, b=.03)   # the hood over it
+
+def _swin(M, x, y, z, w, h, out):
+    """The same on a wall facing +x (out=1) or -x (out=-1)."""
+    rbox(M, (x + out * .05, y, z), (.12, w + .3, h + .3), STONE_L, b=.03)
+    rbox(M, (x + out * .1, y, z), (.06, w, h), "#2a4058", b=.01)
+    rbox(M, (x + out * .14, y, z), (.03, .06, h), "#f4f4f0", b=.005)
+    rbox(M, (x + out * .16, y, z + h / 2 + .2), (.16, w + .5, .14), STONE, b=.03)
+
+def court_house():
+    """The State Courthouse's middle: a three-storey white stone block (20 x 13 tiles) behind a portico of eight
+    columns with a pediment, low steps down to the plaza, bronze doors, rows of tall windows, a cornice, and on top a
+    drum ringed with columns under a copper dome and its lantern. Origin on the ground in the middle of the
+    courthouse's footprint (16 deep: the portico reaches its front edge); front +y. The wings are court_wing."""
+    M = Model()
+    rbox(M, (0, -1.5, .25), (20.2, 13.2, .5), STONE_D, b=.05)
+    rbox(M, (0, -1.5, 4.25), (19.6, 12.6, 7.5), STONE, b=.08, cuts=2)
+    for z in (1.0, 1.5, 2.0):   # rusticated ground floor: grooves along the front and back
+        for out in (1, -1): rbox(M, (0, -1.5 + out * 6.31, z), (19.6, .04, .05), STONE_D, b=.01)
+    rbox(M, (0, -1.5, 2.65), (19.9, 12.9, .2), STONE_L, b=.04)                     # the string course over the ground floor
+    rbox(M, (0, -1.5, 8.1), (20.4, 13.4, .45), STONE_L, b=.06)                     # the cornice
+    rbox(M, (0, -1.5, 8.55), (19.8, 12.8, .5), STONE, b=.04)                       # the attic
+    for x in [-8.4 + i * 2.1 for i in range(9)]:
+        for z, h in ((1.4, 1.5), (4.2, 2.0), (6.6, 1.6)):
+            if abs(x) > 1.9 or z > 2: _win(M, x, 4.8, z, .95, h, 1)
+            _win(M, x, -7.8, z, .95, h, -1)
+    # the bronze doors and their surround
+    rbox(M, (0, 4.9, 2.35), (3.8, .3, 4.3), STONE_L, b=.06)
+    rbox(M, (0, 5.05, 2.0), (3.1, .1, 3.5), BRONZE, b=.03)
+    for x in (-.78, .78):
+        for z in (1.1, 2.5): rbox(M, (x, 5.12, z), (1.2, .04, 1.1), "#a8844a", b=.02)
+    rbox(M, (0, 5.1, 2.0), (.04, .06, 3.5), "#5a4422", b=.01)
+    # the portico: a raised floor, eight columns, the entablature and the pediment
+    rbox(M, (0, 6.5, .3), (15.4, 3.2, .6), STONE_D, b=.04)
+    for i in range(8):
+        x = -6.65 + i * 1.9
+        cyl(M, (x, 7.4, .6), (x, 7.4, .85), .58, STONE_L, 20, bev=.04)
+        lathe(M, (x, 7.4, .85), [(.46, 0), (.42, 6.4)], STONE_L, segs=20)
+        for k in range(10):   # fluting
+            a = math.tau * k / 10; cyl(M, (x + math.cos(a) * .43, 7.4 + math.sin(a) * .43, 1.0), (x + math.cos(a) * .4, 7.4 + math.sin(a) * .4, 7.1), .035, STONE_D, 5, bev=0)
+        rbox(M, (x, 7.4, 7.4), (1.1, 1.1, .3), STONE_L, b=.05)
+    rbox(M, (0, 6.4, 7.95), (15.4, 3.4, .8), STONE_L, b=.06)                     # entablature
+    rbox(M, (0, 7.98, 7.95), (15.2, .1, .26), STONE_D, b=.02)
+    prism(M, [(-7.9, 8.35), (7.9, 8.35), (0, 10.5)], 4.9, 8.2, STONE_L)            # the pediment
+    prism(M, [(-6.8, 8.6), (6.8, 8.6), (0, 10.0)], 8.2, 8.26, STONE_D)
+    for sx in (-1, 1):   # its raking cornices
+        L = math.hypot(7.9, 2.15); a = math.degrees(math.atan2(2.15, 7.9))
+        rbox(M, (sx * 3.95, 6.55, 9.45), (L + .3, 3.5, .22), STONE, b=.04, rot=(0, sx * a, 0))
+    rbox(M, (0, 8.3, 9.15), (1.3, .08, .9), "#d8b04a", b=.04)   # the state seal
+    # the steps down to the plaza (low: you walk up them)
+    for i in range(3):
+        rbox(M, (0, 8.25 + i * .55, .36 - i * .12), (16.4 + i * .6, .55, .12), STONE_D if i % 2 else STONE, b=.02)
+    for sx in (-1, 1):   # lamps on the cheek walls
+        rbox(M, (sx * 8.6, 8.6, .4), (.8, 1.4, .8), STONE, b=.05)
+        cyl(M, (sx * 8.6, 8.6, .8), (sx * 8.6, 8.6, 2.3), .07, "#2a2a2c", 8)
+        ell(M, (sx * 8.6, 8.6, 2.45), (.2, .2, .26), "#fff1c0", glow=True)
+    # the drum and the dome
+    lathe(M, (0, -1.5, 9.0), [(5.0, 0), (5.0, .5), (4.4, .5), (4.4, 2.6), (4.7, 2.6), (4.7, 2.95), (4.0, 2.95)], STONE, segs=36)
+    for k in range(16):
+        a = math.tau * k / 16; x, y = math.cos(a) * 4.62, -1.5 + math.sin(a) * 4.62
+        cyl(M, (x, y, 9.5), (x, y, 11.6), .16, STONE_L, 10, bev=.02)
+        a2 = a + math.tau / 32; rbox(M, (math.cos(a2) * 4.43, -1.5 + math.sin(a2) * 4.43, 10.5), (.5, .5, 1.3), "#2a4058", b=.02, rot=(0, 0, math.degrees(a2)))
+    prof = [(4.1, 0)] + [(4.1 * math.cos(math.radians(t)), 3.7 * math.sin(math.radians(t))) for t in range(10, 91, 10)]
+    lathe(M, (0, -1.5, 11.95), prof[:-1] + [(.55, 3.62)], COPPER, segs=40)
+    for k in range(12):   # ribs
+        a = math.tau * k / 12
+        tube(M, [(math.cos(a) * 4.13 * math.cos(math.radians(t)), -1.5 + math.sin(a) * 4.13 * math.cos(math.radians(t)), 11.95 + 3.72 * math.sin(math.radians(t))) for t in range(0, 85, 12)], .06, "#7cc8b4", res=2, segs=6, bev_res=1)
+    lathe(M, (0, -1.5, 15.5), [(.62, 0), (.62, .7), (.75, .75), (.2, 1.0)], STONE_L, segs=16)
+    cyl(M, (0, -1.5, 16.4), (0, -1.5, 16.36), .05, "#d8b04a", 6)
+    ell(M, (0, -1.5, 16.25), (.14, .14, .14), "#e8c060")
+    return M
+
+def court_wing():
+    """One wing of the State Courthouse: two tall storeys of white stone (7 x 16 tiles) with windows all round, a
+    cornice and a balustrade along the roof. The same both ends (placed either side of court_house). Front +y."""
+    M = Model()
+    rbox(M, (0, 0, .25), (7.2, 16.2, .5), STONE_D, b=.05)
+    rbox(M, (0, 0, 3.6), (7, 15.8, 6.4), STONE, b=.08, cuts=2)
+    rbox(M, (0, 0, 2.6), (7.2, 16, .18), STONE_L, b=.04)
+    rbox(M, (0, 0, 6.95), (7.5, 16.3, .4), STONE_L, b=.05)
+    for x in (-2.2, 0, 2.2):
+        for z, h in ((1.4, 1.6), (4.5, 2.3)):
+            for out in (1, -1): _win(M, x, out * 7.9, z, .95, h, out)
+    for y in [-6.3 + i * 2.1 for i in range(7)]:
+        for z, h in ((1.4, 1.6), (4.5, 2.3)):
+            for out in (1, -1): _swin(M, out * 3.5, y, z, .95, h, out)
+    for out in (1, -1):   # the balustrade
+        rbox(M, (0, out * 7.95, 7.75), (7.4, .25, .15), STONE_L, b=.03); rbox(M, (out * 3.6, 0, 7.75), (.25, 16.1, .15), STONE_L, b=.03)
+        for k in range(15):
+            x = -3.4 + k * .485; lathe(M, (x, out * 7.95, 7.15), [(.06, 0), (.11, .15), (.06, .4), (.09, .5)], STONE, segs=8)
+        for k in range(32):
+            y = -7.8 + k * .5; lathe(M, (out * 3.6, y, 7.15), [(.06, 0), (.11, .15), (.06, .4), (.09, .5)], STONE, segs=8)
+    rbox(M, (0, 0, 7.18), (7.0, 15.8, .06), "#8a8a8a", b=.01)                      # the flat roof
+    return M
+
+def court_column():
+    """A marble column in the rotunda (1 tile, 4.5 high): a square base, a fluted shaft, a capital."""
+    M = Model()
+    rbox(M, (0, 0, .15), (.9, .9, .3), "#e4dccc", b=.04)
+    lathe(M, (0, 0, .3), [(.34, 0), (.3, 3.0)], "#f4f0e6", segs=18)
+    rbox(M, (0, 0, 3.4), (.85, .85, .25), "#e4dccc", b=.04)
+    return M
+
+def court_judge():
+    """The judge's bench: a raised panelled walnut desk (4 x 2 tiles) with the witness box at one end, the seal on
+    its front, a gavel and a lamp."""
+    M = Model(); WAL, WAL_L = "#6a3e22", "#8a5634"
+    rbox(M, (0, .2, .6), (4, 1.4, 1.2), WAL, b=.04)
+    rbox(M, (0, .2, 1.25), (4.1, 1.5, .1), WAL_L, b=.03)
+    for x in (-1.5, -.5, .5, 1.5): rbox(M, (x, .92, .6), (.8, .04, .8), WAL_L, b=.02)
+    rbox(M, (0, .95, .7), (.5, .04, .5), "#d8b04a", b=.02)
+    rbox(M, (0, -.6, .3), (4, .6, .6), WAL, b=.03)                                  # the platform behind
+    rbox(M, (0, -.65, 1.1), (.7, .5, 1.0), "#3a2014", b=.05)                        # the judge's chair
+    cyl(M, (1.2, .1, 1.3), (1.2, .1, 1.62), .03, "#2a2a2a", 6); ell(M, (1.2, .1, 1.7), (.16, .1, .08), "#2a6a3a")
+    rbox(M, (-.6, .2, 1.34), (.3, .08, .06), "#4a2a14", b=.02)                      # the gavel
+    return M
+
+def court_desk():
+    """An office desk with a computer: a beige monitor, the tower beside it, a keyboard; papers (2 x 1 tiles)."""
+    M = Model()
+    rbox(M, (0, 0, .7), (1.9, .85, .06), "#8a5a34", b=.02)
+    for x in (-.85, .85): rbox(M, (x, 0, .35), (.12, .8, .7), "#6a4426", b=.02)
+    rbox(M, (.3, .05, 1.05), (.62, .5, .55), "#d8d0bc", b=.05)                      # the monitor
+    rbox(M, (.3, .31, 1.07), (.48, .02, .38), "#2a6a9a", b=.01, glow=True)
+    rbox(M, (.3, -.05, .76), (.3, .3, .06), "#d8d0bc", b=.02)
+    rbox(M, (-.45, 0, 1.0), (.22, .55, .55), "#d8d0bc", b=.03)                      # the tower
+    rbox(M, (.3, .3, .74), (.55, .18, .03), "#c8c0ac", b=.01)                       # keyboard
+    rbox(M, (-.75, .2, .74), (.3, .22, .03), "#ffffff", b=.005)
+    return M
+
+def court_cabinet():
+    """A grey steel filing cabinet, four drawers (1 tile)."""
+    M = Model()
+    rbox(M, (0, 0, .75), (.7, .7, 1.5), "#8a929a", b=.03)
+    for k in range(4):
+        rbox(M, (0, .36, .25 + k * .35), (.6, .03, .3), "#9aa2aa", b=.01); rbox(M, (0, .39, .3 + k * .35), (.2, .03, .04), "#4a4e52", b=.01)
+    return M
+
+def stem_papers():
+    """The classified research: a stack of buff folders, the top one stamped CLASSIFIED in red, a red tab, a clip."""
+    M = Model()
+    for k in range(4): rbox(M, (k * .02 - .03, k * .015, .03 + k * .04), (.55, .7, .035), ["#e8d8a8", "#dcc890", "#e4d4a0", "#d8c488"][k], b=.006)
+    rbox(M, (.0, .05, .2), (.36, .1, .006), "#d8303a", b=.002)                       # the stamp
+    rbox(M, (.0, -.15, .2), (.4, .04, .006), "#d8303a", b=.002)
+    rbox(M, (.29, .25, .17), (.06, .12, .04), "#d8303a", b=.01)
+    rbox(M, (-.1, .37, .19), (.12, .04, .05), "#9aa2aa", b=.01)
+    return M
+
+def napalm_pc():
+    """The chief clerk's computer, taken out of the courthouse: a beige tower with the monitor strapped on top."""
+    M = Model()
+    rbox(M, (0, 0, .3), (.3, .6, .6), "#d8d0bc", b=.04); rbox(M, (0, .31, .45), (.2, .02, .06), "#3a3a3a", b=.005)
+    ell(M, (.08, .31, .2), (.02, .01, .02), "#34c759", glow=True)
+    rbox(M, (0, 0, .9), (.6, .52, .55), "#d8d0bc", b=.05); rbox(M, (0, .27, .92), (.46, .02, .38), "#2a6a9a", b=.01, glow=True)
+    return M
+
+def sheriff_hat():
+    """A sheriff's campaign hat fitted to a head of radius ~1 (front +y): a wide stiff brim, a creased crown with the
+    four dents, a dark band and a gold star on the front."""
+    M = Model(); FELT, BAND = "#8a6a44", "#3a2a1a"
+    lathe(M, (0, 0, .5), [(0, 0), (1.85, 0), (1.85, .06), (0, .06)], FELT, segs=36)
+    wlathe(M, (0, 0, .5), [(.98, 0), (.95, .3), (.82, .7), (.5, 1.0), (.05, 1.05)], FELT, segs=28, wob=lambda a, t: 1 - .1 * t * max(0, math.cos(2 * a)) ** 4)
+    lathe(M, (0, 0, .55), [(1.0, 0), (.99, .14), (.0, .14)], BAND, segs=28)
+    prism2(M, [(math.sin(math.tau * k / 10) * (.18 if k % 2 == 0 else .08), .62 + math.cos(math.tau * k / 10) * (.18 if k % 2 == 0 else .08)) for k in range(10)], 1.0, 1.05, "#e8c050")
+    return M
+
+def sheriff_badge():
+    """A six-pointed gold star badge, fitted to a chest about 1 wide (front +y), on the left breast."""
+    M = Model()
+    pts = [(-.24 + math.sin(math.tau * k / 12) * (.12 if k % 2 == 0 else .065), .2 + math.cos(math.tau * k / 12) * (.12 if k % 2 == 0 else .065)) for k in range(12)]
+    prism2(M, pts, .38, .42, "#e8c050")
+    ell(M, (-.24, .43, .2), (.03, .01, .03), "#fff0b0")
+    return M
+
+def court_flight():
+    """A marble stair (3 x 7 tiles, rising 1.8 towards -y): white treads with dark nosings on panelled stringers, brass
+    handrails on turned balusters."""
+    M = Model(); n, H, L = 12, 1.8, 7.0
+    for i in range(n):
+        y0 = L / 2 - i * L / n; z = (i + 1) * H / n
+        rbox(M, (0, y0 - L / n / 2, z - .04), (2.9, L / n + .02, .08), "#f2eee4", b=.015, segs=1)
+        rbox(M, (0, y0 - .02, z - .05), (2.86, .05, .06), "#8a7a6a", b=.01, segs=1)
+    for x in (-1.48, 1.48):
+        bm = bmesh.new(); pts = [(L / 2 + .02, 0), (L / 2 + .02, .2), (-L / 2, H + .2), (-L / 2, 0)]
+        a = [bm.verts.new((x - .07, y, z)) for y, z in pts]; b = [bm.verts.new((x + .07, y, z)) for y, z in pts]
+        bm.faces.new(a); bm.faces.new(list(reversed(b)))
+        for k in range(4):
+            j = (k + 1) % 4; bm.faces.new((a[k], b[k], b[j], a[j]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); M.add_bm(bm, "#6a3e22", smooth=False)
+        for t in [k / 7 for k in range(8)]:
+            y = L / 2 - .25 - t * (L - .5); z = .2 + (L / 2 - y) / L * H
+            cyl(M, (x, y, z), (x, y, z + .75), .035, "#6a3e22", segs=8)
+        tube(M, [(x, L / 2 - .25, .95), (x, -L / 2 + .25, H + .93)], .045, "#c8a050", res=1, segs=10)
+    return M
+
+MOSS_BUILD = {"court_house": court_house, "court_wing": court_wing, "court_column": court_column, "court_judge": court_judge, "court_desk": court_desk,
+              "court_cabinet": court_cabinet, "stem_papers": stem_papers, "napalm_pc": napalm_pc, "sheriff_hat": sheriff_hat, "sheriff_badge": sheriff_badge,
+              "court_flight": court_flight}
+
 BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed": bed, "table": table, "chair": chair, "deer_trophy": deer_trophy, "radio": radio, "lantern": lantern,
          "campfire": campfire, "log_seat": log_seat, "fireplace": fireplace, "door": door,
          "cabin_outside": cabin_outside, "rug": rug,
@@ -7531,7 +7738,7 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "camp_crate_steel": camp_crate_steel, "camp_crate_stone": camp_crate_stone, "camp_fence_post": camp_fence_post, "camp_door_locked": camp_door_locked,
          "brick_house_outside": brick_house_outside, **{"brick_house_inside" + ("" if p == "rest" else "_" + p): (lambda p=p: room_part(brick_house_inside, p)) for p in ("rest", "walls", "floor")}, "brick_door": door_brick, "brick_door_in": lambda: door_brick(z0=0),
          "tv": tv, "lamppost": lamppost, "park_bench": park_bench, "planter": planter, "scarecrow": scarecrow, "signpost": signpost,
-         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD, **MALL_BUILD, **DEF_BUILD, **BUNKER_BUILD, **ROAD_BUILD, **CW_BUILD, **CASC_BUILD}
+         "crafting_table": crafting_table, "mining_pit": mining_pit, "farm_plot": farm_plot, **DECOR_BUILD, **FURNITURE_BUILD, **MALL_BUILD, **DEF_BUILD, **BUNKER_BUILD, **ROAD_BUILD, **CW_BUILD, **CASC_BUILD, **MOSS_BUILD}
 
 if __name__ == "__main__":
     import sys
