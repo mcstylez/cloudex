@@ -48,3 +48,16 @@ tpl = (root / "web" / "template.html").read_text()
 out = tpl.replace("/*__DATA__*/null", json.dumps(data, separators=(",", ":")))
 (root / "web" / "character-creator.html").write_text(out)
 print("wrote web/character-creator.html", len(out), "bytes")
+# --split DIR: a copy for publishing where the page must stay under 32 MiB: the biggest meshes go to DIR/meshes-extra.json
+import sys
+if "--split" in sys.argv:
+    dest = pathlib.Path(sys.argv[sys.argv.index("--split") + 1]); dest.mkdir(parents=True, exist_ok=True)
+    meshes = data["meshes"]; sizes = sorted(((len(json.dumps(v, separators=(",", ":"))), k) for k, v in meshes.items()), reverse=True)
+    extra, moved = {}, 0
+    for n, k in sizes:
+        if len(out) - moved < 24_000_000: break
+        extra[k] = meshes[k]; moved += n
+    data["meshes"] = {k: v for k, v in meshes.items() if k not in extra}; data["meshes_extra"] = "meshes-extra.json"
+    page = tpl.replace("/*__DATA__*/null", json.dumps(data, separators=(",", ":")))
+    (dest / "index.html").write_text(page); (dest / "meshes-extra.json").write_text(json.dumps(extra, separators=(",", ":")))
+    print("split:", len(page), "bytes page,", moved, "bytes of", len(extra), "meshes in meshes-extra.json")

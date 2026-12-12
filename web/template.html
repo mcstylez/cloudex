@@ -790,12 +790,15 @@ input[type=text], textarea { border-radius: 10px; border: 1px solid #8fcbeb; bac
 <script>
 "use strict";
 const DATA = /*__DATA__*/null;
+/* the published copy is split (tools/build_web.py --split): the biggest meshes come in a file next to the page, read
+   before anything else runs */
+if (DATA.meshes_extra) { try { const r = new XMLHttpRequest(); r.open("GET", DATA.meshes_extra, false); r.send(); if (r.status < 300) Object.assign(DATA.meshes, JSON.parse(r.responseText)); } catch (e) { console.error("meshes", e); } }
 // ======================================================================
 // Feature database (same JSON as the Godot project)
 // ======================================================================
 const DB = {};
 for (const k of Object.keys(DATA)) {
-  if (["palettes", "icons", "intro", "homestead", "wallpapers", "meshes", "visitors", "social", "item_images", "settlers"].includes(k)) continue;
+  if (["palettes", "icons", "intro", "homestead", "wallpapers", "meshes", "visitors", "social", "item_images", "settlers", "meshes_extra"].includes(k)) continue;
   const lib = DATA[k];
   DB[k] = { def: lib.default, items: lib.items, index: Object.fromEntries(lib.items.map(i => [i.id, i])) };
 }
