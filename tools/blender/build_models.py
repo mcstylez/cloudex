@@ -1532,6 +1532,31 @@ def felt(c, n):
 def tweed(c, n):
     v = hash2(int(c.x * 90 + 300), int(c.y * 90 + c.z * 70 + 300)); return "#ffffff" if v < .5 else "#ececec" if v < .85 else "#d8d8d8"
 
+def hw_beret():
+    """Asymmetric felt crown, bound edge and a two-chevron brass cap badge."""
+    m, t, f = Model(), Model(), Model()
+    def line(th):
+        return hat_line((.33, .53), th) + .023 * math.sin(th)
+    def fold(p, k, th):
+        lean = math.sin(th)
+        roll = math.sin(math.pi * k) ** 2
+        p.x += .18 * (1 - k * k) + .065 * roll * lean
+        p.z *= 1 + .095 * roll
+        p.y += roll * (.035 - .21 * lean) + .035 * (1 - k)
+        return p
+    dome(m, "#ffffff", (.33, .53), .075, shape=fold, t0=line, rows=18, colorfn=felt)
+    band(t, "#ffffff", lambda a: line(a) - .025, lambda a: line(a) + .016, .083, thick=.023)
+    # A sewn leather flash behind the gold stripes.
+    x, z = -.22, .76
+    outline = [(-.119, .125), (.119, .125), (.119, -.034), (0, -.14), (-.119, -.034)]
+    prism(f, [(x + u, z + v) for u, v in outline], .49, .706, "#252c23")
+    for h in (.03, -.045):
+        for side in (-1, 1):
+            rbox(f, (x + .046 * side, .718, z + h), (.12, .025, .037), "#f5c765",
+                 .008, rot=(0, 32 * side, 0), segs=1)
+    return {"m": m, "t": t, "f": f}
+
+
 def hw_beanie():
     m, t, f = Model(), Model(), Model(); L = [.32, .62]
     dome(m, "#ffffff", L, .05, .07, colorfn=knit)
@@ -1729,7 +1754,7 @@ def hw_glasses(d):
 
 GLASSES = {"glasses_round": dict(kind="ellipse", rx=8.5, ry=8.0, th=1.3), "glasses_square": dict(kind="rect", rx=10, ry=6.5, th=1.3),
            "glasses_thick": dict(kind="rect", rx=10.5, ry=7, th=2.4), "glasses_sun": dict(kind="rect", rx=11, ry=6.5, th=1.8)}
-HEADWEAR = {"hat_cap": hw_cap, "hat_beanie": hw_beanie, "hat_bowler": hw_bowler, "hat_tophat": hw_tophat, "hat_sunhat": hw_sunhat, "hat_crown": hw_crown,
+HEADWEAR = {"hat_beret": hw_beret, "hat_cap": hw_cap, "hat_beanie": hw_beanie, "hat_bowler": hw_bowler, "hat_tophat": hw_tophat, "hat_sunhat": hw_sunhat, "hat_crown": hw_crown,
             "hat_headband": hw_headband, "hat_party": hw_party, "hat_baseball": hw_baseball, "hat_hardhat": hw_hardhat}
 for _k, _d in GLASSES.items(): HEADWEAR[_k] = (lambda d: (lambda: hw_glasses(d)))(_d)
 
@@ -4953,28 +4978,163 @@ def nightstand():
     return M
 
 
+# Stylised props. Draw profiles in the inventory view and turn them into the hand rig's space.
+def silhouette(M, points, width, colour, bevel=.01, offset=0, grain=False):
+    def walnut(c, n):
+        wave = c.y * 130 + 2 * math.sin(10 * c.z + c.y * 18) + 3 * c.x
+        return _shade(colour, 1 + .12 * math.sin(wave) + .04 * math.cos(wave * 2))
+    side_body(M, [(y, -x) for x, y in points], width / 2, colour, bev=bevel,
+              segs=2, at=offset, colorfn=walnut if grain else None, dense=.049 if grain else None)
+
+
 def salvage_arm(kind):
-    # Colour bands and silhouettes match the inventory sprites.
+    """The original three colourways, with layered armour and individual emblems."""
     M = Model()
-    dark = "#292e41"
-    paint, light, length = {"comet": ("#20879c", "#7efbff", .96), "cinder": ("#b44029", "#ffbb4a", .74),
-                            "arc": ("#7147a2", "#d5ff81", .81)}[kind]
-    rbox(M, (0, 0, .27), (.12, .16, .46), dark, .03)
-    rbox(M, (0, .025, .45), (.14, .23, .14), paint, .025)
-    rbox(M, (0, 0, -.12), (.16, .22, .54), paint, .04)
-    cyl(M, (0, 0, -.35), (0, 0, -length), .068, dark, 12)
+    dark, alloy = "#252c3c", "#536176"
+    paint, rim, light = {
+        "comet": ("#167d90", "#49a8b6", "#7efbff"),
+        "cinder": ("#aa3927", "#e66636", "#ffbb4a"),
+        "arc": ("#684198", "#9565c5", "#d5ff81"),
+    }[kind]
+    silhouette(M, [(-.5, .074), (-.11, .072), (.01, -.06), (-.29, -.102), (-.48, -.16)],
+               .129, dark, .018)
+    silhouette(M, [(-.51, .077), (-.34, .077), (-.39, -.147), (-.51, -.179)],
+               .151, paint, .013)
+    rbox(M, (0, -.046, .508), (.16, .267, .038), dark, .013)
+    rbox(M, (0, .07, .27), (.14, .042, .245), alloy, .015)
+    rbox(M, (0, 0, -.124), (.157, .202, .59), dark, .03)
+    silhouette(M, [(-.16, .06), (-.09, .134), (.292, .134), (.403, .045),
+                   (.352, -.083), (.181, -.121), (-.096, -.107)], .18, paint, .02)
+    for s in (-1, 1):
+        silhouette(M, [(-.073, .093), (.268, .093), (.326, .043), (.011, .043)],
+                   .014, rim, .005, .093 * s)
+        for i in range(3):
+            rbox(M, (.093 * s, -.027, -.09 - .049 * i), (.02, .077, .027),
+                 dark, .006, rot=(-25, 0, 0))
+        for x in (.44, -.29):
+            ell(M, (.089 * s, -.035, x), (.012, .018, .018), "#b9bace", 8, 4)
+    tube(M, [(0, -.086, .026), (0, -.2, -.025), (0, -.186, -.12), (0, -.093, -.16)], .016, alloy)
     if kind == "comet":
-        rbox(M, (0, -.14, -.12), (.09, .1, .3), dark, .02)
-        rbox(M, (0, -.14, -.28), (.08, .07, .03), light, .01, glow=True)
-        rbox(M, (0, 0, -.57), (.13, .17, .39), paint, .025)
+        cyl(M, (0, 0, -.32), (0, 0, -.96), .059, dark)
+        rbox(M, (0, .16, -.117), (.1, .082, .272), dark, .019)
+        silhouette(M, [(-.1, .18), (-.018, .258), (.294, .258), (.273, .157), (-.058, .157)],
+                   .128, alloy, .016)
+        rbox(M, (0, .208, -.287), (.101, .065, .022), light, .008, glow=True)
+        rbox(M, (0, 0, -.557), (.135, .15, .403), paint, .033)
+        cyl(M, (0, 0, -.846), (0, 0, -.955), .079, alloy, 10, .009)
+        for s in (-1, 1):
+            silhouette(M, [(-.455, .035), (-.381, .029), (-.465, -.101), (-.43, -.019)],
+                       .01, light, .002, .079 * s)
     elif kind == "cinder":
-        cyl(M, (0, 0, -.34), (0, 0, -length), .145, dark, 10, r2=.18)
+        cyl(M, (0, 0, -.32), (0, 0, -.727), .12, dark, 10, .01, r2=.177)
+        cyl(M, (0, 0, -.674), (0, 0, -.74), .202, paint, 10, .009)
+        cyl(M, (0, 0, -.74), (0, 0, -.746), .154, dark, 10, .001)
+        for s in (-1, 1):
+            for j in range(2):
+                rbox(M, (s * .078, -.04, .413 + .046 * j), (.01, .119, .022), rim, .004,
+                     rot=(17, 0, 0))
     else:
-        cyl(M, (-.13, .1, -.23), (.13, .1, -.23), .16, dark)
-        cyl(M, (-.14, .1, -.23), (.14, .1, -.23), .1, light, glow=True)
+        cyl(M, (0, 0, -.32), (0, 0, -.81), .076, dark)
+        cyl(M, (0, 0, -.707), (0, 0, -.8), .09, alloy, 12, .013)
+        cyl(M, (-.127, .1, -.23), (.127, .1, -.23), .16, dark)
+        for s in (-1, 1):
+            for x, r, col in ((.13, .138, rim), (.139, .115, dark), (.147, .089, light), (.155, .042, alloy)):
+                cyl(M, (s * (x - .013), .1, -.23), (s * x, .1, -.23), r, col, 16, .003, glow=col == light)
+            for j in range(5):
+                a = j * math.tau / 5
+                ell(M, (s * .131, .1 + .125 * math.cos(a), -.23 + .125 * math.sin(a)),
+                    (.006, .01, .01), dark, 8, 4)
     for i in range(3):
         z = -.42 - .116 * i
-        cyl(M, (0, 0, z), (0, 0, z - .046), .19 if kind == "cinder" else .11, light, 12, glow=True)
+        radius = .152 + i * .016 if kind == "cinder" else .113 - .007 * i
+        cyl(M, (0, 0, z + .018), (0, 0, z - .05), radius, alloy, 12, .007)
+        cyl(M, (0, 0, z), (0, 0, z - .033), radius + .006, light, 12, .004, glow=True)
+    return M
+
+
+def sniper_rifle():
+    M = Model()
+    blue, iron, gold = "#343d45", "#1c2228", "#c69648"
+    silhouette(M, [(-.55, .035), (-.23, .043), (-.13, -.021), (-.04, .04), (.53, .04),
+                   (.58, .005), (.55, -.047), (.14, -.08), (.06, -.073), (-.07, -.108),
+                   (-.13, -.1), (-.24, -.15), (-.55, -.23)], .135, "#924f2b", .024, grain=True)
+    rbox(M, (0, -.097, .556), (.151, .278, .045), iron, .014)
+    rbox(M, (0, -.097, .525), (.14, .264, .014), gold, .004)
+    cyl(M, (0, .061, .048), (0, .061, -.96), .044, blue, 16, .004, r2=.031)
+    cyl(M, (0, .061, -.963), (0, .061, -.967), .019, "#101214", 12, 0)
+    rbox(M, (0, .049, -.135), (.13, .109, .37), iron, .018)
+    for x in (.04, .246):
+        rbox(M, (0, .136, -x), (.078, .114, .057), blue, .009)
+        cyl(M, (0, .192, -x + .023), (0, .192, -x - .023), .066, iron, 16, .004)
+    cyl(M, (0, .192, .126), (0, .192, -.457), .046, blue)
+    cyl(M, (0, .192, .141), (0, .192, .021), .065, iron, 16, .008)
+    cyl(M, (0, .192, -.29), (0, .192, -.43), .047, blue, r2=.086)
+    cyl(M, (0, .192, -.42), (0, .192, -.492), .087, iron, 20, .005)
+    cyl(M, (0, .192, -.431), (0, .192, -.446), .089, gold, 20, .002)
+    cyl(M, (0, .192, -.492), (0, .192, -.494), .065, "#48636c", 18, 0)
+    cyl(M, (0, .217, -.139), (0, .271, -.139), .045, iron, 12, .005)
+    for side in (-1, 1):
+        ell(M, (.066 * side, -.087, .388), (.01, .038, .055), gold, 12, 6)
+        ell(M, (.071 * side, -.087, .388), (.01, .029, .042), "#623420", 12, 6)
+        rbox(M, (.066 * side, .045, -.156), (.012, .034, .144), "#858883", .005)
+    tube(M, [(0, -.062, -.01), (0, -.151, -.024), (0, -.152, -.126), (0, -.071, -.15)], .012, iron)
+    return M
+
+
+def service_pistol():
+    """Two-tone sidearm with ivory stripes and a brass medallion."""
+    M = Model()
+    ink, nickel, gold = "#272931", "#969b9c", "#dfb367"
+    silhouette(M, [(-.146, .14), (.429, .14), (.429, .035), (.167, .015),
+                   (.075, -.041), (-.008, -.237), (-.174, -.215), (-.105, .013),
+                   (-.165, .044)], .132, ink, .016)
+    silhouette(M, [(-.127, .102), (-.127, .196), (-.089, .235), (.446, .235),
+                   (.482, .192), (.482, .098)], .144, nickel, .012)
+    rbox(M, (0, .227, -.17), (.107, .024, .512), "#545965", .007)
+    for x in (-.066, .424):
+        rbox(M, (0, .254, -x), (.055, .049, .048), ink, .007)
+    rbox(M, (0, -.22, .088), (.145, .047, .182), ink, .01, rot=(7, 0, 0))
+    for s in (-1, 1):
+        silhouette(M, [(-.065, .025), (.058, .006), (-.015, -.192), (-.141, -.178)],
+                   .028, "#8b492e", .011, .067 * s, grain=True)
+        for j in range(5):
+            rbox(M, (.072 * s, .166, .085 - j * .027), (.012, .089, .014), "#454b56", .003, rot=(13, 0, 0))
+        rbox(M, (.073 * s, .155, -.213), (.009, .014, .23), "#efe7cd", .003)
+        ell(M, (.081 * s, -.105, .051), (.014, .033, .033), gold, 12, 6)
+    tube(M, [(0, -.025, -.06), (0, -.092, -.106), (0, -.085, -.225), (0, .039, -.254)], .016, ink)
+    return M
+
+
+def compact_smg():
+    M = Model()
+    charcoal, steel, olive = "#22282b", "#4d575d", "#737755"
+    # Open triangular profile and a canvas cheek pad.
+    for y in (-.164, .071):
+        cyl(M, (0, y, .422), (0, .044, .064), .026, steel, 10, .005)
+    rbox(M, (0, -.048, .426), (.112, .297, .063), charcoal, .02)
+    rbox(M, (0, .065, .29), (.102, .089, .217), olive, .024)
+    silhouette(M, [(-.115, .066), (-.07, .135), (.388, .135), (.471, .088), (.47, -.052),
+                   (.362, -.111), (.004, -.111), (-.11, -.055)], .179, charcoal, .019)
+    rbox(M, (0, .078, -.187), (.187, .139, .528), steel, .025)
+    for x in (-.032, .411):
+        rbox(M, (0, .161, -x), (.118, .086, .067), charcoal, .014)
+    silhouette(M, [(-.052, -.061), (.084, -.056), (.022, -.32), (-.119, -.31)], .107, olive, .016)
+    silhouette(M, [(.228, -.058), (.354, -.052), (.381, -.282), (.438, -.455),
+                   (.312, -.487), (.242, -.29)], .114, steel, .012)
+    rbox(M, (0, -.454, -.37), (.124, .046, .152), charcoal, .008, rot=(-15, 0, 0))
+    for side in (-1, 1):
+        for x in (.268, .313):
+            rbox(M, (.057 * side, -.207, -x), (.012, .18, .015), charcoal, .004, rot=(6, 0, 0))
+        rbox(M, (.093 * side, .076, -.139), (.012, .04, .26), charcoal, .005)
+        for x in (.31, .352, .394):
+            rbox(M, (.093 * side, .072, -x), (.011, .076, .018), charcoal, .005)
+    tube(M, [(0, -.085, -.05), (0, -.19, -.081), (0, -.189, -.19), (0, -.08, -.244)], .013, charcoal)
+    cyl(M, (0, .055, -.415), (0, .055, -.81), .054, charcoal, 16, .006)
+    rbox(M, (0, .025, -.545), (.17, .185, .23), olive, .043)
+    for i in range(4):
+        rbox(M, (0, .019, -.48 - i * .044), (.179, .189, .015), "#50553d", .007)
+    cyl(M, (0, .055, -.733), (0, .055, -.811), .066, steel, 14, .007)
+    cyl(M, (0, .055, -.811), (0, .055, -.813), .039, "#111419", 14, 0)
     return M
 
 
@@ -7347,6 +7507,7 @@ BUILD = {"fence": fence, "gate_frame": gate_frame, "gate_leaf": gate_leaf, "bed"
          "deer_body": deer_body, "deer_head": deer_head, "deer_leg": deer_leg, "cow_body": cow_body, "cow_head": cow_head, "cow_leg": cow_leg,
          "merchant_pickup": merchant_pickup, "merchant_hauler": lambda: merchant_pickup(True),
          **{k: lambda k=k: salvage_arm(k) for k in ("comet", "cinder", "arc")},
+         "sniper_rifle": sniper_rifle, "service_pistol": service_pistol, "compact_smg": compact_smg,
          **{"lab_flesh" + str(i): lambda i=i: lab_flesh(i) for i in range(3)},
          "lab_wall": lab_wall, "lab_wall_clot": lab_wall_clot, "lab_console": lab_console,
          "lab_bench": lab_bench, "lab_tank": lab_tank, "lab_crate": lab_crate, "lab_flight": lab_flight, "cave_flight": cave_flight, "six_shooter": six_shooter, "lab_chair": lab_chair, "lab_desk": lab_desk, "lab_table": lab_table, "lab_shelf": lab_shelf,

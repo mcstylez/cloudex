@@ -3484,7 +3484,7 @@ const TRADERS = {
       eyebrows: { id: "brow_angled", color: "#28232b" },
       eyes: { id: "eye_narrow", color: "#604333" },
       mouth: { id: "mouth_straight", color: "#321e20" },
-      hat: { id: "hat_beanie", color: "#973932" },
+      hat: { id: "hat_beret", color: "#485836", color2: "#20241c" },
       top: { id: "top_military", color: "#505e42", color2: "#293430" },
     },
     greet: "Rook Mercer. Mercenary by trade. My crew took the last escort job, so today I'm buying and selling weapons.",
@@ -4567,7 +4567,7 @@ function worldTap(e) {
   if (Game.where === "outside") for (const a of Wildlife.alive()) { v.set(a.x, .9 * TILE, a.z).project(Game.camera); if (v.z > 1) continue; const d = Math.hypot((v.x + 1) / 2 * r.width + r.left - e.clientX, (1 - v.y) / 2 * r.height + r.top - e.clientY);
     if (d < bd && d < Math.max(50, r.height * .07)) { bd = d; best = a; } }
   if (!best || bd > Math.max(40, r.height * .06)) return;
-  if (best.legs) { if (Math.hypot(best.x - Game.player.x, best.z - Game.player.z) > CB.shotgun.range * TILE) toast("Get closer to shoot"); else Gun.hunt = best; return; }
+  if (best.legs) { if (Math.hypot(best.x - Game.player.x, best.z - Game.player.z) > Gun.huntRange() * TILE) toast("Get closer to shoot"); else Gun.hunt = best; return; }
   if (Game.where === "expedition") { Expedition.control(best); return; }
   const P = Game.player; if (Math.hypot(P.x - best.x, P.z - best.z) > 3 * TILE) { toast("Walk up to " + Work.name(Settlement.find(best.uid)) + " first"); return; }
   openNpcMenu(best);
@@ -4731,7 +4731,7 @@ const Mini = {
       if (!GS.steel && !Walls.stone() && Work.stock("steel") >= CB.gate.reinforce_cost && P.z > 0 && P.z < 2.4 * TILE && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE) return { kind: "reinforce", label: "REINFORCE" };
       if ((GS.hp < Gate.max() || GS.down) && P.z > 0 && P.z < 2.4 * TILE && Math.abs(P.x - (GATE.x + 1.5) * TILE) < 2.2 * TILE) return { kind: "repair", label: "REPAIR" }; }
     { const a = Wildlife.near(1.6); if (a && a.dead) return { kind: "butcher", label: "BUTCHER", animal: a }; }
-    { const a = Wildlife.near(CB.shotgun.range - .5); if (a && !a.dead && !Raid.here().length && Gun.hunt !== a && Arms.of(Game.state.player)) return { kind: "hunt", label: "SHOOT", animal: a }; }
+    { const a = Wildlife.near(Gun.huntRange() - .5); if (a && !a.dead && !Raid.here().length && Gun.hunt !== a && Arms.of(Game.state.player)) return { kind: "hunt", label: "SHOOT", animal: a }; }
     for (let i = 0; i < HS.inner_trees; i++) { if (felled.has(i) || Work.falling[i]) continue; const t = Work.treePos(i); if (near(t.x, t.z, 1.25)) return { kind: "chop", label: "CHOP", tree: i }; }
     if (Research.has("extraction")) { for (const st of Pit.all()) { const c = Pit.mid(st); if (near(c.x, c.z, 2.3)) return { kind: "mine", label: "DIG", pit: st }; }
       for (const i of Rocks.usable()) { const r = Rocks.pos(i); if (near(r.x, r.z, 1.3)) return { kind: "mine", label: "MINE", rock: i }; } }
@@ -5645,6 +5645,7 @@ const AIM_Z = 0;   // right arm straight ahead when aiming, so the barrels point
 const Gun = {
   state: "holstered", t: 0, shells: CB.shotgun.shells, target: null, gap: 0, recoil: 0, idle: 0, model: null,
   profile(p = Game.player) { return WEAPON[p?.weapon] || CB.shotgun; },
+  huntRange() { return Game.player?.weapon === "sniper_rifle" ? Gun.profile().range : CB.shotgun.range; },
   npcGap(w) { return WEAPON[w]?.npc_gap ?? 1.4; },   /* seconds between a settler's shots */
   six(p = Game.player) { return SIXGUNS.includes(p?.weapon); },
   make(weapon) {

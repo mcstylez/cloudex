@@ -43,3 +43,6 @@ The background was removed and it was pixelated to 32 x 32 for the game (`tools/
 | comet | drawn for the game (tools/item_images/draw_salvage.py) | | | |
 | arc | drawn for the game (tools/item_images/draw_salvage.py) | | | |
 | cinder | drawn for the game (tools/item_images/draw_salvage.py) | | | |
+| sniper_rifle | drawn for the game (tools/item_images/draw_salvage.py) | | | |
+| compact_smg | drawn for the game (tools/item_images/draw_salvage.py) | | | |
+| service_pistol | drawn for the game (tools/item_images/draw_salvage.py) | | | |
